@@ -9,10 +9,16 @@ export const comparisonRows:[string,(o:SharedOffer)=>string][]=[['Headline maxim
 const ownerLabels:Record<string,string>={'Headline maximum consideration':'Most it could pay, with the full earnout','Fixed consideration':'Price, not counting any earnout','Cash at close':'Cash at closing','Seller-note principal':'Seller note','Maximum contingent earnout':'Earnout, the most it can pay','Diligence and other conditions':'Conditions'};
 export function ownerComparisonRows(offers:SharedOffer[]):[string,(o:SharedOffer)=>string][]{return comparisonRows.filter(([,fn])=>offers.some(o=>fn(o)!=='Not provided')).map(([label,fn])=>[ownerLabels[label]??label,fn]);}
 
-// Which shared offers belong to a finished sale. They fold under "Offers you compared"; any offer received
-// after that sale began (a newer listing, before or after its own sale starts) stays open to compare.
-export function archivedOfferIds(offers:Pick<SharedOffer,'id'|'receivedAt'>[],txs:Pick<Transaction,'state'|'offerId'|'createdAt'>[]):Set<string>{
-  const closed=txs.filter(t=>t.state==='Closed');if(!closed.length)return new Set();
-  const began=Math.max(...closed.map(t=>Date.parse(t.createdAt)||0));
-  return new Set(offers.filter(o=>closed.some(t=>t.offerId===o.id)||(Date.parse(o.receivedAt)||0)<=began).map(o=>o.id));
+// Which shared offers belong to a finished sale: every offer on a listing whose sale has closed, including
+// backup offers received while that sale ran. Offers on any other listing stay open to compare, whenever they
+// arrived. Offers from before listings were recorded on them fall back to the closed sale's own offer.
+export function archivedOfferIds(offers:Pick<SharedOffer,'id'|'listingId'>[],txs:Pick<Transaction,'state'|'offerId'|'listingId'>[]):Set<string>{
+  const closed=txs.filter(t=>t.state==='Closed'),listings=new Set(closed.map(t=>t.listingId).filter(Boolean));
+  return new Set(offers.filter(o=>o.listingId?listings.has(o.listingId):closed.some(t=>t.offerId===o.id)).map(o=>o.id));
+}
+
+// A saved comparison choice only applies within one group of offers. If it picks nothing in this group
+// (for example it names only an offer from a finished sale), the whole group shows.
+export function visibleOffers<T extends {id:string}>(list:T[],selected:string[]|null):T[]{
+  const sel=selected?.filter(id=>list.some(o=>o.id===id));return !sel?.length?list:list.filter(o=>sel.includes(o.id));
 }
