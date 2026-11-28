@@ -37,9 +37,11 @@ export function HomePage(){
   const {store}=useSession();const recent=useAsync(()=>store.listings(),[store]);
   const live=(recent.data||[]).filter(l=>l.status!=='Sold');
   // The floating "free valuation" pill appears once the hero's own button has scrolled away (the Sana pattern).
-  const heroCta=useRef<HTMLDivElement>(null);const [pill,setPill]=useState(false);
-  useEffect(()=>{const el=heroCta.current;if(!el||typeof IntersectionObserver==='undefined')return;
-    const io=new IntersectionObserver(([e])=>setPill(!e.isIntersecting&&e.boundingClientRect.top<0));io.observe(el);return()=>io.disconnect();},[]);
+  // It hides again once the closing call or the footer comes into view, so it never covers the disclaimer.
+  const heroCta=useRef<HTMLDivElement>(null),end=useRef<HTMLElement>(null);const [pastHero,setPastHero]=useState(false),[atEnd,setAtEnd]=useState(false);const pill=pastHero&&!atEnd;
+  useEffect(()=>{let frame=0;const check=()=>{frame=0;const a=heroCta.current,z=end.current;if(!a||!z)return;setPastHero(a.getBoundingClientRect().bottom<0);setAtEnd(z.getBoundingClientRect().top<innerHeight);};
+    const onScroll=()=>{if(!frame)frame=requestAnimationFrame(check);};check();addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);
+    return()=>{removeEventListener('scroll',onScroll);removeEventListener('resize',onScroll);if(frame)cancelAnimationFrame(frame);};},[]);
   return <div className="kh">
     <section className="kh-hero">
       <p className="kh-label">Heating, cooling and refrigeration companies in New Jersey and New York</p>
@@ -116,7 +118,7 @@ export function HomePage(){
 
     <section className="kh-wrap kh-sec kh-narrow"><div className="kh-head"><h2>Questions owners ask</h2></div><Faq/></section>
 
-    <section className="kh-wrap kh-final"><p className="kh-label">Ready when you are</p><h2>See what your company is worth</h2><a className="ks-btn ks-btn-primary" href={href('/value')}>Value my company<Arrow/></a></section>
+    <section className="kh-wrap kh-final" ref={end}><p className="kh-label">Ready when you are</p><h2>See what your company is worth</h2><a className="ks-btn ks-btn-primary" href={href('/value')}>Value my company<Arrow/></a></section>
 
     <div className={'kh-pill'+(pill?' on':'')} aria-hidden={!pill}><span>Free valuation in about two minutes</span><a href={href('/value')} tabIndex={pill?0:-1}>Start</a></div>
   </div>;

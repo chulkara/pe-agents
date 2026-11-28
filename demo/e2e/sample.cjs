@@ -36,6 +36,8 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
   await sp.mouse.wheel(0,1800);await sp.waitForFunction(()=>document.querySelector('.kh-pill')?.classList.contains('on'));
   const pill=await sp.evaluate(()=>{const c=document.querySelector('.kh-pill').getBoundingClientRect();return [c.left,c.right];});
   assert.ok(pill[0]>=0&&pill[1]<=320,'the floating pill is not cut off at 320px');
+  // At the bottom of the page the pill is gone, so it never covers the footer's disclaimer (Codex review 2 of #43).
+  await sp.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));await sp.waitForFunction(()=>!document.querySelector('.kh-pill').classList.contains('on'));
   // On tablets the portal's state chips must not cover the phone preview (Codex review of #43).
   for(const width of [768,1024,1440]){await sp.setViewportSize({width,height:900});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-device');
     const hits=await sp.evaluate(()=>{const d=document.querySelector('.kh-device').getBoundingClientRect();return [...document.querySelectorAll('.kh-chips li')].filter(li=>{const c=li.getBoundingClientRect();return !(c.right<=d.left||c.left>=d.right||c.bottom<=d.top||c.top>=d.bottom);}).length;});
