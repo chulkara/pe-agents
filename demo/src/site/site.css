@@ -105,7 +105,8 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-field-green h2,.ks-field-black h2{max-width:14ch}
 .ks-portal-mock{list-style:none;margin:0;padding:0;border-top:1px solid rgba(255,255,255,.5)}
 .ks-portal-mock li{display:flex;justify-content:space-between;gap:16px;padding:20px 0;border-bottom:1px solid rgba(255,255,255,.2);font-size:17px}
-.ks-portal-mock b{font-weight:500;font-size:13px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.14);white-space:nowrap;align-self:center}.ks-portal-mock b.due{background:var(--lime);color:#000}
+.ks-portal-mock b{font-weight:500;font-size:13px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.14);white-space:nowrap;align-self:center}
+@media (max-width:420px){.ks-portal-mock li span{min-width:0}.ks-portal-mock b{white-space:normal;text-align:center;line-height:1.3;max-width:48%}}.ks-portal-mock b.due{background:var(--lime);color:#000}
 .ks-list{list-style:none;padding:0;margin:0;border-top:1px solid var(--ink)}.ks-list li{padding:16px 0;border-bottom:1px solid var(--line);font-size:18px;letter-spacing:-.01em}
 .ks-list-light{border-color:#fff}.ks-list-light li{border-color:rgba(255,255,255,.22)}
 .ks-checklist{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}.ks-checklist li{padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink2)}
