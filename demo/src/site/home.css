@@ -81,7 +81,15 @@
 
 @media (max-width:900px){
   .kh-value{grid-template-columns:1fr;gap:28px}
-  .kh-chips li{max-width:none}
+}
+/* Below 1140px there is no room beside the phone, so the chips become a list under it (tablets and phones) */
+@media (max-width:1139px){
+  .kh-stage{padding:40px 16px 0;min-height:0;display:flex;flex-direction:column;align-items:center}
+  .kh-chips{position:static;display:grid;gap:8px;width:100%;max-width:560px;padding:0 0 20px;order:2;margin-top:-1px;background:var(--k-powder-blue-tint)}
+  .kh-chips li{position:static;max-width:none;justify-content:space-between;border-radius:18px;align-items:center}
+  .kh-chips li b{white-space:normal;text-align:center;max-width:55%}
+  .kh-chips li span{white-space:normal}
+  .kh-device{min-height:300px;order:1;margin-bottom:20px;border-bottom:9px solid #000;border-radius:44px}
 }
 @media (max-width:760px){
   .kh-sec{padding-top:72px}
@@ -89,14 +97,6 @@
   .kh .kh-lede{font-size:17px}
   .kh-wrap{padding-left:16px;padding-right:16px}
   .kh-features{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px;gap:16px}
-  .kh-stage{padding:40px 16px 0;min-height:0}
-  /* On phones the chips sit in a list under the phone instead of floating over it */
-  .kh-stage{display:flex;flex-direction:column;align-items:center}
-  .kh-chips{position:static;display:grid;gap:8px;width:100%;padding:0 0 20px;order:2;margin-top:-1px;background:var(--k-powder-blue-tint)}
-  .kh-chips li{position:static;max-width:none;justify-content:space-between;border-radius:18px;align-items:center}
-  .kh-chips li b{white-space:normal;text-align:center;max-width:55%}
-  .kh-chips li span{white-space:normal}
-  .kh-device{min-height:300px;order:1;margin-bottom:20px;border-bottom:9px solid #000;border-radius:44px}
   .kh-panel{padding:32px 20px}
   .kh-table thead{display:none}
   .kh-table,.kh-table tbody,.kh-table tr,.kh-table th,.kh-table td{display:block;width:auto!important}
@@ -106,5 +106,11 @@
   .kh-table td:nth-child(3)::before{content:'Kalling: ';font-weight:600}
   .kh-final{padding-top:80px;padding-bottom:96px}
   .kh-pill{bottom:16px;font-size:14px}
+}
+/* Narrow phones: the pill spans the width with a 16px margin, so "Start" is never cut off */
+@media (max-width:420px){
+  .kh-pill{left:16px;right:16px;transform:translateY(16px);white-space:normal;justify-content:space-between;padding-left:16px}
+  .kh-pill.on{transform:none}
+  .kh-pill a{flex-shrink:0}
 }
 @media (prefers-reduced-motion:reduce){.kh-pill{transition:none}}
