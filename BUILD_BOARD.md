@@ -12,7 +12,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 2 | Offer builder with financing options | Claude | `claude/offer-builder-20261125` | In review | #34 | Codex | Seller take-home and buyer financing per structure |
 | 3 | Polish sprint: one owner path, flawless on a phone | Claude | | Next | | Codex | Free valuation to closed sale; every screen and word reviewed. No new features until done |
 | 4 | Voice onboarding | Unassigned | | Next | | | Decided: an on-device speech model, so the owner's voice never leaves their device. No rush |
-| 5 | Design system | Karan, then Claude | | Blocked | | | Waiting on Karan's font, color and image samples; then applied to every screen and future feature |
+| 5 | Design system | Claude | `claude/design-system-20261128` | Building | | Codex | Karan approved the design system artifact (palette, Manrope, Clash Display, Instrument Serif, Forum, wordmark). First PR: tokens, fonts, logo and the shared theme across every screen; per-screen passes follow |
 | 6 | Sourcing decisions, saved | Codex | `codex/sourcing-decisions-20261127` | In review | #38 | Claude | Brief: `demo/docs/briefs/sourcing-decisions-hosted.md`. Opt-outs permanent, forward-only, advisor-only; before any real license data |
 
 Shipped from this board: Monday polish (#29), Ask the data room in the demo (#30), Ask the data room hosted (#33, migration pending). See the master document.
