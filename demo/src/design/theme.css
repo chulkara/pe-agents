@@ -6,6 +6,8 @@
 /* Type */
 body{font-family:var(--k-font);color:#000;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 h1,h2,h3{font-family:var(--k-display);font-weight:500}
+/* Older screens name the reading font on their headings; headlines are Clash Display everywhere */
+:root :is(h1,h2,h3),:root .portal-page :is(h1,h2,h3){font-family:var(--k-display)}
 h1{letter-spacing:-.02em}h2{letter-spacing:-.01em}h3{letter-spacing:0}
 button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag,.status-pill,small{font-family:var(--k-ui)}
 .eyebrow{text-transform:none;letter-spacing:0;font-size:13px;color:var(--k-grey-1);font-weight:600}
