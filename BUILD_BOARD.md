@@ -10,7 +10,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 |---|---|---|---|---|---|---|---|
 | 3 | Polish sprint: one owner path, flawless on a phone | Claude | `claude/polish-owner-path-20261126` | In review | #36 (part 1, merged), #39 (part 2), #40 (part 3), #41 (part 4, merged) | Codex | Free valuation to closed sale; every screen and word reviewed. No new features until done |
 | 4 | Voice onboarding | Unassigned | | Next | | | Decided: an on-device speech model, so the owner's voice never leaves their device. No rush |
-| 5 | Design system | Karan, then Claude | | Blocked | | | Waiting on Karan's font, color and image samples; then applied to every screen and future feature |
+| 5 | Design system | Claude | `claude/design-system-20261128` | In review | #42 (foundation, merged), #43 (home page, Sana feel) | Codex | Karan approved the design system artifact (palette, Manrope, Clash Display, Instrument Serif, Forum, wordmark) and Sana as the reference for feel. #42 is the foundation across every screen; per-screen passes follow |
 | 6 | Sourcing decisions, saved | Codex | `codex/sourcing-decisions-20261127` | Merged | #38 | Claude | Brief: `demo/docs/briefs/sourcing-decisions-hosted.md`. Opt-outs permanent, forward-only, advisor-only; before any real license data |
 
 Shipped from this board: Monday polish (#29), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, waiting on Karan's database update). Next for sourcing: real license data. See the master document.
