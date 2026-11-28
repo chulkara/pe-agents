@@ -29,6 +29,15 @@ jobs:
           cache-dependency-path: demo/package-lock.json
       - name: Install dependencies
         run: npm ci
+      - name: Add the licensed headline font (kept out of the public repository)
+        env:
+          CLASH_DISPLAY_WOFF2_B64: ${{ secrets.CLASH_DISPLAY_WOFF2_B64 }}
+        run: |
+          if [ -n "$CLASH_DISPLAY_WOFF2_B64" ]; then
+            printf '%s' "$CLASH_DISPLAY_WOFF2_B64" | base64 -d > src/design/fonts/private/ClashDisplay-Variable.woff2
+          else
+            echo "No Clash Display secret: headlines fall back to Manrope."
+          fi
       - name: Test business rules and database permissions
         run: npm test
       - name: Build the static demo

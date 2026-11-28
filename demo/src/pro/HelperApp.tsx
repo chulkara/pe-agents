@@ -6,6 +6,7 @@ import {LOCAL_PORTAL_KEY} from '../../lib/portalStore';
 import {localHelperStore,cloudHelperStore,type HelperHome,type HelperStore} from '../../lib/helperStore';
 import '../portal.css';
 import './pro.css';
+import {Logo} from '../design/Logo';
 
 const day=(s:string)=>new Date(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 const SKEY='kalling-helper-v1';
@@ -34,7 +35,7 @@ export default function HelperApp(){
     catch(err){setError((err as Error).message);}finally{setBusy(false);}}
   async function run(fn:()=>Promise<void>,msg:string){setBusy(true);setError('');setNotice('');try{await fn();await load();setNotice(msg);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
   const signOut=()=>{ss.set('');if(!demo)void client?.auth.signOut();setEmail('');setHome(null);};
-  return <div className="portal-page"><header className="portal-topbar"><span className="portal-brand">kalling<span>.</span></span><span className="portal-secure"><Lock size={13}/>Private document request</span>{email&&<button className="text-link" onClick={signOut}><LogOut size={14}/>Sign out</button>}</header>
+  return <div className="portal-page"><header className="portal-topbar"><span className="portal-brand"><Logo/></span><span className="portal-secure"><Lock size={13}/>Private document request</span>{email&&<button className="text-link" onClick={signOut}><LogOut size={14}/>Sign out</button>}</header>
     <section className="pro-portal pro-helper">
       <h1>Records to gather</h1>
       {error&&<p className="pro-error" role="alert">{error}</p>}{notice&&<p className="pro-ok" role="status">{notice}</p>}

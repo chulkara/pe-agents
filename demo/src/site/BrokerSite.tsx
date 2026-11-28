@@ -2,7 +2,6 @@ import {PublicStories} from '../execution/PublicStories';
 import {SpecialistPortal} from '../execution/SpecialistPortal';
 import {ProfessionalPage} from '../pro/Professionals';
 import {createContext,useContext,useEffect,useMemo,useState,type ReactNode} from 'react';
-import '@fontsource-variable/zalando-sans/wght.css';
 import '@fontsource/forum/400.css';
 import './site.css';
 import {localBrokerStore,type BrokerStore} from '../../lib/brokerStore';
@@ -14,6 +13,7 @@ import {UnsubscribeAlerts} from '../buyer/Alerts';
 import {HomePage,SellPage} from './Pages';
 import {ValuePage} from './Valuation';
 import {ListingsPage,ListingPage,BuyPage,AccountPage} from './Market';
+import {Logo} from '../design/Logo';
 
 export type Route={path:string;parts:string[];query:URLSearchParams};
 const parse=():Route=>{const raw=location.hash.replace(/^#\/?/,'');const [p,q='']=raw.split('?');const parts=p.split('/').filter(Boolean);return {path:'/'+parts.join('/'),parts,query:new URLSearchParams(q)};};
@@ -67,7 +67,7 @@ function Header({active}:{active:string}){
   useEffect(()=>{document.body.style.overflow=open?'hidden':'';return()=>{document.body.style.overflow='';};},[open]);
   const links:[string,string][]=[['sell','Sell'],['buy','Buy'],['listings','Listings'],['value','Valuation']];
   return <header className={'ks-header'+(open?' open':'')}><div className="ks-wrap ks-header-row">
-    <a className="ks-logo" href={href('/')} aria-label="Kalling home">Kalling</a>
+    <a className="ks-logo" href={href('/')} aria-label="Kalling home"><Logo label=""/></a>
     <nav className="ks-nav" aria-label="Main">{links.map(([p,l])=><a key={p} href={href('/'+p)} aria-current={active===p?'page':undefined}>{l}</a>)}</nav>
     <div className="ks-header-actions">
       <a className="ks-pill ks-pill-line" href={href('/account')} aria-current={active==='account'?'page':undefined}>{s.buyerEmail?'Your account':'Sign in'}</a>
@@ -89,7 +89,7 @@ function Footer(){
       <div><h2>Buyers</h2><a href={href('/listings')}>Listings</a><a href={href('/buy')}>How buying works</a><a href={href('/account')}>Buyer account</a></div>
       <div><h2>Kalling</h2><a href="#advisor">Advisor workspace</a></div>
     </div>
-    <p className="ks-wordmark" aria-hidden="true">Kalling</p>
+    <p className="ks-wordmark" aria-hidden="true"><Logo label=""/></p>
     <div className="ks-legal"><p>Listings marked “Sample” are fictional and shown to demonstrate the marketplace. Valuation estimates are not appraisals. Kalling does not provide legal, tax or lending advice.</p><p>© {new Date().getFullYear()} Kalling</p></div>
   </div></footer>;
 }

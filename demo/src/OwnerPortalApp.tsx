@@ -10,6 +10,7 @@ import {localHelperStore,cloudHelperStore} from '../lib/helperStore';
 import type {Portal,PortalDb} from '../lib/portal';
 import SellerPortal from './SellerPortal';
 import './portal.css';
+import {Logo} from './design/Logo';
 
 const TOKEN_KEY='kalling-portal-invite',LOCAL_OWNER='kalling-portal-local-owner';
 const ss={get:(k:string)=>{try{return sessionStorage.getItem(k)||'';}catch{return '';}},set:(k:string,v:string)=>{try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k);}catch{/* private mode */}}};
@@ -24,7 +25,7 @@ export default function OwnerPortalApp(){
   return local?<LocalOwner token={token}/>:<CloudOwner token={token}/>;
 }
 function Frame({children,signOut}:{children:React.ReactNode;signOut?:()=>void}){
-  return <div className="portal-page"><header className="portal-topbar"><span className="portal-brand">kalling<span>.</span></span><span className="portal-secure"><Lock size={13}/>Private owner portal</span>{signOut&&<button className="text-link" onClick={signOut}><LogOut size={14}/>Sign out</button>}</header>{children}</div>;
+  return <div className="portal-page"><header className="portal-topbar"><span className="portal-brand"><Logo/></span><span className="portal-secure"><Lock size={13}/>Private owner portal</span>{signOut&&<button className="text-link" onClick={signOut}><LogOut size={14}/>Sign out</button>}</header>{children}</div>;
 }
 function Picker({portals,open}:{portals:Portal[];open:(id:string)=>void}){return <div className="portal-gate"><h1>Choose a business</h1>{portals.map(p=><button key={p.id} className="portal-pick" onClick={()=>open(p.id)}><strong>{p.businessName}</strong><small>with {p.firmName}</small></button>)}</div>;}
 
