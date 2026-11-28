@@ -33,6 +33,9 @@ async function phoneCheck(page,where,{shot}={}){
     assert.match(await site.locator('.ks-page-head').innerText(),/typical company, to start you off\. Replace them with yours/);
     await site.goto(U+'#/value?revenue=3000000&earnings=600000&service=40');await site.waitForSelector('.ks-page-head');
     assert.match(await site.locator('.ks-page-head').innerText(),/Your three answers are carried over\. The other numbers are a typical company/,'carried-over answers are not called examples');
+    // Opened while the valuation page was already showing the typical company: the inputs follow the link (Codex review 5).
+    {const v0=(await site.locator('.ks-field input').evaluateAll(xs=>xs.slice(0,3).map(x=>Number(x.value.replace(/,/g,'')))));
+     assert.equal(v0[0],3000000,'revenue follows the earnings-only link');assert.equal(v0[1]+v0[2],600000,'owner pay plus profit equals the linked earnings');}
     // Follow a second link while the page is open: the inputs must change to match it (Codex review of #36).
     await site.goto(U+'#/value?revenue=4100000&ownerPay=140000&netProfit=455000&service=40');await site.waitForTimeout(300);
     const vals=await site.locator('.ks-field input').evaluateAll(xs=>xs.map(x=>x.value));
