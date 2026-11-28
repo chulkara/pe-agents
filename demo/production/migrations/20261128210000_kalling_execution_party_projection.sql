@@ -1,7 +1,9 @@
 -- Kalling: the hosted transaction view matches the local one for sellers and buyers (Codex review of #39).
 -- 1. Parties see loiRecorded, so a recorded signed letter of intent reads as signed before its PDF is shared.
+--    It is true only while the latest recorded letter's document is the current version: a replacement
+--    document waiting to be recorded does not read as signed.
 -- 2. Without both identity permissions, parties see no requester names on diligence requests and no names
---    on a shared letter of intent (entities and signatories).
+--    on a shared letter of intent (entities and signatories). A specialist also needs their own identity permission.
 -- Replaces kalling_private.execution_projection only; no table, grant or data changes.
 create or replace function kalling_private.execution_projection(p_id uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
  declare t kalling_private.execution_transactions;r text;d jsonb;items jsonb;files jsonb;named boolean;begin
@@ -11,10 +13,11 @@ create or replace function kalling_private.execution_projection(p_id uuid) retur
  if r in ('advisor','viewer') then
  select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'email',p.email,'name',p.name,'role',p.role,'purpose',p.purpose,'coordinator',p.coordinator,'status',p.status,'expiresAt',p.expires_at,'acceptedAt',p.accepted_at,'identityAllowed',p.identity_allowed)),'[]') into items from kalling_private.execution_participants p where transaction_id=t.id;d=d||jsonb_build_object('participants',items);
  else
- named=jsonb_typeof(t.data#>'{identity,seller}')='object' and jsonb_typeof(t.data#>'{identity,buyer}')='object';
+ -- Names need both parties' permission, and a specialist also needs their own identity permission.
+ named=jsonb_typeof(t.data#>'{identity,seller}')='object' and jsonb_typeof(t.data#>'{identity,buyer}')='object' and (r in ('buyer','seller') or exists(select 1 from kalling_private.execution_participants p where p.id::text=r and p.transaction_id=t.id and p.identity_allowed));
  d=d-'buyerId'-'firmId'-'companyId'-'originalEstimate'-'stopReason'||jsonb_build_object('buyerId','','firmId','','companyId','','originalEstimate',null,'identity','{}'::jsonb,'participants','[]'::jsonb,'history','[]'::jsonb,'comparables','[]'::jsonb,
   -- A party can always tell a signed letter of intent has been recorded, even before its PDF is shared with them.
-  'loiRecorded',r in ('buyer','seller') and jsonb_array_length(coalesce(t.data->'lois','[]'::jsonb))>0);
+  'loiRecorded',r in ('buyer','seller') and t.data->>'state'<>'Abandoned' and jsonb_array_length(coalesce(t.data->'lois','[]'::jsonb))>0 and kalling_private.execution_current((t.data->'lois'->-1->>'fileId')::uuid));
  -- Without both identity permissions, a shared letter shows no names: the same rule as the local projection.
  select coalesce(jsonb_agg(case when named then l else l||jsonb_build_object('sellerEntity','Seller','buyerEntity',coalesce(t.data->>'buyerLabel','Buyer'),'signatories','[]'::jsonb) end),'[]') into items from jsonb_array_elements(t.data->'lois') l where kalling_private.execution_file_allowed((l->>'fileId')::uuid);d=jsonb_set(d,'{lois}',items);
  select coalesce(jsonb_agg(o),'[]') into items from jsonb_array_elements(t.data->'obligations') o where kalling_private.execution_file_allowed((o#>>'{source,fileId}')::uuid);d=jsonb_set(d,'{obligations}',items);

@@ -80,7 +80,8 @@ export function latestLoi(t:Transaction){return t.lois.at(-1);}
 export function ownerLoiStatus(t:Pick<Transaction,'state'|'lois'|'loiRecorded'>):string{
   if(t.state==='Closed')return 'Sale closed';if(t.state==='Abandoned')return 'Sale stopped';
   if(t.state==='LOI reviewed')return 'Letter of intent signed';
-  return t.lois.length||t.loiRecorded?'Letter of intent signed; your advisor is checking the signatures':'Letter of intent not signed yet';
+  // Parties get loiRecorded from their view; it already accounts for a replaced letter document.
+  return (t.loiRecorded??t.lois.length>0)?'Letter of intent signed; your advisor is checking the signatures':'Letter of intent not signed yet';
 }
 export function loiConfirmed(d:TxDb,t:Transaction){const l=latestLoi(t);return !!l?.review&&sourceCurrent(d,t,l.review.source)&&l.signatories.length>=2&&l.signatories.some(s=>s.side==='buyer')&&l.signatories.some(s=>s.side==='seller')&&l.signatories.every(s=>sourceCurrent(d,t,s.source));}
 export function saveLoi(d:TxDb,t:Transaction,a:ExecutionActor,p:Omit<LoiVersion,'version'|'createdAt'|'createdBy'|'review'>):TxDb{
@@ -117,10 +118,12 @@ export function projectTransaction(d:TxDb,t:Transaction,a:ExecutionActor):Transa
  requireTx(canReadTransaction(d,t,a),'Transaction access denied.');if(a.kind==='advisor')return structuredClone(t);
  const key=actorKey(a),visible=(x:{audience:string[]})=>x.audience.includes(key),allowed=new Set((d.executionFiles||[]).filter(f=>f.transactionId===t.id&&fileAllowed(d,t,f,a)).map(f=>f.id));
  const sources=(s:ExecutionSource[])=>s.filter(x=>allowed.has(x.fileId));
- const identity=!!t.identity.seller&&!!t.identity.buyer;
+ // Names need both parties' permission; a specialist also needs their own identity permission.
+ const identity=!!t.identity.seller&&!!t.identity.buyer&&(a.kind!=='guest'||!!t.participants.find(p=>p.id===a.id)?.identityAllowed);
  return {...structuredClone(t),...(a.kind==='guest'?{terms:undefined as unknown as OfferTerms,offerId:'',offerVersion:0,planningClose:undefined}:{}),buyerId:'',firmId:'',companyId:'',originalEstimate:null,participants:[],identity:{},history:[],stopReason:undefined,
   // A party can always tell a signed letter of intent has been recorded, even before its document is shared with them.
-  loiRecorded:a.kind!=='guest'&&t.lois.length>0,
+  // Only while the latest recorded letter's document is current: a replacement document waiting to be recorded is not signed.
+  loiRecorded:a.kind!=='guest'&&t.state!=='Abandoned'&&!!latestLoi(t)&&!!currentFile(d,latestLoi(t)!.fileId),
   lois:t.lois.filter(l=>allowed.has(l.fileId)).map(l=>({...l,sellerEntity:identity?l.sellerEntity:'Seller',buyerEntity:identity?l.buyerEntity:t.buyerLabel,signatories:identity?l.signatories:[],review:l.review&&allowed.has(l.review.source.fileId)?l.review:undefined})),
   obligations:t.obligations.filter(o=>allowed.has(o.source.fileId)),items:t.items.filter(visible).map(i=>({...structuredClone(i),requestor:identity?i.requestor:'',sources:sources(i.sources),history:[],review:i.review?{...i.review,externalAuthority:undefined}:undefined})),conditions:t.conditions.filter(visible).map(i=>({...structuredClone(i),sources:sources(i.sources),history:[]})),
   closes:a.kind==='guest'?[]:t.closes.map(c=>({...c,evidence:sources(c.evidence),handover:{guestIds:[],buyerFiles:[],sellerFiles:[]}})),comparables:[],cases:a.kind==='seller'?structuredClone(t.cases):[],closePackage:t.closePackage?{...t.closePackage,note:'Prepared for a completion review.'}:undefined};

@@ -28,3 +28,19 @@ test('the owner sees a recorded signed letter as signed even before its document
   assert.equal(v2.items.length,1);assert.equal(v2.items[0].requestor,'','no requester name without both identity permissions');
   assert.equal(T.projectTransaction(d,{...t,items:[item]},advisor).items[0].requestor,'Fictional Buyer Person','advisors still see it');
 });
+
+test('a replaced letter document no longer reads as signed, and a specialist needs their own identity permission (Codex review 4 of #39)',()=>{
+  let {d,t,seller}=transactionFixture();const f=fileInput(t);d=F.addFile(d,t,advisor,f);t=d.transactions[0];
+  d=T.saveLoi(d,t,advisor,{fileId:f.id,offerVersion:1,sellerEntity:'Fictional Seller LLC',buyerEntity:'Fictional Buyer LLC',structure:'Asset transaction; terms to counsel',executionDate:'2026-11-13',signatories:[{side:'seller',name:'Fictional Seller',role:'Manager',source:source(f)},{side:'buyer',name:'Fictional Buyer',role:'Manager',source:source(f)}]});t=d.transactions[0];
+  assert.equal(T.projectTransaction(d,t,seller).loiRecorded,true);
+  d=F.addFile(d,t,advisor,fileInput(t,{family:f.family,sha256:'b'.repeat(64)}));t=d.transactions[0];
+  const replaced=T.projectTransaction(d,t,seller);assert.equal(replaced.loiRecorded,false,'a newer document for the letter is waiting to be recorded');
+  assert.equal(T.ownerLoiStatus(replaced),'Letter of intent not signed yet');
+  const guest={kind:'guest',id:'g1',email:'fictional-cpa@example.invalid',confirmed:true};
+  const item={id:'q1',title:'Fictional question',category:'Financial',why:'',nextAction:'',owner:'Fictional Advisor',requestor:'Fictional Buyer Person',reviewer:'Fictional Advisor',contributors:[],due:{kind:'Unknown',reason:'to agree'},audience:['seller','buyer','g1'],priority:'Normal',blocking:false,authority:'Internal',status:'Open',revision:1,dependsOn:[],sources:[],thread:[],history:[]};
+  const ev={source:source(f),note:'Fictional permission recorded for this test.',external:true,reviewer:'Fictional Advisor',at:'2026-11-13T00:00:00Z'};
+  const named=(identityAllowed)=>({...t,items:[item],identity:{seller:ev,buyer:ev},participants:[{id:'g1',email:guest.email,name:'Fictional CPA',role:'CPA',purpose:'Review the reconciliation only.',coordinator:'Fictional Advisor',status:'Active',expiresAt:'2099-01-01T00:00:00Z',acceptedAt:'2026-11-13T00:00:00Z',identityAllowed}]});
+  assert.equal(T.projectTransaction(d,named(false),guest).items[0].requestor,'','a specialist without identity permission sees no names');
+  assert.equal(T.projectTransaction(d,named(true),guest).items[0].requestor,'Fictional Buyer Person','with their own permission they may');
+  assert.equal(T.projectTransaction(d,named(false),seller).items[0].requestor,'Fictional Buyer Person','the parties, with both permissions, may');
+});
