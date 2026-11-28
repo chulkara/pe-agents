@@ -1,0 +1,110 @@
+/* Kalling home page, after Sana: calm and centred, the product shown in use, tonal panels instead of keylines.
+   Values come from design/tokens.css. */
+.kh{--kh-max:1180px}
+.kh-wrap{max-width:var(--kh-max);margin:0 auto;padding:0 24px}
+.kh-sec{padding-top:96px}
+.kh-narrow{max-width:820px}
+.kh .kh-label{margin:0;font:600 14px/20px var(--k-ui);color:var(--k-grey-1);letter-spacing:0}
+.kh-head{display:grid;justify-items:center;gap:12px;text-align:center;margin-bottom:40px}
+.kh-head h2{margin:0;font:500 clamp(32px,4.2vw,56px)/1.04 var(--k-display);letter-spacing:-.015em!important;text-wrap:balance}
+.kh-head h2 span{color:var(--k-grey-2)}
+.kh .kh-muted{color:var(--k-grey-1)}
+.kh .kh-center{text-align:center;margin:32px 0 0}
+.kh .kh-under{max-width:60ch;margin:28px auto 0;text-align:center;color:var(--k-grey-1);font-size:16px;line-height:1.55}
+.kh-under a{color:#000;font-weight:600;text-underline-offset:3px}
+
+/* Hero: one centred line, one sentence, two pills */
+.kh-hero{display:grid;justify-items:center;text-align:center;gap:22px;padding:88px 24px 72px;max-width:1100px;margin:0 auto}
+.kh-title{margin:0;font:500 clamp(48px,8.4vw,112px)/.95 var(--k-display)!important;letter-spacing:-.025em!important}
+.kh .kh-lede{margin:0;max-width:46ch;font-size:19px;line-height:1.5;color:var(--k-grey-1)}
+.kh-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:6px}
+
+/* Four verb-led features */
+.kh-features{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;text-align:center;max-width:960px}
+.kh-feature{display:grid;justify-items:center;gap:6px;color:#000}
+.kh-feature svg{margin-bottom:4px}
+.kh-feature b{font:600 16px/22px var(--k-ui)}
+.kh-feature span{font-size:15px;line-height:21px;color:var(--k-grey-1);max-width:22ch}
+
+/* The product in use: a phone in a tonal band, with floating state chips */
+.kh-stage{position:relative;background:var(--k-powder-blue-tint);border-radius:var(--k-radius-panel);padding:72px 24px 0;overflow:hidden;display:grid;justify-items:center;min-height:440px}
+.kh-device{width:min(320px,100%);min-height:368px;background:var(--k-seashell);border:9px solid #000;border-bottom:0;border-radius:44px 44px 0 0;padding:30px 20px 0;display:grid;align-content:start;gap:14px;text-align:left}
+.kh-device-small{margin:0;font-size:13px;line-height:18px;color:var(--k-grey-1)}
+.kh-device-title{margin:0;font:500 26px/1.1 var(--k-display)}
+.kh-device-next{background:var(--k-wheat);border-radius:16px;padding:16px;display:grid;gap:4px;color:#000}
+.kh-device-next span{font:600 12px/16px var(--k-ui)}
+.kh-device-next b{font:500 17px/22px var(--k-display)}
+.kh-chips{position:absolute;inset:0;list-style:none;margin:0;padding:0;pointer-events:none;border:0}
+.kh-chips li{position:absolute;display:flex;align-items:center;gap:10px;background:#fff;border-radius:999px;box-shadow:0 0 0 1px rgba(10,10,10,.05),0 8px 16px rgba(10,10,10,.08);padding:8px 8px 8px 16px;font:500 14px/20px var(--k-ui);color:#000;border-bottom:0;max-width:calc(50% - 176px)}
+.kh-chips li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.kh-chips li b{flex-shrink:0;font:600 12px/16px var(--k-ui);padding:4px 10px;border-radius:999px;background:var(--k-powder-blue-tint);color:#000;white-space:nowrap}
+.kh-chips li b.due{background:var(--k-wheat)}
+.kh-chips li:nth-child(1){left:4%;top:18%}
+.kh-chips li:nth-child(2){left:2%;top:52%}
+.kh-chips li:nth-child(3){right:4%;top:26%}
+.kh-chips li:nth-child(4){right:3%;top:60%}
+
+/* Tonal panels */
+.kh-panel{border-radius:var(--k-radius-panel);padding:56px}
+.kh-value{background:var(--k-wheat-tint);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center}
+.kh-value h2{margin:12px 0;font:500 clamp(30px,3.6vw,48px)/1.05 var(--k-display)}
+.kh-value-card{background:#fff;border-radius:24px;padding:28px}
+.kh-value-card .ks-quick label{color:var(--k-grey-1)}
+.kh-deep{background:var(--k-deep);color:var(--k-seashell);display:grid;justify-items:center;text-align:center;gap:16px}
+.kh .kh-deep .kh-label{color:var(--k-wheat)}
+.kh-deep h2{margin:0;font:500 clamp(30px,3.6vw,48px)/1.05 var(--k-display);color:var(--k-seashell)}
+.kh .kh-deep p{max-width:56ch;margin:0;color:rgba(255,244,235,.82);line-height:1.55}
+.kh-btn-light{background:var(--k-seashell)!important;border-color:var(--k-seashell)!important;color:#000!important}
+.kh-btn-light:hover{background:var(--k-wheat)!important;border-color:var(--k-wheat)!important}
+.kh-btn-ghost{background:transparent!important;border-color:rgba(255,244,235,.55)!important;color:var(--k-seashell)!important}
+.kh-btn-ghost:hover{border-color:var(--k-seashell)!important}
+.kh-deep :focus-visible{outline-color:var(--k-wheat)!important}
+
+/* Before and after table */
+.kh-table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.5}
+.kh .kh-table td,.kh .kh-table tbody th{font-size:16px;line-height:1.5}
+.kh-table th,.kh-table td{text-align:left;vertical-align:top;padding:18px 16px;border-bottom:1px solid var(--k-line);white-space:normal}
+.kh-table thead th{font:600 14px var(--k-ui);color:var(--k-grey-1);border-bottom-color:#000}
+.kh-table tbody th{font:600 16px/1.4 var(--k-ui);width:22%}
+.kh-table td:nth-child(2){color:var(--k-grey-1);width:30%}
+.kh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Closing call */
+.kh-final{display:grid;justify-items:center;text-align:center;gap:16px;padding-top:120px;padding-bottom:120px}
+.kh-final h2{margin:0;font:500 clamp(36px,5vw,64px)/1.02 var(--k-display)}
+
+/* Floating pill: appears once the hero button scrolls away */
+.kh-pill{position:fixed;left:50%;bottom:24px;z-index:30;display:flex;align-items:center;gap:12px;background:#fff;border-radius:999px;box-shadow:0 0 0 1px rgba(10,10,10,.05),0 8px 16px rgba(10,10,10,.08);padding:8px 8px 8px 20px;font:500 15px/20px var(--k-ui);color:#000;transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:opacity .2s ease-out,transform .2s ease-out;white-space:nowrap}
+.kh-pill.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.kh-pill a{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:999px;background:#000;color:#fff;font-weight:600;text-decoration:none}
+.kh-pill a:focus-visible{outline:2px solid var(--k-french-blue);outline-offset:2px}
+
+@media (max-width:900px){
+  .kh-value{grid-template-columns:1fr;gap:28px}
+  .kh-chips li{max-width:none}
+}
+@media (max-width:760px){
+  .kh-sec{padding-top:72px}
+  .kh-hero{padding:56px 16px 48px;gap:18px}
+  .kh .kh-lede{font-size:17px}
+  .kh-wrap{padding-left:16px;padding-right:16px}
+  .kh-features{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px;gap:16px}
+  .kh-stage{padding:40px 16px 0;min-height:0}
+  /* On phones the chips sit in a list under the phone instead of floating over it */
+  .kh-stage{display:flex;flex-direction:column;align-items:center}
+  .kh-chips{position:static;display:grid;gap:8px;width:100%;padding:0 0 20px;order:2;margin-top:-1px;background:var(--k-powder-blue-tint)}
+  .kh-chips li{position:static;max-width:none;justify-content:space-between;border-radius:18px;align-items:center}
+  .kh-chips li b{white-space:normal;text-align:center;max-width:55%}
+  .kh-chips li span{white-space:normal}
+  .kh-device{min-height:300px;order:1;margin-bottom:20px;border-bottom:9px solid #000;border-radius:44px}
+  .kh-panel{padding:32px 20px}
+  .kh-table thead{display:none}
+  .kh-table,.kh-table tbody,.kh-table tr,.kh-table th,.kh-table td{display:block;width:auto!important}
+  .kh-table tr{border-bottom:1px solid var(--k-line);padding:14px 0}
+  .kh-table th,.kh-table td{border:0;padding:4px 0;white-space:normal;overflow-wrap:anywhere}
+  .kh-table td:nth-child(2)::before{content:'A typical broker: ';font-weight:600;color:var(--k-grey-1)}
+  .kh-table td:nth-child(3)::before{content:'Kalling: ';font-weight:600}
+  .kh-final{padding-top:80px;padding-bottom:96px}
+  .kh-pill{bottom:16px;font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){.kh-pill{transition:none}}
