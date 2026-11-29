@@ -20,12 +20,13 @@
 .kh h2+p,.kh-split-head p,.kh-two-side p{margin:0;font-size:18px;line-height:1.55;color:var(--k-grey-1);max-width:46ch}
 
 /* 1. Hero: the sentence is the design. Two lines at full width, the facts strip where logos would be. */
-.kh-hero{display:grid;justify-items:center;text-align:center;padding:104px 24px 0;max-width:var(--kh-wide);margin:0 auto}
-.kh-title{max-width:none!important;margin:0;font:500 clamp(42px,6.3vw,96px)/.96 var(--k-display)!important;letter-spacing:-.035em!important;text-wrap:balance}
+/* The whole hero, facts strip included, fits the first screen: spacing and type scale with the window height too */
+.kh-hero{display:grid;justify-items:center;text-align:center;padding:clamp(28px,9svh,104px) 24px 0;max-width:var(--kh-wide);margin:0 auto}
+.kh-title{max-width:none!important;margin:0;font:500 clamp(38px,min(6.3vw,11svh),96px)/.96 var(--k-display)!important;letter-spacing:-.035em!important;text-wrap:balance}
 .kh-title span{display:inline-block;color:inherit}
-.kh .kh-lede{margin:28px 0 0;max-width:44ch;font-size:20px;line-height:1.5;color:var(--k-grey-1)}
-.kh-hero .kh-actions{margin-top:32px}
-.kh-facts{list-style:none;margin:88px 0 0;padding:28px 0 0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--k-line)}
+.kh .kh-lede{margin:clamp(16px,3svh,28px) 0 0;max-width:44ch;font-size:20px;line-height:1.5;color:var(--k-grey-1)}
+.kh-hero .kh-actions{margin-top:clamp(20px,3.5svh,32px)}
+.kh-facts{list-style:none;margin:clamp(28px,8svh,88px) 0 0;padding:clamp(16px,3svh,28px) 0 0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--k-line)}
 .kh-facts li{display:flex;justify-content:center;align-items:center;gap:8px;font:500 16px/1.35 var(--k-ui);color:#000;padding:0 16px;text-wrap:balance}
 .kh-facts svg{color:var(--k-french-blue)}
 .kh-facts li+li{border-left:1px solid var(--k-line)}
@@ -197,11 +198,11 @@
   .kh{--kh-r:24px}
   .kh-sec{padding-top:80px}
   .kh-wrap{padding-left:16px;padding-right:16px}
-  .kh-hero{padding:56px 16px 0}
-  .kh .kh-lede{font-size:17px;margin-top:20px}
+  .kh-hero{padding:clamp(20px,5svh,56px) 16px 0}
+  .kh .kh-lede{font-size:17px;margin-top:clamp(12px,2.4svh,20px)}
   .kh h2+p,.kh-split-head p,.kh-two-side p{font-size:17px}
-  .kh-facts{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:56px;padding-top:0;border-top:0;gap:0}
-  .kh-facts li{padding:16px 12px;border-top:1px solid var(--k-line);font-size:15px}
+  .kh-facts{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:clamp(20px,5svh,56px);padding-top:0;border-top:0;gap:0}
+  .kh-facts li{padding:clamp(10px,1.8svh,16px) 10px;border-top:1px solid var(--k-line);font-size:14px}
   .kh-facts li+li{border-left:0}
   .kh-facts li:nth-child(even){border-left:1px solid var(--k-line)}
   .kh-center-head{margin-bottom:32px}
@@ -244,3 +245,6 @@
 @media (prefers-reduced-motion:reduce){.kh-pill{transition:none}}
 .kh .kh-table th,.kh .kh-table td{padding:18px 16px 18px 0}
 .kh .kh-table tbody tr:last-child>*{border-bottom:0}
+/* On small phones the demo note stays readable but short, so the hero still fits the first screen */
+@media (max-width:420px){.ks .buyer-demo{padding:8px 12px;font-size:12.5px;line-height:1.45}}
+@media (max-width:420px) and (max-height:700px){.kh .kh-lede{font-size:16px;line-height:1.45}.kh-facts li{padding:8px 10px}}

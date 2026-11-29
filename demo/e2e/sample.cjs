@@ -47,6 +47,10 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
   {await sp.setViewportSize({width:1440,height:900});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-title');
    const lines=await sp.evaluate(()=>{const h=document.querySelector('.kh-title');return Math.round(h.getBoundingClientRect().height/parseFloat(getComputedStyle(h).lineHeight));});
    assert.equal(lines,2,'the headline is two lines at 1440px');
+   // The whole hero, facts strip included, fits the first screen on laptops and phones (Karan, Nov 29).
+   for(const [w,h] of [[1280,720],[1440,900],[390,844],[375,667]]){await sp.setViewportSize({width:w,height:h});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-facts');await sp.waitForTimeout(300);
+     const bottom=await sp.evaluate(()=>document.querySelector('.kh-facts').getBoundingClientRect().bottom);assert.ok(bottom<=h,`the hero fits one screen at ${w}x${h} (ends at ${Math.round(bottom)}px)`);}
+   await sp.setViewportSize({width:1440,height:900});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-title');
    const H=await sp.evaluate(()=>document.documentElement.scrollHeight);for(let y=0;y<H;y+=600){await sp.evaluate(y=>scrollTo(0,y),y);await sp.waitForTimeout(60);}
    await sp.waitForFunction(()=>[...document.querySelectorAll('.kh img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:10000});
    const imgs=await sp.evaluate(()=>[...document.querySelectorAll('.kh img')].map(i=>({alt:i.getAttribute('alt'),src:i.currentSrc})));
