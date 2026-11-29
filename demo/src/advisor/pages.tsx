@@ -94,7 +94,7 @@ export function DealsPage(p:AdvisorProps){
   const menu=(r:typeof rows[number])=><select className="adv-stage-menu" aria-label={'Stage for '+r.c.name} value={r.stage} disabled={p.readOnly} onChange={e=>void move(r.c.id,e.target.value as SellStage)}>{sellStages.map(s=><option key={s}>{s}</option>)}</select>;
   const card=(r:typeof rows[number])=>{const v=headlineValue(r.c,r.l),days=daysInStage(r.c);return <article key={r.c.id} className={'adv-card'+(drag===r.c.id?' dragging':'')} draggable={!p.readOnly} onDragStart={e=>{setDrag(r.c.id);e.dataTransfer.setData('text/plain',r.c.id);e.dataTransfer.effectAllowed='move';}} onDragEnd={()=>{setDrag('');setOver('');}}>
     <button type="button" className="adv-card-open" onClick={()=>p.openDeal(r.c.id)}><strong>{r.c.name}</strong><small>{regionOf(r.c)}</small></button>
-    <p className="adv-card-value"><span className="k-figure">{v.value}</span> {v.label}</p>
+    <p className="adv-card-value">{v.label?<><span className="k-figure">{v.value}</span> {v.label}</>:<span className="adv-card-none">{v.value}</span>}</p>
     <dl><div><dt>Owner</dt><dd>{r.c.owner||'Not known yet'}</dd></div><div><dt>In stage</dt><dd>{days===null?'Not tracked':days===0?'Today':days+' day'+(days===1?'':'s')}</dd></div></dl>
     <p className="adv-card-next">{r.c.nextAction||'No next step'}{r.c.due?<span>, due {dt(r.c.due)}</span>:null}</p>{menu(r)}</article>;};
   return <div className="adv-page">

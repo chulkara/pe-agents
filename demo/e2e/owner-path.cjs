@@ -18,6 +18,11 @@ async function phoneCheck(page,where,{shot}={}){
   // Every visible button and expander in the owner's portal is at least 40px tall: thumbs, not mouse pointers.
   const small=await page.evaluate(()=>[...document.querySelectorAll('.portal-shell button, .portal-shell .btn, .portal-shell summary, .portal-mobilebar a')].filter(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&!el.closest('details:not([open]) > :not(summary)')&&r.height<40;}).map(el=>(el.textContent||el.getAttribute('aria-label')||el.className).trim().slice(0,40)));
   assert.deepEqual(small,[],`${where}: buttons smaller than 40px`);
+  // The new design: no black 1px rules between owner sections (filled buttons aside), and every section heading one size.
+  const black=await page.evaluate(()=>[...document.querySelectorAll('.portal-shell *:not(button):not(a):not(.btn)')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width||!r.height)return false;const c=getComputedStyle(e);return ['Top','Bottom'].some(x=>c['border'+x+'Width']==='1px'&&c['border'+x+'Color']==='rgb(0, 0, 0)');}).map(e=>e.className||e.tagName));
+  assert.deepEqual(black,[],`${where}: black rules between sections`);
+  const sizes=await page.evaluate(()=>[...new Set([...document.querySelectorAll('.portal-section>h2,.pro-panel>h2,.portal-messages>h2,.portal-docs>h2')].filter(h=>h.getBoundingClientRect().height>0).map(h=>getComputedStyle(h).fontSize))]);
+  assert.ok(sizes.length<=1,`${where}: section headings in more than one size (${sizes.join(', ')})`);
   if(OUT&&shot)await page.screenshot({path:`${OUT}/${shot}.png`,fullPage:true});
 }
 
