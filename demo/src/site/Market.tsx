@@ -45,7 +45,7 @@ export function ListingsPage({route}:{route:Route}){
   useEffect(()=>{const p=new URLSearchParams();if(f.q)p.set('q',f.q);if(f.state)p.set('state',f.state);if(f.region)p.set('region',f.region);if(f.focus)p.set('focus',f.focus);if(f.maxPrice)p.set('max',String(f.maxPrice));if(f.recurringOnly)p.set('recurring','1');if(f.sort&&f.sort!=='newest')p.set('sort',f.sort);history.replaceState(null,'','#/listings'+(p.size?'?'+p:''));},[f]);
   const list=filterListings(res.data||[],f),open=list.filter(l=>l.status!=='Sold'),sold=list.filter(l=>l.status==='Sold'&&!l.sample);
   return <>
-    <section className="ks-wrap ks-page-head"><h1 className="ks-display ks-display-s">HVAC companies for sale</h1><p>Every listing is anonymous. Create a buyer profile and sign a listing’s NDA to request the company name, financials and documents.</p></section>
+    <section className="ks-wrap ks-page-head"><p className="kh-label">Every listing is anonymous</p><h1 className="ks-display ks-display-s">HVAC companies for sale</h1><p>Every listing is anonymous. Create a buyer profile and sign a listing’s confidentiality agreement to request the company name, financials and documents.</p></section>
     <div className="ks-wrap ks-market">
       <form className="ks-filters" onSubmit={e=>e.preventDefault()} aria-label="Filter listings">
         <label className="ks-field"><span>Search</span><input type="search" value={f.q} onChange={e=>setF({...f,q:e.target.value})} placeholder="Refrigeration, Long Island…"/></label>
@@ -131,20 +131,16 @@ function OfferForm({l,busy,submit}:{l:ViewListing;busy:boolean;submit:(o:Paramet
 }
 
 export function BuyPage(){
-  return <>
-    <section className="ks-wrap ks-page-head"><h1 className="ks-display ks-display-s">Buying an HVAC company</h1><p>Kalling lists heating, cooling and refrigeration companies in New Jersey and New York. Profiles are free. You never pay Kalling a fee to buy.</p><div className="ks-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile</a><a className="ks-btn" href={href('/listings')}>Browse listings</a></div></section>
-    <section className="ks-wrap"><ol className="ks-steps ks-steps-long">
-      <li><div className="ks-step-head"><h3>Create a profile</h3></div><p>Tell us who you are, the regions you want and how you plan to pay. Sellers want to know their company is going to someone capable.</p></li>
-      <li><div className="ks-step-head"><h3>Sign the listing NDA</h3></div><p>Each listing has its own confidentiality agreement. Read it and sign it online in a minute.</p></li>
-      <li><div className="ks-step-head"><h3>Get approved</h3></div><p>An advisor reviews your request, usually within one business day. We may ask for proof of funds or a lender pre-qualification before sharing financials.</p></li>
-      <li><div className="ks-step-head"><h3>Review and ask</h3></div><p>See the company name, financial statements and documents. Ask questions on the listing page, then meet the owner.</p></li>
-      <li><div className="ks-step-head"><h3>Offer and close</h3></div><p>Submit an indication of interest or letter of intent. Your advisor coordinates diligence, the lender and the license transition through closing.</p></li>
-    </ol></section>
-    <section className="ks-band"><div className="ks-wrap ks-two">
+  return <div className="kp">
+    <section className="ks-wrap ks-page-head"><p className="kh-label">For buyers</p><h1 className="ks-display ks-display-s">Buying an HVAC company</h1><p>Kalling lists heating, cooling and refrigeration companies in New Jersey and New York. Profiles are free. You never pay Kalling a fee to buy.</p><div className="ks-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile</a><a className="ks-btn" href={href('/listings')}>Browse listings</a></div></section>
+    <section className="ks-wrap kh-sec"><div className="kh-head"><p className="kh-label">About two weeks to see a company’s name</p><h2>How buying works</h2></div>
+      <ol className="kp-steps"><li><span className="kp-num" aria-hidden="true">1</span><h3>Create a profile</h3><p>Tell us who you are, the regions you want and how you plan to pay. Sellers want to know their company is going to someone capable.</p></li><li><span className="kp-num" aria-hidden="true">2</span><h3>Sign the confidentiality agreement</h3><p>Each listing has its own confidentiality agreement. Read it and sign it online in a minute.</p></li><li><span className="kp-num" aria-hidden="true">3</span><h3>Get approved</h3><p>An advisor reviews your request, usually within one business day. We may ask for proof of funds or a lender pre-qualification before sharing financials.</p></li><li><span className="kp-num" aria-hidden="true">4</span><h3>Review and ask</h3><p>See the company name, financial statements and documents. Ask questions on the listing page, then meet the owner.</p></li><li><span className="kp-num" aria-hidden="true">5</span><h3>Offer and close</h3><p>Submit an indication of interest or letter of intent. Your advisor coordinates diligence, the lender and the license transition through closing.</p></li></ol></section>
+    <section className="ks-wrap kh-sec"><div className="kp-panel"><div className="ks-two">
       <div><h2>The license question</h2><p className="ks-lede">In New Jersey, an HVACR business must have a licensed master HVACR contractor as its bona fide representative. If you aren’t licensed, plan for a licensed employee or the seller to fill that role. Every listing shows how the seller expects to handle it.</p></div>
       <div><h2>Financing</h2><p className="ks-lede">Many buyers use SBA 7(a) loans with a seller note. Listings show whether the seller will consider financing. Your advisor can introduce lenders who know the HVAC trade. Kalling doesn’t lend or give lending advice.</p></div>
-    </div></section>
-  </>;
+    </div></div></section>
+    <section className="ks-wrap kh-final"><p className="kh-label">Free to join</p><h2>Find your next company</h2><div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile</a><a className="ks-btn" href={href('/listings')}>Browse listings</a></div></section>
+  </div>;
 }
 
 export function AccountPage({route}:{route:Route}){
