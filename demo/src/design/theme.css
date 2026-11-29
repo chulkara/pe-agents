@@ -24,6 +24,8 @@ button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag
 .btn.primary{background:var(--k-french-blue);border-color:var(--k-french-blue);color:#fff}
 .btn.primary:hover{background:var(--k-french-blue-deep);border-color:var(--k-french-blue-deep);color:#fff}
 .btn:focus-visible,.nav-item:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--k-french-blue);outline-offset:2px}
+/* Disabled actions are a quiet silver pill, not a faded blue one */
+.btn:disabled,.btn.primary:disabled,.k-btn:disabled{background:var(--k-silver);border-color:var(--k-silver);color:#3d4249;opacity:1;cursor:not-allowed}
 .badge{border-radius:var(--k-radius-pill);padding:4px 10px;font-size:12px;font-weight:600;background:var(--k-powder-blue-tint);color:#000}
 .badge.green{background:var(--k-green-soft);color:var(--k-green)}
 

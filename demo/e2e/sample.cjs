@@ -17,6 +17,13 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
   const msgs=p.locator('#portal-messages');await msgs.locator('textarea').fill('Is the license really the biggest thing?');await msgs.getByRole('button',{name:'Send',exact:true}).click();
   await p.getByText('Is the license really the biggest thing?').waitFor();
   assert.deepEqual(await p.evaluate(()=>Object.keys(localStorage)),[],'nothing saved in the browser');
+  // The new design on the owner's phone: add-someone expanders are tappable pills with no browser triangle,
+  // the buyer-fit link sits on one line with its sentence or wraps cleanly, and no black rules divide sections.
+  const adds=await p.evaluate(()=>[...document.querySelectorAll('.pro-add>summary')].map(s=>{const c=getComputedStyle(s),r=s.getBoundingClientRect();return {text:s.textContent.trim(),h:r.height,radius:parseFloat(c.borderTopLeftRadius),list:c.display};}));
+  assert.equal(adds.length,2,'staff and CPA expanders are shown');
+  for(const a of adds){assert.ok(a.h>=44&&a.radius>=20&&a.list!=='list-item',a.text+' reads as a pill button');}
+  const black=await p.evaluate(()=>[...document.querySelectorAll('.portal-shell *:not(button):not(a):not(.btn)')].filter(e=>{const c=getComputedStyle(e);return ['Top','Bottom'].some(s=>c['border'+s+'Width']==='1px'&&c['border'+s+'Color']==='rgb(0, 0, 0)');}).map(e=>e.className).slice(0,5));
+  assert.deepEqual(black,[],'no black rules between owner sections');
   if(OUT)await p.screenshot({path:OUT+'/sample.png'});
   await p.getByRole('button',{name:'Start over'}).click();await p.waitForSelector('#portal-sale-ready');
   assert.equal(await p.getByText('Is the license really the biggest thing?').count(),0,'Start over resets');
