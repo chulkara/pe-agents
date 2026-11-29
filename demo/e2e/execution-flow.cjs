@@ -23,6 +23,8 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Executi
       await frame.getByRole('heading',{name:headings[surface],exact:true,level:1}).waitFor();
       if(['advisor','owner','buyer'].includes(surface))await frame.getByRole('heading',{name:surface==='owner'?'Your completed sale':'Your completed acquisition',exact:true}).waitFor();
       if(surface==='owner'){
+        // After the sale, the owner's past offers fold away instead of listing every field.
+        assert.match(await frame.locator('#portal-offers h2').innerText(),/Offers you compared/);assert.equal(await frame.locator('#portal-offers details[open]').count(),0);
         // The owner's closed sale reads in plain words: no deal jargon, no cents on whole amounts, no business questions after the sale.
         // Quotes from documents stay word for word, so they are left out of the wording check.
         const text=await frame.locator('.ex-workspace').evaluate(el=>{const c=el.cloneNode(true);c.querySelectorAll('q,blockquote,.ex-sources').forEach(n=>n.remove());return c.innerText||c.textContent;});

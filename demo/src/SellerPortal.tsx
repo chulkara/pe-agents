@@ -84,7 +84,7 @@ export default function SellerPortal({store,portalId,preview=false,top,room,pros
         </section>}
         {!gated&&<MemorandumReview b={b} store={store} readOnly={readOnly} refresh={refresh}/>}
         {!gated&&<OwnerDataRoom room={room} portalId={portalId} readOnly={readOnly} firm={p.firmName}/>}
-        {!gated&&<OwnerOfferComparison store={store} portalId={portalId} readOnly={readOnly}/>}
+        {!gated&&<OwnerOfferComparison store={store} portalId={portalId} readOnly={readOnly} txs={txs}/>}
         {/* The business story is for the memorandum buyers read; once the sale has closed it is no longer asked for. */}
         {!gated&&saleStage(b,txs)<4&&<AboutBusiness b={b} store={store} readOnly={readOnly} refresh={refresh}/>}
         {b.buyers.length>0&&<section id="portal-buyers" className="portal-section"><h2>Interested buyers</h2>
