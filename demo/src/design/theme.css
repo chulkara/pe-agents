@@ -44,8 +44,9 @@ button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag
 .k-progress-sent{background:var(--k-powder-blue)}
 .k-toast{background:var(--k-deep);color:var(--k-seashell)}
 /* Quiet buttons are a plain underlined link with room to breathe: no outline, even on hover */
-.k-btn-quiet,.k-btn-quiet:hover{border-color:transparent;background:transparent;padding:0 12px;text-decoration:underline;text-underline-offset:3px}
-.k-btn-quiet:hover{text-decoration-thickness:2px}
+.k-btn-quiet{border-color:transparent;background:transparent;padding:0 12px;text-decoration:underline;text-underline-offset:3px}
+/* Hover only thickens the underline; it never moves the text (no padding here, so local alignment such as the Deal Room Back link holds) */
+.k-btn-quiet:hover{border-color:transparent;background:transparent;text-decoration-thickness:2px}
 
 /* Surfaces */
 .panel{border-radius:var(--k-radius-panel);border-color:var(--k-line);background:#fff}
@@ -126,7 +127,9 @@ h1,h2,h3{letter-spacing:-.01em!important}
 /* Research desk: the older grey tiles become white cards on seashell, with the figure serif for counts */
 :root .desk-queues>button{background:#fff;border-color:var(--k-line);border-radius:var(--k-radius-card);color:#000}
 :root .desk-queues>button:hover{border-color:#000}
-:root .desk-queues>button.selected{outline:2px solid var(--k-french-blue)}
+/* Selected is a tinted fill with a blue border; keyboard focus is the separate offset outline, so the two never look alike */
+:root .desk-queues>button.selected{outline:none;border-color:var(--k-french-blue);background:var(--k-french-blue-tint);box-shadow:inset 0 0 0 1px var(--k-french-blue)}
+:root .desk-queues>button:focus-visible{outline:2px solid #000;outline-offset:3px}
 :root .desk-queues strong{font:400 34px/1 var(--k-figure)}
 :root .desk-queues small{color:var(--k-grey-1);font-size:12px}
 :root .desk-company-avatar,:root .desk-empty-icon,:root .desk-work-icon{background:var(--k-powder-blue-tint);border-color:transparent;color:var(--k-french-blue-deep)}
