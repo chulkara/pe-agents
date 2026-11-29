@@ -34,7 +34,7 @@
 .portal-nav em,.portal-admin-tabs em,.portal-mobilebar em{font-style:normal;font-size:11px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:var(--k-radius-pill);background:var(--k-peri);color:#000;display:inline-grid;place-items:center}
 .portal-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:36px;align-items:start}
 .portal-section{margin-bottom:40px;scroll-margin-top:84px}
-.portal-section>h2,.pro-panel>h2{font:500 clamp(28px,3.2vw,34px)/1.1 var(--k-display);letter-spacing:-.01em;margin:0 0 14px}
+.portal-section>h2,.pro-panel>h2,.portal-messages>h2,.portal-docs>h2{font:500 clamp(28px,3.2vw,34px)/1.1 var(--k-display);letter-spacing:-.01em;margin:0 0 14px}
 .portal-lede{font-size:15px;line-height:1.6;color:var(--k-grey-1);margin:-4px 0 18px;max-width:64ch}
 .portal-empty{font-size:14px;color:var(--k-grey-1);padding:18px 0;border-top:1px solid var(--k-line);margin:0;line-height:1.55}
 .portal-steps{list-style:none;margin:0;padding:4px 20px;background:#fff;border:1px solid var(--k-line);border-radius:var(--k-radius-panel)}
@@ -78,13 +78,13 @@
 .portal-buyer-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.portal-buyers h3{font:500 18px var(--k-font);margin:0}
 .portal-buyers p{font-size:14px;line-height:1.6;color:var(--k-grey-1);margin:10px 0}.portal-buyers small{font:450 13px/1.5 var(--k-ui);color:#000}
 .portal-side{position:sticky;top:84px;display:grid;gap:18px}
-.portal-messages{background:#fff;border:1px solid var(--k-line);border-radius:var(--k-radius-panel);padding:20px}.portal-messages>h2{font-size:22px}
+.portal-messages{background:#fff;border:1px solid var(--k-line);border-radius:var(--k-radius-panel);padding:20px}
 .portal-thread{max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:2px 2px 10px}
 .portal-msg{max-width:88%;padding:12px 15px;border-radius:16px;font-size:15px;line-height:1.55}.portal-msg p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.portal-msg small{display:block;font:450 11px var(--k-ui);margin-top:6px;opacity:.8}
 .portal-msg.mine{align-self:flex-end;border-bottom-right-radius:4px}.portal-msg.theirs{align-self:flex-start;border-bottom-left-radius:4px}
 .portal-msg.seller{background:var(--k-purple);color:#fff}.portal-msg.firm{background:var(--k-peri-soft);color:#000}
 .portal-messages form{display:grid;gap:8px;margin-top:6px}.portal-messages form .btn{justify-self:end;min-height:44px}
-.portal-docs{padding:20px;border-radius:var(--k-radius-panel);border:1px solid var(--k-line);background:#fff;margin:0}.portal-docs>h2{font-size:22px}
+.portal-docs{padding:20px;border-radius:var(--k-radius-panel);border:1px solid var(--k-line);background:#fff;margin:0}
 .portal-docs .k-keylines>li{display:grid;gap:2px}.portal-docs li>small{font:450 12px var(--k-ui);color:var(--k-grey-1);margin-left:21px}
 .portal-access{display:flex;gap:6px;align-items:flex-start;font:450 12px var(--k-ui);color:var(--k-green);margin:12px 0 0;line-height:1.5}.portal-access svg{flex-shrink:0;margin-top:2px}
 .portal-mobilebar{display:none}
