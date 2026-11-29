@@ -50,7 +50,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    const H=await sp.evaluate(()=>document.documentElement.scrollHeight);for(let y=0;y<H;y+=600){await sp.evaluate(y=>scrollTo(0,y),y);await sp.waitForTimeout(60);}
    await sp.waitForFunction(()=>[...document.querySelectorAll('.kh img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:10000});
    const imgs=await sp.evaluate(()=>[...document.querySelectorAll('.kh img')].map(i=>({alt:i.getAttribute('alt'),src:i.currentSrc})));
-   assert.ok(imgs.length>=6,'six photographs on the home page');for(const i of imgs){assert.equal(i.alt,'',i.src+' is decorative');assert.match(i.src,/\.webp/,i.src+' is WebP');}
+   assert.ok(imgs.length>=4,'four photographs on the home page');for(const i of imgs){assert.equal(i.alt,'',i.src+' is decorative');assert.match(i.src,/\.webp/,i.src+' is WebP');}
    const big=await sp.evaluate(async srcs=>{const out=[];for(const s of srcs){const r=await fetch(s);const n=(await r.arrayBuffer()).byteLength;if(n>260*1024)out.push(s+' '+n);}return out;},imgs.map(i=>i.src));
    assert.deepEqual(big,[],'no home photograph over 260 KB');}
   assert.deepEqual(errs,[]);console.log('sample: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

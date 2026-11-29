@@ -26,39 +26,33 @@
 .kh .kh-lede{margin:28px 0 0;max-width:44ch;font-size:20px;line-height:1.5;color:var(--k-grey-1)}
 .kh-hero .kh-actions{margin-top:32px}
 .kh-facts{list-style:none;margin:88px 0 0;padding:28px 0 0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--k-line)}
-.kh-facts li{font:500 16px/1.35 var(--k-ui);color:#000;padding:0 16px;text-wrap:balance}
+.kh-facts li{display:flex;justify-content:center;align-items:center;gap:8px;font:500 16px/1.35 var(--k-ui);color:#000;padding:0 16px;text-wrap:balance}
+.kh-facts svg{color:var(--k-french-blue)}
 .kh-facts li+li{border-left:1px solid var(--k-line)}
 @media (prefers-reduced-motion:no-preference){
   .kh-title span{animation:kh-rise .9s cubic-bezier(.2,.7,.2,1) both}
   .kh-title span+span{animation-delay:.12s}
   .kh-hero .kh-lede,.kh-hero .kh-actions{animation:kh-fade .9s .3s ease-out both}
-  .kh-stage-photo{animation:kh-settle 1.6s .2s cubic-bezier(.2,.7,.2,1) both}
 }
 @keyframes kh-rise{from{opacity:0;transform:translateY(.35em)}to{opacity:1;transform:none}}
 @keyframes kh-fade{from{opacity:0}to{opacity:1}}
-@keyframes kh-settle{from{transform:scale(1.06)}to{transform:none}}
+@media (prefers-reduced-motion:no-preference) and (min-width:1140px){.kh-device{animation:kh-up 1.1s .25s cubic-bezier(.2,.7,.2,1) both}}
+@keyframes kh-up{from{transform:translateY(48px);opacity:.4}to{transform:none;opacity:1}}
 
-/* 2. The owner stage: a tinted box with its own head and four verbs, then the phone over the rooftop */
-.kh-stagebox{max-width:var(--kh-wide);margin-top:96px}
-.kh-stagebox{background:var(--k-white);border-radius:var(--kh-r);padding-top:80px;padding-bottom:16px;padding-left:16px;padding-right:16px;box-shadow:0 0 0 1px var(--k-line)}
-.kh-stagebox-head{display:grid;justify-items:center;text-align:center;gap:18px}
-.kh-stagebox-head .ks-btn{margin-top:8px}
-.kh-features{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;text-align:center;margin:64px auto 56px;max-width:980px}
-.kh-feature{display:grid;justify-items:center;gap:6px;color:#000}
-.kh-feature svg{margin-bottom:6px;color:var(--k-french-blue)}
-.kh-feature b{font:600 16px/22px var(--k-ui)}
-.kh-feature span{font-size:15px;line-height:21px;color:var(--k-grey-1);max-width:22ch}
-.kh-stage{position:relative;border-radius:calc(var(--kh-r) - 12px);overflow:hidden;min-height:620px;display:grid;justify-items:center;align-items:end;padding:96px 24px 0;isolation:isolate}
-.kh-stage-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;z-index:-1}
-.kh-stage::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(22,8,18,0) 45%,rgba(22,8,18,.35))}
-.kh-device{width:min(330px,100%);min-height:420px;background:var(--k-seashell);border:9px solid #000;border-bottom:0;border-radius:46px 46px 0 0;padding:32px 22px 0;display:grid;align-content:start;gap:14px;text-align:left;box-shadow:0 30px 80px rgba(22,8,18,.45)}
+/* 2. The product on one solid colour: a powder-blue stage, the phone rising from its floor */
+.kh-widewrap{max-width:var(--kh-wide)}
+.kh-center-head{display:grid;justify-items:center;text-align:center;gap:18px;margin-bottom:48px}
+.kh-center-foot{display:grid;justify-items:center;text-align:center;gap:22px;margin-top:40px}
+.kh-center-foot p{margin:0;max-width:52ch;font-size:18px;line-height:1.55;color:var(--k-grey-1)}
+.kh-stage{position:relative;border-radius:var(--kh-r);overflow:hidden;min-height:600px;display:grid;justify-items:center;align-items:end;padding:88px 24px 0;background:var(--k-powder-blue);background-image:radial-gradient(ellipse 60% 70% at 50% 100%,rgba(255,244,235,.55),transparent 70%)}
+.kh-device{width:min(340px,100%);min-height:440px;background:var(--k-seashell);border:9px solid #000;border-bottom:0;border-radius:48px 48px 0 0;padding:34px 22px 0;display:grid;align-content:start;gap:14px;text-align:left;box-shadow:0 30px 80px rgba(46,56,108,.35)}
 .kh-device-small{margin:0;font-size:13px;line-height:18px;color:var(--k-grey-1)}
 .kh-device-title{margin:0;font:500 28px/1.1 var(--k-display)}
 .kh-device-next{background:var(--k-wheat);border-radius:16px;padding:16px;display:grid;gap:4px;color:#000}
 .kh-device-next span{font:600 12px/16px var(--k-ui)}
 .kh-device-next b{font:500 18px/23px var(--k-display)}
 .kh-chips{position:absolute;inset:0;list-style:none;margin:0;padding:0;pointer-events:none;border:0}
-.kh-chips li{position:absolute;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:999px;box-shadow:0 10px 30px rgba(22,8,18,.22);padding:8px 8px 8px 16px;font:500 14px/20px var(--k-ui);color:#000;border-bottom:0;max-width:calc(50% - 190px)}
+.kh-chips li{position:absolute;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:999px;box-shadow:0 10px 30px rgba(46,56,108,.18);padding:8px 8px 8px 16px;font:500 14px/20px var(--k-ui);color:#000;border-bottom:0;max-width:calc(50% - 196px)}
 .kh-chips li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .kh-chips li b{flex-shrink:0;font:600 12px/16px var(--k-ui);padding:4px 10px;border-radius:999px;background:var(--k-powder-blue-tint);color:#000;white-space:nowrap}
 .kh-chips li b.due{background:var(--k-wheat)}
@@ -68,7 +62,6 @@
 .kh-chips li:nth-child(4){right:4%;top:56%}
 
 /* 3. The promise: a cinematic photograph with one serif sentence over its darker side */
-.kh-promisewrap{max-width:var(--kh-wide)}
 .kh-promise{position:relative;margin:0;border-radius:var(--kh-r);overflow:hidden;min-height:560px;display:flex;align-items:center;isolation:isolate;color:var(--k-seashell)}
 .kh-promise-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%;z-index:-2}
 .kh-promise::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(61,21,52,.96) 0%,rgba(61,21,52,.88) 38%,rgba(61,21,52,.2) 72%,rgba(61,21,52,0))}
@@ -85,12 +78,11 @@
 .kh-btn-ghost:hover{border-color:var(--k-seashell)!important}
 .kh-promise :focus-visible,.kh-end :focus-visible,.kh-deep :focus-visible{outline-color:var(--k-wheat)!important}
 
-/* 4. The estimate on wheat, its card floating over a photograph */
-.kh-value{background:var(--k-wheat-tint);border-radius:var(--kh-r);padding:16px 16px 16px 64px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:56px;align-items:center}
-.kh-value-text{display:grid;gap:18px;padding:48px 0}
-.kh-value-stage{position:relative;border-radius:calc(var(--kh-r) - 12px);overflow:hidden;min-height:600px;display:grid;place-items:center;padding:40px;isolation:isolate}
-.kh-value-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
-.kh-value-card{width:100%;max-width:440px;background:#fff;border-radius:24px;padding:28px;box-shadow:0 30px 80px rgba(22,8,18,.28)}
+/* 5. The estimate on wheat: words left, the live card right */
+.kh-value{background:var(--k-wheat);border-radius:var(--kh-r);padding:72px 64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:56px;align-items:center}
+.kh-value-text{display:grid;gap:18px}
+.kh .kh-value-text p{color:#3d3a33}
+.kh-value-card{width:100%;background:#fff;border-radius:24px;padding:28px;box-shadow:0 24px 60px rgba(61,21,52,.14)}
 .kh-value-card .ks-quick label{color:var(--k-grey-1)}
 
 /* 5. Ledger-style section heads: heading left, reason right */
@@ -117,11 +109,42 @@
 .kh-tag-2{right:-4%;top:44%}
 .kh-tag-3{left:2%;bottom:6%}
 
-/* 8. Region: a tall street photograph beside the case for one market */
-.kh-region{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:start}
-.kh-region-photo{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--kh-r);position:sticky;top:120px}
-.kh-region-text{display:grid;gap:18px;padding-top:24px}
-.kh-region-text .kh-table{margin-top:24px}
+/* 8. One market: a tall photograph of the trade beside six tiles, each against the usual way */
+.kh-bento{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}
+.kh-bento-photo{width:100%;height:100%;min-height:560px;object-fit:cover;object-position:62% 50%;border-radius:var(--kh-r)}
+.kh-bento-tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.kh-bento-tiles li{display:grid;align-content:start;gap:10px;padding:28px;border-radius:24px;background:var(--k-white);box-shadow:0 0 0 1px var(--k-line)}
+.kh-bento-tiles svg{width:28px;height:28px;padding:6px;box-sizing:border-box;border-radius:50%;background:var(--k-green-soft);color:var(--k-green);margin-bottom:10px}
+.kh-bento-tiles b{font:600 17px/1.35 var(--k-ui);color:#000}
+.kh-bento-tiles span{font-size:14px;line-height:1.45;color:var(--k-grey-1)}
+
+/* 3. The four steps: tall solid colour cards that scroll sideways, each with one piece of the product */
+.kh-rail-head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:40px}
+.kh-rail-nav{display:flex;gap:8px}
+.kh-round{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid var(--k-silver-strong);background:#fff;color:#000;cursor:pointer}
+.kh-round:hover{border-color:#000}
+.kh-rail{list-style:none;margin:0;padding:0 max(24px,calc((100vw - var(--kh-max)) / 2 + 24px)) 8px;display:grid;grid-auto-flow:column;grid-auto-columns:clamp(300px,29vw,420px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:max(24px,calc((100vw - var(--kh-max)) / 2 + 24px));scrollbar-width:none}
+.kh-rail::-webkit-scrollbar{display:none}
+.kh-card{scroll-snap-align:start;display:grid;gap:16px;align-content:start}
+.kh-card-art{position:relative;aspect-ratio:4/5;border-radius:24px;padding:28px;display:grid;align-content:end;gap:10px;overflow:hidden}
+.kh-card-wheat .kh-card-art{background:var(--k-wheat)}
+.kh-card-powder .kh-card-art{background:var(--k-powder-blue)}
+.kh-card-violet .kh-card-art{background:var(--k-deep);color:var(--k-seashell)}
+.kh-card-blue .kh-card-art{background:var(--k-french-blue);color:#fff}
+.kh-card-num{position:absolute;top:18px;left:26px;font:400 clamp(72px,7vw,108px)/1 var(--k-figure);opacity:.9}
+.kh-card-tag{position:absolute;top:22px;right:20px;font:600 12px/16px var(--k-ui);padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.7);color:#000}
+.kh-card-violet .kh-card-tag,.kh-card-blue .kh-card-tag{background:rgba(255,244,235,.16);color:inherit}
+.kh .kh-card-art p{margin:0}
+.kh-mini-label{font:600 13px/18px var(--k-ui);opacity:.8}
+.kh-mini-fig{font:400 clamp(44px,4.2vw,60px)/1 var(--k-figure);letter-spacing:-.01em}
+.kh-mini-sub{font-size:14px;line-height:1.45;opacity:.85}
+.kh-mini-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(255,255,255,.92);color:#000;border-radius:14px;padding:12px 12px 12px 14px;font:500 14px/1.3 var(--k-ui)}
+.kh-card-violet .kh-mini-row{background:rgba(255,244,235,.96)}
+.kh-mini-row b{flex-shrink:0;font:600 12px/16px var(--k-ui);padding:4px 10px;border-radius:999px;background:var(--k-green-soft);color:var(--k-green)}
+.kh-mini-row b.due{background:var(--k-wheat);color:#000}
+.kh-mini-note{display:flex;gap:8px;align-items:center;font:500 13px/1.4 var(--k-ui);color:var(--k-wheat);margin-top:6px!important}
+.kh-card-cap{margin:0;font-size:16px;line-height:1.5;color:var(--k-grey-1);max-width:36ch}
+.kh-card-cap b{color:#000;font-weight:600}
 
 /* Before and after table */
 .kh-table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.5}
@@ -153,11 +176,11 @@
 
 /* Tablets */
 @media (max-width:1060px){
-  .kh-value{grid-template-columns:1fr;padding:16px;gap:8px}
-  .kh-value-text{padding:40px 32px 24px}
-  .kh-two,.kh-region{grid-template-columns:1fr;gap:32px}
-  .kh-two-side,.kh-region-photo{position:static}
-  .kh-region-photo{aspect-ratio:4/3;max-height:560px}
+  .kh-value{grid-template-columns:1fr;padding:48px 40px;gap:32px}
+  .kh-two{grid-template-columns:1fr;gap:32px}
+  .kh-two-side{position:static}
+  .kh-bento{grid-template-columns:1fr}
+  .kh-bento-photo{min-height:0;aspect-ratio:16/10}
   .kh-buyers{grid-template-columns:1fr;padding:48px 40px}
 }
 /* Below 1140px there is no room beside the phone, so the chips become a list under it (tablets and phones) */
@@ -168,7 +191,6 @@
   .kh-chips li b{white-space:normal;text-align:center;max-width:55%}
   .kh-chips li span{white-space:normal}
   .kh-device{min-height:320px;order:1;border-bottom:9px solid #000;border-radius:46px}
-  .kh-stage::after{background:linear-gradient(180deg,rgba(22,8,18,.1),rgba(22,8,18,.55))}
 }
 /* Phones */
 @media (max-width:760px){
@@ -182,14 +204,19 @@
   .kh-facts li{padding:16px 12px;border-top:1px solid var(--k-line);font-size:15px}
   .kh-facts li+li{border-left:0}
   .kh-facts li:nth-child(even){border-left:1px solid var(--k-line)}
-  .kh-stagebox{margin-top:64px;padding:48px 8px 8px}
-  .kh-stagebox-head{padding:0 12px}
-  .kh-features{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px;gap:16px;margin:48px auto 40px;padding:0 8px}
+  .kh-center-head{margin-bottom:32px}
+  .kh-center-foot p{font-size:17px}
+  .kh-rail-head{margin-bottom:28px}
+  .kh-rail-nav{display:none}
+  .kh-rail{grid-auto-columns:82%;padding:0 16px 8px;scroll-padding-left:16px}
+  .kh-card-art{padding:22px}
+  .kh-bento-tiles{grid-template-columns:1fr}
+  .kh-bento-tiles li{padding:22px}
   .kh-promise{min-height:0;align-items:flex-end}
   .kh-promise::before{background:linear-gradient(180deg,rgba(61,21,52,.15) 0%,rgba(61,21,52,.85) 45%,rgba(61,21,52,.97))}
   .kh-promise-body{padding:200px 24px 32px}
-  .kh-value-text{padding:28px 12px 16px}
-  .kh-value-stage{min-height:0;padding:24px 12px}
+  .kh-value{padding:32px 16px 16px}
+  .kh-value-text{padding:0 8px}
   .kh-value-card{padding:20px}
   .kh-split-head,.kh-split-row{grid-template-columns:1fr;margin-bottom:32px}
   .kh-split-head p{justify-self:start}
