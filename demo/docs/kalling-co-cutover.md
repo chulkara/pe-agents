@@ -6,13 +6,22 @@ After this change merges, three things outside the site still point at the old a
 
 ## 1. The local drafting worker (only the profiles already installed on the Mac)
 
-The worker runs from a pinned copy of its code under `~/Library/Application Support/Kalling/worker-<profile>/releases/`. A site deploy or a restart does not update that copy, so an installed worker keeps refusing requests from kalling.co until it is reinstalled. There are two profiles, `default` and `pilot`. Reinstall only a profile that is already installed: installing one that is not would add a new login service. Keep each profile's model (4B, 8B or 14B), because `install` uses 4B unless `--model` is given.
+The worker runs from a pinned copy of its code under `~/Library/Application Support/Kalling/worker-<profile>/releases/`. A site deploy or a restart does not update that copy, so an installed worker keeps refusing requests from kalling.co until it is reinstalled from the merged code. There are two profiles, `default` and `pilot`. Reinstall only a profile that is already installed: installing one that is not would add a new login service. Keep each profile's model (4B, 8B or 14B), because `install` uses 4B unless `--model` is given.
 
-First update the code:
+First put the checkout on the merged `main`. A plain `git pull` updates whichever branch happens to be checked out, which can be an old one, so name `main` explicitly:
 
 ```sh
-cd ~/Downloads/pe-agents-rehearsal && git pull && cd demo && npm ci
+cd ~/Downloads/pe-agents-rehearsal && git status --short
 ```
+
+If that lists any changed files, stop and ask before going on. Otherwise:
+
+```sh
+git fetch origin && git switch main && git pull --ff-only origin main && cd demo && npm ci
+grep -c "https://kalling.co" scripts/worker-core.mjs
+```
+
+The `grep` must print `1` or more. If it prints `0`, the checkout is not on the merged code: stop.
 
 Then, for each profile, `default` first and then `pilot`:
 
@@ -28,15 +37,31 @@ node --experimental-strip-types scripts/kalling-worker.mjs status --profile defa
 node -p "const m=JSON.parse(require('fs').readFileSync(require('os').homedir()+'/Library/Application Support/Kalling/worker-default/service.json','utf8'));m.model+'  '+m.runtime.script"
 ```
 
-3. Wait until no draft is running (`status` shows `"active": null` under `worker`), then reinstall with the same model. Replace `qwen3:4b` with the model from step 2 if it differs:
+3. Make sure no draft is running, using the `status` output from step 1:
+   - `"registered": true`: wait until `worker` shows `"active": null`, running `status` again as needed.
+   - `"registered": false`: the service is installed but not running, so nothing can be in progress. Go straight on; `install` re-registers it.
+
+4. Reinstall with the same model. Replace `qwen3:4b` with the model from step 2 if it differs:
 
 ```sh
 node --experimental-strip-types scripts/kalling-worker.mjs install --profile default --model qwen3:4b
 ```
 
-4. Check. The `Runtime:` line that `install` prints should name a different `releases/<folder>` than the runtime from step 2. After about fifteen seconds, run `status` again and expect `"programMatches": true` and `"fresh": true`.
+5. Check that the new copy has the new address. `install` prints a `Runtime:` line ending in `releases/<folder>/scripts/kalling-worker.mjs`. Put that folder's path in place of `<release>`; the command must print `1` or more:
 
-For the pilot, run the same four commands with `--profile pilot`, and `worker-pilot` in place of `worker-default` in step 2. The pilot has no local listener and is only reinstalled if step 1 shows it installed.
+```sh
+grep -c "https://kalling.co" "<release>/scripts/worker-core.mjs"
+```
+
+6. After about fifteen seconds, run `status` again and expect `"programMatches": true` and `"fresh": true`.
+
+7. For `default` only, which answers the website on this Mac, ask it directly as kalling.co would. Expect `HTTP/1.1 204` and `access-control-allow-origin: https://kalling.co`. A `403` means it is still running old code: stop.
+
+```sh
+curl -si -X OPTIONS http://127.0.0.1:47311/v1/jobs -H 'Origin: https://kalling.co' -H 'Access-Control-Request-Method: POST' | grep -iE '^HTTP|access-control-allow-origin'
+```
+
+For the pilot, run steps 1 to 6 with `--profile pilot`, and `worker-pilot` in place of `worker-default` in step 2. The pilot has no local listener, so step 5 is its address check.
 
 ## 2. The database (Supabase SQL Editor)
 
