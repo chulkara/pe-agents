@@ -48,13 +48,16 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    const lines=await sp.evaluate(()=>{const h=document.querySelector('.kh-title');return Math.round(h.getBoundingClientRect().height/parseFloat(getComputedStyle(h).lineHeight));});
    assert.equal(lines,2,'the headline is two lines at 1440px');
    // The whole hero, facts strip included, fits the first screen on laptops and phones (Karan, Nov 29).
-   for(const [w,h] of [[1280,720],[1440,900],[390,844],[375,667]]){await sp.setViewportSize({width:w,height:h});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-facts');await sp.waitForTimeout(300);
-     const bottom=await sp.evaluate(()=>document.querySelector('.kh-facts').getBoundingClientRect().bottom);assert.ok(bottom<=h,`the hero fits one screen at ${w}x${h} (ends at ${Math.round(bottom)}px)`);}
+   for(const [w,h] of [[1280,720],[1440,900],[390,844],[375,667],[320,568]]){await sp.setViewportSize({width:w,height:h});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-facts');await sp.waitForTimeout(300);
+     const bottom=await sp.evaluate(()=>document.querySelector('.kh-facts').getBoundingClientRect().bottom);assert.ok(bottom<=h,`the hero fits one screen at ${w}x${h} (ends at ${Math.round(bottom)}px)`);
+     // The step cards: the scroller is a labelled list you can Tab to, and the arrow buttons stay on every width.
+     const rail=await sp.evaluate(()=>{const r=document.querySelector('.kh-rail');return {tab:r.tabIndex,role:r.getAttribute('role'),label:!!r.getAttribute('aria-label'),arrows:[...document.querySelectorAll('.kh-rail-nav button')].filter(b=>b.getBoundingClientRect().width>=44&&getComputedStyle(b).visibility!=='hidden').length};});
+     assert.deepEqual(rail,{tab:0,role:'list',label:true,arrows:2},`the step cards work by keyboard at ${w}px`);}
    await sp.setViewportSize({width:1440,height:900});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-title');
    const H=await sp.evaluate(()=>document.documentElement.scrollHeight);for(let y=0;y<H;y+=600){await sp.evaluate(y=>scrollTo(0,y),y);await sp.waitForTimeout(60);}
    await sp.waitForFunction(()=>[...document.querySelectorAll('.kh img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:10000});
    const imgs=await sp.evaluate(()=>[...document.querySelectorAll('.kh img')].map(i=>({alt:i.getAttribute('alt'),src:i.currentSrc})));
-   assert.ok(imgs.length>=4,'four photographs on the home page');for(const i of imgs){assert.equal(i.alt,'',i.src+' is decorative');assert.match(i.src,/\.webp/,i.src+' is WebP');}
+   assert.ok(imgs.length>=3,'three photographs on the home page');for(const i of imgs){assert.equal(i.alt,'',i.src+' is decorative');assert.match(i.src,/\.webp/,i.src+' is WebP');}
    const big=await sp.evaluate(async srcs=>{const out=[];for(const s of srcs){const r=await fetch(s);const n=(await r.arrayBuffer()).byteLength;if(n>260*1024)out.push(s+' '+n);}return out;},imgs.map(i=>i.src));
    assert.deepEqual(big,[],'no home photograph over 260 KB');}
   assert.deepEqual(errs,[]);console.log('sample: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

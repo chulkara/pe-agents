@@ -79,10 +79,10 @@ export function HomePage(){
 
     {/* 3. The four steps as tall colour cards, each holding one piece of the product */}
     <section className="kh-sec" aria-labelledby="kh-steps">
-      <div className="kh-wrap kh-rail-head"><h2 id="kh-steps">Four steps, one advisor</h2><div className="kh-rail-nav"><button type="button" className="kh-round" aria-label="Previous step" onClick={()=>slide(-1)}><ArrowLeft size={18}/></button><button type="button" className="kh-round" aria-label="Next step" onClick={()=>slide(1)}><ArrowRight size={18}/></button></div></div>
-      <ol className="kh-rail" ref={rail} aria-label="How Kalling works, in four steps">
+      <div className="kh-wrap kh-rail-head"><h2 id="kh-steps">Four steps, one advisor</h2><div className="kh-rail-nav"><button type="button" className="kh-round" aria-label="Previous step" aria-controls="kh-rail" onClick={()=>slide(-1)}><ArrowLeft size={18}/></button><button type="button" className="kh-round" aria-label="Next step" aria-controls="kh-rail" onClick={()=>slide(1)}><ArrowRight size={18}/></button></div></div>
+      <ol id="kh-rail" className="kh-rail" ref={rail} role="list" tabIndex={0} aria-label="How Kalling works, in four steps. Scroll sideways or use the arrow buttons.">
         <li className="kh-card kh-card-wheat"><div className="kh-card-art"><span className="kh-card-num" aria-hidden="true">1</span><span className="kh-card-tag">Sample</span><p className="kh-mini-label">Estimated value</p><p className="kh-mini-fig">$1.02M to $1.32M</p><p className="kh-mini-sub">2.8 to 3.6 times $370K of earnings</p></div><p className="kh-card-cap"><b>Value.</b> A free estimate in about two minutes, with every adjustment shown.</p></li>
-        <li className="kh-card kh-card-powder"><div className="kh-card-art"><span className="kh-card-num" aria-hidden="true">2</span><span className="kh-card-tag">Sample</span><p className="kh-mini-row"><span>Profit and loss, 3 years</span><b>Complete</b></p><p className="kh-mini-row"><span>Tax returns, 3 years</span><b>Complete</b></p><p className="kh-mini-row"><span>Maintenance agreements</span><b className="due">Due Dec 4</b></p></div><p className="kh-card-cap"><b>Prepare.</b> Your records are requested one at a time, each with the reason, and checked before buyers ask.</p></li>
+        <li className="kh-card kh-card-powder"><div className="kh-card-art"><span className="kh-card-num" aria-hidden="true">2</span><span className="kh-card-tag">Sample</span><p className="kh-mini-row"><span>Profit and loss, 3 years</span><b>Complete</b></p><p className="kh-mini-row"><span>Tax returns, 3 years</span><b>Complete</b></p><p className="kh-mini-row"><span>Maintenance agreements</span><b className="due">Due Dec 4</b></p></div><p className="kh-card-cap"><b>Prepare.</b> Your records are requested with the reason for each, and checked before buyers ask.</p></li>
         <li className="kh-card kh-card-violet"><div className="kh-card-art"><span className="kh-card-num" aria-hidden="true">3</span><span className="kh-card-tag">Sample</span><p className="kh-mini-row"><span>Buyer 1, owner-operator</span><b>Approved</b></p><p className="kh-mini-row"><span>Buyer 2, HVAC company</span><b>Signed</b></p><p className="kh-mini-note"><Lock size={14} aria-hidden="true"/>Your name is shown only to approved buyers</p></div><p className="kh-card-cap"><b>Meet.</b> Buyers sign a confidentiality agreement and an advisor approves them before they learn your name.</p></li>
         <li className="kh-card kh-card-blue"><div className="kh-card-art"><span className="kh-card-num" aria-hidden="true">4</span><span className="kh-card-tag">Sample</span><p className="kh-mini-label">Offer from Buyer 1</p><p className="kh-mini-fig">$1.9M</p><p className="kh-mini-sub">All cash at close, 90 days to close</p></div><p className="kh-card-cap"><b>Close.</b> Offers compared side by side, then a handover you plan with the buyer.</p></li>
       </ol>
@@ -126,7 +126,7 @@ export function HomePage(){
       <div className="kh-bento">
         <Pic p={photos.rooftop} className="kh-bento-photo" sizes="(max-width:1060px) 100vw, 560px"/>
         <ul className="kh-bento-tiles" aria-label="What Kalling does differently">
-          {([['An estimate in minutes, every adjustment shown','Usually: a meeting, then a report weeks later'],['A live portal for buyers, records and next steps','Usually: phone calls and email threads'],['Buyers sign and are approved before your name is shown','Usually: it varies by broker'],['Records and drafts prepared with AI, checked by your advisor','Usually: done by hand'],['Only HVAC and refrigeration, only NJ and NY','Usually: any business, anywhere'],['Every fee in writing before you sign','Each offer then shows what you take home after it']] as const).map(([t,u])=>
+          {([['An estimate in minutes, every adjustment shown','Usually: a meeting, then a report weeks later'],['A live portal for buyers, records and next steps','Usually: phone calls and email threads'],['Buyers sign and are approved before your name is shown','Usually: it varies by broker'],['Records and drafts prepared with AI, checked by your advisor','Usually: done by hand'],['Only HVAC and refrigeration, only NJ and NY','Usually: any business, anywhere'],['Every fee in writing before you sign','All set out in your engagement letter']] as const).map(([t,u])=>
             <li key={t}><Check size={16} strokeWidth={2.5} aria-hidden="true"/><b>{t}</b><span>{u}</span></li>)}
         </ul>
       </div>
@@ -146,11 +146,14 @@ export function HomePage(){
           <p>Create a free profile with your region and budget. Sign a listing’s confidentiality agreement online and an advisor reviews your request, usually within one business day.</p>
           <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a><a className="ks-btn" href={href('/buy')}>How buying works</a></div>
         </div>
-        <div className="kh-buyers-art" aria-hidden="true">
-          <Pic p={photos.buyers} className="kh-buyers-photo" sizes="(max-width:900px) 90vw, 520px"/>
-          <span className="kh-tag kh-tag-1">Owner-operator, Central Jersey</span>
-          <span className="kh-tag kh-tag-2">Confidentiality agreement signed</span>
-          <span className="kh-tag kh-tag-3">Approved by an advisor</span>
+        <div className="kh-buyers-art kh-card-violet" aria-hidden="true">
+          <div className="kh-card-art">
+            <span className="kh-card-tag">Sample</span>
+            <p className="kh-mini-label">Before a buyer learns a company’s name</p>
+            <p className="kh-mini-row"><span>Buyer profile, Central Jersey</span><b>Complete</b></p>
+            <p className="kh-mini-row"><span>Confidentiality agreement</span><b>Signed</b></p>
+            <p className="kh-mini-row"><span>Advisor review</span><b>Approved</b></p>
+          </div>
         </div>
       </div>
     </section>
