@@ -1,6 +1,7 @@
 import wordmark from './brand/kalling-wordmark.svg?raw';
 
-// The Kalling logo. It lives in one file, ./brand/kalling-wordmark.svg: to change the logo,
+// The Kalling logo, the round mark and the wordmark together. It lives in one file, ./brand/kalling-wordmark.svg
+// (the mark alone is ./brand/kalling-mark.svg, also used for the favicon): to change the logo,
 // replace that file (keep fill="currentColor") and every screen updates. Colour comes from the
 // surrounding text colour, so the same logo works on seashell, black, midnight violet or blue.
 const svg = wordmark
