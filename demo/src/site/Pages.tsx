@@ -4,6 +4,7 @@ import {Nameplate} from './Market';
 import {useEffect,useRef,useState} from 'react';
 import {FileCheck,Handshake,TrendingUp,Users} from 'lucide-react';
 import './home.css';
+import './pages.css';
 
 const steps=[
   {t:'Find out what it’s worth',time:'Week 1',you:'Answer a few questions and talk it through with an advisor.',we:'Compare your numbers with HVAC sales in the region and tell you what buyers will push on.'},
@@ -125,8 +126,8 @@ export function HomePage(){
 }
 
 export function SellPage(){
-  return <>
-    <section className="ks-wrap ks-page-head"><h1 className="ks-display ks-display-s">Selling your HVAC company</h1><p>What happens at each step, what to prepare, and how we keep your name private until you choose a buyer.</p><a className="ks-btn ks-btn-dark" href={href('/value')}>Start with a valuation<Arrow/></a></section>
+  return <div className="kp">
+    <section className="ks-wrap ks-page-head"><p className="kh-label">For owners</p><h1 className="ks-display ks-display-s">Selling your HVAC company</h1><p>What happens at each step, what to prepare, and how we keep your name private until you choose a buyer.</p><a className="ks-btn ks-btn-dark" href={href('/value')}>Start with a valuation<Arrow/></a></section>
     <section className="ks-wrap ks-sec ks-split"><div><h2>Five steps</h2><p className="ks-muted">Usually six to nine months. You decide at every step.</p></div><Steps long/></section>
     <section className="ks-wrap ks-sec ks-split">
       <div><h2>What to gather</h2><p className="ks-muted">You don’t need all of it on day one. Your owner portal asks for each item, explains why, and saves as you go.</p></div>
@@ -137,6 +138,6 @@ export function SellPage(){
       <ul className="ks-list ks-list-light"><li>Listings describe the region and the kind of work, never your name, town or website. Every listing is checked for identifying details before it goes live.</li><li>Buyers create a profile, sign a confidentiality agreement for your listing, and wait for an advisor’s approval.</li><li>Only approved buyers see your name and documents. You see each buyer’s type and progress in your portal.</li><li>Buyers agree not to contact your staff, customers or suppliers except through Kalling.</li></ul>
     </div></section>
     <section className="ks-wrap ks-sec ks-split"><div><h2>Common questions</h2></div><Faq/></section>
-    <section className="ks-wrap ks-final"><a href={href('/value')} className="ks-final-link">Value my company<Arrow/></a></section>
-  </>;
+    <section className="ks-wrap kh-final"><p className="kh-label">Ready when you are</p><h2>See what your company is worth</h2><a className="ks-btn ks-btn-primary" href={href('/value')}>Value my company<Arrow/></a></section>
+  </div>;
 }
