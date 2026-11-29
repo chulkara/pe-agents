@@ -9,7 +9,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | Order | Item | Owner | Branch | Status | PR | Reviewer | Notes |
 |---|---|---|---|---|---|---|---|
 | 4 | Voice onboarding | Unassigned | | Next | | | Decided: an on-device speech model, so the owner's voice never leaves their device. No rush |
-| 5 | Design system | Claude | `claude/design-owner-screens-20261128` | In review | #42 (foundation, merged), #43 (home page, merged), #44 (sell, buy, value and listings pages, merged), #PR (owner screens) | Codex | Karan approved the design system artifact (palette, Manrope, Clash Display, Instrument Serif, Forum, wordmark) and Sana as the reference for feel. Owner screens first, for the Monday interviews; the advisor workspace is next |
+| 5 | Design system | Claude | `claude/design-owner-screens-20261128` | In review | #42 (foundation, merged), #43 (home page, merged), #44 (sell, buy, value and listings pages, merged), #45 (owner screens) | Codex | Karan approved the design system artifact (palette, Manrope, Clash Display, Instrument Serif, Forum, wordmark) and Sana as the reference for feel. Owner screens first, for the Monday interviews; the advisor workspace is next |
 
 Shipped from this board: Monday polish (#29), Polish sprint: one owner path, flawless on a phone (#36, #39, #40, #41; database updates applied Nov 28), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, database update confirmed Nov 28). Next for sourcing: real license data. See the master document.
 
