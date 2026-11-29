@@ -2,8 +2,9 @@ import {href,useAsync,useSession,Arrow} from './BrokerSite';
 import {QuickEstimate} from './Valuation';
 import {Nameplate} from './Market';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowRight,Check,Lock} from 'lucide-react';
-import {photos,type Photo} from './photos';
+import {ArrowLeft,ArrowRight,Check,FileCheck,Lock} from 'lucide-react';
+import {photos} from './photos';
+import {EndCall,Pic,BuyerChecks} from './Stages';
 import './home.css';
 import './pages.css';
 
@@ -60,20 +61,7 @@ export function HomePage(){
     {/* 2. The product, large, on one solid colour: the owner's portal on a phone */}
     <section className="kh-wrap kh-sec kh-widewrap" aria-labelledby="kh-owners">
       <div className="kh-center-head"><h2 id="kh-owners">Your sale, on your phone</h2></div>
-      <div className="kh-stage">
-        <div className="kh-device" aria-hidden="true">
-          <p className="kh-device-small">Russo Heating &amp; Air (sample)</p>
-          <p className="kh-device-title">Meeting buyers</p>
-          <div className="kh-device-next"><span>Your next step</span><b>Send your 2026 year-to-date financials</b></div>
-          <p className="kh-device-small">9 buyers in our directory fit your business.</p>
-        </div>
-        <ul className="ks-portal-mock kh-chips" aria-label="Example of the owner portal">
-          <li><span>Buyer 2, HVAC operator</span><b>Reviewing</b></li>
-          <li><span>Buyer 1</span><b>Signed confidentiality agreement</b></li>
-          <li><span>Profit and loss, last 3 years</span><b>Complete</b></li>
-          <li><span>Maintenance agreement list</span><b className="due">Due Dec 4</b></li>
-        </ul>
-      </div>
+      <OwnerStage/>
       <div className="kh-center-foot"><p>A private portal shows which buyers are interested, which records are still needed and why, and what happens next.</p><a className="ks-btn ks-btn-primary" href={href('/sell')}>What sellers see<Arrow/></a></div>
     </section>
 
@@ -146,15 +134,7 @@ export function HomePage(){
           <p>Create a free profile with your region and budget. Sign a listing’s confidentiality agreement online and an advisor reviews your request, usually within one business day.</p>
           <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a><a className="ks-btn" href={href('/buy')}>How buying works</a></div>
         </div>
-        <div className="kh-buyers-art kh-card-violet" aria-hidden="true">
-          <div className="kh-card-art">
-            <span className="kh-card-tag">Sample</span>
-            <p className="kh-mini-label">Before a buyer learns a company’s name</p>
-            <p className="kh-mini-row"><span>Buyer profile, Central Jersey</span><b>Complete</b></p>
-            <p className="kh-mini-row"><span>Confidentiality agreement</span><b>Signed</b></p>
-            <p className="kh-mini-row"><span>Advisor review</span><b>Approved</b></p>
-          </div>
-        </div>
+        <BuyerChecks/>
       </div>
     </section>
 
@@ -162,34 +142,59 @@ export function HomePage(){
 
     {/* 10. The closing call, on the equipment that makes these companies worth buying */}
     <section className="kh-wrap kh-sec kh-endwrap" ref={end}>
-      <div className="kh-end">
-        <Pic p={photos.condensers} className="kh-end-photo" sizes="(max-width:1360px) 100vw, 1360px"/>
-        <div className="kh-end-body"><h2>See what your company is worth</h2><p>A free estimate in about two minutes. Nobody sees your numbers unless you ask.</p><a className="ks-btn kh-btn-light" href={href('/value')}>Value my company<Arrow/></a></div>
-      </div>
+      <EndCall/>
     </section>
 
     <div className={'kh-pill'+(pill?' on':'')} aria-hidden={!pill}><span>Free valuation in about two minutes</span><a href={href('/value')} tabIndex={pill?0:-1}>Start</a></div>
   </div>;
 }
 
-/** A graded photograph. Decorative: the words beside it carry the meaning, so it has empty alt text. */
-function Pic({p,className,sizes,eager=false}:{p:Photo;className:string;sizes:string;eager?:boolean}){
-  return <img className={className} src={p.src} srcSet={p.srcSet} sizes={sizes} alt="" loading={eager?'eager':'lazy'} decoding="async"/>;
+/** The owner portal on a phone, rising from a powder-blue stage, with status chips either side (home and selling guide). */
+function OwnerStage(){
+  return <>
+    <div className="kh-stage">
+        <div className="kh-device" aria-hidden="true">
+          <p className="kh-device-small">Russo Heating &amp; Air (sample)</p>
+          <p className="kh-device-title">Meeting buyers</p>
+          <div className="kh-device-next"><span>Your next step</span><b>Send your 2026 year-to-date financials</b></div>
+          <p className="kh-device-small">9 buyers in our directory fit your business.</p>
+        </div>
+        <ul className="ks-portal-mock kh-chips" aria-label="Example of the owner portal">
+          <li><span>Buyer 2, HVAC operator</span><b>Reviewing</b></li>
+          <li><span>Buyer 1</span><b>Signed confidentiality agreement</b></li>
+          <li><span>Profit and loss, last 3 years</span><b>Complete</b></li>
+          <li><span>Maintenance agreement list</span><b className="due">Due Dec 4</b></li>
+        </ul>
+      </div>
+  </>;
 }
 
+
 export function SellPage(){
-  return <div className="kp">
-    <section className="ks-wrap ks-page-head"><p className="kh-label">For owners</p><h1 className="ks-display ks-display-s">Selling your HVAC company</h1><p>What happens at each step, what to prepare, and how we keep your name private until you choose a buyer.</p><a className="ks-btn ks-btn-dark" href={href('/value')}>Start with a valuation<Arrow/></a></section>
-    <section className="ks-wrap ks-sec ks-split"><div><h2>Five steps</h2><p className="ks-muted">Usually six to nine months. You decide at every step.</p></div><Steps long/></section>
-    <section className="ks-wrap ks-sec ks-split">
-      <div><h2>What to gather</h2><p className="ks-muted">You don’t need all of it on day one. Your owner portal asks for each item, explains why, and saves as you go.</p></div>
-      <ul className="ks-list"><li>Three years of profit and loss statements and business tax returns</li><li>This year’s statements to date</li><li>Maintenance agreements, with renewal dates</li><li>Your ten largest customers by revenue (names can be hidden)</li><li>Licenses, EPA certifications and insurance certificates</li><li>Vehicles and major equipment, owned or leased</li><li>Your lease, or deed if you own the building</li><li>A team list with roles and tenure, no Social Security numbers</li></ul>
+  // The selling guide shares the home page's language: the portal stage, sticky headings beside their content,
+  // the confidentiality rule on midnight violet, and the closing call over the condensers.
+  return <div className="kh kp2">
+    <section className="kh-hero kh-hero-sub">
+      <h1 className="ks-display kh-title kh-title-sub">Selling your HVAC company</h1>
+      <p className="kh-lede">What happens at each step, what to prepare, and how we keep your name private until you choose a buyer.</p>
+      <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/value')}>Start with a valuation<Arrow/></a><a className="ks-btn" href={href('/listings')}>See how listings look</a></div>
     </section>
-    <section className="ks-field-green"><div className="ks-wrap ks-split">
-      <div><h2>Confidential from the first call</h2></div>
-      <ul className="ks-list ks-list-light"><li>Listings describe the region and the kind of work, never your name, town or website. Every listing is checked for identifying details before it goes live.</li><li>Buyers create a profile, sign a confidentiality agreement for your listing, and wait for an advisor’s approval.</li><li>Only approved buyers see your name and documents. You see each buyer’s type and progress in your portal.</li><li>Buyers agree not to contact your staff, customers or suppliers except through Kalling.</li></ul>
-    </div></section>
-    <section className="ks-wrap ks-sec ks-split"><div><h2>Common questions</h2></div><Faq/></section>
-    <section className="ks-wrap kh-final"><p className="kh-label">Ready when you are</p><h2>See what your company is worth</h2><a className="ks-btn ks-btn-primary" href={href('/value')}>Value my company<Arrow/></a></section>
+    <section className="kh-wrap kh-sec kh-widewrap" aria-label="The owner portal"><OwnerStage/>
+      <div className="kh-center-foot"><p>Once you sign, everything about your sale lives in one private portal: interested buyers, the records still needed and why, and your next step.</p></div></section>
+    <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>Five steps</h2><p>Usually six to nine months. You decide at every step.</p></div><div><Steps long/></div></section>
+    <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>What to gather</h2><p>You don’t need all of it on day one. Your owner portal asks for each item, explains why, and saves as you go.</p></div>
+      <ul className="kh-bento-tiles kh-gather" aria-label="Records buyers ask for">
+        {['Three years of profit and loss statements and business tax returns','This year’s statements to date','Maintenance agreements, with renewal dates','Your ten largest customers by revenue (names can be hidden)','Licenses, EPA certifications and insurance certificates','Vehicles and major equipment, owned or leased','Your lease, or deed if you own the building','A team list with roles and tenure, no Social Security numbers'].map(t=><li key={t}><FileCheck size={16} strokeWidth={2} aria-hidden="true"/><b>{t}</b></li>)}
+      </ul></section>
+    <section className="kh-wrap kh-sec kh-widewrap"><div className="kh-violet">
+      <div className="kh-violet-head"><Lock size={22} aria-hidden="true"/><h2>Confidential from the first call</h2></div>
+      <ul className="kh-violet-list">
+        <li>Listings describe the region and the kind of work, never your name, town or website. Every listing is checked for identifying details before it goes live.</li>
+        <li>Buyers create a profile, sign a confidentiality agreement for your listing, and wait for an advisor’s approval.</li>
+        <li>Only approved buyers see your name and documents. You see each buyer’s type and progress in your portal.</li>
+        <li>Buyers agree not to contact your staff, customers or suppliers except through Kalling.</li>
+      </ul></div></section>
+    <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>Common questions</h2><p>Anything else, ask us on the first call. It is free and confidential.</p></div><div><Faq/></div></section>
+    <section className="kh-wrap kh-sec kh-endwrap"><EndCall/></section>
   </div>;
 }

@@ -36,6 +36,10 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
   assert.deepEqual(small,[],'footer links are at least 40px tall');
   await sp.goto(BASE+'#/sell');await sp.getByRole('heading',{name:'Selling your HVAC company'}).waitFor();assert.doesNotMatch(await sp.innerText('body'),/\bNDAs?\b/,'the selling guide says confidentiality agreement');
   assert.equal(await sp.evaluate(()=>document.documentElement.scrollWidth),390,'no sideways scroll on the selling guide');
+  // The buying guide's step cards work by keyboard on a phone, and the page never scrolls sideways.
+  await sp.goto(BASE+'#/buy');await sp.getByRole('heading',{name:'Buying an HVAC company'}).waitFor();
+  {const r=await sp.evaluate(()=>{const l=document.querySelector('#kb-steps');return {tab:l.tabIndex,role:l.getAttribute('role'),cards:l.children.length,arrows:[...document.querySelectorAll('[aria-controls="kb-steps"]')].filter(b=>b.getBoundingClientRect().width>=44).length,wide:document.documentElement.scrollWidth};});
+   assert.deepEqual(r,{tab:0,role:'list',cards:5,arrows:2,wide:390},'the buying guide step cards work by keyboard at 390px');}
   // The smallest phones still in use: the longer confidentiality badge must wrap, not widen the page (Codex review of #41).
   await sp.setViewportSize({width:320,height:640});await sp.goto(BASE+'#/');await sp.waitForSelector('.ks-portal-mock');
   assert.equal(await sp.evaluate(()=>document.documentElement.scrollWidth),320,'no sideways scroll on the home page at 320px');

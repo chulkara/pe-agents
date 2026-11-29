@@ -262,3 +262,34 @@
   .kh-facts li{padding:6px 8px;font-size:13px}
   .ks .buyer-demo{padding:6px 10px;font-size:12px;line-height:1.35}
 }
+
+/* Selling and buying guides: the same stage language as the home page */
+.kh-hero-sub{padding-top:clamp(40px,8svh,96px)}
+.kh-title-sub{font-size:clamp(40px,5.6vw,84px)!important}
+.kh-rail-title{display:grid;gap:10px}
+.kh-rail-title p{margin:0;font-size:18px;color:var(--k-grey-1)}
+.kh-card-h{margin:0;font:500 clamp(26px,2.4vw,32px)/1.08 var(--k-display);letter-spacing:-.01em!important;max-width:12ch;text-wrap:balance}
+.kh-card-violet .kh-card-h,.kh-card-blue .kh-card-h{color:inherit}
+.kh-gather{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kh-gather li{padding:22px 24px}
+.kh-gather b{font-weight:500}
+.kh-facts2 li{padding:36px}
+.kh-facts2 b{font:500 clamp(26px,2.4vw,34px)/1.1 var(--k-display);letter-spacing:-.01em}
+.kh-facts2 span{font-size:17px;line-height:1.55}
+.kh-violet{background:var(--k-deep);color:var(--k-seashell);border-radius:var(--kh-r);padding:72px 64px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:start}
+.kh-violet-head{display:grid;gap:20px;justify-items:start}
+.kh-violet-head svg{color:var(--k-wheat)}
+.kh .kh-violet h2{color:var(--k-seashell)}
+.kh-violet-list{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.kh-violet-list li{padding:20px 0;border-top:1px solid rgba(255,244,235,.22);font-size:18px;line-height:1.55;color:rgba(255,244,235,.9)}
+.kh-violet-list li:last-child{border-bottom:1px solid rgba(255,244,235,.22)}
+@media (max-width:1060px){.kh-violet{grid-template-columns:1fr;gap:28px;padding:56px 40px}}
+@media (max-width:760px){
+  .kh-gather{grid-template-columns:1fr;gap:8px}
+  .kh-gather li{grid-template-columns:auto 1fr;align-items:center;gap:12px;padding:14px 16px;border-radius:18px}
+  .kh-gather svg{margin-bottom:0}
+  .kh-facts2 li{padding:24px}
+  .kh-violet{padding:40px 24px}
+  .kh-violet-list li{font-size:16px}
+  .kh-rail-title p{font-size:16px}
+}

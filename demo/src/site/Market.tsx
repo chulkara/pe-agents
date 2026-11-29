@@ -6,6 +6,8 @@ import {money} from '../../lib/hvacValuation';
 import {ndaText,regions,focuses,buyerTypes,fundBands,filterListings,regionState,type ListingFilter,type Region,type Focus,type BuyerType,type Funds,type Buyer} from '../../lib/brokerage';
 import type {ViewListing} from '../../lib/brokerStore';
 import {href,go,useAsync,useSession,Arrow,type Route} from './BrokerSite';
+import {StepRail,BuyerChecks,EndCall} from './Stages';
+import './home.css';
 import {BuyerDataRoom,OpenedHistory} from './DataRoom';
 import {TermsEditor,BuyerOffers} from '../buyer/Offers';
 import {verificationBadge} from '../../lib/buyerVerification';
@@ -131,15 +133,33 @@ function OfferForm({l,busy,submit}:{l:ViewListing;busy:boolean;submit:(o:Paramet
 }
 
 export function BuyPage(){
-  return <div className="kp">
-    <section className="ks-wrap ks-page-head"><p className="kh-label">For buyers</p><h1 className="ks-display ks-display-s">Buying an HVAC company</h1><p>Kalling lists heating, cooling and refrigeration companies in New Jersey and New York. Profiles are free. You never pay Kalling a fee to buy.</p><div className="ks-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile</a><a className="ks-btn" href={href('/listings')}>Browse listings</a></div></section>
-    <section className="ks-wrap kh-sec"><div className="kh-head"><p className="kh-label">Free to join, and no fee to buy</p><h2>How buying works</h2></div>
-      <ol className="kp-steps" role="list"><li><span className="kp-num"><span className="kh-sr">Step </span>1</span><h3>Create a profile</h3><p>Tell us who you are, the regions you want and how you plan to pay. Sellers want to know their company is going to someone capable.</p></li><li><span className="kp-num"><span className="kh-sr">Step </span>2</span><h3>Sign the confidentiality agreement</h3><p>Each listing has its own confidentiality agreement. Read it and sign it online in a minute.</p></li><li><span className="kp-num"><span className="kh-sr">Step </span>3</span><h3>Get approved</h3><p>An advisor reviews your request, usually within one business day. We may ask for proof of funds or a lender pre-qualification before sharing financials.</p></li><li><span className="kp-num"><span className="kh-sr">Step </span>4</span><h3>Review and ask</h3><p>See the company name, financial statements and documents. Ask questions on the listing page, then meet the owner.</p></li><li><span className="kp-num"><span className="kh-sr">Step </span>5</span><h3>Offer and close</h3><p>Submit an indication of interest or letter of intent. Your advisor coordinates diligence, the lender and the license transition through closing.</p></li></ol></section>
-    <section className="ks-wrap kh-sec"><div className="kp-panel"><div className="ks-two">
-      <div><h2>The license question</h2><p className="ks-lede">In New Jersey, an HVACR business must have a licensed master HVACR contractor as its bona fide representative. If you aren’t licensed, plan for a licensed employee or the seller to fill that role. Every listing shows how the seller expects to handle it.</p></div>
-      <div><h2>Financing</h2><p className="ks-lede">Many buyers use SBA 7(a) loans with a seller note. Listings show whether the seller will consider financing. Your advisor can introduce lenders who know the HVAC trade. Kalling doesn’t lend or give lending advice.</p></div>
-    </div></div></section>
-    <section className="ks-wrap kh-final"><p className="kh-label">Free to join</p><h2>Find your next company</h2><div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile</a><a className="ks-btn" href={href('/listings')}>Browse listings</a></div></section>
+  // The buying guide in the home page's language: five colour step cards, the license and financing facts as two tiles,
+  // what a buyer passes before seeing a name, and the closing call.
+  return <div className="kh kp2">
+    <section className="kh-hero kh-hero-sub">
+      <h1 className="ks-display kh-title kh-title-sub">Buying an HVAC company</h1>
+      <p className="kh-lede">Kalling lists heating, cooling and refrigeration companies in New Jersey and New York. Profiles are free. You never pay Kalling a fee to buy.</p>
+      <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a><a className="ks-btn" href={href('/listings')}>Browse listings</a></div>
+    </section>
+    <section className="kh-sec" aria-labelledby="kb-steps-title">
+      <StepRail id="kb-steps" title="How buying works" label="How buying works, in five steps" intro={<p>Free to join, and no fee to buy.</p>} cards={[
+        {tone:'wheat',art:<h3 className="kh-card-h">Create a profile</h3>,caption:<>Tell us who you are, the regions you want and how you plan to pay. Sellers want to know their company is going to someone capable.</>},
+        {tone:'powder',art:<h3 className="kh-card-h">Sign the confidentiality agreement</h3>,caption:<>Each listing has its own confidentiality agreement. Read it and sign it online in a minute.</>},
+        {tone:'violet',art:<h3 className="kh-card-h">Get approved</h3>,caption:<>An advisor reviews your request, usually within one business day. We may ask for proof of funds or a lender pre-qualification before sharing financials.</>},
+        {tone:'blue',art:<h3 className="kh-card-h">Review and ask</h3>,caption:<>See the company name, financial statements and documents. Ask questions on the listing page, then meet the owner.</>},
+        {tone:'wheat',art:<h3 className="kh-card-h">Offer and close</h3>,caption:<>Submit an indication of interest or letter of intent. Your advisor coordinates diligence, the lender and the license transition through closing.</>}]}/>
+    </section>
+    <section className="kh-wrap kh-sec">
+      <ul className="kh-bento-tiles kh-facts2" aria-label="Before you buy">
+        <li><b>The license question</b><span>In New Jersey, an HVACR business must have a licensed master HVACR contractor as its bona fide representative. If you aren’t licensed, plan for a licensed employee or the seller to fill that role. Every listing shows how the seller expects to handle it.</span></li>
+        <li><b>Financing</b><span>Many buyers use SBA 7(a) loans with a seller note. Listings show whether the seller will consider financing. Your advisor can introduce lenders who know the HVAC trade. Kalling doesn’t lend or give lending advice.</span></li>
+      </ul>
+    </section>
+    <section className="kh-wrap kh-sec"><div className="kh-buyers">
+      <div className="kh-buyers-text"><h2>Your request, then the name</h2><p>Sign a listing’s confidentiality agreement online and an advisor reviews your request, usually within one business day. Once approved, you see the company’s name, financials and documents.</p></div>
+      <BuyerChecks/>
+    </div></section>
+    <section className="kh-wrap kh-sec kh-endwrap"><EndCall title="Find your next company" text="Free to join, and no fee to buy." to="/account?next=profile" button="Create a buyer profile"/></section>
   </div>;
 }
 
