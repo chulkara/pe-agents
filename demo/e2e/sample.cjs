@@ -42,4 +42,15 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
   for(const width of [768,1024,1440]){await sp.setViewportSize({width,height:900});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-device');
     const hits=await sp.evaluate(()=>{const d=document.querySelector('.kh-device').getBoundingClientRect();return [...document.querySelectorAll('.kh-chips li')].filter(li=>{const c=li.getBoundingClientRect();return !(c.right<=d.left||c.left>=d.right||c.bottom<=d.top||c.top>=d.bottom);}).length;});
     assert.equal(hits,0,`no chip covers the phone preview at ${width}px`);}
+  // The home page's photographs: every one loads once scrolled to, is decorative (empty alt), and is a small WebP.
+  // At 1440px the headline sits on two lines, one per sentence.
+  {await sp.setViewportSize({width:1440,height:900});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-title');
+   const lines=await sp.evaluate(()=>{const h=document.querySelector('.kh-title');return Math.round(h.getBoundingClientRect().height/parseFloat(getComputedStyle(h).lineHeight));});
+   assert.equal(lines,2,'the headline is two lines at 1440px');
+   const H=await sp.evaluate(()=>document.documentElement.scrollHeight);for(let y=0;y<H;y+=600){await sp.evaluate(y=>scrollTo(0,y),y);await sp.waitForTimeout(60);}
+   await sp.waitForFunction(()=>[...document.querySelectorAll('.kh img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:10000});
+   const imgs=await sp.evaluate(()=>[...document.querySelectorAll('.kh img')].map(i=>({alt:i.getAttribute('alt'),src:i.currentSrc})));
+   assert.ok(imgs.length>=6,'six photographs on the home page');for(const i of imgs){assert.equal(i.alt,'',i.src+' is decorative');assert.match(i.src,/\.webp/,i.src+' is WebP');}
+   const big=await sp.evaluate(async srcs=>{const out=[];for(const s of srcs){const r=await fetch(s);const n=(await r.arrayBuffer()).byteLength;if(n>260*1024)out.push(s+' '+n);}return out;},imgs.map(i=>i.src));
+   assert.deepEqual(big,[],'no home photograph over 260 KB');}
   assert.deepEqual(errs,[]);console.log('sample: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

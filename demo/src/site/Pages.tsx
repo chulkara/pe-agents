@@ -3,6 +3,7 @@ import {QuickEstimate} from './Valuation';
 import {Nameplate} from './Market';
 import {useEffect,useRef,useState} from 'react';
 import {FileCheck,Handshake,TrendingUp,Users} from 'lucide-react';
+import {photos,type Photo} from './photos';
 import './home.css';
 import './pages.css';
 
@@ -44,21 +45,29 @@ export function HomePage(){
     const onScroll=()=>{if(!frame)frame=requestAnimationFrame(check);};check();addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);
     return()=>{removeEventListener('scroll',onScroll);removeEventListener('resize',onScroll);if(frame)cancelAnimationFrame(frame);};},[]);
   return <div className="kh">
+    {/* 1. One sentence, two doors, and four plain facts where other sites put customer logos */}
     <section className="kh-hero">
-      <p className="kh-label">Heating, cooling and refrigeration companies in New Jersey and New York</p>
-      <h1 className="ks-display kh-title">Sell your HVAC company.<br/>Or buy one.</h1>
+      <h1 className="ks-display kh-title"><span>Sell your HVAC company.</span> <span>Or buy one.</span></h1>
       <p className="kh-lede">Owners sell confidentially, and we check every buyer before they learn a company’s name. You pay only if it sells.</p>
       <div className="kh-actions" ref={heroCta}><a className="ks-btn ks-btn-primary" href={href('/value')}>Value my company<Arrow/></a><a className="ks-btn" href={href('/listings')}>Browse companies for sale</a></div>
+      <ul className="kh-facts" aria-label="What Kalling is">
+        <li>Heating, cooling and refrigeration only</li><li>New Jersey and New York</li><li>Every buyer checked</li><li>Your name kept private</li>
+      </ul>
     </section>
 
-    <section className="kh-wrap kh-features" aria-label="How Kalling works">
-      {([[TrendingUp,'Value','A free estimate in about two minutes'],[FileCheck,'Prepare','Your records, checked before buyers ask'],[Users,'Meet','Vetted buyers, your name kept private'],[Handshake,'Close','Offers compared, then handed over well']] as const).map(([Icon,t,d])=>
-        <div key={t} className="kh-feature"><Icon size={22} strokeWidth={1.5} aria-hidden="true"/><b>{t}</b><span>{d}</span></div>)}
-    </section>
-
-    <section className="kh-wrap kh-sec">
-      <div className="kh-head"><p className="kh-label">The owner portal</p><h2>See where your sale stands.<br/><span>Any time, on your phone.</span></h2></div>
+    {/* 2. The owner portal, in the world it serves: a phone over the rooftop */}
+    <section className="kh-wrap kh-stagebox" aria-labelledby="kh-owners">
+      <div className="kh-stagebox-head">
+        <h2 id="kh-owners">Your sale, on your phone</h2>
+        <p>A private portal shows which buyers are interested, which records are still needed and why, and what happens next.</p>
+        <a className="ks-btn ks-btn-primary" href={href('/sell')}>What sellers see<Arrow/></a>
+      </div>
+      <div className="kh-features" aria-label="How Kalling works">
+        {([[TrendingUp,'Value','A free estimate in about two minutes'],[FileCheck,'Prepare','Your records, checked before buyers ask'],[Users,'Meet','Vetted buyers, your name kept private'],[Handshake,'Close','Offers compared, then handed over well']] as const).map(([Icon,t,d])=>
+          <div key={t} className="kh-feature"><Icon size={20} strokeWidth={1.5} aria-hidden="true"/><b>{t}</b><span>{d}</span></div>)}
+      </div>
       <div className="kh-stage">
+        <Pic p={photos.rooftop} className="kh-stage-photo" sizes="(max-width:1180px) 100vw, 1180px" eager/>
         <div className="kh-device" aria-hidden="true">
           <p className="kh-device-small">Russo Heating &amp; Air (sample)</p>
           <p className="kh-device-title">Meeting buyers</p>
@@ -72,57 +81,99 @@ export function HomePage(){
           <li><span>Maintenance agreement list</span><b className="due">Due Dec 4</b></li>
         </ul>
       </div>
-      <p className="kh-under">Every seller gets a private owner portal: which buyers are interested and how far along they are, which documents are still needed and why, and what happens next. <a href={href('/sell')}>What sellers see</a></p>
     </section>
 
+    {/* 3. The promise, said once and large: a rule of the firm, not a testimonial */}
+    <section className="kh-wrap kh-sec kh-promisewrap">
+      <figure className="kh-promise">
+        <Pic p={photos.meeting} className="kh-promise-photo" sizes="(max-width:1180px) 100vw, 1180px"/>
+        <div className="kh-promise-body">
+          <blockquote><p>Buyers learn your company’s name only after they sign a confidentiality agreement and an advisor approves them.</p></blockquote>
+          <figcaption>How every Kalling sale works</figcaption>
+          <a className="ks-btn kh-btn-light" href={href('/sell')}>How we keep it private<Arrow/></a>
+        </div>
+      </figure>
+    </section>
+
+    {/* 4. The estimate itself, live, set over a photograph like the portal above */}
     <section className="kh-wrap kh-sec">
-      <div className="kh-panel kh-value">
-        <div><p className="kh-label">Free and confidential</p><h2>What is your company worth?</h2><p className="kh-muted">Move the sliders and the range updates as you go. Nobody sees your numbers unless you ask for a review.</p></div>
-        <div className="kh-value-card"><QuickEstimate/></div>
+      <div className="kh-value">
+        <div className="kh-value-text"><h2>What is your company worth?</h2><p>Move the sliders and the range updates as you go. Nobody sees your numbers unless you ask for a review.</p></div>
+        <div className="kh-value-stage">
+          <Pic p={photos.ceiling} className="kh-value-photo" sizes="(max-width:900px) 100vw, 560px"/>
+          <div className="kh-value-card"><QuickEstimate/></div>
+        </div>
       </div>
     </section>
 
+    {/* 5. What moves the price, read left to right like a ledger */}
     <section className="kh-wrap kh-sec">
-      <div className="kh-head"><p className="kh-label">Our HVAC valuation model</p><h2>What buyers pay for</h2></div>
+      <div className="kh-split-head"><h2>What buyers pay for</h2><p>How each factor changes the earnings multiple in our HVAC valuation model. Buyers ask about these first.</p></div>
       <div className="ks-drivers kh-drivers">{drivers.map(([t,n,dir,w])=><article key={t}><p className={'ks-big '+dir}><span aria-hidden="true">{dir==='up'?'↑':'↓'}</span>{n}</p><h3>{t}</h3><p>{w}</p></article>)}</div>
-      <p className="kh-under">How each factor changes the earnings multiple. HVAC buyers ask about these first.</p>
     </section>
 
-    <section className="kh-wrap kh-sec kh-narrow">
-      <div className="kh-head"><p className="kh-label">Six to nine months, first call to handover</p><h2>How a sale works</h2></div>
-      <Steps/>
-      <p className="kh-center"><a className="ks-btn" href={href('/sell')}>Read the selling guide<Arrow/></a></p>
+    {/* 6. The process: the heading stays while the steps scroll */}
+    <section className="kh-wrap kh-sec kh-two">
+      <div className="kh-two-side"><h2>How a sale works</h2><p>Six to nine months from the first call to the handover. You decide at every step.</p><a className="ks-btn" href={href('/sell')}>Read the selling guide<Arrow/></a></div>
+      <div><Steps/></div>
     </section>
 
     <section className="kh-wrap kh-sec">
-      <div className="kh-head"><p className="kh-label">Every listing is anonymous</p><h2>For sale now</h2></div>
+      <div className="kh-split-head kh-split-row"><div><h2>For sale now</h2><p>Every listing is anonymous: the region and the kind of work, never the name.</p></div><a className="ks-btn" href={href('/listings')}>All listings<Arrow/></a></div>
       {recent.error&&<p className="ks-error">{recent.error}</p>}
       <div className="ks-plates">{live.slice(0,3).map(l=><Nameplate key={l.id} l={l}/>)}</div>
-      <p className="kh-center"><a className="ks-btn" href={href('/listings')}>All listings<Arrow/></a></p>
     </section>
 
+    {/* 7. Buyers: people seen from above, the way we see the market */}
     <section className="kh-wrap kh-sec">
-      <div className="kh-panel kh-deep">
-        <p className="kh-label">For buyers</p><h2>Buying an HVAC company?</h2>
-        <p>Create a free profile with your region and budget. Sign a listing’s confidentiality agreement online and an advisor reviews your request, usually within one business day.</p>
-        <div className="kh-actions"><a className="ks-btn kh-btn-light" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a><a className="ks-btn kh-btn-ghost" href={href('/buy')}>How buying works</a></div>
+      <div className="kh-buyers">
+        <div className="kh-buyers-text">
+          <h2>Buying an HVAC company?</h2>
+          <p>Create a free profile with your region and budget. Sign a listing’s confidentiality agreement online and an advisor reviews your request, usually within one business day.</p>
+          <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a><a className="ks-btn" href={href('/buy')}>How buying works</a></div>
+        </div>
+        <div className="kh-buyers-art" aria-hidden="true">
+          <Pic p={photos.buyers} className="kh-buyers-photo" sizes="(max-width:900px) 90vw, 520px"/>
+          <span className="kh-tag kh-tag-1">Owner-operator, Central Jersey</span>
+          <span className="kh-tag kh-tag-2">Confidentiality agreement signed</span>
+          <span className="kh-tag kh-tag-3">Approved by an advisor</span>
+        </div>
       </div>
     </section>
 
+    {/* 8. Where we work, and only there */}
     <section className="kh-wrap kh-sec">
-      <div className="kh-head"><p className="kh-label">Different from a typical broker</p><h2>The same sale, done better</h2></div>
-      <table className="kh-table">
-        <thead><tr><th scope="col"><span className="kh-sr">Topic</span></th><th scope="col">A typical broker</th><th scope="col">Kalling</th></tr></thead>
-        <tbody>{([['Who we sell','Any business','HVAC and refrigeration companies in NJ and NY'],['First valuation','A meeting, then a report weeks later','An instant estimate with every adjustment shown, then an advisor review'],['Knowing what’s happening','Phone calls and email threads','A live owner portal: buyers, documents and next steps'],['Buyer screening','Varies','A signed confidentiality agreement, a buyer profile and an advisor’s approval before your name is revealed'],['Preparation','Done by hand','Research, document requests and drafts prepared with AI, checked by your advisor']] as const).map(([k,a,b])=><tr key={k}><th scope="row">{k}</th><td>{a}</td><td>{b}</td></tr>)}</tbody>
-      </table>
+      <div className="kh-region">
+        <Pic p={photos.street} className="kh-region-photo" sizes="(max-width:900px) 100vw, 460px"/>
+        <div className="kh-region-text">
+          <h2>Two states. One trade.</h2>
+          <p>Kalling sells heating, cooling and refrigeration companies in New Jersey and New York, and nothing else. Every estimate, buyer and listing here comes from that one market.</p>
+          <table className="kh-table">
+            <caption className="kh-sr">Kalling compared with a typical broker</caption>
+            <thead><tr><th scope="col"><span className="kh-sr">Topic</span></th><th scope="col">A typical broker</th><th scope="col">Kalling</th></tr></thead>
+            <tbody>{([['Who we sell','Any business','HVAC and refrigeration companies in NJ and NY'],['First valuation','A meeting, then a report weeks later','An instant estimate with every adjustment shown, then an advisor review'],['Knowing what’s happening','Phone calls and email threads','A live owner portal: buyers, documents and next steps'],['Buyer screening','Varies','A signed confidentiality agreement, a buyer profile and an advisor’s approval before your name is revealed'],['Preparation','Done by hand','Research, document requests and drafts prepared with AI, checked by your advisor']] as const).map(([k,a,b])=><tr key={k}><th scope="row">{k}</th><td>{a}</td><td>{b}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
-    <section className="kh-wrap kh-sec kh-narrow"><div className="kh-head"><h2>Questions owners ask</h2></div><Faq/></section>
+    <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>Questions owners ask</h2><p>Anything else, ask us on the first call. It is free and confidential.</p></div><div><Faq/></div></section>
 
-    <section className="kh-wrap kh-final" ref={end}><p className="kh-label">Ready when you are</p><h2>See what your company is worth</h2><a className="ks-btn ks-btn-primary" href={href('/value')}>Value my company<Arrow/></a></section>
+    {/* 9. The closing call, on the equipment that makes these companies worth buying */}
+    <section className="kh-wrap kh-sec kh-endwrap" ref={end}>
+      <div className="kh-end">
+        <Pic p={photos.condensers} className="kh-end-photo" sizes="(max-width:1180px) 100vw, 1180px"/>
+        <div className="kh-end-body"><h2>See what your company is worth</h2><p>A free estimate in about two minutes. Nobody sees your numbers unless you ask.</p><a className="ks-btn kh-btn-light" href={href('/value')}>Value my company<Arrow/></a></div>
+      </div>
+    </section>
 
     <div className={'kh-pill'+(pill?' on':'')} aria-hidden={!pill}><span>Free valuation in about two minutes</span><a href={href('/value')} tabIndex={pill?0:-1}>Start</a></div>
   </div>;
+}
+
+/** A graded photograph. Decorative: the words beside it carry the meaning, so it has empty alt text. */
+function Pic({p,className,sizes,eager=false}:{p:Photo;className:string;sizes:string;eager?:boolean}){
+  return <img className={className} src={p.src} srcSet={p.srcSet} sizes={sizes} alt="" loading={eager?'eager':'lazy'} decoding="async"/>;
 }
 
 export function SellPage(){

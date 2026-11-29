@@ -1,8 +1,9 @@
-/* Kalling home page, after Sana: calm and centred, the product shown in use, tonal panels instead of keylines.
+/* Kalling home page. After Sana: few sections, each a large stage; the product shown in the world it serves;
+   one photograph per idea, graded into our palette so the page reads as one family.
    Values come from design/tokens.css. */
-.kh{--kh-max:1180px}
+.kh{--kh-max:1180px;--kh-wide:1360px;--kh-r:32px}
 .kh-wrap{max-width:var(--kh-max);margin:0 auto;padding:0 24px}
-.kh-sec{padding-top:96px}
+.kh-sec{padding-top:120px}
 .kh-narrow{max-width:820px}
 .kh .kh-label{margin:0;font:600 14px/20px var(--k-ui);color:var(--k-grey-1);letter-spacing:0}
 .kh-head{display:grid;justify-items:center;gap:12px;text-align:center;margin-bottom:40px}
@@ -10,100 +11,199 @@
 .kh-head h2 span{color:var(--k-grey-2)}
 .kh .kh-muted{color:var(--k-grey-1)}
 .kh .kh-center{text-align:center;margin:32px 0 0}
-.kh .kh-under{max-width:60ch;margin:28px auto 0;text-align:center;color:var(--k-grey-1);font-size:16px;line-height:1.55}
-.kh-under a{color:#000;font-weight:600;text-underline-offset:3px}
+.kh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.kh-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.kh img{display:block;max-width:100%}
 
-/* Hero: one centred line, one sentence, two pills */
-.kh-hero{display:grid;justify-items:center;text-align:center;gap:22px;padding:88px 24px 72px;max-width:1100px;margin:0 auto}
-.kh-title{margin:0;font:500 clamp(48px,8.4vw,112px)/.95 var(--k-display)!important;letter-spacing:-.025em!important}
-.kh .kh-lede{margin:0;max-width:46ch;font-size:19px;line-height:1.5;color:var(--k-grey-1)}
-.kh-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:6px}
+/* Shared section heads: one size for every h2 on the page */
+.kh h2{margin:0;font:500 clamp(34px,4.4vw,60px)/1.02 var(--k-display);letter-spacing:-.02em!important;text-wrap:balance}
+.kh h2+p,.kh-split-head p,.kh-two-side p{margin:0;font-size:18px;line-height:1.55;color:var(--k-grey-1);max-width:46ch}
 
-/* Four verb-led features */
-.kh-features{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;text-align:center;max-width:960px}
+/* 1. Hero: the sentence is the design. Two lines at full width, the facts strip where logos would be. */
+.kh-hero{display:grid;justify-items:center;text-align:center;padding:104px 24px 0;max-width:var(--kh-wide);margin:0 auto}
+.kh-title{max-width:none!important;margin:0;font:500 clamp(42px,6.3vw,96px)/.96 var(--k-display)!important;letter-spacing:-.035em!important;text-wrap:balance}
+.kh-title span{display:inline-block;color:inherit}
+.kh .kh-lede{margin:28px 0 0;max-width:44ch;font-size:20px;line-height:1.5;color:var(--k-grey-1)}
+.kh-hero .kh-actions{margin-top:32px}
+.kh-facts{list-style:none;margin:88px 0 0;padding:28px 0 0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--k-line)}
+.kh-facts li{font:500 16px/1.35 var(--k-ui);color:#000;padding:0 16px;text-wrap:balance}
+.kh-facts li+li{border-left:1px solid var(--k-line)}
+@media (prefers-reduced-motion:no-preference){
+  .kh-title span{animation:kh-rise .9s cubic-bezier(.2,.7,.2,1) both}
+  .kh-title span+span{animation-delay:.12s}
+  .kh-hero .kh-lede,.kh-hero .kh-actions{animation:kh-fade .9s .3s ease-out both}
+  .kh-stage-photo{animation:kh-settle 1.6s .2s cubic-bezier(.2,.7,.2,1) both}
+}
+@keyframes kh-rise{from{opacity:0;transform:translateY(.35em)}to{opacity:1;transform:none}}
+@keyframes kh-fade{from{opacity:0}to{opacity:1}}
+@keyframes kh-settle{from{transform:scale(1.06)}to{transform:none}}
+
+/* 2. The owner stage: a tinted box with its own head and four verbs, then the phone over the rooftop */
+.kh-stagebox{max-width:var(--kh-wide);margin-top:96px}
+.kh-stagebox{background:var(--k-white);border-radius:var(--kh-r);padding-top:80px;padding-bottom:16px;padding-left:16px;padding-right:16px;box-shadow:0 0 0 1px var(--k-line)}
+.kh-stagebox-head{display:grid;justify-items:center;text-align:center;gap:18px}
+.kh-stagebox-head .ks-btn{margin-top:8px}
+.kh-features{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;text-align:center;margin:64px auto 56px;max-width:980px}
 .kh-feature{display:grid;justify-items:center;gap:6px;color:#000}
-.kh-feature svg{margin-bottom:4px}
+.kh-feature svg{margin-bottom:6px;color:var(--k-french-blue)}
 .kh-feature b{font:600 16px/22px var(--k-ui)}
 .kh-feature span{font-size:15px;line-height:21px;color:var(--k-grey-1);max-width:22ch}
-
-/* The product in use: a phone in a tonal band, with floating state chips */
-.kh-stage{position:relative;background:var(--k-powder-blue-tint);border-radius:var(--k-radius-panel);padding:72px 24px 0;overflow:hidden;display:grid;justify-items:center;min-height:440px}
-.kh-device{width:min(320px,100%);min-height:368px;background:var(--k-seashell);border:9px solid #000;border-bottom:0;border-radius:44px 44px 0 0;padding:30px 20px 0;display:grid;align-content:start;gap:14px;text-align:left}
+.kh-stage{position:relative;border-radius:calc(var(--kh-r) - 12px);overflow:hidden;min-height:620px;display:grid;justify-items:center;align-items:end;padding:96px 24px 0;isolation:isolate}
+.kh-stage-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;z-index:-1}
+.kh-stage::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(22,8,18,0) 45%,rgba(22,8,18,.35))}
+.kh-device{width:min(330px,100%);min-height:420px;background:var(--k-seashell);border:9px solid #000;border-bottom:0;border-radius:46px 46px 0 0;padding:32px 22px 0;display:grid;align-content:start;gap:14px;text-align:left;box-shadow:0 30px 80px rgba(22,8,18,.45)}
 .kh-device-small{margin:0;font-size:13px;line-height:18px;color:var(--k-grey-1)}
-.kh-device-title{margin:0;font:500 26px/1.1 var(--k-display)}
+.kh-device-title{margin:0;font:500 28px/1.1 var(--k-display)}
 .kh-device-next{background:var(--k-wheat);border-radius:16px;padding:16px;display:grid;gap:4px;color:#000}
 .kh-device-next span{font:600 12px/16px var(--k-ui)}
-.kh-device-next b{font:500 17px/22px var(--k-display)}
+.kh-device-next b{font:500 18px/23px var(--k-display)}
 .kh-chips{position:absolute;inset:0;list-style:none;margin:0;padding:0;pointer-events:none;border:0}
-.kh-chips li{position:absolute;display:flex;align-items:center;gap:10px;background:#fff;border-radius:999px;box-shadow:0 0 0 1px rgba(10,10,10,.05),0 8px 16px rgba(10,10,10,.08);padding:8px 8px 8px 16px;font:500 14px/20px var(--k-ui);color:#000;border-bottom:0;max-width:calc(50% - 176px)}
+.kh-chips li{position:absolute;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:999px;box-shadow:0 10px 30px rgba(22,8,18,.22);padding:8px 8px 8px 16px;font:500 14px/20px var(--k-ui);color:#000;border-bottom:0;max-width:calc(50% - 190px)}
 .kh-chips li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .kh-chips li b{flex-shrink:0;font:600 12px/16px var(--k-ui);padding:4px 10px;border-radius:999px;background:var(--k-powder-blue-tint);color:#000;white-space:nowrap}
 .kh-chips li b.due{background:var(--k-wheat)}
-.kh-chips li:nth-child(1){left:4%;top:18%}
-.kh-chips li:nth-child(2){left:2%;top:52%}
-.kh-chips li:nth-child(3){right:4%;top:26%}
-.kh-chips li:nth-child(4){right:3%;top:60%}
+.kh-chips li:nth-child(1){left:5%;top:20%}
+.kh-chips li:nth-child(2){left:3%;top:48%}
+.kh-chips li:nth-child(3){right:5%;top:26%}
+.kh-chips li:nth-child(4){right:4%;top:56%}
 
-/* Tonal panels */
-.kh-panel{border-radius:var(--k-radius-panel);padding:56px}
-.kh-value{background:var(--k-wheat-tint);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center}
-.kh-value h2{margin:12px 0;font:500 clamp(30px,3.6vw,48px)/1.05 var(--k-display)}
-.kh-value-card{background:#fff;border-radius:24px;padding:28px}
-.kh-value-card .ks-quick label{color:var(--k-grey-1)}
-.kh-deep{background:var(--k-deep);color:var(--k-seashell);display:grid;justify-items:center;text-align:center;gap:16px}
-.kh .kh-deep .kh-label{color:var(--k-wheat)}
-.kh-deep h2{margin:0;font:500 clamp(30px,3.6vw,48px)/1.05 var(--k-display);color:var(--k-seashell)}
-.kh .kh-deep p{max-width:56ch;margin:0;color:rgba(255,244,235,.82);line-height:1.55}
+/* 3. The promise: a cinematic photograph with one serif sentence over its darker side */
+.kh-promisewrap{max-width:var(--kh-wide)}
+.kh-promise{position:relative;margin:0;border-radius:var(--kh-r);overflow:hidden;min-height:560px;display:flex;align-items:center;isolation:isolate;color:var(--k-seashell)}
+.kh-promise-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%;z-index:-2}
+.kh-promise::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(61,21,52,.96) 0%,rgba(61,21,52,.88) 38%,rgba(61,21,52,.2) 72%,rgba(61,21,52,0))}
+.kh-promise-body{display:grid;justify-items:start;gap:20px;padding:64px;max-width:640px}
+.kh-promise blockquote{margin:0}
+.kh-promise blockquote p{margin:0;font:400 clamp(30px,3.4vw,46px)/1.12 var(--k-serif);letter-spacing:-.005em;color:var(--k-seashell);text-wrap:balance}
+.kh-promise figcaption{font:600 14px/20px var(--k-ui);color:var(--k-wheat)}
+.kh-promise .ks-btn{margin-top:8px}
+
+/* Light and ghost buttons on the violet panels */
 .kh-btn-light{background:var(--k-seashell)!important;border-color:var(--k-seashell)!important;color:#000!important}
 .kh-btn-light:hover{background:var(--k-wheat)!important;border-color:var(--k-wheat)!important}
 .kh-btn-ghost{background:transparent!important;border-color:rgba(255,244,235,.55)!important;color:var(--k-seashell)!important}
 .kh-btn-ghost:hover{border-color:var(--k-seashell)!important}
-.kh-deep :focus-visible{outline-color:var(--k-wheat)!important}
+.kh-promise :focus-visible,.kh-end :focus-visible,.kh-deep :focus-visible{outline-color:var(--k-wheat)!important}
+
+/* 4. The estimate on wheat, its card floating over a photograph */
+.kh-value{background:var(--k-wheat-tint);border-radius:var(--kh-r);padding:16px 16px 16px 64px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:56px;align-items:center}
+.kh-value-text{display:grid;gap:18px;padding:48px 0}
+.kh-value-stage{position:relative;border-radius:calc(var(--kh-r) - 12px);overflow:hidden;min-height:600px;display:grid;place-items:center;padding:40px;isolation:isolate}
+.kh-value-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.kh-value-card{width:100%;max-width:440px;background:#fff;border-radius:24px;padding:28px;box-shadow:0 30px 80px rgba(22,8,18,.28)}
+.kh-value-card .ks-quick label{color:var(--k-grey-1)}
+
+/* 5. Ledger-style section heads: heading left, reason right */
+.kh-split-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 56px;align-items:end;margin-bottom:48px}
+.kh-split-head p{justify-self:end}
+.kh-split-row{grid-template-columns:minmax(0,1fr) auto}
+.kh-split-row>div{display:grid;gap:14px}
+.kh-split-row p{justify-self:start}
+
+/* 6. Two columns: a sticky side with the heading, the content scrolling beside it */
+.kh-two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:start}
+.kh-two-side{position:sticky;top:120px;display:grid;justify-items:start;gap:18px}
+.kh-two-side .ks-btn{margin-top:6px}
+
+/* 7. Buyers: people from above on seashell, with what we check floating beside them */
+.kh-buyers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center;border-radius:var(--kh-r);background:var(--k-seashell);box-shadow:0 0 0 1px var(--k-line);padding:56px 64px;overflow:hidden}
+.kh-buyers-text{display:grid;justify-items:start;gap:18px}
+.kh-buyers-text .kh-actions{justify-content:flex-start;margin-top:8px}
+.kh-buyers-art{position:relative;justify-self:center;width:min(520px,100%)}
+.kh-buyers-photo{width:100%;height:auto}
+.kh-tag{position:absolute;background:#fff;border-radius:999px;padding:8px 14px;font:600 13px/18px var(--k-ui);color:#000;box-shadow:0 10px 30px rgba(22,8,18,.16);white-space:nowrap}
+.kh-tag::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--k-green);margin-right:8px;vertical-align:1px}
+.kh-tag-1{left:-6%;top:6%}.kh-tag-1::before{background:var(--k-french-blue)}
+.kh-tag-2{right:-4%;top:44%}
+.kh-tag-3{left:2%;bottom:6%}
+
+/* 8. Region: a tall street photograph beside the case for one market */
+.kh-region{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:start}
+.kh-region-photo{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--kh-r);position:sticky;top:120px}
+.kh-region-text{display:grid;gap:18px;padding-top:24px}
+.kh-region-text .kh-table{margin-top:24px}
 
 /* Before and after table */
 .kh-table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.5}
 .kh .kh-table td,.kh .kh-table tbody th{font-size:16px;line-height:1.5}
-.kh-table th,.kh-table td{text-align:left;vertical-align:top;padding:18px 16px;border-bottom:1px solid var(--k-line);white-space:normal}
-.kh-table thead th{font:600 14px var(--k-ui);color:var(--k-grey-1);border-bottom-color:#000}
-.kh-table tbody th{font:600 16px/1.4 var(--k-ui);width:22%}
+.kh-table th,.kh-table td{text-align:left;vertical-align:top;padding:18px 16px 18px 0;border-bottom:1px solid var(--k-line);white-space:normal}
+.kh-table thead th{font:600 14px var(--k-ui);color:var(--k-grey-1)}
+.kh-table tbody th{font:600 16px/1.4 var(--k-ui);width:24%}
 .kh-table td:nth-child(2){color:var(--k-grey-1);width:30%}
-.kh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-/* Closing call */
+/* 9. The closing call over the condensers */
+.kh-endwrap{max-width:var(--kh-wide);padding-bottom:120px}
+.kh-end{position:relative;border-radius:var(--kh-r);overflow:hidden;min-height:620px;display:grid;place-items:center;text-align:center;isolation:isolate;color:var(--k-seashell)}
+.kh-end-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.kh-end::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 55%,rgba(61,21,52,.9),rgba(61,21,52,.62) 60%,rgba(61,21,52,.45))}
+.kh-end-body{display:grid;justify-items:center;gap:20px;padding:64px 24px}
+.kh .kh-end h2{color:var(--k-seashell);font-size:clamp(40px,5.6vw,80px)}
+.kh .kh-end-body p{color:rgba(255,244,235,.84);max-width:40ch}
+.kh-end .ks-btn{margin-top:8px}
+
+/* Closing call used on the selling and buying pages */
 .kh-final{display:grid;justify-items:center;text-align:center;gap:16px;padding-top:120px;padding-bottom:120px}
 .kh-final h2{margin:0;font:500 clamp(36px,5vw,64px)/1.02 var(--k-display)}
 
 /* Floating pill: appears once the hero button scrolls away */
-.kh-pill{position:fixed;left:50%;bottom:24px;z-index:30;display:flex;align-items:center;gap:12px;background:#fff;border-radius:999px;box-shadow:0 0 0 1px rgba(10,10,10,.05),0 8px 16px rgba(10,10,10,.08);padding:8px 8px 8px 20px;font:500 15px/20px var(--k-ui);color:#000;transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:opacity .2s ease-out,transform .2s ease-out;white-space:nowrap}
+.kh-pill{position:fixed;left:50%;bottom:24px;z-index:30;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:999px;box-shadow:0 0 0 1px rgba(10,10,10,.05),0 10px 30px rgba(22,8,18,.16);padding:8px 8px 8px 20px;font:500 15px/20px var(--k-ui);color:#000;transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:opacity .2s ease-out,transform .2s ease-out;white-space:nowrap}
 .kh-pill.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .kh-pill a{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:999px;background:#000;color:#fff;font-weight:600;text-decoration:none}
 .kh-pill a:focus-visible{outline:2px solid var(--k-french-blue);outline-offset:2px}
 
-@media (max-width:900px){
-  .kh-value{grid-template-columns:1fr;gap:28px}
+/* Tablets */
+@media (max-width:1060px){
+  .kh-value{grid-template-columns:1fr;padding:16px;gap:8px}
+  .kh-value-text{padding:40px 32px 24px}
+  .kh-two,.kh-region{grid-template-columns:1fr;gap:32px}
+  .kh-two-side,.kh-region-photo{position:static}
+  .kh-region-photo{aspect-ratio:4/3;max-height:560px}
+  .kh-buyers{grid-template-columns:1fr;padding:48px 40px}
 }
 /* Below 1140px there is no room beside the phone, so the chips become a list under it (tablets and phones) */
 @media (max-width:1139px){
-  .kh-stage{padding:40px 16px 0;min-height:0;display:flex;flex-direction:column;align-items:center}
-  .kh-chips{position:static;display:grid;gap:8px;width:100%;max-width:560px;padding:0 0 20px;order:2;margin-top:-1px;background:var(--k-powder-blue-tint)}
+  .kh-stage{padding:48px 16px 0;min-height:0;display:flex;flex-direction:column;align-items:center}
+  .kh-chips{position:static;display:grid;gap:8px;width:100%;max-width:560px;padding:20px 0;order:2;margin:0}
   .kh-chips li{position:static;max-width:none;justify-content:space-between;border-radius:18px;align-items:center}
   .kh-chips li b{white-space:normal;text-align:center;max-width:55%}
   .kh-chips li span{white-space:normal}
-  .kh-device{min-height:300px;order:1;margin-bottom:20px;border-bottom:9px solid #000;border-radius:44px}
+  .kh-device{min-height:320px;order:1;border-bottom:9px solid #000;border-radius:46px}
+  .kh-stage::after{background:linear-gradient(180deg,rgba(22,8,18,.1),rgba(22,8,18,.55))}
 }
+/* Phones */
 @media (max-width:760px){
-  .kh-sec{padding-top:72px}
-  .kh-hero{padding:56px 16px 48px;gap:18px}
-  .kh .kh-lede{font-size:17px}
+  .kh{--kh-r:24px}
+  .kh-sec{padding-top:80px}
   .kh-wrap{padding-left:16px;padding-right:16px}
-  .kh-features{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px;gap:16px}
-  .kh-panel{padding:32px 20px}
+  .kh-hero{padding:56px 16px 0}
+  .kh .kh-lede{font-size:17px;margin-top:20px}
+  .kh h2+p,.kh-split-head p,.kh-two-side p{font-size:17px}
+  .kh-facts{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:56px;padding-top:0;border-top:0;gap:0}
+  .kh-facts li{padding:16px 12px;border-top:1px solid var(--k-line);font-size:15px}
+  .kh-facts li+li{border-left:0}
+  .kh-facts li:nth-child(even){border-left:1px solid var(--k-line)}
+  .kh-stagebox{margin-top:64px;padding:48px 8px 8px}
+  .kh-stagebox-head{padding:0 12px}
+  .kh-features{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px;gap:16px;margin:48px auto 40px;padding:0 8px}
+  .kh-promise{min-height:0;align-items:flex-end}
+  .kh-promise::before{background:linear-gradient(180deg,rgba(61,21,52,.15) 0%,rgba(61,21,52,.85) 45%,rgba(61,21,52,.97))}
+  .kh-promise-body{padding:200px 24px 32px}
+  .kh-value-text{padding:28px 12px 16px}
+  .kh-value-stage{min-height:0;padding:24px 12px}
+  .kh-value-card{padding:20px}
+  .kh-split-head,.kh-split-row{grid-template-columns:1fr;margin-bottom:32px}
+  .kh-split-head p{justify-self:start}
+  .kh-buyers{padding:32px 20px;gap:32px}
+  .kh-tag{font-size:12px;padding:6px 12px}
+  .kh-tag-1{left:0;top:0}.kh-tag-2{right:0}.kh-tag-3{left:0}
   .kh-table thead{display:none}
   .kh-table,.kh-table tbody,.kh-table tr,.kh-table th,.kh-table td{display:block;width:auto!important}
   .kh-table tr{border-bottom:1px solid var(--k-line);padding:14px 0}
   .kh-table th,.kh-table td{border:0;padding:4px 0;white-space:normal;overflow-wrap:anywhere}
   .kh-table td:nth-child(2)::before{content:'A typical broker: ';font-weight:600;color:var(--k-grey-1)}
   .kh-table td:nth-child(3)::before{content:'Kalling: ';font-weight:600}
+  .kh-endwrap{padding-bottom:96px}
+  .kh-end{min-height:480px}
   .kh-final{padding-top:80px;padding-bottom:96px}
   .kh-pill{bottom:16px;font-size:14px}
 }
@@ -112,5 +212,8 @@
   .kh-pill{left:16px;right:16px;transform:translateY(16px);white-space:normal;justify-content:space-between;padding-left:16px}
   .kh-pill.on{transform:none}
   .kh-pill a{flex-shrink:0}
+  .kh-tag{white-space:normal;max-width:70%}
 }
 @media (prefers-reduced-motion:reduce){.kh-pill{transition:none}}
+.kh .kh-table th,.kh .kh-table td{padding:18px 16px 18px 0}
+.kh .kh-table tbody tr:last-child>*{border-bottom:0}
