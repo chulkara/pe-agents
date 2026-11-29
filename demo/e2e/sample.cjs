@@ -87,4 +87,10 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    await sp.setViewportSize({width:390,height:844});await sp.goto(BASE+'#/');await sp.getByRole('button',{name:/Menu/}).click();
    const sheet=await sp.evaluate(()=>document.querySelector('.ks-sheet').getBoundingClientRect().height);assert.ok(sheet>400,'the phone menu fills the screen');
    assert.match(await sp.innerText('.ks-sheet'),/For sellers[\s\S]*For buyers/);}
+  // The logo has a name wherever it is shown on its own, including the big footer logo, and the tab icon is the round mark.
+  {await p.goto(BASE+'#/');await p.waitForSelector('.ks-wordmark');
+   const named=await p.evaluate(()=>[...document.querySelectorAll('.ks-header .k-logo,.ks-wordmark .k-logo')].map(e=>{const named=e.getAttribute('role')==='img'&&e.getAttribute('aria-label')==='Kalling',hidden=!!e.closest('[aria-hidden="true"]'),inNamedLink=!!e.closest('a[aria-label]');return named&&!hidden||inNamedLink;}));
+   assert.ok(named.length>=2&&named.every(Boolean),'the header and footer logos have an accessible name');
+   const icon=await p.evaluate(async()=>{const l=document.querySelector('link[rel~="icon"]');return l?await (await fetch(l.href)).text():'';});
+   assert.match(icon,/#3d1534/,'the tab icon is the midnight violet mark');}
   assert.deepEqual(errs,[]);console.log('sample: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});
