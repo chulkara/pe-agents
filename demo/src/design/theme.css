@@ -1,26 +1,118 @@
-/* Kalling theme for the advisor workspace and owner portal. Loaded after the older component styles. */
-body{font-family:var(--k-font);color:#000;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:var(--k-font);font-weight:500}
-h1{letter-spacing:-.04em}h2{letter-spacing:-.025em}
+/* Kalling theme, applied over every screen's older component styles (loaded last).
+   Source: the Kalling Design System artifact. Manrope for reading, Clash Display for headlines,
+   Instrument Serif for the big figure, Forum for owners' words; seashell pages, white cards,
+   french blue for the one action, midnight violet for the deep moments. */
+
+/* Type */
+body{font-family:var(--k-font);color:#000;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--k-display);font-weight:500}
+/* Older screens name the reading font on their headings; headlines are Clash Display everywhere */
+:root :is(h1,h2,h3),:root .portal-page :is(h1,h2,h3){font-family:var(--k-display)}
+h1{letter-spacing:-.02em}h2{letter-spacing:-.01em}h3{letter-spacing:0}
 button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag,.status-pill,small{font-family:var(--k-ui)}
-.eyebrow{text-transform:none;letter-spacing:0;font-size:13px;color:var(--k-grey-1);font-weight:450}
-.btn{border-radius:var(--k-radius-pill);font-size:13px;border-color:rgba(0,0,0,.28);color:#000;padding-inline:18px}
+.eyebrow{text-transform:none;letter-spacing:0;font-size:13px;color:var(--k-grey-1);font-weight:600}
+.k-figure{font-family:var(--k-figure);font-weight:400;letter-spacing:-.01em;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.k-serif{font-family:var(--k-serif);font-weight:400}
+
+/* Logo: one file, coloured by the text around it */
+.k-logo{display:inline-block;line-height:0;color:inherit;vertical-align:middle}
+.k-logo svg{display:block;height:var(--logo-h,28px);width:auto}
+
+/* Actions */
+.btn{border-radius:var(--k-radius-pill);font-size:14px;font-weight:600;border-color:var(--k-silver-strong);color:#000;padding-inline:18px}
 .btn:hover{border-color:#000}
-.btn.primary{background:var(--k-purple);border-color:var(--k-purple);color:#fff}
-.btn.primary:hover{background:var(--k-green);border-color:var(--k-green);color:#fff}
-.btn:focus-visible,.nav-item:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #000;outline-offset:2px}
-.badge{border-radius:var(--k-radius-pill);padding:4px 10px;font-size:11px;background:var(--k-peri-soft);color:var(--k-purple-ink)}
+.btn.primary{background:var(--k-french-blue);border-color:var(--k-french-blue);color:#fff}
+.btn.primary:hover{background:var(--k-french-blue-deep);border-color:var(--k-french-blue-deep);color:#fff}
+.btn:focus-visible,.nav-item:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--k-french-blue);outline-offset:2px}
+.badge{border-radius:var(--k-radius-pill);padding:4px 10px;font-size:12px;font-weight:600;background:var(--k-powder-blue-tint);color:#000}
 .badge.green{background:var(--k-green-soft);color:var(--k-green)}
-.panel{border-radius:var(--k-radius-panel);border-color:var(--k-line)}
+
+/* Shared components (design/ui.css) */
+.k-btn{font-weight:600;font-size:14px;min-height:44px;border-color:var(--k-silver-strong)}
+.k-btn-primary{background:var(--k-french-blue);border-color:var(--k-french-blue);color:#fff}
+.k-btn-primary:hover{background:var(--k-french-blue-deep);border-color:var(--k-french-blue-deep)}
+.k-btn:focus-visible,.k-tabs button:focus-visible,.k-acc-sum:focus-visible{outline:2px solid var(--k-french-blue)}
+.k-pill{font-weight:600;background:#fff}
+.k-pill-purple{background:var(--k-french-blue);border-color:var(--k-french-blue)}
+.k-pill-peri{background:var(--k-powder-blue-tint)}
+.k-panel-purple{background-color:var(--k-deep)}
+.k-panel-purple .k-fig-n,.k-panel-green .k-fig-n,.k-panel-black .k-fig-n{color:inherit}
+.k-progress-sent{background:var(--k-powder-blue)}
+.k-toast{background:var(--k-deep);color:var(--k-seashell)}
+
+/* Surfaces */
+.panel{border-radius:var(--k-radius-panel);border-color:var(--k-line);background:#fff}
 .field input,.field select,.field textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{border-radius:var(--k-radius-input)}
-.sidebar{background-color:var(--k-purple);background-image:var(--k-grain);color:rgba(255,255,255,.6)}
-.nav-item{color:rgba(255,255,255,.72);border-radius:var(--k-radius-pill)}
-.nav-item:hover{background:rgba(255,255,255,.1);color:#fff}
-.nav-item.active{background:#fff;color:var(--k-purple)}
-.nav-item .count,.nav-item small{color:inherit;opacity:.7}
 .error-banner{border-radius:var(--k-radius-input)}
-.k-figure{font-family:var(--k-figure);font-weight:400;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+::selection{background:var(--k-wheat)}
+
+/* Advisor workspace: midnight violet sidebar with the seashell logo */
+.sidebar{background-color:var(--k-deep);background-image:var(--k-grain);color:rgba(255,244,235,.66)}
+.nav-item{color:rgba(255,244,235,.78);border-radius:var(--k-radius-pill)}
+.nav-item:hover{background:rgba(255,244,235,.1);color:var(--k-seashell)}
+.nav-item.active{background:var(--k-seashell);color:var(--k-deep)}
+.nav-item .count,.nav-item small{color:inherit;opacity:.7}
+.sidebar .nav-label,.sidebar-strategy .nav-label{text-transform:none;letter-spacing:0;font:600 12px var(--k-ui);color:rgba(255,244,235,.62)}
+.sidebar-strategy strong{color:var(--k-seashell)}
+.brand{color:var(--k-seashell)}
+.brand-logo{--logo-h:44px}
+.loading-logo{--logo-h:56px;color:var(--k-deep)}
+.footer-logo{--logo-h:22px;margin-right:8px}
+.nav-item:focus-visible,.sidebar a:focus-visible,.sidebar button:focus-visible{outline-color:var(--k-wheat)}
+
+/* Clash Display carries its own tight fit: drop the negative tracking older screens set for Helvetica */
+h1,h2,h3{letter-spacing:-.01em!important}
+.ks h1{letter-spacing:-.025em!important}
+
+/* Owner home: the one next step sits on wheat, in black, with a black button (an outline while waiting on Kalling) */
+:root .oh-next,:root .oh-next.quiet{background:var(--k-wheat);background-image:none;color:#000}
+:root .oh-next h2,:root .oh-next.quiet h2{color:#000;font-family:var(--k-display);font-weight:500}
+:root .oh-next p,:root .oh-next.quiet p{color:#000}
+:root .oh-next .oh-kicker,:root .oh-next.quiet .oh-kicker{color:#3d3a33;font-weight:600}
+:root .oh-next .btn{background:transparent;border-color:#000;color:#000}
+:root .oh-next .btn.primary{background:#000;border-color:#000;color:#fff}
+:root .oh-next .btn:hover{background:#000;color:#fff}
+:root .oh-next .btn:focus-visible{outline:2px solid var(--k-french-blue);outline-offset:3px}
+
+/* Owner portal and helper pages: seashell page, logo in the top bar */
+:root .portal-page{background:var(--k-seashell);font-family:var(--k-font)}
+:root .portal-brand{line-height:0;color:#000}
+:root .portal-brand .k-logo{--logo-h:34px;color:#000}
+/* The owner's contact card is a deep moment, not an action: midnight violet with seashell text */
+:root .portal-help{background-color:var(--k-deep);color:var(--k-seashell)}
+
+/* Public site: seashell page, Clash Display headlines, the logo in the header and footer */
+:root .ks{--paper:var(--k-seashell);--f1:var(--k-font);--f2:var(--k-ui);--f3:var(--k-figure)}
+.ks h1,.ks h2,.ks h3{font-family:var(--k-display);font-weight:500}
+.ks h1{letter-spacing:-.025em}
+.ks h2{letter-spacing:-.015em}
+.ks-logo{line-height:0}
+.ks-logo .k-logo{--logo-h:34px}
+.ks-wordmark{line-height:0}
+.ks-wordmark .k-logo{--logo-h:clamp(96px,22vw,340px)}
+/* Light, quiet footer (after Sana): page tone, black wordmark, small grey labels */
+:root .ks-footer{background:var(--k-white);background-image:none;color:#000;border-top:1px solid var(--k-line)}
+:root .ks-footer h2{color:var(--k-grey-1)}
+:root .ks-wordmark{color:#000}
+:root .ks-legal{border-top-color:var(--k-line);color:var(--k-grey-1)}
+/* The site's old green brand fills become midnight violet; green now only means "good" */
+:root .ks-door-green,:root .ks-field-green,:root .ks-confidential{background-color:var(--k-deep)}
+/* Large fills are midnight violet; french blue stays for actions and the one figure */
+:root .ks-sheet,:root .ks-access{background-color:var(--k-deep)}
+:root .toast{background:var(--k-deep);color:var(--k-seashell)}
+:root .ks-btn-primary:hover,:root .ks-btn-dark:hover,:root .ks-pill-dark:hover{background:var(--k-french-blue-deep);border-color:var(--k-french-blue-deep);color:#fff}
+/* On the violet access panel the buttons are white; on hover they turn powder blue with black text (10.7:1) */
+:root .ks-access .ks-btn-primary:hover,:root .ks-access .ks-btn-dark:hover{background:var(--k-powder-blue);border-color:var(--k-powder-blue);color:#000}
+
+/* State picker on the listings page: the label sits above the pill instead of inside it */
+:root .ks-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:none;padding:0;row-gap:8px}
+:root .ks-seg legend{grid-column:1/-1;float:left;margin:0;padding:0}
+:root .ks-seg label{background:var(--mist);border-radius:0;min-height:44px;display:grid;place-items:center;padding:0}
+:root .ks-seg label:nth-of-type(1){border-radius:999px 0 0 999px}
+:root .ks-seg label:last-of-type{border-radius:0 999px 999px 0}
+:root .ks-seg label:has(input:checked){background:var(--k-french-blue);color:#fff}
+
+/* Advisor cloud sign-in */
+.cloud-brand .k-logo{--logo-h:34px}
+
 @media (prefers-reduced-motion:reduce){*{transition-duration:0s!important;animation-duration:0s!important}}
-.sidebar .brand-mark{background:#fff;color:var(--k-purple)}
-.sidebar .nav-label,.sidebar-strategy .nav-label{text-transform:none;letter-spacing:0;font:450 12px var(--k-ui);color:rgba(255,255,255,.6)}
-.sidebar-strategy strong{color:#fff}

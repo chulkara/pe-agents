@@ -6,3 +6,6 @@ dist/
 public/pdf.worker.min.mjs
 
 production/supabase/.temp/
+
+# Clash Display may never be committed (Fontshare licence); CI adds it in the main-only deploy job.
+ClashDisplay*

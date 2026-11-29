@@ -32,4 +32,14 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
   // The smallest phones still in use: the longer confidentiality badge must wrap, not widen the page (Codex review of #41).
   await sp.setViewportSize({width:320,height:640});await sp.goto(BASE+'#/');await sp.waitForSelector('.ks-portal-mock');
   assert.equal(await sp.evaluate(()=>document.documentElement.scrollWidth),320,'no sideways scroll on the home page at 320px');
+  // Once visible, the floating valuation pill fits inside a 320px screen (Codex review of #43).
+  await sp.mouse.wheel(0,1800);await sp.waitForFunction(()=>document.querySelector('.kh-pill')?.classList.contains('on'));
+  const pill=await sp.evaluate(()=>{const c=document.querySelector('.kh-pill').getBoundingClientRect();return [c.left,c.right];});
+  assert.ok(pill[0]>=0&&pill[1]<=320,'the floating pill is not cut off at 320px');
+  // At the bottom of the page the pill is gone, so it never covers the footer's disclaimer (Codex review 2 of #43).
+  await sp.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));await sp.waitForFunction(()=>!document.querySelector('.kh-pill').classList.contains('on'));
+  // On tablets the portal's state chips must not cover the phone preview (Codex review of #43).
+  for(const width of [768,1024,1440]){await sp.setViewportSize({width,height:900});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-device');
+    const hits=await sp.evaluate(()=>{const d=document.querySelector('.kh-device').getBoundingClientRect();return [...document.querySelectorAll('.kh-chips li')].filter(li=>{const c=li.getBoundingClientRect();return !(c.right<=d.left||c.left>=d.right||c.bottom<=d.top||c.top>=d.bottom);}).length;});
+    assert.equal(hits,0,`no chip covers the phone preview at ${width}px`);}
   assert.deepEqual(errs,[]);console.log('sample: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

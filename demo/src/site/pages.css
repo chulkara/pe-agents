@@ -1,0 +1,44 @@
+/* Kalling site pages after Sana: centred page heads with a small label, centred section heads above their
+   content, rounded tonal panels instead of full-bleed bands, and one centred closing call. */
+
+/* Page heads on every public page */
+:root .ks-page-head{justify-items:center;text-align:center;border-bottom:0;padding:88px 0 48px;margin-bottom:16px;gap:18px}
+:root .ks-page-head h1{font:500 clamp(44px,6.4vw,88px)/.98 var(--k-display)!important;letter-spacing:-.02em!important;max-width:16ch;margin:0;text-wrap:balance}
+:root .ks .ks-page-head>p{margin:0 auto;font-size:19px;line-height:1.5;color:var(--k-grey-1);max-width:46ch}
+:root .ks-page-head .ks-actions{justify-content:center}
+
+/* Sell and buy guides: each split section becomes a centred head above a centred column */
+.kp .ks-split{grid-template-columns:1fr;gap:32px;max-width:860px;margin-left:auto;margin-right:auto}
+.kp .ks-split>div:first-child{justify-items:center;text-align:center}
+.kp .ks-split>div:first-child h2{margin:0;font:500 clamp(32px,4.2vw,56px)/1.04 var(--k-display)}
+.kp .ks-sec{padding-top:96px}
+
+/* The confidentiality band becomes a rounded midnight violet panel inside the margins */
+.kp .ks-field-green{max-width:1132px;margin:96px auto 0;width:calc(100% - 48px);border-radius:var(--k-radius-panel);padding:64px 0;background-image:none}
+.kp .ks-field-green .ks-split{padding:0 24px}
+
+/* Buying: five numbered steps in a row (a true sequence), then a soft panel */
+.kp-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.kp-steps li{background:#fff;border-radius:24px;padding:24px;display:grid;align-content:start;gap:10px;border:0}
+.kp-num{font:400 40px/1 var(--k-figure);color:var(--k-french-blue)}
+.kp-steps h3{margin:0;font:500 20px/1.2 var(--k-display)}
+.kp-steps p{margin:0;font-size:15px;line-height:1.5;color:var(--k-grey-1)}
+.kp-panel{background:var(--k-powder-blue-tint);border-radius:var(--k-radius-panel);padding:56px}
+.kp-panel h2{font:500 clamp(28px,3vw,40px)/1.1 var(--k-display);margin:0 0 14px}
+.kp-panel .ks-two{gap:48px}
+
+/* Valuation: the confidential review form sits in a wheat panel */
+:root .ks-review{background:var(--k-wheat-tint);border-radius:var(--k-radius-panel);padding:56px;max-width:1132px;margin:96px auto 0;border-top:0;box-sizing:border-box}
+:root .ks-review-form,:root .ks-thanks{border-top:0;padding-top:0}
+:root .ks-review input,:root .ks-review select,:root .ks-review textarea{background:#fff}
+
+@media (max-width:1000px){.kp-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){
+  :root .ks-page-head{padding:56px 0 32px}
+  :root .ks .ks-page-head>p{font-size:17px}
+  .kp-steps{grid-template-columns:1fr}
+  .kp-panel,:root .ks-review{padding:28px 20px}
+  .kp .ks-field-green{width:calc(100% - 32px);padding:40px 0}
+  .kp .ks-field-green .ks-split{padding:0 20px}
+  .kp .ks-sec{padding-top:72px}
+}
