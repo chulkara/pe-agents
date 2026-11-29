@@ -262,3 +262,93 @@
   .kh-facts li{padding:6px 8px;font-size:13px}
   .ks .buyer-demo{padding:6px 10px;font-size:12px;line-height:1.35}
 }
+
+/* Header after Sana: logo left, the two audiences centred, actions right. Each audience opens a small panel. */
+:root .ks-header-row{display:grid;grid-template-columns:1fr auto 1fr;gap:16px}
+:root .ks-header-actions{justify-self:end;margin-left:0}
+:root .ks-menu{justify-self:end}
+.ks-nav{align-items:center;gap:2px}
+.ks-navgroup{position:relative}
+.ks-navbtn{display:inline-flex;align-items:center;gap:6px;font:500 15px var(--k-ui);color:#000;background:none;border:0;border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+.ks-navbtn svg{width:12px;height:12px;transition:transform .15s ease-out}
+.ks-navbtn[aria-expanded=true] svg{transform:rotate(180deg)}
+.ks-navbtn:hover,.ks-navbtn[aria-expanded=true],.ks-navbtn.current{background:rgba(0,0,0,.05)}
+:root .ks-nav>a{font-weight:500;color:#000;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center}
+.ks-navpanel{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);width:340px;background:#fff;border-radius:20px;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 24px 60px rgba(22,8,18,.16);padding:8px;display:grid;gap:2px;z-index:40}
+.ks-navpanel[hidden]{display:none}
+.ks-navpanel a{display:grid;gap:2px;padding:12px 14px;border-radius:14px;text-decoration:none;color:#000}
+.ks-navpanel a:hover,.ks-navpanel a:focus-visible{background:var(--k-seashell)}
+.ks-navpanel b{font:600 15px/1.3 var(--k-ui)}
+.ks-navpanel span{font-size:13px;line-height:1.4;color:var(--k-grey-1)}
+.ks-sheet-group{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid rgba(255,244,235,.2)}
+.ks-sheet-group p{margin:8px 0 4px;font:600 13px var(--k-ui);color:rgba(255,244,235,.7)}
+@media (prefers-reduced-motion:reduce){.ks-navbtn svg{transition:none}}
+@media (max-width:900px){:root .ks-header-row{grid-template-columns:1fr auto}}
+.ks-sheet{overflow-y:auto}
+.ks-sheet .ks-sheet-group a{font-size:clamp(26px,7vw,34px);letter-spacing:-.02em;padding:4px 0}
+/* A blurred header becomes the containing block for fixed children, which squeezed the phone menu to a sliver.
+   While the menu is open the header drops the blur, so the sheet fills the screen below it. */
+:root .ks-header.open{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--k-seashell)}
+
+/* Hero: the second sentence is quieter, so "Sell your HVAC company" leads */
+.kh-title .kh-title-soft{color:#7d828a}
+
+/* Meet Kalling: the real portal in a browser frame, tilted back on the powder-blue stage, the phone in front */
+.kh-meet{min-height:660px;padding:64px 24px 0;justify-items:start;align-items:start}
+.kh-screen{margin:0;width:min(920px,68%);border-radius:18px 18px 0 0;background:#fff;box-shadow:0 40px 100px rgba(46,56,108,.32),0 0 0 1px rgba(46,56,108,.08);overflow:hidden;transform:perspective(2400px) rotateY(7deg) rotateX(3deg);transform-origin:0 100%}
+.kh-screen-bar{display:flex;align-items:center;gap:7px;height:38px;padding:0 16px;background:#f4f1f0;border-bottom:1px solid var(--k-line)}
+.kh-screen-bar i{width:10px;height:10px;border-radius:50%;background:#d9d3d1}
+.kh-screen-bar span{margin-left:12px;font:500 12px/16px var(--k-ui);color:var(--k-grey-2)}
+.kh-screen img{display:block;width:100%;height:auto}
+.kh-meet .kh-device{position:absolute;right:7%;bottom:0;width:300px;min-height:400px}
+.kh-meet .kh-chips li{left:auto;right:4%;max-width:min(400px,30%)}
+.kh-meet .kh-chips li:nth-child(1){top:4.5%;right:9%}
+.kh-meet .kh-chips li:nth-child(2){top:13%;right:3%}
+.kh-meet .kh-chips li:nth-child(3){top:21.5%;right:11%}
+.kh-meet .kh-chips li:nth-child(4){top:30%;right:5%}
+@media (prefers-reduced-motion:no-preference) and (min-width:1140px){.kh-screen{animation:kh-up 1.1s .1s cubic-bezier(.2,.7,.2,1) both}}
+@media (max-width:1139px){
+  .kh-meet{padding:40px 16px 0}
+  .kh-meet{justify-items:center}
+  .kh-screen{width:100%;transform:none;border-radius:14px 14px 0 0}
+  .kh-meet .kh-device{position:relative;right:auto;bottom:auto;width:min(320px,100%);margin-top:-72px}
+  .kh-meet .kh-chips li{max-width:none}
+}
+@media (max-width:760px){.kh-screen-bar{height:26px;padding:0 10px;gap:5px}.kh-screen-bar i{width:7px;height:7px}.kh-screen-bar span{display:none}.kh-meet .kh-device{margin-top:-40px}}
+
+/* The rotating AI cards: the capsule under the row shows the current card and the time to the next, with a pause button */
+.kc-rail{grid-auto-columns:clamp(300px,31vw,440px)}
+.kc-art{aspect-ratio:1/1;align-content:center;padding-top:60px}
+.kh .kc-art .kh-mini-row small{display:block;font:400 12px/16px var(--k-ui);color:var(--k-grey-2);margin-top:2px}
+.kh-mini-doc{display:grid;gap:8px;background:#fff;border-radius:14px;padding:18px;color:#000}
+.kh-mini-doc b{font:600 13px/18px var(--k-ui);margin-top:4px}
+.kh-mini-doc i{display:block;height:8px;border-radius:4px;background:var(--k-powder-blue-tint,#e3eaee)}
+.kh-mini-doc i.short{width:62%}
+.kh .kh-mini-ask{justify-self:end;max-width:85%;background:#000;color:#fff;border-radius:18px 18px 4px 18px;padding:12px 16px;font:500 15px/1.35 var(--k-ui)}
+.kh .kh-mini-quote{background:#fff;color:#000;border-radius:18px 18px 18px 4px;padding:16px;font:500 16px/1.4 var(--k-ui);max-width:92%}
+.kh .kh-mini-quote small{display:block;margin-top:8px;font:600 12px/16px var(--k-ui);color:var(--k-french-blue)}
+.kh .kh-mini-big{display:grid;place-items:center;width:72px;height:72px;border-radius:22px;background:#fff;color:var(--k-french-blue);margin:4px 0 8px!important}
+.kc-controls{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:28px;padding:0 16px}
+.kc-dots{display:flex;align-items:center;height:44px;padding:0 10px;border-radius:999px;background:rgba(0,0,0,.06)}
+.kc-dot{position:relative;width:22px;height:44px;border:0;padding:0;background:none;cursor:pointer;transition:width .3s cubic-bezier(.2,.7,.2,1)}
+.kc-dot::before,.kc-fill{content:'';position:absolute;left:7px;right:7px;top:18px;height:8px;border-radius:99px}
+.kc-dot::before{background:rgba(0,0,0,.22);transition:background .2s}
+.kc-dot:hover::before{background:rgba(0,0,0,.42)}
+.kc-dot.on{width:60px}
+.kc-dot.on::before{background:rgba(0,0,0,.18)}
+.kc-fill{background:#000;transform-origin:0 50%;animation:kc-fill linear forwards}
+.kc-dot:focus-visible,.kc-play:focus-visible{outline:2px solid #000;outline-offset:2px;border-radius:999px}
+.kc-play{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.06);color:#000;cursor:pointer}
+.kc-play:hover{background:rgba(0,0,0,.12)}
+@keyframes kc-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (max-width:760px){.kc-rail{grid-auto-columns:84%}.kc-art{aspect-ratio:auto;min-height:340px;padding-top:56px}}
+
+/* The rules the AI works under: four short lines under the cards */
+.kh-rules{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:72px auto 0;padding-top:0}
+.kh-rules li{display:grid;gap:6px;align-content:start;padding:24px 24px 0 0;border-top:1px solid var(--k-line)}
+.kh-rules li+li{padding-left:24px;border-left:1px solid var(--k-line)}
+.kh-rules svg{color:var(--k-french-blue);margin-bottom:6px}
+.kh-rules b{font:600 16px/22px var(--k-ui)}
+.kh-rules span{font-size:15px;line-height:1.45;color:var(--k-grey-1)}
+@media (max-width:900px){.kh-rules{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:48px}.kh-rules li:nth-child(3){padding-left:0;border-left:0}.kh-rules li{padding-bottom:24px}}
+@media (max-width:480px){.kh-rules{grid-template-columns:1fr}.kh-rules li,.kh-rules li+li{padding:20px 0;border-left:0}}

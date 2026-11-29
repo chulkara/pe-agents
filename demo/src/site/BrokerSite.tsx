@@ -1,7 +1,7 @@
 import {PublicStories} from '../execution/PublicStories';
 import {SpecialistPortal} from '../execution/SpecialistPortal';
 import {ProfessionalPage} from '../pro/Professionals';
-import {createContext,useContext,useEffect,useMemo,useState,type ReactNode} from 'react';
+import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import '@fontsource/forum/400.css';
 import './site.css';
 import {localBrokerStore,type BrokerStore} from '../../lib/brokerStore';
@@ -62,14 +62,36 @@ export default function BrokerSite(){
   </div></Ctx.Provider>;
 }
 
+// The main navigation, after Sana: logo left, two audiences in the middle with a small menu each, actions right.
+const navGroups:{key:string;label:string;pages:string[];items:[string,string,string][]}[]=[
+  {key:'sellers',label:'For sellers',pages:['sell','value'],items:[['/sell','How selling works','Five steps, what to gather and how your name stays private'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['#sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
+  {key:'buyers',label:'For buyers',pages:['buy','listings','account'],items:[['/buy','How buying works','Profiles, confidentiality agreements and approval'],['/listings','Companies for sale','Anonymous HVAC listings in New Jersey and New York'],['/account','Your buyer account','Saved listings, requests and documents']]},
+];
+const itemHref=(to:string)=>to.startsWith('#')?to:href(to);
+
+function NavGroup({g,active,open,setOpen}:{g:typeof navGroups[number];active:string;open:boolean;setOpen:(k:string|null)=>void}){
+  const box=useRef<HTMLDivElement>(null);
+  useEffect(()=>{if(!open)return;const off=(e:MouseEvent)=>{if(!box.current?.contains(e.target as Node))setOpen(null);};
+    const esc=(e:KeyboardEvent)=>{if(e.key==='Escape'){setOpen(null);box.current?.querySelector('button')?.focus();}};
+    document.addEventListener('mousedown',off);document.addEventListener('keydown',esc);return()=>{document.removeEventListener('mousedown',off);document.removeEventListener('keydown',esc);};},[open,setOpen]);
+  return <div className="ks-navgroup" ref={box} onBlur={e=>{if(!box.current?.contains(e.relatedTarget as Node))setOpen(null);}}>
+    <button type="button" className={'ks-navbtn'+(g.pages.includes(active)?' current':'')} aria-expanded={open} aria-controls={'ks-nav-'+g.key} onClick={()=>setOpen(open?null:g.key)}>{g.label}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.5"/></svg></button>
+    <div id={'ks-nav-'+g.key} className="ks-navpanel" hidden={!open}>
+      {g.items.map(([to,t,d])=><a key={to} href={itemHref(to)} onClick={()=>setOpen(null)}><b>{t}</b><span>{d}</span></a>)}
+    </div>
+  </div>;
+}
+
 function Header({active}:{active:string}){
-  const s=useSession(),[open,setOpen]=useState(false);
-  useEffect(()=>setOpen(false),[active]);
+  const s=useSession(),[open,setOpen]=useState(false),[menu,setMenu]=useState<string|null>(null);
+  useEffect(()=>{setOpen(false);setMenu(null);},[active]);
   useEffect(()=>{document.body.style.overflow=open?'hidden':'';return()=>{document.body.style.overflow='';};},[open]);
-  const links:[string,string][]=[['sell','Sell'],['buy','Buy'],['listings','Listings'],['value','Valuation']];
   return <header className={'ks-header'+(open?' open':'')}><div className="ks-wrap ks-header-row">
     <a className="ks-logo" href={href('/')} aria-label="Kalling home"><Logo label=""/></a>
-    <nav className="ks-nav" aria-label="Main">{links.map(([p,l])=><a key={p} href={href('/'+p)} aria-current={active===p?'page':undefined}>{l}</a>)}</nav>
+    <nav className="ks-nav" aria-label="Main">
+      {navGroups.map(g=><NavGroup key={g.key} g={g} active={active} open={menu===g.key} setOpen={setMenu}/>)}
+      <a href={href('/listings')} aria-current={active==='listings'?'page':undefined}>Listings</a>
+    </nav>
     <div className="ks-header-actions">
       <a className="ks-pill ks-pill-line" href={href('/account')} aria-current={active==='account'?'page':undefined}>{s.buyerEmail?'Your account':'Sign in'}</a>
       <a className="ks-pill ks-pill-dark" href={href('/value')}>Value my company<Arrow/></a>
@@ -77,7 +99,8 @@ function Header({active}:{active:string}){
     <button className="ks-menu" aria-expanded={open} aria-controls="ks-sheet" onClick={()=>setOpen(!open)}>{open?'Close':'Menu'}<span aria-hidden="true">{open?'×':'+'}</span></button>
   </div>
   <div id="ks-sheet" className="ks-sheet" hidden={!open}>
-    <nav aria-label="Main">{[...links,['account',s.buyerEmail?'Your account':'Sign in'] as [string,string]].map(([p,l])=><a key={p} href={href('/'+p)}>{l}</a>)}</nav>
+    <nav aria-label="Main">{navGroups.map(g=><div key={g.key} className="ks-sheet-group"><p>{g.label}</p>{g.items.map(([to,t])=><a key={to} href={itemHref(to)}>{t}</a>)}</div>)}
+      <div className="ks-sheet-group"><a href={href('/account')}>{s.buyerEmail?'Your account':'Sign in'}</a></div></nav>
     <a className="ks-pill ks-pill-light" href={href('/value')}>Value my company<Arrow/></a>
   </div></header>;
 }

@@ -57,9 +57,9 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    // The whole hero, facts strip included, fits the first screen on laptops and phones (Karan, Nov 29).
    for(const [w,h] of [[1280,720],[1440,900],[390,844],[375,667],[320,568]]){await sp.setViewportSize({width:w,height:h});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-facts');await sp.waitForTimeout(300);
      const bottom=await sp.evaluate(()=>document.querySelector('.kh-facts').getBoundingClientRect().bottom);assert.ok(bottom<=h,`the hero fits one screen at ${w}x${h} (ends at ${Math.round(bottom)}px)`);
-     // The step cards: the scroller is a labelled list you can Tab to, and the arrow buttons stay on every width.
-     const rail=await sp.evaluate(()=>{const r=document.querySelector('.kh-rail');return {tab:r.tabIndex,role:r.getAttribute('role'),label:!!r.getAttribute('aria-label'),arrows:[...document.querySelectorAll('.kh-rail-nav button')].filter(b=>b.getBoundingClientRect().width>=44&&getComputedStyle(b).visibility!=='hidden').length};});
-     assert.deepEqual(rail,{tab:0,role:'list',label:true,arrows:2},`the step cards work by keyboard at ${w}px`);}
+     // The AI cards: the scroller is a labelled list you can Tab to, the dots and the pause button are big enough to tap.
+     const rail=await sp.evaluate(()=>{const r=document.querySelector('.kc-rail');const tall=b=>b.getBoundingClientRect().height>=44;return {tab:r.tabIndex,role:r.getAttribute('role'),label:!!r.getAttribute('aria-label'),dots:[...document.querySelectorAll('.kc-dot')].filter(tall).length,pause:tall(document.querySelector('.kc-play'))};});
+     assert.deepEqual(rail,{tab:0,role:'list',label:true,dots:6,pause:true},`the AI cards work by keyboard and touch at ${w}px`);}
    await sp.setViewportSize({width:1440,height:900});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-title');
    const H=await sp.evaluate(()=>document.documentElement.scrollHeight);for(let y=0;y<H;y+=600){await sp.evaluate(y=>scrollTo(0,y),y);await sp.waitForTimeout(60);}
    await sp.waitForFunction(()=>[...document.querySelectorAll('.kh img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:10000});
@@ -67,4 +67,24 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    assert.ok(imgs.length>=3,'three photographs on the home page');for(const i of imgs){assert.equal(i.alt,'',i.src+' is decorative');assert.match(i.src,/\.webp/,i.src+' is WebP');}
    const big=await sp.evaluate(async srcs=>{const out=[];for(const s of srcs){const r=await fetch(s);const n=(await r.arrayBuffer()).byteLength;if(n>260*1024)out.push(s+' '+n);}return out;},imgs.map(i=>i.src));
    assert.deepEqual(big,[],'no home photograph over 260 KB');}
+  // The AI cards rotate on their own, stop when paused, and a dot jumps straight to its card (WCAG 2.2.2).
+  {await sp.setViewportSize({width:1440,height:900});await sp.goto(BASE+'#/');await sp.waitForSelector('.kc-rail');
+   await sp.evaluate(()=>document.querySelector('.kc-rail').scrollIntoView({block:'center'}));await sp.mouse.move(5,5);
+   await sp.waitForFunction(()=>document.querySelectorAll('.kc-rail>li')[1].getAttribute('aria-current')==='true',null,{timeout:9000});
+   await sp.getByRole('button',{name:'Pause the rotating features'}).click();const held=await sp.evaluate(()=>[...document.querySelectorAll('.kc-rail>li')].findIndex(l=>l.getAttribute('aria-current')));
+   await sp.mouse.move(5,5);await sp.waitForTimeout(7000);
+   assert.equal(await sp.evaluate(()=>[...document.querySelectorAll('.kc-rail>li')].findIndex(l=>l.getAttribute('aria-current'))),held,'paused cards stay put');
+   await sp.getByRole('button',{name:'Show Answers with the page'}).click();
+   assert.equal(await sp.locator('.kc-rail>li[aria-current]').innerText().then(t=>/Answers with the page/.test(t)),true,'a dot shows its card');
+   assert.equal(await sp.getByRole('button',{name:'Play the rotating features'}).count(),1,'choosing a card pauses the rotation');}
+  // The top bar: For sellers and For buyers open by keyboard, list their pages, and Escape closes and returns focus.
+  {await sp.setViewportSize({width:1440,height:900});await sp.goto(BASE+'#/');const btn=sp.getByRole('button',{name:'For sellers'});
+   await btn.focus();await sp.keyboard.press('Enter');assert.equal(await btn.getAttribute('aria-expanded'),'true','For sellers opens');
+   assert.match(await sp.locator('.ks-navpanel:visible').innerText(),/How selling works[\s\S]*Free valuation/);
+   const x=await sp.evaluate(()=>{const b=document.querySelector('.ks-header nav').getBoundingClientRect();return Math.abs((b.left+b.right)/2-innerWidth/2);});assert.ok(x<40,'the menu sits in the middle of the top bar');
+   await sp.keyboard.press('Escape');assert.equal(await btn.getAttribute('aria-expanded'),'false','Escape closes it');
+   assert.equal(await sp.evaluate(()=>document.activeElement.textContent.trim()),'For sellers','focus goes back to the button');
+   await sp.setViewportSize({width:390,height:844});await sp.goto(BASE+'#/');await sp.getByRole('button',{name:/Menu/}).click();
+   const sheet=await sp.evaluate(()=>document.querySelector('.ks-sheet').getBoundingClientRect().height);assert.ok(sheet>400,'the phone menu fills the screen');
+   assert.match(await sp.innerText('.ks-sheet'),/For sellers[\s\S]*For buyers/);}
   assert.deepEqual(errs,[]);console.log('sample: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

@@ -2,7 +2,8 @@ import {href,useAsync,useSession,Arrow} from './BrokerSite';
 import {QuickEstimate} from './Valuation';
 import {Nameplate} from './Market';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowRight,Check,Lock} from 'lucide-react';
+import {Check,FileSearch,Lock,Send,UserCheck} from 'lucide-react';
+import {FeatureCarousel} from './Carousel';
 import {photos,type Photo} from './photos';
 import './home.css';
 import './pages.css';
@@ -41,15 +42,13 @@ export function HomePage(){
   // The floating "free valuation" pill appears once the hero's own button has scrolled away (the Sana pattern).
   // It hides again once the closing call or the footer comes into view, so it never covers the disclaimer.
   const heroCta=useRef<HTMLDivElement>(null),end=useRef<HTMLElement>(null);const [pastHero,setPastHero]=useState(false),[atEnd,setAtEnd]=useState(false);const pill=pastHero&&!atEnd;
-  // The step cards scroll sideways; the arrows move one card at a time.
-  const rail=useRef<HTMLOListElement>(null);const slide=(d:number)=>{const r=rail.current;if(!r)return;const c=r.querySelector('li');r.scrollBy({left:d*((c?.getBoundingClientRect().width||320)+16),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
   useEffect(()=>{let frame=0;const check=()=>{frame=0;const a=heroCta.current,z=end.current;if(!a||!z)return;setPastHero(a.getBoundingClientRect().bottom<0);setAtEnd(z.getBoundingClientRect().top<innerHeight);};
     const onScroll=()=>{if(!frame)frame=requestAnimationFrame(check);};check();addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);
     return()=>{removeEventListener('scroll',onScroll);removeEventListener('resize',onScroll);if(frame)cancelAnimationFrame(frame);};},[]);
   return <div className="kh">
     {/* 1. One sentence, two doors, and four plain facts where other sites put customer logos */}
     <section className="kh-hero">
-      <h1 className="ks-display kh-title"><span>Sell your HVAC company.</span> <span>Or buy one.</span></h1>
+      <h1 className="ks-display kh-title"><span>Sell your HVAC company.</span> <span className="kh-title-soft">Or buy one.</span></h1>
       <p className="kh-lede">Owners sell confidentially, and we check every buyer before they learn a company’s name. You pay only if it sells.</p>
       <div className="kh-actions" ref={heroCta}><a className="ks-btn ks-btn-primary" href={href('/value')}>Value my company<Arrow/></a><a className="ks-btn" href={href('/listings')}>Browse companies for sale</a></div>
       <ul className="kh-facts" aria-label="What Kalling is">
@@ -57,10 +56,14 @@ export function HomePage(){
       </ul>
     </section>
 
-    {/* 2. The product, large, on one solid colour: the owner's portal on a phone */}
-    <section className="kh-wrap kh-sec kh-widewrap" aria-labelledby="kh-owners">
-      <div className="kh-center-head"><h2 id="kh-owners">Your sale, on your phone</h2></div>
-      <div className="kh-stage">
+    {/* 2. Meet Kalling: the real owner portal, large and tilted on a powder-blue stage, with the phone in front */}
+    <section className="kh-wrap kh-sec kh-widewrap" aria-labelledby="kh-meet">
+      <div className="kh-center-head"><h2 id="kh-meet">Meet Kalling</h2></div>
+      <div className="kh-stage kh-meet">
+        <figure className="kh-screen" aria-hidden="true">
+          <div className="kh-screen-bar"><i/><i/><i/><span>Your owner portal</span></div>
+          <img src={photos.showcase.src} srcSet={photos.showcase.srcSet} sizes="(max-width:1360px) 90vw, 1100px" alt="" loading="eager" decoding="async"/>
+        </figure>
         <div className="kh-device" aria-hidden="true">
           <p className="kh-device-small">Russo Heating &amp; Air (sample)</p>
           <p className="kh-device-title">Meeting buyers</p>
@@ -74,18 +77,45 @@ export function HomePage(){
           <li><span>Maintenance agreement list</span><b className="due">Due Dec 4</b></li>
         </ul>
       </div>
-      <div className="kh-center-foot"><p>A private portal shows which buyers are interested, which records are still needed and why, and what happens next.</p><a className="ks-btn ks-btn-primary" href={href('/sell')}>What sellers see<Arrow/></a></div>
+      <div className="kh-center-foot"><p>One private place for the whole sale. Owners see interested buyers, the records still needed and what happens next. Buyers see only what they are approved to see.</p>
+        <div className="kh-actions"><a className="ks-btn ks-btn-primary" href="#sample">Open the sample portal<Arrow/></a><a className="ks-btn" href={href('/sell')}>How selling works</a></div></div>
     </section>
 
-    {/* 3. The four steps as tall colour cards, each holding one piece of the product */}
-    <section className="kh-sec" aria-labelledby="kh-steps">
-      <div className="kh-wrap kh-rail-head"><h2 id="kh-steps">Four steps, one advisor</h2><div className="kh-rail-nav"><button type="button" className="kh-round" aria-label="Previous step" aria-controls="kh-rail" onClick={()=>slide(-1)}><ArrowLeft size={18}/></button><button type="button" className="kh-round" aria-label="Next step" aria-controls="kh-rail" onClick={()=>slide(1)}><ArrowRight size={18}/></button></div></div>
-      <ol id="kh-rail" className="kh-rail" ref={rail} role="list" tabIndex={0} aria-label="How Kalling works, in four steps. Scroll sideways or use the arrow buttons.">
-        <li className="kh-card kh-card-wheat"><div className="kh-card-art"><span className="kh-card-num" aria-hidden="true">1</span><span className="kh-card-tag">Sample</span><p className="kh-mini-label">Estimated value</p><p className="kh-mini-fig">$1.02M to $1.32M</p><p className="kh-mini-sub">2.8 to 3.6 times $370K of earnings</p></div><p className="kh-card-cap"><b>Value.</b> A free estimate in about two minutes, with every adjustment shown.</p></li>
-        <li className="kh-card kh-card-powder"><div className="kh-card-art"><span className="kh-card-num" aria-hidden="true">2</span><span className="kh-card-tag">Sample</span><p className="kh-mini-row"><span>Profit and loss, 3 years</span><b>Complete</b></p><p className="kh-mini-row"><span>Tax returns, 3 years</span><b>Complete</b></p><p className="kh-mini-row"><span>Maintenance agreements</span><b className="due">Due Dec 4</b></p></div><p className="kh-card-cap"><b>Prepare.</b> Your records are requested with the reason for each, and checked before buyers ask.</p></li>
-        <li className="kh-card kh-card-violet"><div className="kh-card-art"><span className="kh-card-num" aria-hidden="true">3</span><span className="kh-card-tag">Sample</span><p className="kh-mini-row"><span>Buyer 1, owner-operator</span><b>Approved</b></p><p className="kh-mini-row"><span>Buyer 2, HVAC company</span><b>Signed</b></p><p className="kh-mini-note"><Lock size={14} aria-hidden="true"/>Your name is shown only to approved buyers</p></div><p className="kh-card-cap"><b>Meet.</b> Buyers sign a confidentiality agreement and an advisor approves them before they learn your name.</p></li>
-        <li className="kh-card kh-card-blue"><div className="kh-card-art"><span className="kh-card-num" aria-hidden="true">4</span><span className="kh-card-tag">Sample</span><p className="kh-mini-label">Offer from Buyer 1</p><p className="kh-mini-fig">$1.9M</p><p className="kh-mini-sub">All cash at close, 90 days to close</p></div><p className="kh-card-cap"><b>Close.</b> Offers compared side by side, then a handover you plan with the buyer.</p></li>
-      </ol>
+    {/* 3. AI does the grunt work: rotating feature cards, each with a piece of the product, then the rules it works under */}
+    <section className="kh-sec" aria-labelledby="kh-ai">
+      <div className="kh-wrap kh-center-head"><h2 id="kh-ai">AI does the grunt work. People decide.</h2><p>Kalling’s AI reads your records and drafts the paperwork a sale needs. Your advisor checks every line before anyone sees it.</p></div>
+      <FeatureCarousel id="kh-ai-cards" label="What Kalling’s AI does" cards={[
+        {tone:'wheat',title:'Earnings, recast',text:'AI reads your statements and proposes add-backs, each tied to a file and a page. Your advisor accepts every one.',art:<>
+          <span className="kh-card-tag">Sample</span><p className="kh-mini-label">Proposed add-backs</p>
+          <p className="kh-mini-row"><span>Owner salary above market<small>Tax return 2025, page 2</small></span><b>+$85,000</b></p>
+          <p className="kh-mini-row"><span>One-time roof repair<small>Profit and loss 2025, page 4</small></span><b>+$22,000</b></p>
+          <p className="kh-mini-note"><Check size={14} aria-hidden="true"/>Accepted by your advisor</p></>},
+        {tone:'powder',title:'The memorandum, drafted',text:'The document approved buyers read is drafted from your answers and records, then checked line by line.',art:<>
+          <span className="kh-card-tag">Sample</span><div className="kh-mini-doc"><b>The business</b><i/><i/><i className="short"/><b>Customers</b><i/><i className="short"/></div>
+          <p className="kh-mini-row"><span>Every sentence has a source</span><b>Checked</b></p></>},
+        {tone:'violet',title:'A privacy check',text:'Anything buyers read is checked for details that could identify you, before it goes out.',art:<>
+          <span className="kh-card-tag">Sample</span><p className="kh-mini-label">Before a listing goes live</p>
+          <p className="kh-mini-row"><span>Town name in paragraph 3</span><b className="due">Fix first</b></p>
+          <p className="kh-mini-row"><span>Customer name in table 2</span><b>Removed</b></p>
+          <p className="kh-mini-note"><Lock size={14} aria-hidden="true"/>Your name stays private</p></>},
+        {tone:'blue',title:'Buyers who fit',text:'Every buyer in the directory ranked against your business, with the reason in plain words.',art:<>
+          <span className="kh-card-tag">Sample</span><p className="kh-mini-label">Best fit for Russo Heating &amp; Air</p>
+          <p className="kh-mini-row"><span>Buyer 1, owner-operator<small>Buys in Central Jersey</small></span><b>Strong fit</b></p>
+          <p className="kh-mini-row"><span>Buyer 4, HVAC company<small>Wants maintenance revenue</small></span><b>Good fit</b></p></>},
+        {tone:'wheat',title:'Answers with the page',text:'Approved buyers search the documents and get the exact sentence and the page it came from.',art:<>
+          <span className="kh-card-tag">Sample</span><p className="kh-mini-ask">How much revenue is maintenance?</p>
+          <p className="kh-mini-quote">“Maintenance agreements were 38% of 2025 revenue.”<small>Annual summary 2025, page 4</small></p></>},
+        {tone:'powder',title:'Private by design',text:'Drafting runs on Kalling’s own computer. Nothing you upload goes to an outside AI company.',art:<>
+          <span className="kh-card-tag">Sample</span><p className="kh-mini-big"><Lock size={30} aria-hidden="true"/></p>
+          <p className="kh-mini-row"><span>Runs on Kalling’s own computer</span><b>On</b></p>
+          <p className="kh-mini-row"><span>Outside AI services</span><b className="due">None</b></p></>},
+      ]}/>
+      <ul className="kh-wrap kh-rules" aria-label="How Kalling uses AI">
+        <li><UserCheck size={20} aria-hidden="true"/><b>A named advisor approves</b><span>AI drafts; a person decides what anyone sees</span></li>
+        <li><FileSearch size={20} aria-hidden="true"/><b>Every figure has a source</b><span>A file and a page behind each number</span></li>
+        <li><Send size={20} aria-hidden="true"/><b>Nothing sent on its own</b><span>No email, offer or listing goes out by itself</span></li>
+        <li><Lock size={20} aria-hidden="true"/><b>Your records stay with us</b><span>AI runs on Kalling’s own computer</span></li>
+      </ul>
     </section>
 
     {/* 4. The promise, said once and large: a rule of the firm, not a testimonial */}
