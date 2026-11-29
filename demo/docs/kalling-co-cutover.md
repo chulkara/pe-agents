@@ -4,25 +4,39 @@ The site moved from `chulkara.github.io/pe-agents` to `https://kalling.co` on No
 
 After this change merges, three things outside the site still point at the old address. Do them in this order. Each has a check at the end.
 
-## 1. The local drafting worker (only if one is installed on the Mac)
+## 1. The local drafting worker (only the profiles already installed on the Mac)
 
-The worker runs from a pinned copy of its code under `~/Library/Application Support/Kalling/...`. A site deploy or a restart does not update that copy, so an installed worker keeps refusing requests from kalling.co until it is reinstalled.
+The worker runs from a pinned copy of its code under `~/Library/Application Support/Kalling/worker-<profile>/releases/`. A site deploy or a restart does not update that copy, so an installed worker keeps refusing requests from kalling.co until it is reinstalled. There are two profiles, `default` and `pilot`. Reinstall only a profile that is already installed: installing one that is not would add a new login service. Keep each profile's model (4B, 8B or 14B), because `install` uses 4B unless `--model` is given.
 
-From your checkout on the Mac:
+First update the code:
 
 ```sh
 cd ~/Downloads/pe-agents-rehearsal && git pull && cd demo && npm ci
-node --experimental-strip-types scripts/kalling-worker.mjs status --profile default
-node --experimental-strip-types scripts/kalling-worker.mjs status --profile pilot
 ```
 
-For each profile whose status shows `"installed": true`, wait until it is idle (no draft running), then reinstall it from the updated code. The firm connection and private credentials are kept.
+Then, for each profile, `default` first and then `pilot`:
+
+1. See whether it is installed. If the output shows `"installed": false`, stop here for this profile.
 
 ```sh
-node --experimental-strip-types scripts/kalling-worker.mjs install --profile default
+node --experimental-strip-types scripts/kalling-worker.mjs status --profile default
 ```
 
-Check: run `status` again after about fifteen seconds. Expect `"fresh": true` and a `runtime` path with a new folder name. If neither profile is installed, skip this step.
+2. Note its model and current runtime, read from its own record:
+
+```sh
+node -p "const m=JSON.parse(require('fs').readFileSync(require('os').homedir()+'/Library/Application Support/Kalling/worker-default/service.json','utf8'));m.model+'  '+m.runtime.script"
+```
+
+3. Wait until no draft is running (`status` shows `"active": null` under `worker`), then reinstall with the same model. Replace `qwen3:4b` with the model from step 2 if it differs:
+
+```sh
+node --experimental-strip-types scripts/kalling-worker.mjs install --profile default --model qwen3:4b
+```
+
+4. Check. The `Runtime:` line that `install` prints should name a different `releases/<folder>` than the runtime from step 2. After about fifteen seconds, run `status` again and expect `"programMatches": true` and `"fresh": true`.
+
+For the pilot, run the same four commands with `--profile pilot`, and `worker-pilot` in place of `worker-default` in step 2. The pilot has no local listener and is only reinstalled if step 1 shows it installed.
 
 ## 2. The database (Supabase SQL Editor)
 
