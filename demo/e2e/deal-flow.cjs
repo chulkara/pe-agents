@@ -94,6 +94,23 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
   // Back button returns to the same Deal Room tab.
   await adv.getByRole('button',{name:'Deals',exact:true}).click();await adv.waitForSelector('.adv-board, .adv-table');await adv.goBack();await adv.waitForSelector('.deal-head h1');
   assert.match(adv.url(),/\/LOI$/);assert.equal(await adv.getByRole('tab',{selected:true}).innerText(),'LOI');console.log('back button keeps the execution tab');
+  // Design system: quiet buttons are plain underlined links with no outline, and words such as "Not recorded" are not set in the figure serif.
+  {const q=await adv.evaluate(()=>[...document.querySelectorAll('.k-btn-quiet')].map(e=>getComputedStyle(e).borderTopColor));assert.ok(q.length>0&&q.every(c=>c==='rgba(0, 0, 0, 0)'),'quiet buttons have no outline');
+   // Quiet links do not move on hover (the Back link stays aligned to the left edge).
+   const back=adv.locator('.deal-top .k-btn-quiet').first();const x0=await back.evaluate(e=>[getComputedStyle(e).paddingLeft,Math.round(e.getBoundingClientRect().left)]);await back.hover();await adv.waitForTimeout(250);
+   const x1=await back.evaluate(e=>[getComputedStyle(e).paddingLeft,Math.round(e.getBoundingClientRect().left)]);assert.deepEqual(x1,x0,'the Back link does not move on hover');await adv.mouse.move(0,0);}
+  await adv.goto(U+'#advisor/deals');await adv.waitForSelector('.adv-board');
+  {const f=await adv.evaluate(()=>[...document.querySelectorAll('.adv-card-value')].filter(e=>/Not valued/.test(e.textContent)).map(e=>getComputedStyle(e.querySelector('span')).fontFamily));assert.ok(f.length>0&&f.every(x=>!/Instrument Serif/.test(x)),'"Not valued" on a deal card is plain text');}
+  // Open a deal with no figures yet: its "Not valued" and "Not recorded" slots are words, so not the figure serif.
+  await adv.locator('.adv-card:has(.adv-card-none) .adv-card-open').first().click();await adv.waitForSelector('.deal-head h1');
+  {const w=await adv.evaluate(()=>[...document.querySelectorAll('.k-fig-s .k-fig-n')].map(e=>[e.textContent,getComputedStyle(e).fontFamily]));
+   assert.ok(w.length>0&&w.some(([t])=>/Not recorded|Not valued/.test(t)),'an unvalued deal shows word figures');assert.ok(w.every(([,f])=>!/Instrument Serif/.test(f)),'words in a figure slot are not in the figure serif');}
+  await adv.goBack();await adv.goBack();await adv.waitForSelector('.deal-head h1');console.log('quiet buttons and unvalued cards follow the design system');
+  // Research desk: a selected queue tile and a keyboard-focused one look different.
+  {const back=adv.url();await adv.goto(U+'#advisor/research');await adv.waitForSelector('.desk-queues>button');
+   const tiles=adv.locator('.desk-queues>button');await tiles.nth(0).click();await adv.keyboard.press('Tab');assert.equal(await adv.evaluate(()=>document.activeElement.matches('.desk-queues>button:focus-visible')),true,'Tab moves keyboard focus to the next queue tile');await adv.mouse.move(0,0);await adv.waitForTimeout(200);
+   const look=await adv.evaluate(()=>{const b=[...document.querySelectorAll('.desk-queues>button')],f=x=>{const c=getComputedStyle(x);return [c.outlineStyle,c.outlineColor,c.backgroundColor,c.borderTopColor].join('|');};return {sel:f(b.find(x=>x.classList.contains('selected'))),foc:f(document.activeElement)};});
+   assert.notEqual(look.sel,look.foc,'selected and focused research tiles look different');await adv.goto(back);await adv.waitForSelector('.deal-head h1');console.log('research selection is distinct from keyboard focus');}
   {const cid=await adv.evaluate(()=>JSON.parse(localStorage.getItem('kalling-pages-demo-v1')).companies[0].id);await adv.goto(U+'#advisor/deal/'+cid+'/Buyers');}await adv.waitForSelector('.bm');assert.match(await adv.innerText('.bm'),/Alex Morgan[\s\S]*Strong fit[\s\S]*Buys in Central Jersey/);console.log('best-fit buyers ranked with a reason');
   {const cid=await adv.evaluate(()=>JSON.parse(localStorage.getItem('kalling-pages-demo-v1')).companies[0].id);await adv.goto(U+'#advisor/deal/'+cid+'/Owner');}await adv.locator('.portal-admin-tabs').getByRole('button',{name:/^Sale-ready/}).click();await adv.waitForSelector('.sr-admin .sr-range');
   assert.match(await adv.locator('.sr-admin').innerText(),/1 buyer in Kalling’s directory fits your business today, 1 of them strongly: 1 owner-operator\./);assert.doesNotMatch(await adv.locator('.sr-admin .sr-fit').innerText(),/Alex|Morgan/);
