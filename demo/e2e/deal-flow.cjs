@@ -94,6 +94,12 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
   // Back button returns to the same Deal Room tab.
   await adv.getByRole('button',{name:'Deals',exact:true}).click();await adv.waitForSelector('.adv-board, .adv-table');await adv.goBack();await adv.waitForSelector('.deal-head h1');
   assert.match(adv.url(),/\/LOI$/);assert.equal(await adv.getByRole('tab',{selected:true}).innerText(),'LOI');console.log('back button keeps the execution tab');
+  // Design system: quiet buttons are plain underlined links with no outline, and words such as "Not recorded" are not set in the figure serif.
+  {const q=await adv.evaluate(()=>[...document.querySelectorAll('.k-btn-quiet')].map(e=>getComputedStyle(e).borderTopColor));assert.ok(q.length>0&&q.every(c=>c==='rgba(0, 0, 0, 0)'),'quiet buttons have no outline');
+   const w=await adv.evaluate(()=>[...document.querySelectorAll('.k-fig-s .k-fig-n')].map(e=>getComputedStyle(e).fontFamily));assert.ok(w.every(f=>!/Instrument Serif/.test(f)),'words in a figure slot are not in the figure serif');}
+  await adv.goto(U+'#advisor/deals');await adv.waitForSelector('.adv-board');
+  {const f=await adv.evaluate(()=>[...document.querySelectorAll('.adv-card-value')].filter(e=>/Not valued/.test(e.textContent)).map(e=>getComputedStyle(e.querySelector('span')).fontFamily));assert.ok(f.length>0&&f.every(x=>!/Instrument Serif/.test(x)),'"Not valued" on a deal card is plain text');}
+  await adv.goBack();await adv.waitForSelector('.deal-head h1');console.log('quiet buttons and unvalued cards follow the design system');
   {const cid=await adv.evaluate(()=>JSON.parse(localStorage.getItem('kalling-pages-demo-v1')).companies[0].id);await adv.goto(U+'#advisor/deal/'+cid+'/Buyers');}await adv.waitForSelector('.bm');assert.match(await adv.innerText('.bm'),/Alex Morgan[\s\S]*Strong fit[\s\S]*Buys in Central Jersey/);console.log('best-fit buyers ranked with a reason');
   {const cid=await adv.evaluate(()=>JSON.parse(localStorage.getItem('kalling-pages-demo-v1')).companies[0].id);await adv.goto(U+'#advisor/deal/'+cid+'/Owner');}await adv.locator('.portal-admin-tabs').getByRole('button',{name:/^Sale-ready/}).click();await adv.waitForSelector('.sr-admin .sr-range');
   assert.match(await adv.locator('.sr-admin').innerText(),/1 buyer in Kalling’s directory fits your business today, 1 of them strongly: 1 owner-operator\./);assert.doesNotMatch(await adv.locator('.sr-admin .sr-fit').innerText(),/Alex|Morgan/);
