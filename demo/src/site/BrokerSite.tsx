@@ -103,7 +103,7 @@ function Header({active}:{active:string}){
     document.addEventListener('keydown',keys);
     return()=>{document.body.style.overflow='';behind.forEach(e=>e.inert=false);wide.removeEventListener('change',onWide);document.removeEventListener('keydown',keys);};},[open]);
   return <header ref={head} className={'ks-header'+(open?' open':'')}><div className="ks-wrap ks-header-row">
-    <a className="ks-logo" href={href('/')} aria-label="Kalling home"><Logo label=""/></a>
+    <a className="ks-logo" href={href('/')} aria-label="Kalling home" onClick={()=>{setOpen(false);setMenu(null);}}><Logo label=""/></a>
     <nav className="ks-nav" aria-label="Main">
       {navGroups.map(g=><NavGroup key={g.key} g={g} active={active} open={menu===g.key} setOpen={setMenu}/>)}
       <a href={href('/listings')} aria-current={active==='listings'?'page':undefined}>Listings</a>

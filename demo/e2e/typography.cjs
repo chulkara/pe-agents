@@ -19,11 +19,16 @@ const pages=['#/','#/sell','#/buy','#/value','#/listings','#/listings/KL-1047','
   const p=await b.newPage();await p.goto(BASE+'#/');await p.waitForSelector('.kh-title');await p.evaluate(()=>document.fonts.ready);
   const loaded=await p.evaluate(async()=>{await Promise.all(['16px "Manrope Variable"','40px "Instrument Serif"','30px Forum','500 30px "Clash Grotesk"'].map(f=>document.fonts.load(f).catch(()=>[])));
     return [...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replace(/"/g,'')+' '+f.weight);});
+  // If this build ships the Clash Grotesk file (the app registers it, and a built page preloads it), the browser
+  // must really load it: a broken or wrong file fails here instead of quietly falling back to Manrope (Codex review of #51).
+  const shipped=await p.evaluate(()=>({registered:[...document.fonts].filter(f=>f.family.replace(/"/g,'')==='Clash Grotesk').map(f=>f.status),preload:!!document.querySelector('link[rel=preload][href*="ClashGrotesk"]')}));
+  if(shipped.registered.length||shipped.preload)assert.ok(shipped.registered.includes('loaded'),`the shipped Clash Grotesk file loads (status ${shipped.registered.join(',')||'not registered'})`);
   for(const f of ['Manrope Variable','Instrument Serif','Forum'])assert.ok(loaded.some(l=>l.startsWith(f)),f+' loads');
   if(loaded.some(l=>l.startsWith('Clash Grotesk')))assert.ok(loaded.includes('Clash Grotesk 200 700'),'Clash Grotesk is the variable file (200 to 700), so 500 and 520 are real weights');
   else console.log('typography: Clash Grotesk file not in this build; headlines use Manrope');
-  // The logo: the emblem and the wordmark in one labelled image, and the hero headline is Clash Grotesk 500 at 48 to 64px.
+  // The logo: the emblem and the wordmark in one labelled image, and the hero headline leads: Clash Grotesk 500, 72 to 96px
+  // on a laptop (it scales with the screen; short phones step down so the hero still fits, see e2e/sample.cjs).
   assert.equal(await p.locator('.ks-header .ks-logo').getAttribute('aria-label'),'Kalling home');
   const hero=await p.evaluate(()=>{const c=getComputedStyle(document.querySelector('.kh-title'));return {size:parseFloat(c.fontSize),wt:c.fontWeight};});
-  assert.ok(hero.size>=48&&hero.size<=64&&hero.wt==='500',`hero headline is 500 at 48 to 64px (${hero.size}px, ${hero.wt})`);
+  assert.ok(hero.size>=72&&hero.size<=96&&hero.wt==='500',`hero headline is 500 at 72 to 96px on a laptop (${hero.size}px, ${hero.wt})`);
   assert.deepEqual(errs,[]);console.log('typography: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});
