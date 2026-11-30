@@ -14,7 +14,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 9 | New logo: round mark and wordmark | Claude | `claude/logo-mark-20261129` | Done | #49 (merged) | Codex | Karan's new logo, traced to one SVG; the mark alone is the favicon |
 | 10 | Selling and buying guides in the home page's language | Claude | `claude/site-pages-round2-20261129` | In review | #50 (stacked on #48) | Codex | The portal stage, sticky headings, step cards, fact tiles and the closing call on Sell and Buy |
 | 11 | Typography: four-font system, Clash Grotesk, North Star logo | Claude | `claude/typography-20261129` | In review | #51 (stacked on #50) | Codex | Karan's brief: Clash Grotesk for structure, Manrope for reading, Instrument Serif for money, Forum for human words; the approved North Star emblem with a Clash Grotesk wordmark |
-| 12 | Photographs in the selling and buying guides | Claude | `claude/page-photos-20261130` | Building | Stacked on #51 | Codex | Karan's photos, graded: street (confidentiality), horizon and office (closing calls) |
+| 12 | Photographs in the selling and buying guides | Claude | `claude/page-photos-20261130` | In review | #52 (stacked on #51) | Codex | Karan's photos, graded: street (confidentiality), horizon and office (closing calls) |
 
 Shipped from this board: Monday polish (#29), Polish sprint: one owner path, flawless on a phone (#36, #39, #40, #41; database updates applied Nov 28), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, database update confirmed Nov 28). Next for sourcing: real license data. See the master document.
 
