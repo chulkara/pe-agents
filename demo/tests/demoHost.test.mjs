@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {demoHost,ownerInviteToken} from '../lib/demoHost.ts';
 import {ownerPortalConnection} from '../lib/cloud.ts';
+import {retryableInviteFailure} from '../lib/portalCloud.ts';
 
 // The email-only owner sign-in must never appear on the deployed site (Codex review of #53).
 test('the demo shortcuts run only on this computer', () => {
@@ -32,4 +33,10 @@ test('local demo invitations are dropped on a deployed address', () => {
   assert.equal(ownerInviteToken('real-token', false, local), 'real-token');
   assert.equal(ownerInviteToken('demo-token', true, local), 'demo-token');
   assert.equal(ownerInviteToken('', false, local), '');
+});
+
+// A passing outage keeps the owner's invitation for a retry; a used or unknown one is dropped (Codex review 4 of #53).
+test('invitation failures: outages are retried, bad invitations are dropped', () => {
+  for (const status of [undefined, 0, 408, 429, 500, 502, 503, 504]) assert.equal(retryableInviteFailure({status}), true, String(status));
+  for (const status of [400, 401, 403, 404, 409, 422]) assert.equal(retryableInviteFailure({status}), false, String(status));
 });

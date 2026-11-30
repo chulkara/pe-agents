@@ -96,4 +96,8 @@ export function cloudPortalStore(client:SupabaseClient,o:{side:Side;firmId?:stri
   };
   return store;
 }
-export async function acceptPortalInvite(client:SupabaseClient,token:string){const {data,error}=await client.rpc('kalling_portal_accept',{p_token:token});if(error)throw Error(error.message);return data as string;}
+/** Accepts an owner invitation. A failure carries the HTTP status, so callers can tell a passing outage (keep the
+ *  invitation and try again later) from an invitation that is used, expired or unknown (drop it). */
+export async function acceptPortalInvite(client:SupabaseClient,token:string){const {data,error,status}=await client.rpc('kalling_portal_accept',{p_token:token});if(error)throw Object.assign(Error(error.message),{status});return data as string;}
+/** Network failures, timeouts, rate limits and server errors are worth retrying; anything else means the invitation itself is not usable. */
+export const retryableInviteFailure=(e:unknown)=>{const s=Number((e as {status?:number})?.status);return !s||s===408||s===429||s>=500;};
