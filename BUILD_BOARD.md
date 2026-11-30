@@ -13,6 +13,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 7 | kalling.co domain | Claude | `claude/kalling-domain-20261128` | Done | #47 (merged) | Codex | Karan bought kalling.co (Namecheap). Links, the local worker and the file validator accept the new domain; DNS, GitHub Pages and Supabase steps are Karan's |
 | 8 | Home page, world class: photographs and stages | Claude | `claude/home-world-class-20261129` | Done | #48 (merged) | Codex | Karan: the home page still looked like any AI page. Rebuilt after Sana with his photos, graded into the palette |
 | 9 | New logo: round mark and wordmark | Claude | `claude/logo-mark-20261129` | Done | #49 (merged) | Codex | Karan's new logo, traced to one SVG; the mark alone is the favicon |
+| 10 | Selling and buying guides in the home page's language | Claude | `claude/site-pages-round2-20261129` | Done | #50 (merged) | Codex | The portal stage, sticky headings, step cards, fact tiles and the closing call on Sell and Buy |
 
 Shipped from this board: Monday polish (#29), Polish sprint: one owner path, flawless on a phone (#36, #39, #40, #41; database updates applied Nov 28), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, database update confirmed Nov 28). Next for sourcing: real license data. See the master document.
 
