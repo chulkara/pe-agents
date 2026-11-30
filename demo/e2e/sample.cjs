@@ -66,7 +66,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    const lines=await sp.evaluate(()=>{const h=document.querySelector('.kh-title');return Math.round(h.getBoundingClientRect().height/parseFloat(getComputedStyle(h).lineHeight));});
    assert.equal(lines,2,'the headline is two lines at 1440px');
    // The whole hero, facts strip included, fits the first screen on laptops and phones (Karan, Nov 29).
-   for(const [w,h] of [[1280,720],[1440,900],[390,844],[375,667],[360,640],[320,640],[320,568]]){await sp.setViewportSize({width:w,height:h});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-facts');await sp.waitForTimeout(300);
+   for(const [w,h] of [[1280,720],[1440,900],[390,844],[430,667],[375,667],[360,640],[320,768],[320,720],[320,640],[320,568]]){await sp.setViewportSize({width:w,height:h});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-facts');await sp.waitForTimeout(300);
      const bottom=await sp.evaluate(()=>document.querySelector('.kh-facts').getBoundingClientRect().bottom);assert.ok(bottom<=h,`the hero fits one screen at ${w}x${h} (ends at ${Math.round(bottom)}px)`);
      // The AI cards: the scroller is a labelled list you can Tab to, the dots and the pause button are big enough to tap.
      const rail=await sp.evaluate(()=>{const r=document.querySelector('.kc-rail');const tall=b=>b.getBoundingClientRect().height>=44;return {tab:r.tabIndex,role:r.getAttribute('role'),label:!!r.getAttribute('aria-label'),dots:[...document.querySelectorAll('.kc-dot')].filter(tall).length,pause:tall(document.querySelector('.kc-play'))};});
@@ -167,4 +167,12 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
     await sp.evaluate(()=>document.querySelector('.kh-end').scrollIntoView({block:'center'}));await sp.waitForFunction(()=>{const i=document.querySelector('.kh-end img');return i.complete&&i.naturalWidth>0;});
     const p=await contrast(sp,'.kh-end-body p'),h=await contrast(sp,'.kh-end-body h2');
     assert.ok(p>=4.5,`closing text contrast on ${u} at ${w}px is ${p.toFixed(2)}:1`);assert.ok(h>=3,`closing headline contrast on ${u} at ${w}px is ${h.toFixed(2)}:1`);}
+  // Sign in serves both sides (Karan, Nov 30): the header menu lists owners and buyers, and Owners opens the owner
+  // portal's sign-in (in this fictional demo, the local one rather than a dead end).
+  {await sp.setViewportSize({width:1440,height:900});await sp.goto(BASE+'#/');await sp.reload();const btn=sp.getByRole('button',{name:'Sign in'});await btn.click();
+   assert.match(await sp.locator('#ks-nav-signin').innerText(),/Owners[\s\S]*Buyers/);
+   await sp.locator('#ks-nav-signin').getByRole('link',{name:/Owners/}).click();await sp.waitForSelector('.portal-gate');
+   assert.match(await sp.innerText('.portal-gate'),/Enter the email address|Sign in/i,'owners reach a sign-in, not a dead end');
+   await sp.setViewportSize({width:390,height:844});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-title');await sp.getByRole('button',{name:/Menu/}).click();
+   assert.match(await sp.innerText('.ks-sheet'),/Owner portal[\s\S]*Buyer account/,'the phone menu offers both sign-ins');}
   assert.deepEqual(errs,[]);console.log('sample: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

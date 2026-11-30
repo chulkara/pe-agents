@@ -20,7 +20,8 @@
     "e2e:ask": "node --experimental-strip-types e2e/ask-room.cjs",
     "e2e:sourcing": "node e2e/sourcing.cjs",
     "e2e:owner": "node e2e/owner-path.cjs",
-    "e2e:type": "node e2e/typography.cjs"
+    "e2e:type": "node e2e/typography.cjs",
+    "e2e:owner-hosted": "node e2e/owner-hosted.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",

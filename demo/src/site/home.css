@@ -251,9 +251,9 @@
 .kh .kh-table tbody tr:last-child>*{border-bottom:0}
 /* On small phones the demo note stays readable but short, so the hero still fits the first screen */
 @media (max-width:420px){.ks .buyer-demo{padding:8px 12px;font-size:12.5px;line-height:1.45}}
-@media (max-width:420px) and (max-height:700px){.kh .kh-lede{font-size:16px;line-height:1.45}.kh-facts li{padding:8px 10px}}
+@media (max-width:440px) and (max-height:740px),(max-width:340px) and (max-height:800px){.kh .kh-lede{font-size:16px;line-height:1.45}.kh-facts li{padding:8px 10px}}
 /* Very short phones (320x568): a tighter hero so the facts strip still ends on the first screen */
-@media (max-width:420px) and (max-height:700px){
+@media (max-width:440px) and (max-height:740px),(max-width:340px) and (max-height:800px){
   .kh-hero{padding-top:14px}
   .kh-title{font-size:32px!important}
   .kh .kh-lede{font-size:15px;line-height:1.4;margin-top:12px}
@@ -324,7 +324,7 @@
 :root .ks-header.open{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--k-seashell)}
 
 /* Hero: the second sentence is quieter, so "Sell your HVAC company" leads */
-.kh-title .kh-title-soft{color:#7d828a}
+.kh-title .kh-title-soft{color:#8c8085}
 
 /* Meet Kalling: the real portal in a browser frame, tilted back on the powder-blue stage, the phone in front */
 .kh-meet{min-height:660px;padding:64px 24px 0;justify-items:start;align-items:start}
@@ -385,3 +385,19 @@
 .kh-rules span{font-size:15px;line-height:1.45;color:var(--k-grey-1)}
 @media (max-width:900px){.kh-rules{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:48px}.kh-rules li:nth-child(3){padding-left:0;border-left:0}.kh-rules li{padding-bottom:24px}}
 @media (max-width:480px){.kh-rules{grid-template-columns:1fr}.kh-rules li,.kh-rules li+li{padding:20px 0;border-left:0}}
+
+/* ---------- Landing refinements after Sana and Stockholm Design Lab (Nov 30) ----------
+   Warm greys instead of cool ones on the seashell page; each of the four facts has its own small icon; no rule
+   under the header, so the page reads as one quiet sheet; Sign in opens a small menu for owners and buyers. */
+:root{--kh-ink-2:#5e535a}
+.kh .kh-lede{color:var(--kh-ink-2)}
+html:root .ks-header{border-bottom-color:transparent}
+.kh-facts li svg{flex-shrink:0;color:var(--k-french-blue)}
+/* Icon and words stay together: when a fact wraps, its lines start beside the icon */
+.kh-facts li span{text-align:left}
+@media (min-width:761px){.kh-facts li{padding:0 10px;font-size:15px}}
+.ks-navbtn-pill{gap:8px;cursor:pointer;font:var(--k-type-nav)}
+.ks-navbtn-pill svg{width:12px;height:12px;transition:transform .15s ease-out}
+.ks-navbtn-pill[aria-expanded=true] svg{transform:rotate(180deg)}
+.ks-navbtn-pill[aria-expanded=true]{background:#000;border-color:#000;color:#fff}
+.ks-navpanel.ks-navpanel-end{left:auto;right:0;transform:none;width:320px}
