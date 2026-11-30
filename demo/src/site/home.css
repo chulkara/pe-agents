@@ -252,7 +252,7 @@
 @media (max-width:420px){.ks .buyer-demo{padding:8px 12px;font-size:12.5px;line-height:1.45}}
 @media (max-width:420px) and (max-height:700px){.kh .kh-lede{font-size:16px;line-height:1.45}.kh-facts li{padding:8px 10px}}
 /* Very short phones (320x568): a tighter hero so the facts strip still ends on the first screen */
-@media (max-width:420px) and (max-height:620px){
+@media (max-width:420px) and (max-height:700px){
   .kh-hero{padding-top:14px}
   .kh-title{font-size:32px!important}
   .kh .kh-lede{font-size:15px;line-height:1.4;margin-top:12px}

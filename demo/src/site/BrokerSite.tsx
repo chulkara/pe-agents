@@ -113,7 +113,7 @@ function Footer(){
       <div><h2>Buyers</h2><a href={href('/listings')}>Listings</a><a href={href('/buy')}>How buying works</a><a href={href('/account')}>Buyer account</a></div>
       <div><h2>Kalling</h2><a href="#advisor">Advisor workspace</a></div>
     </div>
-    <p className="ks-wordmark" aria-hidden="true"><Logo label=""/></p>
+    <p className="ks-wordmark"><Logo/></p>
     <div className="ks-legal"><p>Listings marked “Sample” are fictional and shown to demonstrate the marketplace. Valuation estimates are not appraisals. Kalling does not provide legal, tax or lending advice.</p><p>© {new Date().getFullYear()} Kalling</p></div>
   </div></footer>;
 }

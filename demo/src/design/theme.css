@@ -14,9 +14,9 @@ button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag
 .k-figure{font-family:var(--k-figure);font-weight:400;letter-spacing:-.01em;line-height:1;font-variant-numeric:lining-nums tabular-nums}
 .k-serif{font-family:var(--k-serif);font-weight:400}
 
-/* Logo: one file, coloured by the text around it */
+/* Logo: one file (mark and wordmark), coloured by the text around it. The mark alone is brand/kalling-mark.svg */
 .k-logo{display:inline-block;line-height:0;color:inherit;vertical-align:middle}
-.k-logo svg{display:block;height:var(--logo-h,28px);width:auto}
+.k-logo svg{display:block;height:var(--logo-h,28px);width:auto;max-width:100%}
 
 /* Actions */
 .btn{border-radius:var(--k-radius-pill);font-size:14px;font-weight:600;border-color:var(--k-silver-strong);color:#000;padding-inline:18px}
@@ -67,7 +67,7 @@ button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag
 .workspace-switch:hover{background:rgba(255,244,235,.14)}
 .workspace-switch small{color:rgba(255,244,235,.62)}
 .brand{color:var(--k-seashell)}
-.brand-logo{--logo-h:44px}
+.brand-logo{--logo-h:38px}
 .loading-logo{--logo-h:56px;color:var(--k-deep)}
 .footer-logo{--logo-h:22px;margin-right:8px}
 .nav-item:focus-visible,.sidebar a:focus-visible,.sidebar button:focus-visible{outline-color:var(--k-wheat)}
@@ -89,7 +89,7 @@ h1,h2,h3{letter-spacing:-.01em!important}
 /* Owner portal and helper pages: seashell page, logo in the top bar */
 :root .portal-page{background:var(--k-seashell);font-family:var(--k-font)}
 :root .portal-brand{line-height:0;color:#000}
-:root .portal-brand .k-logo{--logo-h:34px;color:#000}
+:root .portal-brand .k-logo{--logo-h:30px;color:#000}
 /* The owner's contact card is a deep moment, not an action: midnight violet with seashell text */
 :root .portal-help{background-color:var(--k-deep);color:var(--k-seashell)}
 
@@ -99,9 +99,9 @@ h1,h2,h3{letter-spacing:-.01em!important}
 .ks h1{letter-spacing:-.025em}
 .ks h2{letter-spacing:-.015em}
 .ks-logo{line-height:0}
-.ks-logo .k-logo{--logo-h:34px}
+.ks-logo .k-logo{--logo-h:30px}
 .ks-wordmark{line-height:0}
-.ks-wordmark .k-logo{--logo-h:clamp(96px,22vw,340px)}
+.ks-wordmark .k-logo{--logo-h:clamp(64px,15vw,240px)}
 /* Light, quiet footer (after Sana): page tone, black wordmark, small grey labels */
 :root .ks-header{background:rgba(255,244,235,.84);border-bottom-color:var(--k-line)}
 :root .ks-footer{background:var(--k-white);background-image:none;color:#000;border-top:1px solid var(--k-line)}
@@ -137,6 +137,6 @@ h1,h2,h3{letter-spacing:-.01em!important}
 :root .desk-queue-tabs>button.active{color:#000;border-bottom-color:var(--k-french-blue)}
 
 /* Advisor cloud sign-in */
-.cloud-brand .k-logo{--logo-h:34px}
+.cloud-brand .k-logo{--logo-h:30px}
 
 @media (prefers-reduced-motion:reduce){*{transition-duration:0s!important;animation-duration:0s!important}}
