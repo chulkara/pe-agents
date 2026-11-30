@@ -4,7 +4,7 @@
 const {chromium}=require('playwright');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const os=require('node:os');const {spawn}=require('node:child_process');
 const H=require('./helpers.cjs');
 const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'',FX=path.join(__dirname,'fixtures');
-const shot=async(page,name,full=true)=>{if(OUT)await page.screenshot({path:`${OUT}/${name}.png`,fullPage:full});};
+const shot=async(page,name,full=true)=>{await H.assertType(page,name);if(OUT)await page.screenshot({path:`${OUT}/${name}.png`,fullPage:full});};
 const step=(n,t)=>console.log(`${n}. ${t}`);
 const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await fn().catch(()=>false);if(v)return v;if(Date.now()>end)throw Error('Timed out');await new Promise(r=>setTimeout(r,400));}};
 

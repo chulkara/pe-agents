@@ -58,11 +58,12 @@ jobs:
           npm run e2e:ask
           npm run e2e:sourcing
           npm run e2e:owner
+          npm run e2e:type
       - name: Check execution, permissions and three screen widths
         if: ${{ !cancelled() && steps.fixture_server.outcome == 'success' }}
         run: npm run e2e:execution
   deploy:
-    # Only this job can read the Clash Display font: it is an environment secret of
+    # Only this job can read the Clash Grotesk font: it is an environment secret of
     # github-pages, whose deployment rule allows main only. Branch workflows cannot reach it,
     # even if a branch edits this file.
     if: github.ref == 'refs/heads/main'
@@ -92,12 +93,12 @@ jobs:
         run: npm ci
       - name: Add the licensed headline font (kept out of the public repository)
         env:
-          CLASH_DISPLAY_WOFF2_B64: ${{ secrets.CLASH_DISPLAY_WOFF2_B64 }}
+          CLASH_GROTESK_WOFF2_B64: ${{ secrets.CLASH_GROTESK_WOFF2_B64 }}
         run: |
-          if [ -n "$CLASH_DISPLAY_WOFF2_B64" ]; then
-            printf '%s' "$CLASH_DISPLAY_WOFF2_B64" | base64 -d > src/design/fonts/private/ClashDisplay-Variable.woff2
+          if [ -n "$CLASH_GROTESK_WOFF2_B64" ]; then
+            printf '%s' "$CLASH_GROTESK_WOFF2_B64" | base64 -d > src/design/fonts/private/ClashGrotesk-Medium.woff2
           else
-            echo "No Clash Display secret: headlines fall back to Manrope."
+            echo "No Clash Grotesk secret: headlines fall back to Manrope."
           fi
       - name: Build the site
         run: npm run build

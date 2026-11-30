@@ -31,7 +31,7 @@ export function Nameplate({l}:{l:ViewListing}){
   return <a className={'ks-plate'+(l.status==='Sold'?' sold':'')} href={href('/listings/'+l.number)}>
     <div className="ks-plate-top"><span>{l.region}, {regionState(l.region)}</span>{l.sample&&<span className="ks-tag">Sample</span>}{l.status!=='Live'&&<span className="ks-tag ks-tag-dark">{l.status}</span>}</div>
     <h3>{l.headline}</h3>
-    <p className="ks-plate-price">{money(l.askingPrice)}<span>asking</span></p>
+    <p className="ks-plate-price"><span>Asking price</span>{money(l.askingPrice)}</p>
     <dl className="ks-plate-data">
       <div><dt>Revenue</dt><dd>{money(l.revenue)}</dd></div>
       <div><dt>Earnings</dt><dd>{money(l.sde)}</dd></div>

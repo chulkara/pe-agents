@@ -3,7 +3,7 @@
 // workspace and the owner portal share the demo's local storage, as they would for one person testing.
 const {chromium}=require('playwright');const H=require('./helpers.cjs');const assert=require('node:assert/strict');const fs=require('node:fs');
 const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
-const shot=async(page,name,full=true)=>{if(OUT)await page.screenshot({path:`${OUT}/${name}.png`,fullPage:full});};
+const shot=async(page,name,full=true)=>{await H.assertType(page,name);if(OUT)await page.screenshot({path:`${OUT}/${name}.png`,fullPage:full});};
 const step=(n,t)=>console.log(`${n}. ${t}`);
 
 (async()=>{
