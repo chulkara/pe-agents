@@ -6,7 +6,7 @@ import {inspectProof} from '../../../lib/buyerVerification.ts';
 type Env={url:string;publicKey:string;serverKey:string};
 export function verificationFileHandler(env:Env,request:typeof fetch=fetch){
   return async(req:Request)=>{
-    const origin=req.headers.get('origin'),allowed=!origin||origin==='https://chulkara.github.io'||/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+    const origin=req.headers.get('origin'),allowed=!origin||['https://kalling.co','https://www.kalling.co','https://chulkara.github.io'].includes(origin)||/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
     const headers:Record<string,string>={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin'};
     if(origin&&allowed){headers['Access-Control-Allow-Origin']=origin;headers['Access-Control-Allow-Headers']='authorization, apikey, content-type, x-client-info';headers['Access-Control-Allow-Methods']='POST, OPTIONS';}
     const response=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers});
