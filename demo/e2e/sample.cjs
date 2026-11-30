@@ -111,6 +111,8 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    await mp.goto(BASE+'#/listings');await mp.locator('a[href^="#/listings/"]').first().click();await mp.waitForFunction(()=>/#\/listings\/./.test(location.hash));
    await mp.getByRole('button',{name:/Menu/}).click();await mp.locator('.ks-sheet').getByRole('link',{name:'Companies for sale'}).click();await mp.waitForFunction(()=>location.hash==='#/listings');
    assert.equal((await cur()).open,false,'choosing Companies for sale from a listing closes the menu');
+   await mp.goto(BASE+'#/');await mp.getByRole('button',{name:/Menu/}).click();await mp.locator('.ks-header .ks-logo').click();await mp.waitForTimeout(200);
+   assert.deepEqual(await cur().then(c=>[c.open,c.lock]),[false,''],'the logo closes the menu on the home page too');
    await mp.getByRole('button',{name:/Menu/}).click();await mp.setViewportSize({width:1200,height:800});await mp.waitForTimeout(200);
    assert.deepEqual(await cur().then(c=>[c.open,c.lock]),[false,''],'widening to desktop closes the menu and frees scrolling');await mp.close();}
   // The AI cards (Codex review 2 of #48): focus inside holds them even after the pointer leaves, they resume when the tab
@@ -132,7 +134,8 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    const rm=await b.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});rm.on('pageerror',e=>errs.push(e.message));
    await rm.goto(BASE+'#/');await rm.waitForSelector('.kc-rail');await rm.evaluate(()=>document.querySelector('.kc-rail').scrollIntoView({block:'center'}));
    await rm.waitForTimeout(7000);assert.equal(await rm.evaluate(()=>[...document.querySelectorAll('.kc-rail>li')].findIndex(l=>l.getAttribute('aria-current'))),0,'with reduced motion the cards do not move by themselves');
-   await rm.getByRole('button',{name:'Play the rotating features'}).click();await rm.mouse.move(700,40,{steps:8});
+   // The pointer stays on Play: rotation still starts (Codex review 3 of #48).
+   await rm.getByRole('button',{name:'Play the rotating features'}).click();
    await rm.waitForFunction(()=>document.querySelectorAll('.kc-rail>li')[1].getAttribute('aria-current')==='true',null,{timeout:12000});await rm.close();}
   // The logo has a name wherever it is shown on its own, including the big footer logo, and the tab icon is the round mark.
   {await p.goto(BASE+'#/');await p.waitForSelector('.ks-wordmark');
