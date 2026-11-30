@@ -24,7 +24,7 @@ const pages=['#/','#/sell','#/buy','#/value','#/listings','#/listings/KL-1047','
   const shipped=await p.evaluate(()=>({registered:[...document.fonts].filter(f=>f.family.replace(/"/g,'')==='Clash Grotesk').map(f=>f.status),preload:!!document.querySelector('link[rel=preload][href*="ClashGrotesk"]')}));
   if(shipped.registered.length||shipped.preload)assert.ok(shipped.registered.includes('loaded'),`the shipped Clash Grotesk file loads (status ${shipped.registered.join(',')||'not registered'})`);
   for(const f of ['Manrope Variable','Instrument Serif','Forum'])assert.ok(loaded.some(l=>l.startsWith(f)),f+' loads');
-  if(loaded.some(l=>l.startsWith('Clash Grotesk')))assert.ok(loaded.includes('Clash Grotesk 200 700'),'Clash Grotesk is the variable file (200 to 700), so 500 and 520 are real weights');
+  if(loaded.some(l=>l.startsWith('Clash Grotesk')))assert.ok(loaded.includes('Clash Grotesk 500'),'Clash Grotesk is the real Medium (500) file, the only weight headlines use');
   else console.log('typography: Clash Grotesk file not in this build; headlines use Manrope');
   // The logo: the emblem and the wordmark in one labelled image, and the hero headline leads: Clash Grotesk 500, 72 to 96px
   // on a laptop (it scales with the screen; short phones step down so the hero still fits, see e2e/sample.cjs).

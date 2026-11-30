@@ -96,7 +96,7 @@ jobs:
           CLASH_GROTESK_WOFF2_B64: ${{ secrets.CLASH_GROTESK_WOFF2_B64 }}
         run: |
           if [ -n "$CLASH_GROTESK_WOFF2_B64" ]; then
-            printf '%s' "$CLASH_GROTESK_WOFF2_B64" | base64 -d > src/design/fonts/private/ClashGrotesk-Variable.woff2
+            printf '%s' "$CLASH_GROTESK_WOFF2_B64" | base64 -d > src/design/fonts/private/ClashGrotesk-Medium.woff2
           else
             echo "No Clash Grotesk secret: headlines fall back to Manrope."
           fi
