@@ -17,7 +17,14 @@ cd ~/Downloads/pe-agents-rehearsal && git status --short
 If that lists any changed files, stop and ask before going on. Otherwise:
 
 ```sh
-git fetch origin && git switch main && git pull --ff-only origin main && cd demo && npm ci
+git fetch origin && git switch main && git pull --ff-only origin main
+test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" && echo "on the published main" || echo "STOP: this main has commits that are not on GitHub"
+```
+
+It must print `on the published main`. A `--ff-only` pull still succeeds when the Mac's `main` has a commit of its own that was never pushed, and that commit would then be installed. If it prints `STOP`, do not go on; ask first. Otherwise:
+
+```sh
+cd demo && npm ci
 grep -c "https://kalling.co" scripts/worker-core.mjs
 ```
 
@@ -89,9 +96,10 @@ select position('https://kalling.co/#/' in pg_get_functiondef('kalling_private.a
 
 `kalling-verification-file` is deployed (version 2, recorded in `production/activation/2026-11-15-buyer-access.json`). It accepts uploads only from the addresses in its code, so redeploy it to accept kalling.co.
 
-1. In `demo` on the Mac, build the bundle (the same command as in `docs/buyer-verification.md`), then copy it:
+1. In `demo` on the Mac, check again that the checkout is exactly the published `main` (it must print `on the published main`; if it prints `STOP`, do not deploy), then build the bundle (the same command as in `docs/buyer-verification.md`) and copy it:
 
 ```sh
+git fetch origin && test "$(git branch --show-current)" = main && test -z "$(git status --short)" && test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" && echo "on the published main" || echo "STOP: not exactly the published main"
 node --input-type=module - <<'JS'
 import {rolldown} from 'rolldown';
 const bundle = await rolldown({input: 'production/functions/kalling-verification-file/index.ts', platform: 'neutral'});
