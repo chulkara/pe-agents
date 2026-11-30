@@ -83,10 +83,26 @@ function NavGroup({g,active,open,setOpen}:{g:typeof navGroups[number];active:str
 }
 
 function Header({active}:{active:string}){
-  const s=useSession(),[open,setOpen]=useState(false),[menu,setMenu]=useState<string|null>(null);
+  const s=useSession(),[open,setOpen]=useState(false),[menu,setMenu]=useState<string|null>(null),head=useRef<HTMLElement>(null);
+  // Any navigation closes the menus, including a link back to the page already shown (no route change).
   useEffect(()=>{setOpen(false);setMenu(null);},[active]);
-  useEffect(()=>{document.body.style.overflow=open?'hidden':'';return()=>{document.body.style.overflow='';};},[open]);
-  return <header className={'ks-header'+(open?' open':'')}><div className="ks-wrap ks-header-row">
+  useEffect(()=>{const shut=()=>{setOpen(false);setMenu(null);};addEventListener('hashchange',shut);return()=>removeEventListener('hashchange',shut);},[]);
+  // The phone menu is a full-screen sheet: while it is open the page behind is inert and does not scroll, Tab stays
+  // inside the header, Escape closes it and returns focus to the Menu button, and widening to desktop closes it.
+  useEffect(()=>{if(!open)return;
+    const behind=[...document.querySelectorAll<HTMLElement>('#ks-main,.ks-footer,.buyer-demo,.ks-skip')];
+    document.body.style.overflow='hidden';behind.forEach(e=>e.inert=true);
+    const wide=matchMedia('(min-width: 901px)'),onWide=()=>{if(wide.matches)setOpen(false);};wide.addEventListener('change',onWide);
+    const keys=(e:KeyboardEvent)=>{const h=head.current;if(!h)return;
+      if(e.key==='Escape'){e.preventDefault();setOpen(false);h.querySelector<HTMLElement>('.ks-menu')?.focus();return;}
+      if(e.key!=='Tab')return;
+      const all=[...h.querySelectorAll<HTMLElement>('a[href],button')].filter(el=>el.getClientRects().length>0);if(!all.length)return;
+      const first=all[0],last=all[all.length-1],at=document.activeElement;
+      if(e.shiftKey&&(at===first||!h.contains(at))){e.preventDefault();last.focus();}
+      else if(!e.shiftKey&&(at===last||!h.contains(at))){e.preventDefault();first.focus();}};
+    document.addEventListener('keydown',keys);
+    return()=>{document.body.style.overflow='';behind.forEach(e=>e.inert=false);wide.removeEventListener('change',onWide);document.removeEventListener('keydown',keys);};},[open]);
+  return <header ref={head} className={'ks-header'+(open?' open':'')}><div className="ks-wrap ks-header-row">
     <a className="ks-logo" href={href('/')} aria-label="Kalling home"><Logo label=""/></a>
     <nav className="ks-nav" aria-label="Main">
       {navGroups.map(g=><NavGroup key={g.key} g={g} active={active} open={menu===g.key} setOpen={setMenu}/>)}
@@ -99,9 +115,9 @@ function Header({active}:{active:string}){
     <button className="ks-menu" aria-expanded={open} aria-controls="ks-sheet" onClick={()=>setOpen(!open)}>{open?'Close':'Menu'}<span aria-hidden="true">{open?'×':'+'}</span></button>
   </div>
   <div id="ks-sheet" className="ks-sheet" hidden={!open}>
-    <nav aria-label="Main">{navGroups.map(g=><div key={g.key} className="ks-sheet-group"><p>{g.label}</p>{g.items.map(([to,t])=><a key={to} href={itemHref(to)}>{t}</a>)}</div>)}
-      <div className="ks-sheet-group"><a href={href('/account')}>{s.buyerEmail?'Your account':'Sign in'}</a></div></nav>
-    <a className="ks-pill ks-pill-light" href={href('/value')}>Value my company<Arrow/></a>
+    <nav aria-label="Main">{navGroups.map(g=><div key={g.key} className="ks-sheet-group"><p>{g.label}</p>{g.items.map(([to,t])=><a key={to} href={itemHref(to)} onClick={()=>setOpen(false)}>{t}</a>)}</div>)}
+      <div className="ks-sheet-group"><a href={href('/account')} onClick={()=>setOpen(false)}>{s.buyerEmail?'Your account':'Sign in'}</a></div></nav>
+    <a className="ks-pill ks-pill-light" href={href('/value')} onClick={()=>setOpen(false)}>Value my company<Arrow/></a>
   </div></header>;
 }
 export const Arrow=()=><svg className="ks-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>;

@@ -84,26 +84,26 @@ export function HomePage(){
 
     {/* 3. AI does the grunt work: rotating feature cards, each with a piece of the product, then the rules it works under */}
     <section className="kh-sec" aria-labelledby="kh-ai">
-      <div className="kh-wrap kh-center-head"><h2 id="kh-ai">AI does the grunt work. People decide.</h2><p>Kalling’s AI reads your records and drafts the paperwork a sale needs. Your advisor checks every line before anyone sees it.</p></div>
-      <FeatureCarousel id="kh-ai-cards" label="What Kalling’s AI does" cards={[
-        {tone:'wheat',title:'Earnings, recast',text:'AI reads your statements and proposes add-backs, each tied to a file and a page. Your advisor accepts every one.',art:<>
+      <div className="kh-wrap kh-center-head"><h2 id="kh-ai">AI does the grunt work. People decide.</h2><p>Kalling’s AI reads your records and drafts the paperwork a sale needs, and fixed rules match buyers and search documents. A person approves what anyone sees.</p></div>
+      <FeatureCarousel id="kh-ai-cards" label="What Kalling does for a sale" cards={[
+        {tone:'wheat',title:'Earnings, recast',text:'AI reads your statements and suggests add-backs, each pointing to the file and page it came from. Your advisor accepts, edits or skips each one.',art:<>
           <span className="kh-card-tag">Sample</span><p className="kh-mini-label">Proposed add-backs</p>
-          <p className="kh-mini-row"><span>Owner salary above market<small>Tax return 2025, page 2</small></span><b>+$85,000</b></p>
+          <p className="kh-mini-row"><span>Owner’s salary and benefits<small>Tax return 2025, page 2</small></span><b>+$85,000</b></p>
           <p className="kh-mini-row"><span>One-time roof repair<small>Profit and loss 2025, page 4</small></span><b>+$22,000</b></p>
-          <p className="kh-mini-note"><Check size={14} aria-hidden="true"/>Accepted by your advisor</p></>},
-        {tone:'powder',title:'The memorandum, drafted',text:'The document approved buyers read is drafted from your answers and records, then checked line by line.',art:<>
+          <p className="kh-mini-note"><Check size={14} aria-hidden="true"/>Reviewed by your advisor</p></>},
+        {tone:'powder',title:'The memorandum, drafted',text:'Drafted from your answers and records. Each statement needs a source or your confirmation, and you and your advisor approve it before buyers read it.',art:<>
           <span className="kh-card-tag">Sample</span><div className="kh-mini-doc"><b>The business</b><i/><i/><i className="short"/><b>Customers</b><i/><i className="short"/></div>
-          <p className="kh-mini-row"><span>Every sentence has a source</span><b>Checked</b></p></>},
-        {tone:'violet',title:'A privacy check',text:'Anything buyers read is checked for details that could identify you, before it goes out.',art:<>
+          <p className="kh-mini-row"><span>Each statement sourced or confirmed</span><b>Approved</b></p></>},
+        {tone:'violet',title:'A privacy check',text:'Your listing and memorandum are checked for details that could identify you before they go out. Your own files are shared only once you approve them.',art:<>
           <span className="kh-card-tag">Sample</span><p className="kh-mini-label">Before a listing goes live</p>
           <p className="kh-mini-row"><span>Town name in paragraph 3</span><b className="due">Fix first</b></p>
           <p className="kh-mini-row"><span>Customer name in table 2</span><b>Removed</b></p>
           <p className="kh-mini-note"><Lock size={14} aria-hidden="true"/>Your name stays private</p></>},
-        {tone:'blue',title:'Buyers who fit',text:'Every buyer in the directory ranked against your business, with the reason in plain words.',art:<>
+        {tone:'blue',title:'Buyers who fit',text:'Buyers in the directory are scored by fixed rules on area, price, cash to close, buyer type and trade experience, with the reason in plain words.',art:<>
           <span className="kh-card-tag">Sample</span><p className="kh-mini-label">Best fit for Russo Heating &amp; Air</p>
           <p className="kh-mini-row"><span>Buyer 1, owner-operator<small>Buys in Central Jersey</small></span><b>Strong fit</b></p>
-          <p className="kh-mini-row"><span>Buyer 4, HVAC company<small>Wants maintenance revenue</small></span><b>Good fit</b></p></>},
-        {tone:'wheat',title:'Answers with the page',text:'Approved buyers search the documents and get the exact sentence and the page it came from.',art:<>
+          <p className="kh-mini-row"><span>Buyer 4, HVAC company<small>Can pay the asking price</small></span><b>Good fit</b></p></>},
+        {tone:'wheat',title:'Answers with the page',text:'Approved buyers search the documents and get the exact passage and the page it came from.',art:<>
           <span className="kh-card-tag">Sample</span><p className="kh-mini-ask">How much revenue is maintenance?</p>
           <p className="kh-mini-quote">“Maintenance agreements were 38% of 2025 revenue.”<small>Annual summary 2025, page 4</small></p></>},
         {tone:'powder',title:'Private by design',text:'Drafting runs on Kalling’s own computer. Nothing you upload goes to an outside AI company.',art:<>
@@ -113,9 +113,9 @@ export function HomePage(){
       ]}/>
       <ul className="kh-wrap kh-rules" aria-label="How Kalling uses AI">
         <li><UserCheck size={20} aria-hidden="true"/><b>A named advisor approves</b><span>AI drafts; a person decides what anyone sees</span></li>
-        <li><FileSearch size={20} aria-hidden="true"/><b>Every figure has a source</b><span>A file and a page behind each number</span></li>
+        <li><FileSearch size={20} aria-hidden="true"/><b>Every figure has a source</b><span>A document page or a named input behind each number</span></li>
         <li><Send size={20} aria-hidden="true"/><b>Nothing sent on its own</b><span>No email, offer or listing goes out by itself</span></li>
-        <li><Lock size={20} aria-hidden="true"/><b>Your records stay with us</b><span>AI runs on Kalling’s own computer</span></li>
+        <li><Lock size={20} aria-hidden="true"/><b>No outside AI company</b><span>Drafting runs on Kalling’s own computer</span></li>
       </ul>
     </section>
 
