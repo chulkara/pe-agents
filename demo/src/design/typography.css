@@ -82,6 +82,8 @@ body{font-family:var(--k-font-ui)}
 :root .ks-wordmark{font:inherit}
 /* Owner quotes, trust messages and closing statements: Forum, 24 to 42px */
 :root .kh-promise blockquote p{font:var(--k-type-editorial);letter-spacing:var(--k-track-editorial)}
+/* The closing call over a photograph is a reflective closing statement: Forum */
+:root .kh .kh-end h2{font:var(--k-type-editorial);letter-spacing:var(--k-track-editorial)!important}
 :root .ks-quote,:root .kh-quote{font:var(--k-type-quote);letter-spacing:var(--k-track-editorial)}
 
 /* ---------- Owner portal, sample and helper pages ---------- */
