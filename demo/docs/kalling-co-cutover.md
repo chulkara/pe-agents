@@ -17,11 +17,10 @@ cd ~/Downloads/pe-agents-rehearsal && git status --short
 If that lists any changed files, stop and ask before going on. Otherwise:
 
 ```sh
-git fetch origin && git switch main && git pull --ff-only origin main
-test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" && echo "on the published main" || echo "STOP: this main has commits that are not on GitHub"
+if git fetch origin && git switch main && git pull --ff-only origin main && test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"; then echo "on the published main"; else echo "STOP: the fetch failed, or this main is not exactly GitHub's"; fi
 ```
 
-It must print `on the published main`. A `--ff-only` pull still succeeds when the Mac's `main` has a commit of its own that was never pushed, and that commit would then be installed. If it prints `STOP`, do not go on; ask first. Otherwise:
+It must print `on the published main`. Every step has to succeed first: if the fetch fails (no network, signed out), the comparison would only be against an old copy, so it prints `STOP`. A `--ff-only` pull also succeeds when the Mac's `main` has a commit of its own that was never pushed, and that commit would then be installed; the comparison catches that. If it prints `STOP`, do not go on; ask first. Otherwise:
 
 ```sh
 cd demo && npm ci
@@ -99,15 +98,19 @@ select position('https://kalling.co/#/' in pg_get_functiondef('kalling_private.a
 1. In `demo` on the Mac, check again that the checkout is exactly the published `main` (it must print `on the published main`; if it prints `STOP`, do not deploy), then build the bundle (the same command as in `docs/buyer-verification.md`) and copy it:
 
 ```sh
-git fetch origin && test "$(git branch --show-current)" = main && test -z "$(git status --short)" && test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" && echo "on the published main" || echo "STOP: not exactly the published main"
-node --input-type=module - <<'JS'
+if git fetch origin && test "$(git branch --show-current)" = main && test -z "$(git status --short)" && test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"; then
+echo "on the published main"
+rm -f /tmp/kalling-proof-validator/index.js
+node --input-type=module - <<'JS' && pbcopy < /tmp/kalling-proof-validator/index.js && echo "Bundle built and copied"
 import {rolldown} from 'rolldown';
 const bundle = await rolldown({input: 'production/functions/kalling-verification-file/index.ts', platform: 'neutral'});
 await bundle.write({file: '/tmp/kalling-proof-validator/index.js', format: 'esm'});
 await bundle.close();
 JS
-pbcopy < /tmp/kalling-proof-validator/index.js
+else echo "STOP: the fetch failed, or this is not exactly the published main. Nothing was built or copied."; fi
 ```
+
+Paste the whole block at once. It must end with `Bundle built and copied`. After `STOP`, nothing is built or copied, and the clipboard still holds whatever it held before, so do not paste into Supabase.
 
 2. In Supabase, open **Edge Functions**, then **kalling-verification-file**, then **Code**. Replace the whole file with the paste and click **Deploy**.
 3. Open the function's **Details**. **Verify JWT with legacy secret** must stay **off** (`verify_jwt=false`). The project signs with ES256, which the legacy gateway check cannot read; the function checks every user itself before any private step. If it shows on, turn it off and save.
