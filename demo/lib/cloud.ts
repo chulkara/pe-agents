@@ -49,6 +49,10 @@ export type CloudRecord = {
 export const CONFIG_KEY = 'kalling-cloud-public-config-v1';
 export const DISCONNECTED_KEY = 'kalling-cloud-disconnected-v1';
 export function deviceConnection(raw:string|null,disconnected:boolean):CloudConfig|null { return raw?validateCloudConfig(JSON.parse(raw)):disconnected?null:validateCloudConfig(deployedCloudProject); }
+/** The owner portal's connection. "Disconnect this device" switches the public site to the fictional demo, but on a
+ *  deployed address it must never cut an owner off from their real portal: there the disconnect is ignored and the
+ *  deployed project is used. Only on this computer (the demo) does a disconnected device have no connection. */
+export function ownerPortalConnection(raw:string|null,disconnected:boolean,onDemoHost:boolean):CloudConfig|null { return deviceConnection(raw,onDemoHost&&disconnected); }
 export function validateCloudConfig(c: CloudConfig): CloudConfig {
     const url = c.url.trim().replace(/\/$/, '');
     if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url))

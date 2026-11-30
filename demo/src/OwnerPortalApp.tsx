@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import type {SupabaseClient,User} from '@supabase/supabase-js';
 import {Loader2,Lock,LogOut} from 'lucide-react';
-import {CONFIG_KEY,DISCONNECTED_KEY,deviceConnection,clientFor} from '../lib/cloud';
+import {CONFIG_KEY,DISCONNECTED_KEY,ownerPortalConnection,clientFor} from '../lib/cloud';
 import {demoHost as isDemoHost} from '../lib/demoHost';
 const demoHost=()=>isDemoHost(location.hostname);
 import {LOCAL_PORTAL_KEY,inviteTokenFromHash,localPortalStore,type PortalStore} from '../lib/portalStore';
@@ -27,8 +27,11 @@ export default function OwnerPortalApp(){
   // deployed site never offers it, even on a device someone has disconnected from the cloud (Codex review of #53).
   // There, with no cloud connection, owners meet a sign-in instead of a dead end; on kalling.co they always get the
   // real email-and-password sign-in.
-  const offline=demoHost()&&(()=>{try{return !deviceConnection(localStorage.getItem(CONFIG_KEY),localStorage.getItem(DISCONNECTED_KEY)==='true');}catch{return false;}})();
-  const local=token?isLocalToken(token):(demoHost()&&(!!ss.get(LOCAL_OWNER)||offline));
+  // Every route into the email-only demo portal (a local invitation, a stored demo session, a disconnected device)
+  // is open only on this computer.
+  const onDemo=demoHost();
+  const offline=onDemo&&(()=>{try{return !ownerPortalConnection(localStorage.getItem(CONFIG_KEY),localStorage.getItem(DISCONNECTED_KEY)==='true',true);}catch{return false;}})();
+  const local=onDemo&&(token?isLocalToken(token):(!!ss.get(LOCAL_OWNER)||offline));
   useEffect(()=>{if(location.hash.includes('portal='))history.replaceState(null,'',location.pathname+'#owner');},[]);
   return local?<LocalOwner token={token}/>:<CloudOwner token={token}/>;
 }
@@ -57,7 +60,7 @@ function LocalOwner({token}:{token:string}){
 
 function CloudOwner({token}:{token:string}){
   const [client,setClient]=useState<SupabaseClient|null>(null),[user,setUser]=useState<User|null>(null),[checked,setChecked]=useState(false),[mode,setMode]=useState<'in'|'up'>('in'),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[portals,setPortals]=useState<Portal[]|null>(null),[portalId,setPortalId]=useState('');
-  useEffect(()=>{try{const cfg=deviceConnection(localStorage.getItem(CONFIG_KEY),localStorage.getItem(DISCONNECTED_KEY)==='true');if(!cfg){setError('This portal is not available on this device.');setChecked(true);return;}void clientFor(cfg).then(async c=>{setClient(c);const {data}=await c.auth.getUser();setUser(data.user||null);setChecked(true);c.auth.onAuthStateChange((_e,s)=>setUser(s?.user||null));}).catch(e=>{setError(e.message);setChecked(true);});}catch{setError('Saved connection settings are invalid.');setChecked(true);}},[]);
+  useEffect(()=>{try{const cfg=ownerPortalConnection(localStorage.getItem(CONFIG_KEY),localStorage.getItem(DISCONNECTED_KEY)==='true',demoHost());if(!cfg){setError('This portal is not available on this device.');setChecked(true);return;}void clientFor(cfg).then(async c=>{setClient(c);const {data}=await c.auth.getUser();setUser(data.user||null);setChecked(true);c.auth.onAuthStateChange((_e,s)=>setUser(s?.user||null));}).catch(e=>{setError(e.message);setChecked(true);});}catch{setError('Saved connection settings are invalid.');setChecked(true);}},[]);
   const store=useMemo(()=>client&&user?cloudPortalStore(client,{side:'seller'}):null,[client,user]);
   useEffect(()=>{if(!store||!client)return;void (async()=>{try{const t=ss.get(TOKEN_KEY);if(t){const id=await acceptPortalInvite(client,t);ss.set(TOKEN_KEY,'');setPortalId(id);}const list=await store.myPortals();setPortals(list);if(list.length===1)setPortalId(list[0].id);}catch(e){setError((e as Error).message);setPortals([]);}})();},[store]);// eslint-disable-line react-hooks/exhaustive-deps
   async function auth(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!client)return;const d=new FormData(e.currentTarget),email=String(d.get('email')),password=String(d.get('password'));setBusy(true);setError('');setNotice('');
