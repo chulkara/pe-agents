@@ -10,7 +10,8 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 |---|---|---|---|---|---|---|---|
 | 4 | Voice onboarding | Unassigned | | Next | | | Decided: an on-device speech model, so the owner's voice never leaves their device. No rush |
 | 5 | Design system | Claude | `claude/design-owner-screens-20261128` | In review | #42 (foundation, merged), #43 (home page, merged), #44 (sell, buy, value and listings pages, merged), #45 (owner screens, merged), #46 (advisor workspace, merged) | Codex | Karan approved the design system artifact (palette, Manrope, Clash Display, Instrument Serif, Forum, wordmark) and Sana as the reference for feel. Owner screens first, for the Monday interviews; the advisor workspace is next |
-| 8 | Home page, world class: photographs and stages | Claude | `claude/home-world-class-20261129` | In review | #48 | Codex | Karan: the home page still looked like any AI page. Rebuilt after Sana with his photos, graded into the palette |
+| 7 | kalling.co domain | Claude | `claude/kalling-domain-20261128` | Done | #47 (merged) | Codex | Karan bought kalling.co (Namecheap). Links, the local worker and the file validator accept the new domain; DNS, GitHub Pages and Supabase steps are Karan's |
+| 8 | Home page, world class: photographs and stages | Claude | `claude/home-world-class-20261129` | Done | #48 (merged) | Codex | Karan: the home page still looked like any AI page. Rebuilt after Sana with his photos, graded into the palette |
 | 9 | New logo: round mark and wordmark | Claude | `claude/logo-mark-20261129` | Done | #49 (merged) | Codex | Karan's new logo, traced to one SVG; the mark alone is the favicon |
 | 10 | Selling and buying guides in the home page's language | Claude | `claude/site-pages-round2-20261129` | In review | #50 (stacked on #48) | Codex | The portal stage, sticky headings, step cards, fact tiles and the closing call on Sell and Buy |
 
