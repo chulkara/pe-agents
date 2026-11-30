@@ -89,8 +89,8 @@ body{font-family:var(--k-font-ui)}
 :root .kh-promise blockquote p{font:var(--k-type-editorial);letter-spacing:var(--k-track-editorial)}
 /* The closing call over a photograph is a reflective closing statement: Forum */
 :root .kh .kh-end h2{font:var(--k-type-editorial);letter-spacing:var(--k-track-editorial)!important}
-/* The mission is brand philosophy, said once: Forum */
-:root .kh .kh-mission h2{font:var(--k-type-editorial);letter-spacing:var(--k-track-editorial)!important}
+/* The mission is the page's one big statement: the headline voice, set light (Karan, Nov 30: use the serifs less) */
+:root .kh .kh-mission h2{font:var(--k-type-headline);letter-spacing:var(--k-track-headline)!important}
 :root .ks-quote,:root .kh-quote{font:var(--k-type-quote);letter-spacing:var(--k-track-editorial)}
 
 /* ---------- Owner portal, sample and helper pages ---------- */

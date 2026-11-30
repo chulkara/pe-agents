@@ -40,9 +40,9 @@
   --k-type-brand:520 28px/1 var(--k-font-grotesk);--k-track-brand:-.025em;
   /* The public site leads with its headline (Karan, Nov 30): hero and section headlines at the large scale, sized to
      the screen's height too, so the whole first screen still fits. Working screens keep the quieter page scale. */
-  --k-type-display:500 clamp(38px,min(6.3vw,11svh),96px)/.96 var(--k-font-grotesk);--k-track-display:-.03em;
-  --k-type-display-sub:500 clamp(40px,5.6vw,84px)/.98 var(--k-font-grotesk);
-  --k-type-headline:500 clamp(34px,4.4vw,60px)/1.02 var(--k-font-grotesk);--k-track-headline:-.02em;
+  --k-type-display:400 clamp(38px,min(6.3vw,11svh),96px)/.96 var(--k-font-grotesk);--k-track-display:-.03em;
+  --k-type-display-sub:400 clamp(40px,5.6vw,84px)/.98 var(--k-font-grotesk);
+  --k-type-headline:400 clamp(34px,4.4vw,60px)/1.02 var(--k-font-grotesk);--k-track-headline:-.02em;
   --k-type-page:500 clamp(28px,2.9vw,40px)/1.1 var(--k-font-grotesk);--k-track-page:-.025em;
   --k-type-section:500 clamp(24px,2.2vw,32px)/1.15 var(--k-font-grotesk);--k-track-section:-.02em;
   --k-type-card:500 clamp(20px,1.6vw,24px)/1.2 var(--k-font-grotesk);--k-track-card:-.02em;

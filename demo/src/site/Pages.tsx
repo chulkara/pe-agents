@@ -4,7 +4,7 @@ import {Nameplate} from './Market';
 import {useEffect,useRef,useState} from 'react';
 import {AirVent,BadgeCheck,Check,Handshake,Sparkles,FileCheck,FileSearch,Lock,MapPin,Send,ShieldCheck,UserCheck} from 'lucide-react';
 import {FeatureCarousel} from './Carousel';
-import {HeroBand,SaleFlow,TwoWays} from './Showcase';
+import {HeroBand,SaleFlow,SaleNotes,TurningLine,TwoWays,saleNotesText} from './Showcase';
 import {photos} from './photos';
 import {EndCall,Pic,BuyerChecks} from './Stages';
 import './home.css';
@@ -32,6 +32,10 @@ export function Steps({long=false}:{long?:boolean}){
 }
 export function Faq(){return <div className="ks-acc ks-acc-faq">{faqs.map(([q,a])=><details key={q}><summary><span className="ks-acc-t">{q}</span></summary><div className="ks-acc-body"><p>{a}</p></div></details>)}</div>;}
 
+// The home page's first screen comes in two versions while Karan chooses (?hero=b before the # shows the second).
+const heroStyle:'a'|'b'=typeof location!=='undefined'&&new URLSearchParams(location.search).get('hero')==='b'?'b':'a';
+const turning=['privately.','to a checked buyer.','with one advisor.'];
+
 export function HomePage(){
   const {store}=useSession();const recent=useAsync(()=>store.listings(),[store]);
   const live=(recent.data||[]).filter(l=>l.status!=='Sold');
@@ -41,19 +45,35 @@ export function HomePage(){
   useEffect(()=>{let frame=0;const check=()=>{frame=0;const a=heroCta.current,z=end.current;if(!a||!z)return;setPastHero(a.getBoundingClientRect().bottom<0);setAtEnd(z.getBoundingClientRect().top<innerHeight);};
     const onScroll=()=>{if(!frame)frame=requestAnimationFrame(check);};check();addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);
     return()=>{removeEventListener('scroll',onScroll);removeEventListener('resize',onScroll);if(frame)cancelAnimationFrame(frame);};},[]);
-  return <div className="kh">
-    {/* 1. One sentence, two doors, and four plain facts where other sites put customer logos */}
-    <section className="kh-hero">
-      <h1 className="ks-display kh-title"><span>Sell your HVAC company.</span> <span className="kh-title-soft">Or buy one.</span></h1>
-      <p className="kh-lede">Owners sell confidentially, and we check every buyer before they learn a company’s name. You pay only if it sells.</p>
-      <div className="kh-actions" ref={heroCta}><a className="ks-btn ks-btn-primary" href={href('/value')}>Value my company<Arrow/></a><a className="ks-btn" href={href('/listings')}>Browse companies for sale</a></div>
-      <ul className="kh-facts" aria-label="What Kalling is">
-        <li><AirVent size={16} aria-hidden="true"/><span>Heating, cooling and refrigeration only</span></li><li><MapPin size={16} aria-hidden="true"/><span>New Jersey and New York</span></li><li><ShieldCheck size={16} aria-hidden="true"/><span>Every buyer checked</span></li><li><Lock size={16} aria-hidden="true"/><span>Your name kept private</span></li>
-      </ul>
+  const lede=<p className="kh-lede">Owners sell confidentially, and we check every buyer before they learn a company’s name. You pay only if it sells.</p>;
+  const doors=<><a className="ks-btn ks-btn-primary" href={href('/value')}>Value my company<Arrow/></a><a className="ks-btn" href={href('/listings')}>Browse companies for sale</a></>;
+  const facts=<ul className="kh-facts" aria-label="What Kalling is">
+    <li><AirVent size={16} aria-hidden="true"/><span>Heating, cooling and refrigeration only</span></li><li><MapPin size={16} aria-hidden="true"/><span>New Jersey and New York</span></li><li><ShieldCheck size={16} aria-hidden="true"/><span>Every buyer checked</span></li><li><Lock size={16} aria-hidden="true"/><span>Your name kept private</span></li>
+  </ul>;
+  return <div className={'kh kh-is-'+heroStyle}>
+    {/* 1. The first screen. Two versions for Karan to compare (Nov 30), picked with ?hero=b before the #:
+        a: Mollie's: the headline on the left with its last line turning over, the buttons on the right, the photo below.
+        b: Revolut's: the photo behind the headline, with the sale's notes beside it. */}
+    {heroStyle==='a'?<>
+    <section className="kh-hero kh-hero-a">
+      <div className="kh-hero-row">
+        <h1 className="ks-display kh-title" aria-label={'Sell your HVAC company '+turning.join(' ')}><span>Sell your HVAC company</span> <TurningLine lines={turning}/></h1>
+        <div className="kh-hero-side">{lede}<div className="kh-actions" ref={heroCta}>{doors}</div></div>
+      </div>
+      {facts}
     </section>
-
-    {/* 1b. The trade itself, with the sale moving quietly in the corner */}
-    <section className="kh-wrap kh-sec kh-widewrap kh-band-photo" aria-label="A sale in progress (sample)"><HeroBand/></section>
+    <section className="kh-wrap kh-widewrap kh-band-photo" aria-label="A sale in progress (sample)"><HeroBand/></section>
+    </>:<section className="kh-hero kh-hero-b">
+      <Pic p={photos.rooftop} className="kh-hero-photo" sizes="100vw" eager/>
+      <div className="kh-hero-in">
+        <div className="kh-hero-copy">
+          <h1 className="ks-display kh-title" aria-label={'Sell your HVAC company '+turning.join(' ')}><span>Sell your HVAC company</span> <TurningLine lines={turning}/></h1>
+          {lede}<div className="kh-actions" ref={heroCta}>{doors}</div>
+        </div>
+        <div className="kh-hero-glass"><span className="kf-tag kb-tag">Sample</span><SaleNotes className="kh-hero-notes"/><p className="kf-sr">A heating and cooling crew at work on a rooftop. Sample updates from a sale: {saleNotesText()}.</p></div>
+      </div>
+      {facts}
+    </section>}
 
     {/* 2. Why Kalling: the mission said once, then what we do, what we do better and why us */}
     <section className="kh-wrap kh-sec" aria-labelledby="kh-mission">

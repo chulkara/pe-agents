@@ -183,3 +183,58 @@
 @media (min-width:761px){.kh>.kh-sec{padding-top:144px}}
 .kh>.kh-band-photo{padding-top:64px}
 @media (max-width:760px){.kh>.kh-band-photo{padding-top:40px}}
+
+/* The headline's turning last line (after Mollie): one line tall, each line slides up into place */
+.kt-turn{display:block;height:1.06em;overflow:hidden;color:var(--k-grey-1)}
+.kt-track{display:block;transition:transform .8s cubic-bezier(.65,0,.25,1)}
+.kt-line{display:block;height:1.06em;line-height:1.06em;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.kt-track{transition:none}}
+
+/* First screen, version a (Mollie): headline left, words and buttons right, the photo straight after */
+.kh-hero-a{justify-items:stretch;text-align:left;padding-left:40px;padding-right:40px}
+.kh-hero-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:40px;align-items:end;width:100%}
+.kh .kh-hero-a .kh-title{font-size:clamp(38px,min(5.8vw,10svh),84px)!important}
+.kh-hero-side{display:grid;gap:22px;justify-items:start;padding-bottom:.4em}
+.kh .kh-hero-a .kh-lede{margin:0;text-align:left;max-width:36ch;font-size:17px}
+.kh-hero-a .kh-actions{justify-content:flex-start;margin-top:0!important}
+.kh-hero-a .kh-facts{margin-top:clamp(28px,6svh,64px)}
+.kh-is-a>.kh-band-photo{padding-top:clamp(16px,3svh,28px)!important}
+@media (max-width:900px){
+  .kh-hero-row{grid-template-columns:1fr;gap:clamp(14px,2.5svh,24px)}
+  .kh-hero-side{padding-bottom:0}
+}
+@media (max-width:760px){.kh-hero-a{padding-left:20px;padding-right:20px}}
+
+/* First screen, version b (Revolut): the photo behind the headline, the notes beside it, the facts along the bottom */
+.kh-hero-b{position:relative;isolation:isolate;display:grid;grid-template-rows:1fr auto;max-width:none;padding:0;text-align:left;justify-items:stretch;color:var(--k-seashell);min-height:clamp(560px,calc(100svh - 128px),860px)}
+.kh-hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 40%;z-index:-2}
+.kh-hero-b::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(24,10,20,.82) 0%,rgba(24,10,20,.66) 42%,rgba(24,10,20,.18) 72%,rgba(24,10,20,.05)),linear-gradient(0deg,rgba(24,10,20,.6),transparent 30%)}
+.kh-hero-in{width:100%;max-width:var(--kh-wide);margin:0 auto;padding:clamp(48px,9svh,112px) 40px 40px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:48px;align-items:end}
+.kh-hero-copy{display:grid;gap:22px;justify-items:start}
+.kh .kh-hero-b .kh-title{color:var(--k-seashell);font-size:clamp(38px,min(5.8vw,10svh),84px)!important}
+.kh-hero-b .kt-turn{color:rgba(255,244,235,.72)}
+.kh .kh-hero-b .kh-lede{margin:0;text-align:left;max-width:40ch;color:rgba(255,244,235,.88)}
+.kh-hero-b .kh-actions{justify-content:flex-start;margin-top:0!important}
+.kh-hero-b .kh-actions .ks-btn:not(.ks-btn-primary){color:var(--k-seashell);border-color:rgba(255,244,235,.7);background:rgba(255,244,235,.08)}
+.kh-hero-glass{position:relative;display:grid;gap:12px;justify-items:end}
+.kh-hero-glass .kb-tag{position:static}
+.kh-hero-b .kh-hero-notes{position:static;width:100%}
+.kh-hero-b .kh-facts{width:100%;max-width:var(--kh-wide);margin:0 auto;padding:18px 40px 22px;border-top:1px solid rgba(255,244,235,.24)}
+.kh-hero-b .kh-facts li{color:var(--k-seashell)}
+.kh-hero-b .kh-facts li+li{border-left-color:rgba(255,244,235,.24)}
+.kh-hero-b .kh-facts svg{color:var(--k-wheat)}
+.kh-hero-b :focus-visible{outline-color:var(--k-wheat)!important}
+@media (max-width:900px){.kh-hero-in{grid-template-columns:1fr}.kh-hero-glass{display:none}}
+@media (max-width:760px){
+  .kh-hero-b{min-height:0}
+  .kh-hero-in{padding:clamp(28px,6svh,56px) 20px 20px}
+  .kh-hero-b::before{background:linear-gradient(180deg,rgba(24,10,20,.78),rgba(24,10,20,.62))}
+  .kh-hero-b .kh-facts{padding:0 12px 4px;border-top:0}
+  .kh-hero-b .kh-facts li{border-top-color:rgba(255,244,235,.22)!important}
+  .kh-hero-b .kh-facts li:nth-child(even){border-left-color:rgba(255,244,235,.22)}
+}
+.kh-hero-glass .kb-tag{font:var(--k-type-pill);padding:4px 10px;border-radius:999px;background:rgba(255,244,235,.85);color:#000}
+/* The narrowest phones: the turning line must fit on one line, so the headline steps down a size there */
+@media (max-width:340px){.kh .kh-hero-a .kh-title,.kh .kh-hero-b .kh-title{font-size:28px!important}.kh-hero-a{padding-left:16px;padding-right:16px}.kh-hero-in{padding-left:16px;padding-right:16px}}
+@media (max-width:440px) and (max-height:740px){.kh-hero-a .kh-facts{margin-top:16px}.kh-hero-row{gap:12px}.kh-hero-in{padding-top:16px;padding-bottom:12px}.kh-hero-copy{gap:14px}}
+@media (max-width:340px) and (max-height:600px){.kh-hero-a .kh-facts{margin-top:10px}.kh .kh-hero-a .kh-lede{font-size:15px}}

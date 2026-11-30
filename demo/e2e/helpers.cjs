@@ -65,7 +65,7 @@ async function typeAudit(page){
       if(!ok.includes(fam))out.push(`${fam} is not one of the four fonts: ${where}`);
       if(fam==='Clash Grotesk'&&(size<19.5||size>96.5))out.push(`Clash Grotesk at ${size}px: ${where}`);
       if(fam==='Instrument Serif'&&size>72.5)out.push(`Instrument Serif at ${size}px: ${where}`);
-      if(fam==='Clash Grotesk'&&![500,520].includes(wt))out.push(`Clash Grotesk at weight ${wt}: ${where}`);
+      if(fam==='Clash Grotesk'&&![400,500,520].includes(wt))out.push(`Clash Grotesk at weight ${wt}: ${where}`);
       if(fam==='Instrument Serif'&&!/[$×]/.test(el.textContent))out.push(`Instrument Serif on something that is not money: ${where}`);
       if(fam==='Forum'&&(size<23.5||size>42.5))out.push(`Forum at ${size}px: ${where}`);
       if(/Instrument Serif|Forum/.test(fam)){const r=el.getBoundingClientRect();serifRows.push({fam,top:r.top,bottom:r.bottom,where});}}

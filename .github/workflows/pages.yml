@@ -95,11 +95,17 @@ jobs:
       - name: Add the licensed headline font (kept out of the public repository)
         env:
           CLASH_GROTESK_WOFF2_B64: ${{ secrets.CLASH_GROTESK_WOFF2_B64 }}
+          CLASH_GROTESK_REGULAR_WOFF2_B64: ${{ secrets.CLASH_GROTESK_REGULAR_WOFF2_B64 }}
         run: |
           if [ -n "$CLASH_GROTESK_WOFF2_B64" ]; then
             printf '%s' "$CLASH_GROTESK_WOFF2_B64" | base64 -d > src/design/fonts/private/ClashGrotesk-Medium.woff2
           else
-            echo "No Clash Grotesk secret: headlines fall back to Manrope."
+            echo "No Clash Grotesk Medium secret: headlines fall back to Manrope."
+          fi
+          if [ -n "$CLASH_GROTESK_REGULAR_WOFF2_B64" ]; then
+            printf '%s' "$CLASH_GROTESK_REGULAR_WOFF2_B64" | base64 -d > src/design/fonts/private/ClashGrotesk-Regular.woff2
+          else
+            echo "No Clash Grotesk Regular secret: large headlines use Medium."
           fi
       - name: Build the site
         run: npm run build

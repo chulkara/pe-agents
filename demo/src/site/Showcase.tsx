@@ -139,24 +139,38 @@ export function TwoWays(){
   </div>;
 }
 
-/** The opening photograph: an HVAC crew at work on a rooftop, with the sale moving quietly in the corner (after
- *  Mollie's hero). The notes arrive one at a time while on screen; with reduced motion they are all shown at once. */
-export function HeroBand(){
-  const [box,visible]=useOnScreen<HTMLElement>();
+/** Three sample notes from a sale on frosted glass, arriving one at a time while on screen (after Mollie's hero).
+ *  With reduced motion they are all shown at once. Decorative: the caption beside them says them in words. */
+const saleNotes=()=>{const offer=sampleOffers[1];return [
+  {icon:<ShieldCheck size={18}/>,title:`${offer.buyer} checked and approved`,sub:'Signed the confidentiality agreement'},
+  {icon:<Banknote size={18}/>,title:`Offer received: ${money(offer.price)}`,sub:`${offer.buyer}, ${offer.cashAtClosingPct}% cash at closing`},
+  {icon:<Lock size={18}/>,title:'Your name still private',sub:'Shared only when you choose'},
+];};
+export const saleNotesText=()=>saleNotes().map(x=>x.title).join('; ');
+export function SaleNotes({className=''}:{className?:string}){
+  const [box,visible]=useOnScreen<HTMLUListElement>();
   const still=reduced();const [n,setN]=useState(still?3:0);
   useEffect(()=>{if(still||!visible)return;const t=window.setTimeout(()=>setN(k=>(k+1)%5),n===0?500:n>=3?3200:1500);return()=>clearTimeout(t);},[n,visible,still]);
-  const offer=sampleOffers[1];
-  const notes=[
-    {icon:<ShieldCheck size={18}/>,title:`${offer.buyer} checked and approved`,sub:'Signed the confidentiality agreement'},
-    {icon:<Banknote size={18}/>,title:`Offer received: ${money(offer.price)}`,sub:`${offer.buyer}, ${offer.cashAtClosingPct}% cash at closing`},
-    {icon:<Lock size={18}/>,title:'Your name still private',sub:'Shared only when you choose'},
-  ];
-  return <figure className="kb" ref={box}>
+  return <ul className={'kb-notes '+className} ref={box} aria-hidden="true">
+    {saleNotes().map((x,i)=><li key={x.title} className={i<n?'on':''}><span>{x.icon}</span><span><b>{x.title}</b><small>{x.sub}</small></span></li>)}
+  </ul>;
+}
+
+/** The opening photograph: an HVAC crew at work on a rooftop, with the sale moving quietly in the corner. */
+export function HeroBand(){
+  return <figure className="kb">
     <Pic p={photos.rooftop} className="kb-photo" sizes="(max-width:1360px) 100vw, 1360px" eager/>
     <span className="kf-tag kb-tag">Sample</span>
-    <ul className="kb-notes" aria-hidden="true">
-      {notes.map((x,i)=><li key={x.title} className={i<n?'on':''}><span>{x.icon}</span><span><b>{x.title}</b><small>{x.sub}</small></span></li>)}
-    </ul>
-    <figcaption className="kf-sr">A heating and cooling crew at work on a rooftop. Sample updates from a sale: {notes.map(x=>x.title).join('; ')}.</figcaption>
+    <SaleNotes/>
+    <figcaption className="kf-sr">A heating and cooling crew at work on a rooftop. Sample updates from a sale: {saleNotesText()}.</figcaption>
   </figure>;
+}
+
+/** The last line of the home headline, turning over every few seconds (after Mollie). Screen readers get the whole
+ *  sentence from the heading's label; with reduced motion the first line stays put. */
+export function TurningLine({lines,seconds=2.8}:{lines:string[];seconds?:number}){
+  const [box,visible]=useOnScreen<HTMLSpanElement>();
+  const still=reduced();const [i,setI]=useState(0);
+  useEffect(()=>{if(still||!visible)return;const t=window.setTimeout(()=>setI(k=>(k+1)%lines.length),seconds*1000);return()=>clearTimeout(t);},[i,visible,still,lines.length,seconds]);
+  return <span className="kt-turn" ref={box} aria-hidden="true"><span className="kt-track" style={{transform:`translateY(${-i*100/lines.length}%)`}}>{lines.map(l=><span key={l} className="kt-line">{l}</span>)}</span></span>;
 }
