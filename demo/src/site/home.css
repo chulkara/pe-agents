@@ -330,11 +330,11 @@
 .kh .kh-mini-big{display:grid;place-items:center;width:72px;height:72px;border-radius:22px;background:#fff;color:var(--k-french-blue);margin:4px 0 8px!important}
 .kc-controls{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:28px;padding:0 16px}
 .kc-dots{display:flex;align-items:center;height:44px;padding:0 10px;border-radius:999px;background:rgba(0,0,0,.06)}
-.kc-dot{position:relative;width:22px;height:44px;border:0;padding:0;background:none;cursor:pointer;transition:width .3s cubic-bezier(.2,.7,.2,1)}
-.kc-dot::before,.kc-fill{content:'';position:absolute;left:7px;right:7px;top:18px;height:8px;border-radius:99px}
+.kc-dot{position:relative;width:26px;height:44px;border:0;padding:0;background:none;cursor:pointer;transition:width .3s cubic-bezier(.2,.7,.2,1)}
+.kc-dot::before,.kc-fill{content:'';position:absolute;left:9px;right:9px;top:18px;height:8px;border-radius:99px}
 .kc-dot::before{background:rgba(0,0,0,.22);transition:background .2s}
 .kc-dot:hover::before{background:rgba(0,0,0,.42)}
-.kc-dot.on{width:60px}
+.kc-dot.on{width:62px}
 .kc-dot.on::before{background:rgba(0,0,0,.18)}
 .kc-fill{background:#000;transform-origin:0 50%;animation:kc-fill linear forwards}
 .kc-dot:focus-visible,.kc-play:focus-visible{outline:2px solid #000;outline-offset:2px;border-radius:999px}
