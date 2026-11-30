@@ -1,0 +1,65 @@
+// The home page's moving sample sale and the two ways to sell (src/site/Showcase.tsx): the flow moves on by itself
+// while on screen, stops when paused or when someone picks a stage, never starts by itself for people who ask for
+// reduced motion, shows sample figures worked out in code, and fits a 320px phone without sideways scroll.
+const {chromium}=require('playwright');const assert=require('node:assert/strict');
+const BASE=process.env.BASE||'http://127.0.0.1:4173/';
+const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');};
+(async()=>{const b=await chromium.launch(),errs=[];
+  const open=async(opts={})=>{const ctx=await b.newContext({viewport:{width:1440,height:900},...opts});await ctx.addInitScript(init);
+    const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(BASE+'#/');await p.waitForSelector('.kf');return p;};
+  const stage=p=>p.locator('.kf-steps button[aria-pressed="true"]').innerText();
+  const status=p=>p.locator('.kf .kf-sr').innerText();
+
+  {const p=await open();
+   // Off screen it waits: nothing moves before the visitor scrolls to it.
+   await p.waitForTimeout(6500);assert.equal(await stage(p),'Getting ready','the flow waits while off screen');
+   await p.evaluate(()=>document.querySelector('.kf').scrollIntoView({block:'center'}));
+   assert.match(await status(p),/Stage 1 of 5, Getting ready: Records gathered and checked/,'screen readers hear the current stage in words');
+   assert.equal(await p.locator('.kf-stage').getAttribute('aria-hidden'),'true','the drawing itself is decorative');
+   // Hovering holds it, so the pointer has to leave before it moves on by itself.
+   await p.mouse.move(5,5);await p.waitForFunction(()=>document.querySelector('.kf-steps [aria-pressed="true"]').innerText==='Meeting buyers',null,{timeout:9000});
+   assert.match(await p.locator('.kf-outcomes').innerText(),/9 buyers fit, 4 of them strongly/,'buyer counts come from the sample buyer fit');
+   // Pause stops it.
+   await p.getByRole('button',{name:'Pause the example sale'}).click();const held=await stage(p);await p.waitForTimeout(7000);
+   assert.equal(await stage(p),held,'paused, the flow stays put');
+   // Picking a stage shows it and keeps it there.
+   await p.getByRole('button',{name:'Choosing an offer'}).click();await p.waitForTimeout(7000);
+   assert.equal(await stage(p),'Choosing an offer','a chosen stage stays');assert.match(await p.locator('.kf-company').innerText(),/Choosing an offer/);
+   assert.equal(await p.getByRole('button',{name:'Play the example sale'}).count(),1,'choosing a stage pauses the flow');
+   // The sample label is on both drawings, and the offers are the sample valuation's shares, in dollars.
+   assert.equal(await p.locator('.kf .kf-tag').innerText(),'Sample');assert.equal(await p.locator('.kw .kf-tag').innerText(),'Sample');
+   const prices=await p.locator('.kw-offer dd').evaluateAll(d=>d.map(x=>x.textContent));assert.ok(prices.some(x=>/^\$1\.\d+M$/.test(x)),'offer prices are shown in dollars');
+   assert.match(await p.locator('.kw .kf-sr').innerText(),/3 sample offers/,'the comparison has a text summary');
+   // The opening photograph: its sample notes arrive one by one once it is on screen, and say Sample.
+   await p.evaluate(()=>document.querySelector('.kb').scrollIntoView({block:'center'}));
+   await p.waitForFunction(()=>document.querySelectorAll('.kb-notes li.on').length===3,null,{timeout:8000});
+   assert.equal(await p.locator('.kb .kb-tag').innerText(),'Sample');
+   assert.match(await p.locator('.kb-notes').innerText(),/Offer received: \$1\.\d+M/,'the offer note shows a sample price in dollars');
+   assert.equal(await p.locator('.kb-notes').getAttribute('aria-hidden'),'true','the notes are decorative; the caption says them in words');
+   // The mission and the closing motto.
+   assert.equal(await p.locator('#kh-mission').innerText(),'Our mission is to make buying and selling a business as frictionless as possible.');
+   assert.equal(await p.locator('.kh-end h2').innerText(),'Here to help you find your Kalling.');
+   await p.context().close();}
+
+  {// Reduced motion: nothing starts by itself, but Play still works.
+   const p=await open({reducedMotion:'reduce'});await p.evaluate(()=>document.querySelector('.kf').scrollIntoView({block:'center'}));await p.mouse.move(5,5);
+   assert.equal(await p.getByRole('button',{name:'Play the example sale'}).count(),1,'reduced motion starts paused');
+   await p.waitForTimeout(7000);assert.equal(await stage(p),'Getting ready','reduced motion never moves by itself');
+   assert.equal(await p.locator('.kw').getAttribute('class'),'kw','the offers belt and drifting cards stay still');
+   assert.equal(await p.locator('.kb-notes li.on').count(),3,'with reduced motion the photo notes are all shown at once');
+   await p.getByRole('button',{name:'Play the example sale'}).click();await p.waitForFunction(()=>document.querySelector('.kf-steps [aria-pressed="true"]').innerText!=='Getting ready',null,{timeout:9000});
+   await p.context().close();}
+
+  for(const [w,h] of [[320,640],[390,844],[768,1024]]){const p=await open({viewport:{width:w,height:h}});
+   for(const s of ['.kf','.kw'])await p.evaluate(s=>document.querySelector(s).scrollIntoView({block:'center'}),s);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w,`no sideways scroll at ${w}px`);
+   const out=await p.evaluate(()=>[...document.querySelectorAll('.kf-company,.kf-hub,.kf-outcomes li,.kf-status,.kw-offer,.kw-pill')].filter(e=>{const r=e.getBoundingClientRect(),box=e.closest('.kf,.kw-panel').getBoundingClientRect();return r.left<box.left-1||r.right>box.right+1;}).map(e=>e.className));
+   assert.deepEqual(out,[],`every card stays inside its panel at ${w}px`);
+   const small=await p.evaluate(()=>[...document.querySelectorAll('.kf-steps button,.kf-play')].filter(e=>e.getBoundingClientRect().height<44).length);
+   assert.equal(small,0,`stage buttons are at least 44px tall at ${w}px`);
+   // The stage list keeps the same height whichever stage is shown, so the page does not jump.
+   const heights=[];for(const n of ['Getting ready','Sold']){await p.getByRole('button',{name:n}).click();await p.waitForTimeout(200);heights.push(await p.evaluate(()=>document.querySelector('.kf').getBoundingClientRect().height));}
+   assert.ok(Math.abs(heights[0]-heights[1])<2,`the flow keeps its height at ${w}px (${heights})`);
+   await p.context().close();}
+
+  assert.deepEqual(errs,[]);console.log('showcase: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

@@ -30,11 +30,11 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
   // The public pages an owner reads first, on a phone: plain words and footer links big enough to tap.
   const sp=await b.newPage({...devices['iPhone 13']});sp.on('pageerror',e=>errs.push(e.message));
   await sp.addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});
-  await sp.goto(BASE+'#/');await sp.waitForSelector('.ks-portal-mock');assert.match(await sp.innerText('.ks-portal-mock'),/Signed confidentiality agreement/);const home2=await sp.innerText('body');
+  await sp.goto(BASE+'#/');await sp.waitForSelector('.kf');const home2=await sp.innerText('body');
   assert.doesNotMatch(home2,/Under NDA|Signed NDA,/,'owner sections of the home page use plain words');
   const small=await sp.evaluate(()=>[...document.querySelectorAll('.ks-footer a')].filter(a=>a.getBoundingClientRect().height<40).map(a=>a.textContent));
   assert.deepEqual(small,[],'footer links are at least 40px tall');
-  await sp.goto(BASE+'#/sell');await sp.getByRole('heading',{name:'Selling your HVAC company'}).waitFor();assert.doesNotMatch(await sp.innerText('body'),/\bNDAs?\b/,'the selling guide says confidentiality agreement');
+  await sp.goto(BASE+'#/sell');await sp.getByRole('heading',{name:'Selling your HVAC company'}).waitFor();assert.match(await sp.innerText('.ks-portal-mock'),/Signed confidentiality agreement/);assert.doesNotMatch(await sp.innerText('body'),/\bNDAs?\b/,'the selling guide says confidentiality agreement');
   assert.equal(await sp.evaluate(()=>document.documentElement.scrollWidth),390,'no sideways scroll on the selling guide');
   // The buying guide's step cards work by keyboard on a phone, and the page never scrolls sideways.
   await sp.goto(BASE+'#/buy');await sp.getByRole('heading',{name:'Buying an HVAC company'}).waitFor();
@@ -48,7 +48,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    // License and financing stay headings for screen-reader navigation.
    assert.deepEqual(await sp.locator('.kh-facts2 h3').allInnerTexts(),['The license question','Financing'],'the buying facts keep their headings');}
   // The smallest phones still in use: the longer confidentiality badge must wrap, not widen the page (Codex review of #41).
-  await sp.setViewportSize({width:320,height:640});await sp.goto(BASE+'#/');await sp.waitForSelector('.ks-portal-mock');
+  await sp.setViewportSize({width:320,height:640});await sp.goto(BASE+'#/');await sp.waitForSelector('.kf');
   assert.equal(await sp.evaluate(()=>document.documentElement.scrollWidth),320,'no sideways scroll on the home page at 320px');
   // Once visible, the floating valuation pill fits inside a 320px screen (Codex review of #43).
   await sp.mouse.wheel(0,1800);await sp.waitForFunction(()=>document.querySelector('.kh-pill')?.classList.contains('on'));
@@ -57,7 +57,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
   // At the bottom of the page the pill is gone, so it never covers the footer's disclaimer (Codex review 2 of #43).
   await sp.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));await sp.waitForFunction(()=>!document.querySelector('.kh-pill').classList.contains('on'));
   // On tablets the portal's state chips must not cover the phone preview (Codex review of #43).
-  for(const width of [768,1024,1440]){await sp.setViewportSize({width,height:900});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-device');
+  for(const width of [768,1024,1440]){await sp.setViewportSize({width,height:900});await sp.goto(BASE+'#/sell');await sp.waitForSelector('.kh-device');
     const hits=await sp.evaluate(()=>{const d=document.querySelector('.kh-device').getBoundingClientRect();return [...document.querySelectorAll('.kh-chips li')].filter(li=>{const c=li.getBoundingClientRect();return !(c.right<=d.left||c.left>=d.right||c.bottom<=d.top||c.top>=d.bottom);}).length;});
     assert.equal(hits,0,`no chip covers the phone preview at ${width}px`);}
   // The home page's photographs: every one loads once scrolled to, is decorative (empty alt), and is a small WebP.

@@ -2,8 +2,9 @@ import {href,useAsync,useSession,Arrow} from './BrokerSite';
 import {QuickEstimate} from './Valuation';
 import {Nameplate} from './Market';
 import {useEffect,useRef,useState} from 'react';
-import {AirVent,Check,FileCheck,FileSearch,Lock,MapPin,Send,ShieldCheck,UserCheck} from 'lucide-react';
+import {AirVent,BadgeCheck,Check,Handshake,Sparkles,FileCheck,FileSearch,Lock,MapPin,Send,ShieldCheck,UserCheck} from 'lucide-react';
 import {FeatureCarousel} from './Carousel';
+import {HeroBand,SaleFlow,TwoWays} from './Showcase';
 import {photos} from './photos';
 import {EndCall,Pic,BuyerChecks} from './Stages';
 import './home.css';
@@ -23,12 +24,6 @@ const faqs:[string,string][]=[
   ['How long does a sale take?','Most sales take six to nine months from the first conversation to closing. Lender-financed deals take longer than cash deals.'],
   ['What if I’m not ready yet?','Many owners start two or three years early. The valuation shows what would raise the price, such as more maintenance agreements or less dependence on you, and you can come back when it makes sense.'],
   ['Who buys HVAC companies?','Licensed technicians ready to own a shop, people buying their first business with an SBA loan, regional HVAC operators adding territory, and investor-backed groups. Each is checked before seeing your details.'],
-];
-const drivers:[string,string,'up'|'down',string][]=[
-  ['Maintenance agreements','+0.8×','up','Repeat service revenue that stays after you leave.'],
-  ['A manager runs the day','+0.25×','up','The business doesn’t depend on you.'],
-  ['You run everything','−0.45×','down','A buyer has to replace sales, dispatch and the hard calls.'],
-  ['Builder work','−0.8×','down','New construction rides on a few contractors and the housing cycle.'],
 ];
 
 export function Steps({long=false}:{long?:boolean}){
@@ -57,32 +52,30 @@ export function HomePage(){
       </ul>
     </section>
 
-    {/* 2. Meet Kalling: the real owner portal, large and tilted on a powder-blue stage, with the phone in front */}
-    <section className="kh-wrap kh-sec kh-widewrap" aria-labelledby="kh-meet">
-      <div className="kh-center-head"><h2 id="kh-meet">Meet Kalling</h2></div>
-      <div className="kh-stage kh-meet">
-        <figure className="kh-screen" aria-hidden="true">
-          <div className="kh-screen-bar"><i/><i/><i/><span>Your owner portal</span></div>
-          <img src={photos.showcase.src} srcSet={photos.showcase.srcSet} sizes="(max-width:1360px) 90vw, 1100px" alt="" loading="eager" decoding="async"/>
-        </figure>
-        <div className="kh-device" aria-hidden="true">
-          <p className="kh-device-small">Russo Heating &amp; Air (sample)</p>
-          <p className="kh-device-title">Meeting buyers</p>
-          <div className="kh-device-next"><span>Your next step</span><b>Send your 2026 year-to-date financials</b></div>
-          <p className="kh-device-small">9 buyers in our directory fit your business.</p>
-        </div>
-        <ul className="ks-portal-mock kh-chips" aria-label="Example of the owner portal">
-          <li><span>Buyer 2, HVAC operator</span><b>Reviewing</b></li>
-          <li><span>Buyer 1</span><b>Signed confidentiality agreement</b></li>
-          <li><span>Profit and loss, last 3 years</span><b>Complete</b></li>
-          <li><span>Maintenance agreement list</span><b className="due">Due Dec 4</b></li>
+    {/* 1b. The trade itself, with the sale moving quietly in the corner */}
+    <section className="kh-wrap kh-sec kh-widewrap kh-band-photo" aria-label="A sale in progress (sample)"><HeroBand/></section>
+
+    {/* 2. Why Kalling: the mission said once, then what we do, what we do better and why us */}
+    <section className="kh-wrap kh-sec" aria-labelledby="kh-mission">
+      <div className="kh-mission">
+        <h2 id="kh-mission">Our mission is to make buying and selling a business as frictionless as possible.</h2>
+        <ul className="kh-mission-cols">
+          <li><Handshake size={24} aria-hidden="true"/><h3>What we do</h3><p>We sell heating, cooling and refrigeration companies in New Jersey and New York, from the first estimate to the day the keys change hands.</p></li>
+          <li><Sparkles size={24} aria-hidden="true"/><h3>What we do better</h3><p>AI does the hours of paperwork, so your advisor spends their time on you. Every figure shows its source, and every buyer is checked before they learn your name.</p></li>
+          <li><BadgeCheck size={24} aria-hidden="true"/><h3>Why us</h3><p>One trade, two states and one named advisor. Every fee in writing before you sign, and nothing sent without your approval.</p></li>
         </ul>
       </div>
-      <div className="kh-center-foot"><p>One private place for the whole sale. Owners see interested buyers, the records still needed and what happens next. Buyers see only what they are approved to see.</p>
+    </section>
+
+    {/* 3. A sale, moving: the sample company, its advisor and Kalling's AI, and what each stage produces (after OffDeal) */}
+    <section className="kh-wrap kh-sec kh-widewrap" aria-labelledby="kh-meet">
+      <div className="kh-center-head"><h2 id="kh-meet">One place for the whole sale</h2><p>A sample sale, start to finish. Your advisor and Kalling’s AI do the work. You decide at every step.</p></div>
+      <SaleFlow/>
+      <div className="kh-center-foot">
         <div className="kh-actions"><a className="ks-btn ks-btn-primary" href="#sample">Open the sample portal<Arrow/></a><a className="ks-btn" href={href('/sell')}>How selling works</a></div></div>
     </section>
 
-    {/* 3. AI does the grunt work: rotating feature cards, each with a piece of the product, then the rules it works under */}
+    {/* 4. AI does the grunt work: rotating feature cards, each with a piece of the product */}
     <section className="kh-sec" aria-labelledby="kh-ai">
       <div className="kh-wrap kh-center-head"><h2 id="kh-ai">AI does the grunt work. People decide.</h2><p>Kalling’s AI reads your records and drafts the paperwork a sale needs, and fixed rules match buyers and search documents. A person approves what anyone sees.</p></div>
       <FeatureCarousel id="kh-ai-cards" label="What Kalling does for a sale" cards={[
@@ -111,15 +104,9 @@ export function HomePage(){
           <p className="kh-mini-row"><span>Runs on Kalling’s own computer</span><b>On</b></p>
           <p className="kh-mini-row"><span>Outside AI services</span><b className="due">None</b></p></>},
       ]}/>
-      <ul className="kh-wrap kh-rules" aria-label="How Kalling uses AI">
-        <li><UserCheck size={20} aria-hidden="true"/><b>A named advisor approves</b><span>AI drafts; a person decides what anyone sees</span></li>
-        <li><FileSearch size={20} aria-hidden="true"/><b>Every figure has a source</b><span>A document page or a named input behind each number</span></li>
-        <li><Send size={20} aria-hidden="true"/><b>Nothing sent on its own</b><span>No email, offer or listing goes out by itself</span></li>
-        <li><Lock size={20} aria-hidden="true"/><b>No outside AI company</b><span>Drafting runs on Kalling’s own computer</span></li>
-      </ul>
     </section>
 
-    {/* 4. The promise, said once and large: a rule of the firm, not a testimonial */}
+    {/* 5. The promise, said once and large: a rule of the firm, not a testimonial */}
     <section className="kh-wrap kh-sec kh-widewrap">
       <figure className="kh-promise">
         <Pic p={photos.meeting} className="kh-promise-photo" sizes="(max-width:1360px) 100vw, 1360px"/>
@@ -131,7 +118,7 @@ export function HomePage(){
       </figure>
     </section>
 
-    {/* 5. The estimate itself, live, on wheat */}
+    {/* 6. The estimate itself, live, on wheat */}
     <section className="kh-wrap kh-sec">
       <div className="kh-value">
         <div className="kh-value-text"><h2>What is your company worth?</h2><p>Move the sliders and the range updates as you go. Nobody sees your numbers unless you ask for a review.</p></div>
@@ -139,29 +126,11 @@ export function HomePage(){
       </div>
     </section>
 
-    {/* 6. What moves the price, read left to right like a ledger */}
-    <section className="kh-wrap kh-sec">
-      <div className="kh-split-head"><h2>What buyers pay for</h2><p>How each factor changes the earnings multiple in our HVAC valuation model. Buyers ask about these first.</p></div>
-      <div className="ks-drivers kh-drivers">{drivers.map(([t,n,dir,w])=><article key={t}><p className={'ks-big '+dir}><span aria-hidden="true">{dir==='up'?'↑':'↓'}</span>{n}</p><h3>{t}</h3><p>{w}</p></article>)}</div>
-    </section>
-
-    {/* 7. The process: the heading stays while the steps scroll */}
-    <section className="kh-wrap kh-sec kh-two">
-      <div className="kh-two-side"><h2>How a sale works</h2><p>Six to nine months from the first call to the handover. You decide at every step.</p><a className="ks-btn" href={href('/sell')}>Read the selling guide<Arrow/></a></div>
-      <div><Steps/></div>
-    </section>
-
-    {/* 8. One market: a photograph of the trade beside what we do differently, each against the usual way */}
-    <section className="kh-wrap kh-sec kh-widewrap">
-      <div className="kh-center-head"><h2>Two states. One trade.</h2><p>Kalling sells heating, cooling and refrigeration companies in New Jersey and New York, and nothing else.</p></div>
-      <div className="kh-bento">
-        <Pic p={photos.rooftop} className="kh-bento-photo" sizes="(max-width:1060px) 100vw, 560px"/>
-        <ul className="kh-bento-tiles" aria-label="What Kalling does differently">
-          {([['An estimate in minutes, every adjustment shown','Usually: a meeting, then a report weeks later'],['A live portal for buyers, records and next steps','Usually: phone calls and email threads'],['Buyers sign and are approved before your name is shown','Usually: it varies by broker'],['Records and drafts prepared with AI, checked by your advisor','Usually: done by hand'],['Only HVAC and refrigeration, only NJ and NY','Usually: any business, anywhere'],['Every fee in writing before you sign','All set out in your engagement letter']] as const).map(([t,u])=>
-            <li key={t}><Check size={16} strokeWidth={2.5} aria-hidden="true"/><b>{t}</b><span>{u}</span></li>)}
-        </ul>
-      </div>
-    </section>
+    {/* 7. Two ways to sell, the page's one dark band: scattered buyers on your own, offers side by side with Kalling */}
+    <section className="kh-band" aria-labelledby="kh-ways"><div className="kh-wrap kh-widewrap">
+      <div className="kh-center-head"><h2 id="kh-ways">Two ways to sell</h2><p>Most owners sell once. Here is what a checked, private process changes.</p></div>
+      <TwoWays/>
+    </div></section>
 
     <section className="kh-wrap kh-sec">
       <div className="kh-split-head kh-split-row"><div><h2>For sale now</h2><p>Every listing is anonymous: the region and the kind of work, never the name.</p></div><a className="ks-btn" href={href('/listings')}>All listings<Arrow/></a></div>
@@ -185,7 +154,7 @@ export function HomePage(){
 
     {/* 10. The closing call, on the equipment that makes these companies worth buying */}
     <section className="kh-wrap kh-sec kh-endwrap" ref={end}>
-      <EndCall/>
+      <EndCall title="Here to help you find your Kalling." text="Selling the company you built, or buying your next one. Start with a free estimate in about two minutes. Nobody sees your numbers unless you ask."/>
     </section>
 
     <div className={'kh-pill'+(pill?' on':'')} aria-hidden={!pill}><span>Free valuation in about two minutes</span><a href={href('/value')} tabIndex={pill?0:-1}>Start</a></div>
