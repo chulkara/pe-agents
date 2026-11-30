@@ -1,6 +1,6 @@
 // A rotating row of tall feature cards, after Sana's product pages. One card is "current"; every few seconds the
 // next one slides in. A capsule below shows which card is current and how long until the next, with a pause button.
-// Rotation pauses while a pointer is over the row or keyboard focus is on a card or dot (focus on the Play button
+// Rotation pauses while a pointer is over the cards (not the controls) or keyboard focus is on a card or dot (focus on the Play button
 // itself does not hold it, so Play always starts it), while the row is off screen and
 // while the tab is hidden. It never starts by itself for people who ask for reduced motion, but Play still works
 // for them (WCAG 2.2.2: anything that moves can be paused, and nothing moves unasked).
@@ -44,9 +44,9 @@ export function FeatureCarousel({id,label,cards,seconds=6}:{id:string;label:stri
     const left=Math.min(c.offsetLeft-r.offsetLeft-pad(r),r.scrollWidth-r.clientWidth);
     if(Math.abs(left-r.scrollLeft)<2)return;ours.current=true;r.scrollTo({left,behavior:reduce?'auto':'smooth'});};
 
-  return <div className="kc" ref={box} onPointerEnter={()=>setHover(true)} onPointerLeave={()=>setHover(false)}
+  return <div className="kc" ref={box}
     onFocus={e=>setFocused(!(e.target as Element).closest('.kc-play'))} onBlur={e=>{if(!box.current?.contains(e.relatedTarget as Node))setFocused(false);}}>
-    <ol id={id} className="kh-rail kc-rail" ref={rail} onScroll={onScroll} role="list" tabIndex={0} aria-label={label+'. Scroll sideways, or use the controls below.'}>
+    <ol id={id} className="kh-rail kc-rail" ref={rail} onScroll={onScroll} onPointerEnter={()=>setHover(true)} onPointerLeave={()=>setHover(false)} role="list" tabIndex={0} aria-label={label+'. Scroll sideways, or use the controls below.'}>
       {cards.map((c,i)=><li key={c.title} className={'kh-card kh-card-'+c.tone+(i===current?' kc-current':'')} aria-current={i===current?'true':undefined}>
         <div className="kh-card-art kc-art">{c.art}</div>
         <p className="kh-card-cap"><b>{c.title}.</b> {c.text}</p>
