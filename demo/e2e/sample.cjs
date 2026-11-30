@@ -167,4 +167,12 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
     await sp.evaluate(()=>document.querySelector('.kh-end').scrollIntoView({block:'center'}));await sp.waitForFunction(()=>{const i=document.querySelector('.kh-end img');return i.complete&&i.naturalWidth>0;});
     const p=await contrast(sp,'.kh-end-body p'),h=await contrast(sp,'.kh-end-body h2');
     assert.ok(p>=4.5,`closing text contrast on ${u} at ${w}px is ${p.toFixed(2)}:1`);assert.ok(h>=3,`closing headline contrast on ${u} at ${w}px is ${h.toFixed(2)}:1`);}
+  // Sign in serves both sides (Karan, Nov 30): the header menu lists owners and buyers, and Owners opens the owner
+  // portal's sign-in (in this fictional demo, the local one rather than a dead end).
+  {await sp.setViewportSize({width:1440,height:900});await sp.goto(BASE+'#/');await sp.reload();const btn=sp.getByRole('button',{name:'Sign in'});await btn.click();
+   assert.match(await sp.locator('#ks-nav-signin').innerText(),/Owners[\s\S]*Buyers/);
+   await sp.locator('#ks-nav-signin').getByRole('link',{name:/Owners/}).click();await sp.waitForSelector('.portal-gate');
+   assert.match(await sp.innerText('.portal-gate'),/Enter the email address|Sign in/i,'owners reach a sign-in, not a dead end');
+   await sp.setViewportSize({width:390,height:844});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-title');await sp.getByRole('button',{name:/Menu/}).click();
+   assert.match(await sp.innerText('.ks-sheet'),/Owner portal[\s\S]*Buyer account/,'the phone menu offers both sign-ins');}
   assert.deepEqual(errs,[]);console.log('sample: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

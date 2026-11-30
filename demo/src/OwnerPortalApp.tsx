@@ -20,12 +20,15 @@ const isLocalToken=(t:string)=>!!localDb()?.invites?.some(i=>i.token===t);
 /** Entry for invited business owners: a plain sign-in, then only their own portal. */
 export default function OwnerPortalApp(){
   const [token]=useState(()=>{const t=inviteTokenFromHash(location.hash)||ss.get(TOKEN_KEY);if(t)ss.set(TOKEN_KEY,t);return t;});
-  const local=token?isLocalToken(token):!!ss.get(LOCAL_OWNER);
+  // With no cloud connection on this device (the fictional demo), owners sign in to the local demo portal instead of
+  // meeting a dead end; on kalling.co the deployed project is always there, so this is the real sign-in.
+  const offline=(()=>{try{return !deviceConnection(localStorage.getItem(CONFIG_KEY),localStorage.getItem(DISCONNECTED_KEY)==='true');}catch{return false;}})();
+  const local=token?isLocalToken(token):(!!ss.get(LOCAL_OWNER)||offline);
   useEffect(()=>{if(location.hash.includes('portal='))history.replaceState(null,'',location.pathname+'#owner');},[]);
   return local?<LocalOwner token={token}/>:<CloudOwner token={token}/>;
 }
 function Frame({children,signOut}:{children:React.ReactNode;signOut?:()=>void}){
-  return <div className="portal-page"><header className="portal-topbar"><span className="portal-brand"><Logo/></span><span className="portal-secure"><Lock size={13}/>Private owner portal</span>{signOut&&<button className="text-link" onClick={signOut}><LogOut size={14}/>Sign out</button>}</header>{children}</div>;
+  return <div className="portal-page"><header className="portal-topbar"><a className="portal-brand" href="#/" aria-label="Kalling home"><Logo label=""/></a><span className="portal-secure"><Lock size={13}/>Private owner portal</span>{signOut&&<button className="text-link" onClick={signOut}><LogOut size={14}/>Sign out</button>}</header>{children}</div>;
 }
 function Picker({portals,open}:{portals:Portal[];open:(id:string)=>void}){return <div className="portal-gate"><h1>Choose a business</h1>{portals.map(p=><button key={p.id} className="portal-pick" onClick={()=>open(p.id)}><strong>{p.businessName}</strong><small>with {p.firmName}</small></button>)}</div>;}
 
