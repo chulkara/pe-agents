@@ -2,8 +2,10 @@
    Source of truth: the "Kalling Design System" artifact Karan approved on 2026-11-28.
    Palette: french blue (primary), powder blue (secondary), wheat (tertiary), seashell (page),
    midnight violet (deep accent), with black, white and silver.
-   Type: Manrope (primary, everything you read), Clash Display (secondary, headlines and titles),
-   Instrument Serif (big figures only), Forum (serif words only: owner quotes, quiet headlines). */
+   Type (four fonts, each with one job; full rules in docs/typography.md):
+   Clash Grotesk for structure (wordmark, headlines, card titles; 20px and up, weight 500),
+   Manrope for everything read and tapped, Instrument Serif for headline financial figures only,
+   Forum for human, editorial words (owner quotes, trust messages, closing lines). */
 :root{
   /* Brand palette */
   --k-french-blue:#3e4b8e;--k-french-blue-deep:#2e386c;--k-french-blue-tint:#e7eaf4;
@@ -24,12 +26,34 @@
   --k-error:#a3313b;--k-error-soft:#f8e4e5;
   --k-radius-panel:28px;--k-radius-card:16px;--k-radius-input:16px;--k-radius-pill:999px;
 
-  /* Type */
-  --k-font:'Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
-  --k-ui:var(--k-font);
-  --k-display:'Clash Display','Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
-  --k-figure:'Instrument Serif','Iowan Old Style',Georgia,serif;
-  --k-serif:'Forum','Iowan Old Style',Georgia,serif;
+  /* Type: the four families */
+  --k-font-grotesk:'Clash Grotesk','Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
+  --k-font-ui:'Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
+  --k-font-figure:'Instrument Serif','Iowan Old Style',Georgia,serif;
+  --k-font-editorial:'Forum','Iowan Old Style',Georgia,serif;
+  /* Older names, kept so every screen follows the families above */
+  --k-font:var(--k-font-ui);--k-ui:var(--k-font-ui);--k-display:var(--k-font-grotesk);
+  --k-figure:var(--k-font-figure);--k-serif:var(--k-font-editorial);
+
+  /* Type: semantic roles. Each is a font shorthand plus, where it matters, its tracking.
+     Use them as  font:var(--k-type-card);letter-spacing:var(--k-track-card)  or through the .k-t-* classes. */
+  --k-type-brand:520 28px/1 var(--k-font-grotesk);--k-track-brand:-.025em;
+  --k-type-display:500 clamp(48px,4.6vw,64px)/1.05 var(--k-font-grotesk);--k-track-display:-.03em;
+  --k-type-page:500 clamp(28px,2.9vw,40px)/1.1 var(--k-font-grotesk);--k-track-page:-.025em;
+  --k-type-section:500 clamp(24px,2.2vw,32px)/1.15 var(--k-font-grotesk);--k-track-section:-.02em;
+  --k-type-card:500 clamp(20px,1.6vw,24px)/1.2 var(--k-font-grotesk);--k-track-card:-.02em;
+  --k-type-body:400 16px/1.55 var(--k-font-ui);
+  --k-type-body-2:400 14px/1.5 var(--k-font-ui);
+  --k-type-ui-label:500 13px/1.4 var(--k-font-ui);
+  --k-type-nav:500 14px/1.4 var(--k-font-ui);
+  --k-type-button:600 15px/1.2 var(--k-font-ui);
+  --k-type-caption:400 12px/1.45 var(--k-font-ui);
+  --k-type-pill:600 12px/1.3 var(--k-font-ui);
+  --k-type-overline:600 11px/1.4 var(--k-font-ui);--k-track-overline:.08em;
+  --k-type-fig-hero:400 clamp(56px,5vw,72px)/1 var(--k-font-figure);--k-track-fig:-.02em;
+  --k-type-fig:400 clamp(36px,3.2vw,48px)/1 var(--k-font-figure);
+  --k-type-editorial:400 clamp(28px,3vw,42px)/1.25 var(--k-font-editorial);--k-track-editorial:.005em;
+  --k-type-quote:400 clamp(24px,2.6vw,36px)/1.3 var(--k-font-editorial);
 
   --k-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }

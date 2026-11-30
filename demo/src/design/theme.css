@@ -1,12 +1,12 @@
 /* Kalling theme, applied over every screen's older component styles (loaded last).
-   Source: the Kalling Design System artifact. Manrope for reading, Clash Display for headlines,
+   Source: the Kalling Design System artifact. Manrope for reading, Clash Grotesk for headlines,
    Instrument Serif for the big figure, Forum for owners' words; seashell pages, white cards,
    french blue for the one action, midnight violet for the deep moments. */
 
 /* Type */
 body{font-family:var(--k-font);color:#000;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 h1,h2,h3{font-family:var(--k-display);font-weight:500}
-/* Older screens name the reading font on their headings; headlines are Clash Display everywhere */
+/* Older screens name the reading font on their headings; headlines are Clash Grotesk everywhere (sizes: typography.css) */
 :root :is(h1,h2,h3),:root .portal-page :is(h1,h2,h3){font-family:var(--k-display)}
 h1{letter-spacing:-.02em}h2{letter-spacing:-.01em}h3{letter-spacing:0}
 button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag,.status-pill,small{font-family:var(--k-ui)}
@@ -72,7 +72,7 @@ button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag
 .footer-logo{--logo-h:22px;margin-right:8px}
 .nav-item:focus-visible,.sidebar a:focus-visible,.sidebar button:focus-visible{outline-color:var(--k-wheat)}
 
-/* Clash Display carries its own tight fit: drop the negative tracking older screens set for Helvetica */
+/* Heading tracking is set per role in typography.css */
 h1,h2,h3{letter-spacing:-.01em!important}
 .ks h1{letter-spacing:-.025em!important}
 
@@ -93,7 +93,7 @@ h1,h2,h3{letter-spacing:-.01em!important}
 /* The owner's contact card is a deep moment, not an action: midnight violet with seashell text */
 :root .portal-help{background-color:var(--k-deep);color:var(--k-seashell)}
 
-/* Public site: seashell page, Clash Display headlines, the logo in the header and footer */
+/* Public site: seashell page, Clash Grotesk headlines, the logo in the header and footer */
 :root .ks{--paper:var(--k-seashell);--f1:var(--k-font);--f2:var(--k-ui);--f3:var(--k-figure)}
 .ks h1,.ks h2,.ks h3{font-family:var(--k-display);font-weight:500}
 .ks h1{letter-spacing:-.025em}
@@ -131,7 +131,7 @@ h1,h2,h3{letter-spacing:-.01em!important}
 /* Selected is a tinted fill with a blue border; keyboard focus is the separate offset outline, so the two never look alike */
 :root .desk-queues>button.selected{outline:none;border-color:var(--k-french-blue);background:var(--k-french-blue-tint);box-shadow:inset 0 0 0 1px var(--k-french-blue)}
 :root .desk-queues>button:focus-visible{outline:2px solid #000;outline-offset:3px}
-:root .desk-queues strong{font:400 34px/1 var(--k-figure)}
+:root .desk-queues strong{font:500 30px/1 var(--k-font-grotesk);letter-spacing:-.025em}
 :root .desk-queues small{color:var(--k-grey-1);font-size:12px}
 :root .desk-company-avatar,:root .desk-empty-icon,:root .desk-work-icon{background:var(--k-powder-blue-tint);border-color:transparent;color:var(--k-french-blue-deep)}
 :root .desk-queue-tabs>button.active{color:#000;border-bottom-color:var(--k-french-blue)}

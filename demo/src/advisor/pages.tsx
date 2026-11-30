@@ -68,10 +68,10 @@ export function TodayPage(p:AdvisorProps&{aiReview:{c:Company;label:string}[]}){
   return <div className="adv-page">
     <header className="adv-head"><div><p className="adv-date">{new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p><h1>{greeting}, {p.actor.split(/[@\s]/)[0]}</h1></div></header>
     <div className="adv-figures" aria-live="polite">
-      <Figure value={d?.leads.filter(l=>l.status==='New').length??0} label="New seller inquiries"/>
-      <Figure value={d?.requests.filter(r=>r.status==='Pending').length??0} label="NDA requests waiting"/>
-      <Figure value={d?.offers.filter(openOffer).length??0} label="Open offers"/>
-      <Figure value={docs.length} label="Documents to review"/>
+      <Figure value={d?.leads.filter(l=>l.status==='New').length??0} label="New seller inquiries" count/>
+      <Figure value={d?.requests.filter(r=>r.status==='Pending').length??0} label="NDA requests waiting" count/>
+      <Figure value={d?.offers.filter(openOffer).length??0} label="Open offers" count/>
+      <Figure value={docs.length} label="Documents to review" count/>
     </div>
     {x.error&&<p className="error-banner" role="alert">{x.error}</p>}
     <div className="adv-today">

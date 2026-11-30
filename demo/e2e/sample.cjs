@@ -97,7 +97,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    assert.equal(await sp.evaluate(()=>document.activeElement.textContent.trim()),'For sellers','focus goes back to the button');
    await sp.setViewportSize({width:390,height:844});await sp.goto(BASE+'#/');await sp.getByRole('button',{name:/Menu/}).click();
    const sheet=await sp.evaluate(()=>document.querySelector('.ks-sheet').getBoundingClientRect().height);assert.ok(sheet>400,'the phone menu fills the screen');
-   assert.match(await sp.innerText('.ks-sheet'),/For sellers[\s\S]*For buyers/);}
+   assert.match(await sp.innerText('.ks-sheet'),/For sellers[\s\S]*For buyers/i);}
   // The phone menu behaves like a dialog (Codex review 2 of #48): Tab stays in the header, Escape closes it and
   // returns focus, a link to the page already shown still closes it, and widening to desktop closes it and frees scrolling.
   {const mp=await b.newPage({viewport:{width:390,height:700}});mp.on('pageerror',e=>errs.push(e.message));

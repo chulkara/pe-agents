@@ -23,6 +23,7 @@ async function phoneCheck(page,where,{shot}={}){
   assert.deepEqual(black,[],`${where}: black rules between sections`);
   const sizes=await page.evaluate(()=>[...new Set([...document.querySelectorAll('.portal-section>h2,.pro-panel>h2,.portal-messages>h2,.portal-docs>h2')].filter(h=>h.getBoundingClientRect().height>0).map(h=>getComputedStyle(h).fontSize))]);
   assert.ok(sizes.length<=1,`${where}: section headings in more than one size (${sizes.join(', ')})`);
+  await H.assertType(page,where);
   if(OUT&&shot)await page.screenshot({path:`${OUT}/${shot}.png`,fullPage:true});
 }
 

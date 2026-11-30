@@ -12,8 +12,10 @@ export function PillLink({children,arrow=true,tone='plain',className='',...rest}
   return <a {...rest} className={`k-btn k-btn-${tone} ${className}`}>{children}{arrow&&<Arrow/>}</a>;
 }
 export function StatusPill({tone='plain',children}:{tone?:Tone;children:ReactNode}){return <span className={'k-pill k-pill-'+tone}>{children}</span>;}
-export function Figure({value,label,tone,small}:{value:ReactNode;label:ReactNode;tone?:Tone;small?:boolean}){
-  return <div className={'k-fig'+(tone?' k-fig-'+tone:'')+(small?' k-fig-s':'')}><span className="k-fig-n">{value}</span><span className="k-fig-l">{label}</span></div>;
+// A headline number with its label. Money (the default) is set in the figure serif; pass count for how many of
+// something (inquiries, documents), which is set in Clash Grotesk, because the figure serif is for money only.
+export function Figure({value,label,tone,small,count}:{value:ReactNode;label:ReactNode;tone?:Tone;small?:boolean;count?:boolean}){
+  return <div className={'k-fig'+(tone?' k-fig-'+tone:'')+(small?' k-fig-s':'')+(count?' k-fig-count':'')}><span className="k-fig-n">{value}</span><span className="k-fig-l">{label}</span></div>;
 }
 export function Panel({tone,title,action,children,className=''}:{tone?:'purple'|'green'|'peri'|'black';title?:ReactNode;action?:ReactNode;children:ReactNode;className?:string}){
   return <section className={'k-panel'+(tone?' k-panel-'+tone:'')+' '+className}>{(title||action)&&<header className="k-panel-head">{title&&<h2>{title}</h2>}{action}</header>}{children}</section>;

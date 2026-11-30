@@ -9,6 +9,7 @@ import './design/tokens.css';
 import './design/fonts';
 import './styles.css';
 import './design/theme.css';
+import './design/typography.css';
 // Public brokerage site by default. Owners use #owner / #portal=…; owners’ staff use #helper; advisors use #advisor;
 // #sample opens a fictional owner portal held in memory, for showing Kalling on a phone.
 const h=location.hash,owner=/^#(owner|portal=)/.test(h),advisor=/^#\/?advisor/.test(h),helper=/^#helper/.test(h),sample=/^#sample/.test(h);
