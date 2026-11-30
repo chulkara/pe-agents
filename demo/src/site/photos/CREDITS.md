@@ -7,6 +7,9 @@ All photographs are graded into the Kalling palette with a gradient map (see the
 | rooftop-*.webp | Technicians on a rooftop with condenser units | Unsplash, "Singapore Stock Photos" (iS5GDeLDk0E), Unsplash License |
 | condensers-*.webp | A row of rooftop condensers | Unsplash, Carl Wragg (8PuhEqdwaN8), Unsplash License |
 | meeting-*.webp | Two people working at laptops | Unsplash, charlesdeluvio (Lks7vei-eAg), Unsplash License |
+| horizon-*.webp | Snow-capped mountains at dusk (selling guide, closing call) | Unsplash, Damien Dufour (BUm3ke-GfPQ), Unsplash License |
+| office-*.webp | Three people at a high table by tall windows (buying guide, closing call) | Unsplash, Rodeo Project Management Software (b2L3f7ednYE), Unsplash License |
+| street-*.webp | A man on his phone on a busy street, cropped to leave out the shop posters (selling guide, confidentiality) | Unsplash, Arlind Photography (ndMZF_ByeOA), Unsplash License |
 
 People in these photographs are not Kalling clients, buyers or staff, and the site never labels them as such.
 

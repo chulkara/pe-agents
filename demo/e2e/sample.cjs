@@ -143,4 +143,28 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    assert.ok(named.length>=2&&named.every(Boolean),'the header and footer logos have an accessible name');
    const icon=await p.evaluate(async()=>{const l=document.querySelector('link[rel~="icon"]');return l?await (await fetch(l.href)).text():'';});
    assert.match(icon,/#3d1534/,'the tab icon is the midnight violet mark');}
+  // The guides' photographs (Karan, Nov 30): selling has the street (confidentiality) and the horizon (closing call),
+  // buying has the office (closing call). Each loads, is decorative, is a WebP of 260 KB or less, and fits the screen.
+  for(const [u,want] of [['#/sell',['street','horizon']],['#/buy',['office']]])for(const w of [1440,390]){
+    await sp.setViewportSize({width:w,height:900});await sp.goto(BASE+u);await sp.reload();await sp.waitForSelector('.kh-end');
+    const H=await sp.evaluate(()=>document.documentElement.scrollHeight);for(let y=0;y<H;y+=600){await sp.evaluate(y=>scrollTo(0,y),y);await sp.waitForTimeout(50);}
+    await sp.waitForFunction(()=>[...document.querySelectorAll('.kh img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:10000});
+    const imgs=await sp.evaluate(()=>[...document.querySelectorAll('.kh img')].map(i=>({alt:i.getAttribute('alt'),src:i.currentSrc,right:i.getBoundingClientRect().right})));
+    for(const name of want)assert.ok(imgs.some(i=>i.src.includes(name)),`${u} shows the ${name} photograph at ${w}px`);
+    for(const i of imgs){assert.equal(i.alt,'',i.src+' is decorative');assert.match(i.src,/\.webp/);assert.ok(i.right<=w+1,i.src+' fits the screen');}
+    const big=await sp.evaluate(async s=>{const o=[];for(const x of s){const n=(await (await fetch(x)).arrayBuffer()).byteLength;if(n>260*1024)o.push(x+' '+n);}return o;},imgs.map(i=>i.src));
+    assert.deepEqual(big,[],`no photograph over 260 KB on ${u}`);
+    assert.equal(await sp.evaluate(()=>document.documentElement.scrollWidth),w,`no sideways scroll on ${u} at ${w}px`);}
+  // Words over a closing photo keep WCAG contrast (Codex review of #52): body text 4.5:1 and the headline 3:1 against
+  // every sampled pixel behind them, at 320, 390 and 1440, on the home page and both guides.
+  const contrast=async(pg,sel)=>{await pg.evaluate(s=>document.querySelector(s).scrollIntoView({block:'center'}),sel);await pg.waitForTimeout(300);
+    const r=await pg.evaluate(s=>{const e=document.querySelector(s);e.dataset.fg=getComputedStyle(e).color;e.style.setProperty('color','transparent','important');return e.getBoundingClientRect().toJSON();},sel);
+    const png=await pg.screenshot({clip:{x:r.left,y:r.top,width:r.width,height:r.height}});const fg=await pg.evaluate(s=>{const e=document.querySelector(s);e.style.removeProperty('color');return e.dataset.fg;},sel);
+    return pg.evaluate(async([b64,fg])=>{const img=new Image();img.src='data:image/png;base64,'+b64;await img.decode();const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);const d=x.getImageData(0,0,c.width,c.height).data;
+      const m=fg.match(/[\d.]+/g).map(Number),a=m[3]??1,lin=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},L=(r,g,b)=>.2126*lin(r)+.7152*lin(g)+.0722*lin(b);let min=99;
+      for(let i=0;i<d.length;i+=16){const t=[0,1,2].map(k=>m[k]*a+d[i+k]*(1-a)),p=L(...t),q=L(d[i],d[i+1],d[i+2]);min=Math.min(min,(Math.max(p,q)+.05)/(Math.min(p,q)+.05));}return min;},[png.toString('base64'),fg]);};
+  for(const u of ['#/','#/sell','#/buy'])for(const w of [320,390,1440]){await sp.setViewportSize({width:w,height:800});await sp.goto(BASE+u);await sp.reload();await sp.waitForSelector('.kh-end img');
+    await sp.evaluate(()=>document.querySelector('.kh-end').scrollIntoView({block:'center'}));await sp.waitForFunction(()=>{const i=document.querySelector('.kh-end img');return i.complete&&i.naturalWidth>0;});
+    const p=await contrast(sp,'.kh-end-body p'),h=await contrast(sp,'.kh-end-body h2');
+    assert.ok(p>=4.5,`closing text contrast on ${u} at ${w}px is ${p.toFixed(2)}:1`);assert.ok(h>=3,`closing headline contrast on ${u} at ${w}px is ${h.toFixed(2)}:1`);}
   assert.deepEqual(errs,[]);console.log('sample: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});
