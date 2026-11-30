@@ -2,7 +2,7 @@ import {href,useAsync,useSession,Arrow} from './BrokerSite';
 import {QuickEstimate} from './Valuation';
 import {Nameplate} from './Market';
 import {useEffect,useRef,useState} from 'react';
-import {Check,FileCheck,FileSearch,Lock,Send,UserCheck} from 'lucide-react';
+import {AirVent,Check,FileCheck,FileSearch,Lock,MapPin,Send,ShieldCheck,UserCheck} from 'lucide-react';
 import {FeatureCarousel} from './Carousel';
 import {photos} from './photos';
 import {EndCall,Pic,BuyerChecks} from './Stages';
@@ -53,7 +53,7 @@ export function HomePage(){
       <p className="kh-lede">Owners sell confidentially, and we check every buyer before they learn a company’s name. You pay only if it sells.</p>
       <div className="kh-actions" ref={heroCta}><a className="ks-btn ks-btn-primary" href={href('/value')}>Value my company<Arrow/></a><a className="ks-btn" href={href('/listings')}>Browse companies for sale</a></div>
       <ul className="kh-facts" aria-label="What Kalling is">
-        <li>Heating, cooling and refrigeration only</li><li>New Jersey and New York</li><li>Every buyer checked</li><li><Lock size={15} aria-hidden="true"/>Your name kept private</li>
+        <li><AirVent size={16} aria-hidden="true"/><span>Heating, cooling and refrigeration only</span></li><li><MapPin size={16} aria-hidden="true"/><span>New Jersey and New York</span></li><li><ShieldCheck size={16} aria-hidden="true"/><span>Every buyer checked</span></li><li><Lock size={16} aria-hidden="true"/><span>Your name kept private</span></li>
       </ul>
     </section>
 
