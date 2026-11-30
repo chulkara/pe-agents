@@ -2,6 +2,8 @@ import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import type {SupabaseClient,User} from '@supabase/supabase-js';
 import {Loader2,Lock,LogOut} from 'lucide-react';
 import {CONFIG_KEY,DISCONNECTED_KEY,deviceConnection,clientFor} from '../lib/cloud';
+import {demoHost as isDemoHost} from '../lib/demoHost';
+const demoHost=()=>isDemoHost(location.hostname);
 import {LOCAL_PORTAL_KEY,inviteTokenFromHash,localPortalStore,type PortalStore} from '../lib/portalStore';
 import {cloudPortalStore,acceptPortalInvite} from '../lib/portalCloud';
 import {localDataRoomStore,cloudDataRoomStore} from '../lib/dataRoomStore';
@@ -17,13 +19,16 @@ const ss={get:(k:string)=>{try{return sessionStorage.getItem(k)||'';}catch{retur
 function localDb():PortalDb|null{try{return JSON.parse(localStorage.getItem(LOCAL_PORTAL_KEY)||'null');}catch{return null;}}
 const isLocalToken=(t:string)=>!!localDb()?.invites?.some(i=>i.token===t);
 
+
 /** Entry for invited business owners: a plain sign-in, then only their own portal. */
 export default function OwnerPortalApp(){
   const [token]=useState(()=>{const t=inviteTokenFromHash(location.hash)||ss.get(TOKEN_KEY);if(t)ss.set(TOKEN_KEY,t);return t;});
-  // With no cloud connection on this device (the fictional demo), owners sign in to the local demo portal instead of
-  // meeting a dead end; on kalling.co the deployed project is always there, so this is the real sign-in.
-  const offline=(()=>{try{return !deviceConnection(localStorage.getItem(CONFIG_KEY),localStorage.getItem(DISCONNECTED_KEY)==='true');}catch{return false;}})();
-  const local=token?isLocalToken(token):(!!ss.get(LOCAL_OWNER)||offline);
+  // The email-only demo sign-in exists only where the demo runs (a local address), so the
+  // deployed site never offers it, even on a device someone has disconnected from the cloud (Codex review of #53).
+  // There, with no cloud connection, owners meet a sign-in instead of a dead end; on kalling.co they always get the
+  // real email-and-password sign-in.
+  const offline=demoHost()&&(()=>{try{return !deviceConnection(localStorage.getItem(CONFIG_KEY),localStorage.getItem(DISCONNECTED_KEY)==='true');}catch{return false;}})();
+  const local=token?isLocalToken(token):(demoHost()&&(!!ss.get(LOCAL_OWNER)||offline));
   useEffect(()=>{if(location.hash.includes('portal='))history.replaceState(null,'',location.pathname+'#owner');},[]);
   return local?<LocalOwner token={token}/>:<CloudOwner token={token}/>;
 }

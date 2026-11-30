@@ -66,7 +66,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    const lines=await sp.evaluate(()=>{const h=document.querySelector('.kh-title');return Math.round(h.getBoundingClientRect().height/parseFloat(getComputedStyle(h).lineHeight));});
    assert.equal(lines,2,'the headline is two lines at 1440px');
    // The whole hero, facts strip included, fits the first screen on laptops and phones (Karan, Nov 29).
-   for(const [w,h] of [[1280,720],[1440,900],[390,844],[375,667],[360,640],[320,720],[320,640],[320,568]]){await sp.setViewportSize({width:w,height:h});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-facts');await sp.waitForTimeout(300);
+   for(const [w,h] of [[1280,720],[1440,900],[390,844],[430,667],[375,667],[360,640],[320,768],[320,720],[320,640],[320,568]]){await sp.setViewportSize({width:w,height:h});await sp.goto(BASE+'#/');await sp.waitForSelector('.kh-facts');await sp.waitForTimeout(300);
      const bottom=await sp.evaluate(()=>document.querySelector('.kh-facts').getBoundingClientRect().bottom);assert.ok(bottom<=h,`the hero fits one screen at ${w}x${h} (ends at ${Math.round(bottom)}px)`);
      // The AI cards: the scroller is a labelled list you can Tab to, the dots and the pause button are big enough to tap.
      const rail=await sp.evaluate(()=>{const r=document.querySelector('.kc-rail');const tall=b=>b.getBoundingClientRect().height>=44;return {tab:r.tabIndex,role:r.getAttribute('role'),label:!!r.getAttribute('aria-label'),dots:[...document.querySelectorAll('.kc-dot')].filter(tall).length,pause:tall(document.querySelector('.kc-play'))};});

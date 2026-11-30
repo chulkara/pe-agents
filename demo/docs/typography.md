@@ -6,7 +6,7 @@ The aim is quiet confidence: a modern financial platform with the editorial care
 
 ### Decisions Karan approved on November 30
 
-- **Headlines lead on the public site.** The original brief capped the hero at 64px and section headings at 40px. Karan chose the larger scale: the home hero runs to 96px and section headlines to 60px, still at weight 500. On phones 420px wide or less and 740px tall or less, the hero steps down to 32px so the whole first screen fits. Working screens (the advisor workspace and the owner portal) keep the quieter 28 to 40px page scale.
+- **Headlines lead on the public site.** The original brief capped the hero at 64px and section headings at 40px. Karan chose the larger scale: the home hero runs to 96px and section headlines to 60px, still at weight 500. On phones 440px wide or less and 740px tall or less, and on the narrowest phones (340px or less) up to 800px tall, the hero steps down to 32px so the whole first screen fits. Working screens (the advisor workspace and the owner portal) keep the quieter 28 to 40px page scale.
 - **The wordmark is Clash Grotesk**, not the Forum version in the logo kit.
 - **The colours stay as they are.** The logo kit's navy and cream are not used.
 - **On phones under 480px wide,** the valuation range is 44px, so both ends fit on one line.
