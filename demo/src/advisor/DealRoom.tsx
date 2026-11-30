@@ -152,7 +152,7 @@ function RecastEditor({c,w,commit,actor,readOnly,askingPrice:listed,onSaved}:{c:
   async function save(){setErr('');try{if(await commit(saveRecast(w,c.id,{inputs,addBacks:r.addBacks.filter(a=>a.item),askingPrice:asking},actor)))onSaved('Recast saved.');}catch(e){setErr((e as Error).message);}}
   return <form className="deal-recast" onSubmit={e=>{e.preventDefault();void save();}}>
     <fieldset disabled={readOnly}>
-      <div className="deal-recast-figs" aria-live="polite"><Figure value={money(sde)} label="Seller’s discretionary earnings"/><Figure value={v&&v.mid>0?`${money(v.low)} to ${money(v.high)}`:'Enter the numbers'} label={v?`Estimated value, ${v.multipleLow.toFixed(1)} to ${v.multipleHigh.toFixed(1)} times earnings`:'Estimated value'}/></div>
+      <div className="deal-recast-figs" aria-live="polite"><Figure value={money(sde)} label="Seller’s discretionary earnings"/><Figure value={v&&v.mid>0?`${money(v.low)} to ${money(v.high)}`:'Enter the numbers'} small={!(v&&v.mid>0)} label={v?`Estimated value, ${v.multipleLow.toFixed(1)} to ${v.multipleHigh.toFixed(1)} times earnings`:'Estimated value'}/></div>
       <Panel title="The owner’s numbers"><div className="adv-grid3">{n('revenue','Revenue, last full year')}{n('netProfit','Pre-tax profit')}{n('ownerPay','Owner’s pay and benefits')}</div></Panel>
       <Panel title="Add-backs" action={<Button type="button" onClick={()=>setRows(x=>[...x,{key:crypto.randomUUID(),item:'',amount:0,reason:'',evidence:''}])}>Add a line</Button>}>
         <p className="adv-muted">Costs that will not continue under a new owner. Each one needs a reason; buyers will ask for the evidence.</p>

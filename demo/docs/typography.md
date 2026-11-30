@@ -4,13 +4,23 @@ Four fonts, each with one job. The tokens are in `src/design/tokens.css`. The ro
 
 The aim is quiet confidence: a modern financial platform with the editorial care of a private investment memorandum. Hierarchy comes from scale, spacing and contrast, not from heavy weights.
 
+### Decisions Karan approved on November 30
+
+- **Headlines lead on the public site.** The original brief capped the hero at 64px and section headings at 40px. Karan chose the larger scale: the home hero runs to 96px and section headlines to 60px, still at weight 500. On phones 420px wide or less and 700px tall or less, the hero steps down to 32px so the whole first screen fits. Working screens (the advisor workspace and the owner portal) keep the quieter 28 to 40px page scale.
+- **The wordmark is Clash Grotesk**, not the Forum version in the logo kit.
+- **The colours stay as they are.** The logo kit's navy and cream are not used.
+- **On phones under 480px wide,** the valuation range is 44px, so both ends fit on one line.
+- **The full-screen phone menu** uses Manrope 500 at 22px, because its links fill the screen and must be easy to tap.
+
 ## The four fonts
 
 | Font | Job | Where | Weight | Size | Tracking | Line height |
 |---|---|---|---|---|---|---|
 | Clash Grotesk | Structure and identity | Wordmark | 520 | outlined in the logo | -0.025em | |
-| | | Hero headline (`--k-type-display`) | 500 | 48 to 64px | -0.03em | 1.05 |
-| | | Page heading (`--k-type-page`) | 500 | 28 to 40px | -0.025em | 1.1 |
+| | | Home hero (`--k-type-display`) | 500 | 38 to 96px, by width and height | -0.035em | 0.96 |
+| | | Guide and page heroes (`--k-type-display-sub`) | 500 | 40 to 84px | -0.035em | 0.98 |
+| | | Public site section headlines (`--k-type-headline`) | 500 | 34 to 60px | -0.02em | 1.02 |
+| | | Working screens' page heading (`--k-type-page`) | 500 | 28 to 40px | -0.025em | 1.1 |
 | | | Section heading (`--k-type-section`) | 500 | 24 to 32px | -0.02em | 1.15 |
 | | | Card, deal and listing titles (`--k-type-card`) | 500 | 20 to 24px | -0.02em | 1.2 |
 | Manrope | Everything read and tapped | Body (`--k-type-body`, `--k-type-body-2`) | 400 | 14 to 16px | 0 | 1.5 to 1.55 |
@@ -30,7 +40,7 @@ Headings follow their role by default. `h1` is a page heading, `h2` a section or
 
 ## Rules
 
-- **Clash Grotesk** is used at 500 only (the wordmark at 520), never below 20px, and never semibold or bold. It is not used for small interface text.
+- **Clash Grotesk** is used at 500 only (the wordmark at 520), never below 20px or above 96px, and never semibold or bold. It is not used for small interface text.
 - **Manrope** is the default font and covers all functional interfaces. Tables and columns of numbers use tabular figures (`.k-t-tabular`, and every `table`).
 - **Instrument Serif** is for money and multiples only. That means the asking price, the valuation, enterprise value, cash at closing, transaction value and selected headline metrics. Pair each figure with a small, muted, uppercase Manrope label.
   - Counts are not money. Use Clash Grotesk for them, for example with `<Figure count>`.

@@ -52,10 +52,15 @@ body{font-family:var(--k-font-ui)}
 
 /* ---------- Public site ---------- */
 /* Hero headlines: Clash Grotesk 500, 48 to 64px */
-:root .kh-title,:root .ks-page-head h1,:root .ks-display,:root .ks-display-s{font:var(--k-type-display)!important;letter-spacing:var(--k-track-display)!important;max-width:none}
+:root .kh-title,:root .ks-display{font:var(--k-type-display)!important;letter-spacing:var(--k-track-display)!important;max-width:none}
+/* Short phones (320x568 to 414x700): the hero steps down so the facts strip stays on the first screen */
+@media (max-width:420px) and (max-height:700px){:root .kh-title{font-size:32px!important}}
+/* Guide and page heroes (selling, buying, valuation, listings) */
+:root .kh-title-sub,:root .ks-page-head h1,:root .ks-display-s,:root .ks-listing-title h1{font:var(--k-type-display-sub)!important;letter-spacing:var(--k-track-display)!important;max-width:none}
 /* Page and section headings: 28 to 40px */
-:root .ks h1,:root .ks-listing-title h1,:root .ks-account h1{font:var(--k-type-page);letter-spacing:var(--k-track-page)!important}
-:root .ks h2{font:var(--k-type-page);letter-spacing:var(--k-track-page)!important}
+:root .ks h1,:root .ks-account h1{font:var(--k-type-headline);letter-spacing:var(--k-track-headline)!important}
+/* Section headlines on the public site: the large scale */
+:root .ks h2,:root .kh h2,:root .kh-head h2{font:var(--k-type-headline);letter-spacing:var(--k-track-headline)!important}
 /* Card, step and question titles: 20 to 24px */
 :root .ks h3,:root .kh h3,:root .ks-door-title,:root .ks-acc-t{font:var(--k-type-card);letter-spacing:var(--k-track-card)!important}
 /* The footer's column names and small headings are labels */
