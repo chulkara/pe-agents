@@ -1,8 +1,9 @@
-/* Kalling home page, after Sana: calm and centred, the product shown in use, tonal panels instead of keylines.
+/* Kalling home page. After Sana: few sections, each a large stage; the product shown in the world it serves;
+   one photograph per idea, graded into our palette so the page reads as one family.
    Values come from design/tokens.css. */
-.kh{--kh-max:1180px}
+.kh{--kh-max:1180px;--kh-wide:1360px;--kh-r:32px}
 .kh-wrap{max-width:var(--kh-max);margin:0 auto;padding:0 24px}
-.kh-sec{padding-top:96px}
+.kh-sec{padding-top:120px}
 .kh-narrow{max-width:820px}
 .kh .kh-label{margin:0;font:600 14px/20px var(--k-ui);color:var(--k-grey-1);letter-spacing:0}
 .kh-head{display:grid;justify-items:center;gap:12px;text-align:center;margin-bottom:40px}
@@ -10,100 +11,230 @@
 .kh-head h2 span{color:var(--k-grey-2)}
 .kh .kh-muted{color:var(--k-grey-1)}
 .kh .kh-center{text-align:center;margin:32px 0 0}
-.kh .kh-under{max-width:60ch;margin:28px auto 0;text-align:center;color:var(--k-grey-1);font-size:16px;line-height:1.55}
-.kh-under a{color:#000;font-weight:600;text-underline-offset:3px}
+.kh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.kh-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.kh img{display:block;max-width:100%}
 
-/* Hero: one centred line, one sentence, two pills */
-.kh-hero{display:grid;justify-items:center;text-align:center;gap:22px;padding:88px 24px 72px;max-width:1100px;margin:0 auto}
-.kh-title{margin:0;font:500 clamp(48px,8.4vw,112px)/.95 var(--k-display)!important;letter-spacing:-.025em!important}
-.kh .kh-lede{margin:0;max-width:46ch;font-size:19px;line-height:1.5;color:var(--k-grey-1)}
-.kh-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:6px}
+/* Shared section heads: one size for every h2 on the page */
+.kh h2{margin:0;font:500 clamp(34px,4.4vw,60px)/1.02 var(--k-display);letter-spacing:-.02em!important;text-wrap:balance}
+.kh h2+p,.kh-split-head p,.kh-two-side p{margin:0;font-size:18px;line-height:1.55;color:var(--k-grey-1);max-width:46ch}
 
-/* Four verb-led features */
-.kh-features{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;text-align:center;max-width:960px}
-.kh-feature{display:grid;justify-items:center;gap:6px;color:#000}
-.kh-feature svg{margin-bottom:4px}
-.kh-feature b{font:600 16px/22px var(--k-ui)}
-.kh-feature span{font-size:15px;line-height:21px;color:var(--k-grey-1);max-width:22ch}
+/* 1. Hero: the sentence is the design. Two lines at full width, the facts strip where logos would be. */
+/* The whole hero, facts strip included, fits the first screen: spacing and type scale with the window height too */
+.kh-hero{display:grid;justify-items:center;text-align:center;padding:clamp(28px,9svh,104px) 24px 0;max-width:var(--kh-wide);margin:0 auto}
+.kh-title{max-width:none!important;margin:0;font:500 clamp(38px,min(6.3vw,11svh),96px)/.96 var(--k-display)!important;letter-spacing:-.035em!important;text-wrap:balance}
+.kh-title span{display:inline-block;color:inherit}
+.kh .kh-lede{margin:clamp(16px,3svh,28px) 0 0;max-width:44ch;font-size:20px;line-height:1.5;color:var(--k-grey-1)}
+.kh-hero .kh-actions{margin-top:clamp(20px,3.5svh,32px)}
+.kh-facts{list-style:none;margin:clamp(28px,8svh,88px) 0 0;padding:clamp(16px,3svh,28px) 0 0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--k-line)}
+.kh-facts li{display:flex;justify-content:center;align-items:center;gap:8px;font:500 16px/1.35 var(--k-ui);color:#000;padding:0 16px;text-wrap:balance}
+.kh-facts svg{color:var(--k-french-blue)}
+.kh-facts li+li{border-left:1px solid var(--k-line)}
+@media (prefers-reduced-motion:no-preference){
+  .kh-title span{animation:kh-rise .9s cubic-bezier(.2,.7,.2,1) both}
+  .kh-title span+span{animation-delay:.12s}
+  .kh-hero .kh-lede,.kh-hero .kh-actions{animation:kh-fade .9s .3s ease-out both}
+}
+@keyframes kh-rise{from{opacity:0;transform:translateY(.35em)}to{opacity:1;transform:none}}
+@keyframes kh-fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference) and (min-width:1140px){.kh-device{animation:kh-up 1.1s .25s cubic-bezier(.2,.7,.2,1) both}}
+@keyframes kh-up{from{transform:translateY(48px);opacity:.4}to{transform:none;opacity:1}}
 
-/* The product in use: a phone in a tonal band, with floating state chips */
-.kh-stage{position:relative;background:var(--k-powder-blue-tint);border-radius:var(--k-radius-panel);padding:72px 24px 0;overflow:hidden;display:grid;justify-items:center;min-height:440px}
-.kh-device{width:min(320px,100%);min-height:368px;background:var(--k-seashell);border:9px solid #000;border-bottom:0;border-radius:44px 44px 0 0;padding:30px 20px 0;display:grid;align-content:start;gap:14px;text-align:left}
+/* 2. The product on one solid colour: a powder-blue stage, the phone rising from its floor */
+.kh-widewrap{max-width:var(--kh-wide)}
+.kh-center-head{display:grid;justify-items:center;text-align:center;gap:18px;margin-bottom:48px}
+.kh-center-foot{display:grid;justify-items:center;text-align:center;gap:22px;margin-top:40px}
+.kh-center-foot p{margin:0;max-width:52ch;font-size:18px;line-height:1.55;color:var(--k-grey-1)}
+.kh-stage{position:relative;border-radius:var(--kh-r);overflow:hidden;min-height:600px;display:grid;justify-items:center;align-items:end;padding:88px 24px 0;background:var(--k-powder-blue);background-image:radial-gradient(ellipse 60% 70% at 50% 100%,rgba(255,244,235,.55),transparent 70%)}
+.kh-device{width:min(340px,100%);min-height:440px;background:var(--k-seashell);border:9px solid #000;border-bottom:0;border-radius:48px 48px 0 0;padding:34px 22px 0;display:grid;align-content:start;gap:14px;text-align:left;box-shadow:0 30px 80px rgba(46,56,108,.35)}
 .kh-device-small{margin:0;font-size:13px;line-height:18px;color:var(--k-grey-1)}
-.kh-device-title{margin:0;font:500 26px/1.1 var(--k-display)}
+.kh-device-title{margin:0;font:500 28px/1.1 var(--k-display)}
 .kh-device-next{background:var(--k-wheat);border-radius:16px;padding:16px;display:grid;gap:4px;color:#000}
 .kh-device-next span{font:600 12px/16px var(--k-ui)}
-.kh-device-next b{font:500 17px/22px var(--k-display)}
+.kh-device-next b{font:500 18px/23px var(--k-display)}
 .kh-chips{position:absolute;inset:0;list-style:none;margin:0;padding:0;pointer-events:none;border:0}
-.kh-chips li{position:absolute;display:flex;align-items:center;gap:10px;background:#fff;border-radius:999px;box-shadow:0 0 0 1px rgba(10,10,10,.05),0 8px 16px rgba(10,10,10,.08);padding:8px 8px 8px 16px;font:500 14px/20px var(--k-ui);color:#000;border-bottom:0;max-width:calc(50% - 176px)}
+.kh-chips li{position:absolute;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:999px;box-shadow:0 10px 30px rgba(46,56,108,.18);padding:8px 8px 8px 16px;font:500 14px/20px var(--k-ui);color:#000;border-bottom:0;max-width:calc(50% - 196px)}
 .kh-chips li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .kh-chips li b{flex-shrink:0;font:600 12px/16px var(--k-ui);padding:4px 10px;border-radius:999px;background:var(--k-powder-blue-tint);color:#000;white-space:nowrap}
 .kh-chips li b.due{background:var(--k-wheat)}
-.kh-chips li:nth-child(1){left:4%;top:18%}
-.kh-chips li:nth-child(2){left:2%;top:52%}
-.kh-chips li:nth-child(3){right:4%;top:26%}
-.kh-chips li:nth-child(4){right:3%;top:60%}
+.kh-chips li:nth-child(1){left:5%;top:20%}
+.kh-chips li:nth-child(2){left:3%;top:48%}
+.kh-chips li:nth-child(3){right:5%;top:26%}
+.kh-chips li:nth-child(4){right:4%;top:56%}
 
-/* Tonal panels */
-.kh-panel{border-radius:var(--k-radius-panel);padding:56px}
-.kh-value{background:var(--k-wheat-tint);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center}
-.kh-value h2{margin:12px 0;font:500 clamp(30px,3.6vw,48px)/1.05 var(--k-display)}
-.kh-value-card{background:#fff;border-radius:24px;padding:28px}
-.kh-value-card .ks-quick label{color:var(--k-grey-1)}
-.kh-deep{background:var(--k-deep);color:var(--k-seashell);display:grid;justify-items:center;text-align:center;gap:16px}
-.kh .kh-deep .kh-label{color:var(--k-wheat)}
-.kh-deep h2{margin:0;font:500 clamp(30px,3.6vw,48px)/1.05 var(--k-display);color:var(--k-seashell)}
-.kh .kh-deep p{max-width:56ch;margin:0;color:rgba(255,244,235,.82);line-height:1.55}
+/* 3. The promise: a cinematic photograph with one serif sentence over its darker side */
+.kh-promise{position:relative;margin:0;border-radius:var(--kh-r);overflow:hidden;min-height:560px;display:flex;align-items:center;isolation:isolate;color:var(--k-seashell)}
+.kh-promise-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%;z-index:-2}
+.kh-promise::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(61,21,52,.96) 0%,rgba(61,21,52,.88) 38%,rgba(61,21,52,.2) 72%,rgba(61,21,52,0))}
+.kh-promise-body{display:grid;justify-items:start;gap:20px;padding:64px;max-width:640px}
+.kh-promise blockquote{margin:0}
+.kh-promise blockquote p{margin:0;font:400 clamp(30px,3.4vw,46px)/1.12 var(--k-serif);letter-spacing:-.005em;color:var(--k-seashell);text-wrap:balance}
+.kh-promise figcaption{font:600 14px/20px var(--k-ui);color:var(--k-wheat)}
+.kh-promise .ks-btn{margin-top:8px}
+
+/* Light and ghost buttons on the violet panels */
 .kh-btn-light{background:var(--k-seashell)!important;border-color:var(--k-seashell)!important;color:#000!important}
 .kh-btn-light:hover{background:var(--k-wheat)!important;border-color:var(--k-wheat)!important}
 .kh-btn-ghost{background:transparent!important;border-color:rgba(255,244,235,.55)!important;color:var(--k-seashell)!important}
 .kh-btn-ghost:hover{border-color:var(--k-seashell)!important}
-.kh-deep :focus-visible{outline-color:var(--k-wheat)!important}
+.kh-promise :focus-visible,.kh-end :focus-visible,.kh-deep :focus-visible{outline-color:var(--k-wheat)!important}
+
+/* 5. The estimate on wheat: words left, the live card right */
+.kh-value{background:var(--k-wheat);border-radius:var(--kh-r);padding:72px 64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:56px;align-items:center}
+.kh-value-text{display:grid;gap:18px}
+.kh .kh-value-text p{color:#3d3a33}
+.kh-value-card{width:100%;background:#fff;border-radius:24px;padding:28px;box-shadow:0 24px 60px rgba(61,21,52,.14)}
+.kh-value-card .ks-quick label{color:var(--k-grey-1)}
+
+/* 5. Ledger-style section heads: heading left, reason right */
+.kh-split-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 56px;align-items:end;margin-bottom:48px}
+.kh-split-head p{justify-self:end}
+.kh-split-row{grid-template-columns:minmax(0,1fr) auto}
+.kh-split-row>div{display:grid;gap:14px}
+.kh-split-row p{justify-self:start}
+
+/* 6. Two columns: a sticky side with the heading, the content scrolling beside it */
+.kh-two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:start}
+.kh-two-side{position:sticky;top:120px;display:grid;justify-items:start;gap:18px}
+.kh-two-side .ks-btn{margin-top:6px}
+
+/* 7. Buyers: people from above on seashell, with what we check floating beside them */
+.kh-buyers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center;border-radius:var(--kh-r);background:var(--k-seashell);box-shadow:0 0 0 1px var(--k-line);padding:56px 64px;overflow:hidden}
+.kh-buyers-text{display:grid;justify-items:start;gap:18px}
+.kh-buyers-text .kh-actions{justify-content:flex-start;margin-top:8px}
+.kh-buyers-art{position:relative;justify-self:center;width:min(480px,100%)}
+.kh-buyers-art .kh-card-art{aspect-ratio:auto;min-height:360px}
+.kh-buyers-photo{width:100%;height:auto}
+.kh-tag{position:absolute;background:#fff;border-radius:999px;padding:8px 14px;font:600 13px/18px var(--k-ui);color:#000;box-shadow:0 10px 30px rgba(22,8,18,.16);white-space:nowrap}
+.kh-tag::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--k-green);margin-right:8px;vertical-align:1px}
+.kh-tag-1{left:-6%;top:6%}.kh-tag-1::before{background:var(--k-french-blue)}
+.kh-tag-2{right:-4%;top:44%}
+.kh-tag-3{left:2%;bottom:6%}
+
+/* 8. One market: a tall photograph of the trade beside six tiles, each against the usual way */
+.kh-bento{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}
+.kh-bento-photo{width:100%;height:100%;min-height:560px;object-fit:cover;object-position:62% 50%;border-radius:var(--kh-r)}
+.kh-bento-tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.kh-bento-tiles li{display:grid;align-content:start;gap:10px;padding:28px;border-radius:24px;background:var(--k-white);box-shadow:0 0 0 1px var(--k-line)}
+.kh-bento-tiles svg{width:28px;height:28px;padding:6px;box-sizing:border-box;border-radius:50%;background:var(--k-green-soft);color:var(--k-green);margin-bottom:10px}
+.kh-bento-tiles b{font:600 17px/1.35 var(--k-ui);color:#000}
+.kh-bento-tiles span{font-size:14px;line-height:1.45;color:var(--k-grey-1)}
+
+/* 3. The four steps: tall solid colour cards that scroll sideways, each with one piece of the product */
+.kh-rail-head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:40px}
+.kh-rail-nav{display:flex;gap:8px}
+.kh-round{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid var(--k-silver-strong);background:#fff;color:#000;cursor:pointer}
+.kh-round:hover{border-color:#000}
+.kh-rail{list-style:none;margin:0;padding:0 max(24px,calc((100vw - var(--kh-max)) / 2 + 24px)) 8px;display:grid;grid-auto-flow:column;grid-auto-columns:clamp(300px,29vw,420px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:max(24px,calc((100vw - var(--kh-max)) / 2 + 24px));scrollbar-width:none}
+.kh-rail::-webkit-scrollbar{display:none}
+.kh-rail:focus-visible{outline:2px solid var(--k-french-blue);outline-offset:4px;border-radius:24px}
+.kh-rail>li{list-style:none}
+.kh-card{scroll-snap-align:start;display:grid;gap:16px;align-content:start}
+.kh-card-art{position:relative;aspect-ratio:4/5;border-radius:24px;padding:28px;display:grid;align-content:end;gap:10px;overflow:hidden}
+.kh-card-wheat .kh-card-art{background:var(--k-wheat)}
+.kh-card-powder .kh-card-art{background:var(--k-powder-blue)}
+.kh-card-violet .kh-card-art{background:var(--k-deep);color:var(--k-seashell)}
+.kh-card-blue .kh-card-art{background:var(--k-french-blue);color:#fff}
+.kh-card-num{position:absolute;top:18px;left:26px;font:400 clamp(72px,7vw,108px)/1 var(--k-figure);opacity:.9}
+.kh-card-tag{position:absolute;top:22px;right:20px;font:600 12px/16px var(--k-ui);padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.7);color:#000}
+.kh-card-violet .kh-card-tag,.kh-card-blue .kh-card-tag{background:rgba(255,244,235,.16);color:inherit}
+.kh .kh-card-art p{margin:0}
+.kh-mini-label{font:600 13px/18px var(--k-ui);opacity:.8}
+.kh-mini-fig{font:400 clamp(44px,4.2vw,60px)/1 var(--k-figure);letter-spacing:-.01em}
+.kh-mini-sub{font-size:14px;line-height:1.45;opacity:.85}
+.kh-mini-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(255,255,255,.92);color:#000;border-radius:14px;padding:12px 12px 12px 14px;font:500 14px/1.3 var(--k-ui)}
+.kh-card-violet .kh-mini-row{background:rgba(255,244,235,.96)}
+.kh-mini-row b{flex-shrink:0;font:600 12px/16px var(--k-ui);padding:4px 10px;border-radius:999px;background:var(--k-green-soft);color:var(--k-green)}
+.kh-mini-row b.due{background:var(--k-wheat);color:#000}
+.kh-mini-note{display:flex;gap:8px;align-items:center;font:500 13px/1.4 var(--k-ui);color:var(--k-wheat);margin-top:6px!important}
+.kh-card-cap{margin:0;font-size:16px;line-height:1.5;color:var(--k-grey-1);max-width:36ch}
+.kh-card-cap b{color:#000;font-weight:600}
 
 /* Before and after table */
 .kh-table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.5}
 .kh .kh-table td,.kh .kh-table tbody th{font-size:16px;line-height:1.5}
-.kh-table th,.kh-table td{text-align:left;vertical-align:top;padding:18px 16px;border-bottom:1px solid var(--k-line);white-space:normal}
-.kh-table thead th{font:600 14px var(--k-ui);color:var(--k-grey-1);border-bottom-color:#000}
-.kh-table tbody th{font:600 16px/1.4 var(--k-ui);width:22%}
+.kh-table th,.kh-table td{text-align:left;vertical-align:top;padding:18px 16px 18px 0;border-bottom:1px solid var(--k-line);white-space:normal}
+.kh-table thead th{font:600 14px var(--k-ui);color:var(--k-grey-1)}
+.kh-table tbody th{font:600 16px/1.4 var(--k-ui);width:24%}
 .kh-table td:nth-child(2){color:var(--k-grey-1);width:30%}
-.kh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-/* Closing call */
+/* 9. The closing call over the condensers */
+.kh-endwrap{max-width:var(--kh-wide);padding-bottom:120px}
+.kh-end{position:relative;border-radius:var(--kh-r);overflow:hidden;min-height:620px;display:grid;place-items:center;text-align:center;isolation:isolate;color:var(--k-seashell)}
+.kh-end-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.kh-end::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 55%,rgba(61,21,52,.9),rgba(61,21,52,.62) 60%,rgba(61,21,52,.45))}
+.kh-end-body{display:grid;justify-items:center;gap:20px;padding:64px 24px}
+.kh .kh-end h2{color:var(--k-seashell);font-size:clamp(40px,5.6vw,80px)}
+.kh .kh-end-body p{color:rgba(255,244,235,.84);max-width:40ch}
+.kh-end .ks-btn{margin-top:8px}
+
+/* Closing call used on the selling and buying pages */
 .kh-final{display:grid;justify-items:center;text-align:center;gap:16px;padding-top:120px;padding-bottom:120px}
 .kh-final h2{margin:0;font:500 clamp(36px,5vw,64px)/1.02 var(--k-display)}
 
 /* Floating pill: appears once the hero button scrolls away */
-.kh-pill{position:fixed;left:50%;bottom:24px;z-index:30;display:flex;align-items:center;gap:12px;background:#fff;border-radius:999px;box-shadow:0 0 0 1px rgba(10,10,10,.05),0 8px 16px rgba(10,10,10,.08);padding:8px 8px 8px 20px;font:500 15px/20px var(--k-ui);color:#000;transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:opacity .2s ease-out,transform .2s ease-out;white-space:nowrap}
+.kh-pill{position:fixed;left:50%;bottom:24px;z-index:30;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:999px;box-shadow:0 0 0 1px rgba(10,10,10,.05),0 10px 30px rgba(22,8,18,.16);padding:8px 8px 8px 20px;font:500 15px/20px var(--k-ui);color:#000;transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:opacity .2s ease-out,transform .2s ease-out;white-space:nowrap}
 .kh-pill.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .kh-pill a{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:999px;background:#000;color:#fff;font-weight:600;text-decoration:none}
 .kh-pill a:focus-visible{outline:2px solid var(--k-french-blue);outline-offset:2px}
 
-@media (max-width:900px){
-  .kh-value{grid-template-columns:1fr;gap:28px}
+/* Tablets */
+@media (max-width:1060px){
+  .kh-value{grid-template-columns:1fr;padding:48px 40px;gap:32px}
+  .kh-two{grid-template-columns:1fr;gap:32px}
+  .kh-two-side{position:static}
+  .kh-bento{grid-template-columns:1fr}
+  .kh-bento-photo{min-height:0;aspect-ratio:16/10}
+  .kh-buyers{grid-template-columns:1fr;padding:48px 40px}
 }
 /* Below 1140px there is no room beside the phone, so the chips become a list under it (tablets and phones) */
 @media (max-width:1139px){
-  .kh-stage{padding:40px 16px 0;min-height:0;display:flex;flex-direction:column;align-items:center}
-  .kh-chips{position:static;display:grid;gap:8px;width:100%;max-width:560px;padding:0 0 20px;order:2;margin-top:-1px;background:var(--k-powder-blue-tint)}
+  .kh-stage{padding:48px 16px 0;min-height:0;display:flex;flex-direction:column;align-items:center}
+  .kh-chips{position:static;display:grid;gap:8px;width:100%;max-width:560px;padding:20px 0;order:2;margin:0}
   .kh-chips li{position:static;max-width:none;justify-content:space-between;border-radius:18px;align-items:center}
   .kh-chips li b{white-space:normal;text-align:center;max-width:55%}
   .kh-chips li span{white-space:normal}
-  .kh-device{min-height:300px;order:1;margin-bottom:20px;border-bottom:9px solid #000;border-radius:44px}
+  .kh-device{min-height:320px;order:1;border-bottom:9px solid #000;border-radius:46px}
 }
+/* Phones */
 @media (max-width:760px){
-  .kh-sec{padding-top:72px}
-  .kh-hero{padding:56px 16px 48px;gap:18px}
-  .kh .kh-lede{font-size:17px}
+  .kh{--kh-r:24px}
+  .kh-sec{padding-top:80px}
   .kh-wrap{padding-left:16px;padding-right:16px}
-  .kh-features{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px;gap:16px}
-  .kh-panel{padding:32px 20px}
+  .kh-hero{padding:clamp(20px,5svh,56px) 16px 0}
+  .kh .kh-lede{font-size:17px;margin-top:clamp(12px,2.4svh,20px)}
+  .kh h2+p,.kh-split-head p,.kh-two-side p{font-size:17px}
+  .kh-facts{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:clamp(20px,5svh,56px);padding-top:0;border-top:0;gap:0}
+  .kh-facts li{padding:clamp(10px,1.8svh,16px) 10px;border-top:1px solid var(--k-line);font-size:14px}
+  .kh-facts li+li{border-left:0}
+  .kh-facts li:nth-child(even){border-left:1px solid var(--k-line)}
+  .kh-center-head{margin-bottom:32px}
+  .kh-center-foot p{font-size:17px}
+  .kh-rail-head{margin-bottom:28px}
+  .kh-round{width:44px;height:44px}
+  .kh-rail{grid-auto-columns:82%;padding:0 16px 8px;scroll-padding-left:16px}
+  .kh-card-art{padding:22px}
+  .kh-bento-tiles{grid-template-columns:1fr}
+  .kh-bento-tiles li{padding:22px}
+  .kh-promise{min-height:0;align-items:flex-end}
+  .kh-promise::before{background:linear-gradient(180deg,rgba(61,21,52,.15) 0%,rgba(61,21,52,.85) 45%,rgba(61,21,52,.97))}
+  .kh-promise-body{padding:200px 24px 32px}
+  .kh-value{padding:32px 16px 16px}
+  .kh-value-text{padding:0 8px}
+  .kh-value-card{padding:20px}
+  .kh-split-head,.kh-split-row{grid-template-columns:1fr;margin-bottom:32px}
+  .kh-split-head p{justify-self:start}
+  .kh-buyers{padding:32px 20px;gap:32px}
+  .kh-tag{font-size:12px;padding:6px 12px}
+  .kh-tag-1{left:0;top:0}.kh-tag-2{right:0}.kh-tag-3{left:0}
   .kh-table thead{display:none}
   .kh-table,.kh-table tbody,.kh-table tr,.kh-table th,.kh-table td{display:block;width:auto!important}
   .kh-table tr{border-bottom:1px solid var(--k-line);padding:14px 0}
   .kh-table th,.kh-table td{border:0;padding:4px 0;white-space:normal;overflow-wrap:anywhere}
   .kh-table td:nth-child(2)::before{content:'A typical broker: ';font-weight:600;color:var(--k-grey-1)}
   .kh-table td:nth-child(3)::before{content:'Kalling: ';font-weight:600}
+  .kh-endwrap{padding-bottom:96px}
+  .kh-end{min-height:480px}
   .kh-final{padding-top:80px;padding-bottom:96px}
   .kh-pill{bottom:16px;font-size:14px}
 }
@@ -112,5 +243,112 @@
   .kh-pill{left:16px;right:16px;transform:translateY(16px);white-space:normal;justify-content:space-between;padding-left:16px}
   .kh-pill.on{transform:none}
   .kh-pill a{flex-shrink:0}
+  .kh-tag{white-space:normal;max-width:70%}
 }
 @media (prefers-reduced-motion:reduce){.kh-pill{transition:none}}
+.kh .kh-table th,.kh .kh-table td{padding:18px 16px 18px 0}
+.kh .kh-table tbody tr:last-child>*{border-bottom:0}
+/* On small phones the demo note stays readable but short, so the hero still fits the first screen */
+@media (max-width:420px){.ks .buyer-demo{padding:8px 12px;font-size:12.5px;line-height:1.45}}
+@media (max-width:420px) and (max-height:700px){.kh .kh-lede{font-size:16px;line-height:1.45}.kh-facts li{padding:8px 10px}}
+/* Very short phones (320x568): a tighter hero so the facts strip still ends on the first screen */
+@media (max-width:420px) and (max-height:700px){
+  .kh-hero{padding-top:14px}
+  .kh-title{font-size:32px!important}
+  .kh .kh-lede{font-size:15px;line-height:1.4;margin-top:12px}
+  .kh-hero .kh-actions{margin-top:14px;gap:8px}
+  .kh-hero .kh-actions .ks-btn{min-height:44px;padding-top:0;padding-bottom:0}
+  .kh-facts{margin-top:14px}
+  .kh-facts li{padding:6px 8px;font-size:13px}
+  .ks .buyer-demo{padding:6px 10px;font-size:12px;line-height:1.35}
+}
+
+/* Header after Sana: logo left, the two audiences centred, actions right. Each audience opens a small panel. */
+:root .ks-header-row{display:grid;grid-template-columns:1fr auto 1fr;gap:16px}
+:root .ks-header-actions{justify-self:end;margin-left:0}
+:root .ks-menu{justify-self:end}
+.ks-nav{align-items:center;gap:2px}
+.ks-navgroup{position:relative}
+.ks-navbtn{display:inline-flex;align-items:center;gap:6px;font:500 15px var(--k-ui);color:#000;background:none;border:0;border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+.ks-navbtn svg{width:12px;height:12px;transition:transform .15s ease-out}
+.ks-navbtn[aria-expanded=true] svg{transform:rotate(180deg)}
+.ks-navbtn:hover,.ks-navbtn[aria-expanded=true],.ks-navbtn.current{background:rgba(0,0,0,.05)}
+:root .ks-nav>a{font-weight:500;color:#000;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center}
+.ks-navpanel{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);width:340px;background:#fff;border-radius:20px;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 24px 60px rgba(22,8,18,.16);padding:8px;display:grid;gap:2px;z-index:40}
+.ks-navpanel[hidden]{display:none}
+.ks-navpanel a{display:grid;gap:2px;padding:12px 14px;border-radius:14px;text-decoration:none;color:#000}
+.ks-navpanel a:hover,.ks-navpanel a:focus-visible{background:var(--k-seashell)}
+.ks-navpanel b{font:600 15px/1.3 var(--k-ui)}
+.ks-navpanel span{font-size:13px;line-height:1.4;color:var(--k-grey-1)}
+.ks-sheet-group{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid rgba(255,244,235,.2)}
+.ks-sheet-group p{margin:8px 0 4px;font:600 13px var(--k-ui);color:rgba(255,244,235,.7)}
+@media (prefers-reduced-motion:reduce){.ks-navbtn svg{transition:none}}
+@media (max-width:900px){:root .ks-header-row{grid-template-columns:1fr auto}}
+.ks-sheet{overflow-y:auto}
+.ks-sheet .ks-sheet-group a{font-size:clamp(26px,7vw,34px);letter-spacing:-.02em;padding:4px 0}
+/* A blurred header becomes the containing block for fixed children, which squeezed the phone menu to a sliver.
+   While the menu is open the header drops the blur, so the sheet fills the screen below it. */
+:root .ks-header.open{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--k-seashell)}
+
+/* Hero: the second sentence is quieter, so "Sell your HVAC company" leads */
+.kh-title .kh-title-soft{color:#7d828a}
+
+/* Meet Kalling: the real portal in a browser frame, tilted back on the powder-blue stage, the phone in front */
+.kh-meet{min-height:660px;padding:64px 24px 0;justify-items:start;align-items:start}
+.kh-screen{margin:0;width:min(920px,68%);border-radius:18px 18px 0 0;background:#fff;box-shadow:0 40px 100px rgba(46,56,108,.32),0 0 0 1px rgba(46,56,108,.08);overflow:hidden;transform:perspective(2400px) rotateY(7deg) rotateX(3deg);transform-origin:0 100%}
+.kh-screen-bar{display:flex;align-items:center;gap:7px;height:38px;padding:0 16px;background:#f4f1f0;border-bottom:1px solid var(--k-line)}
+.kh-screen-bar i{width:10px;height:10px;border-radius:50%;background:#d9d3d1}
+.kh-screen-bar span{margin-left:12px;font:500 12px/16px var(--k-ui);color:var(--k-grey-2)}
+.kh-screen img{display:block;width:100%;height:auto}
+.kh-meet .kh-device{position:absolute;right:7%;bottom:0;width:300px;min-height:400px}
+.kh-meet .kh-chips li{left:auto;right:4%;max-width:min(400px,30%)}
+.kh-meet .kh-chips li:nth-child(1){top:4.5%;right:9%}
+.kh-meet .kh-chips li:nth-child(2){top:13%;right:3%}
+.kh-meet .kh-chips li:nth-child(3){top:21.5%;right:11%}
+.kh-meet .kh-chips li:nth-child(4){top:30%;right:5%}
+@media (prefers-reduced-motion:no-preference) and (min-width:1140px){.kh-screen{animation:kh-up 1.1s .1s cubic-bezier(.2,.7,.2,1) both}}
+@media (max-width:1139px){
+  .kh-meet{padding:40px 16px 0}
+  .kh-meet{justify-items:center}
+  .kh-screen{width:100%;transform:none;border-radius:14px 14px 0 0}
+  .kh-meet .kh-device{position:relative;right:auto;bottom:auto;width:min(320px,100%);margin-top:-72px}
+  .kh-meet .kh-chips li{max-width:none}
+}
+@media (max-width:760px){.kh-screen-bar{height:26px;padding:0 10px;gap:5px}.kh-screen-bar i{width:7px;height:7px}.kh-screen-bar span{display:none}.kh-meet .kh-device{margin-top:-40px}}
+
+/* The rotating AI cards: the capsule under the row shows the current card and the time to the next, with a pause button */
+.kc-rail{grid-auto-columns:clamp(300px,31vw,440px)}
+.kc-art{aspect-ratio:1/1;align-content:center;padding-top:60px}
+.kh .kc-art .kh-mini-row small{display:block;font:400 12px/16px var(--k-ui);color:var(--k-grey-2);margin-top:2px}
+.kh-mini-doc{display:grid;gap:8px;background:#fff;border-radius:14px;padding:18px;color:#000}
+.kh-mini-doc b{font:600 13px/18px var(--k-ui);margin-top:4px}
+.kh-mini-doc i{display:block;height:8px;border-radius:4px;background:var(--k-powder-blue-tint,#e3eaee)}
+.kh-mini-doc i.short{width:62%}
+.kh .kh-mini-ask{justify-self:end;max-width:85%;background:#000;color:#fff;border-radius:18px 18px 4px 18px;padding:12px 16px;font:500 15px/1.35 var(--k-ui)}
+.kh .kh-mini-quote{background:#fff;color:#000;border-radius:18px 18px 18px 4px;padding:16px;font:500 16px/1.4 var(--k-ui);max-width:92%}
+.kh .kh-mini-quote small{display:block;margin-top:8px;font:600 12px/16px var(--k-ui);color:var(--k-french-blue)}
+.kh .kh-mini-big{display:grid;place-items:center;width:72px;height:72px;border-radius:22px;background:#fff;color:var(--k-french-blue);margin:4px 0 8px!important}
+.kc-controls{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:28px;padding:0 16px}
+.kc-dots{display:flex;align-items:center;height:44px;padding:0 10px;border-radius:999px;background:rgba(0,0,0,.06)}
+.kc-dot{position:relative;width:26px;height:44px;border:0;padding:0;background:none;cursor:pointer;transition:width .3s cubic-bezier(.2,.7,.2,1)}
+.kc-dot::before,.kc-fill{content:'';position:absolute;left:9px;right:9px;top:18px;height:8px;border-radius:99px}
+.kc-dot::before{background:rgba(0,0,0,.22);transition:background .2s}
+.kc-dot:hover::before{background:rgba(0,0,0,.42)}
+.kc-dot.on{width:62px}
+.kc-dot.on::before{background:rgba(0,0,0,.18)}
+.kc-fill{background:#000;transform-origin:0 50%;animation:kc-fill linear forwards}
+.kc-dot:focus-visible,.kc-play:focus-visible{outline:2px solid #000;outline-offset:2px;border-radius:999px}
+.kc-play{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.06);color:#000;cursor:pointer}
+.kc-play:hover{background:rgba(0,0,0,.12)}
+@keyframes kc-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (max-width:760px){.kc-rail{grid-auto-columns:84%}.kc-art{aspect-ratio:auto;min-height:340px;padding-top:56px}}
+
+/* The rules the AI works under: four short lines under the cards */
+.kh-rules{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:72px auto 0;padding-top:0}
+.kh-rules li{display:grid;gap:6px;align-content:start;padding:24px 24px 0 0;border-top:1px solid var(--k-line)}
+.kh-rules li+li{padding-left:24px;border-left:1px solid var(--k-line)}
+.kh-rules svg{color:var(--k-french-blue);margin-bottom:6px}
+.kh-rules b{font:600 16px/22px var(--k-ui)}
+.kh-rules span{font-size:15px;line-height:1.45;color:var(--k-grey-1)}
+@media (max-width:900px){.kh-rules{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:48px}.kh-rules li:nth-child(3){padding-left:0;border-left:0}.kh-rules li{padding-bottom:24px}}
+@media (max-width:480px){.kh-rules{grid-template-columns:1fr}.kh-rules li,.kh-rules li+li{padding:20px 0;border-left:0}}
