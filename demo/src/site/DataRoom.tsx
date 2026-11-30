@@ -90,7 +90,7 @@ function Viewer({room,doc,initialPage,onClose,onAsked}:{room:DataRoomStore;doc:O
     const vp=p.getViewport({scale:fit*zoom*dpr}),c=canvas.current,ctx=c.getContext('2d')!;c.width=vp.width;c.height=vp.height;c.style.width=`${vp.width/dpr}px`;
     await p.render({canvasContext:ctx,viewport:vp}).promise;if(!live)return;
     // The watermark is drawn into the page pixels too, so a screenshot of the page carries it.
-    ctx.save();ctx.globalAlpha=.16;ctx.fillStyle='#123C43';ctx.font=`${Math.round(vp.width/42)}px system-ui, sans-serif`;ctx.translate(vp.width/2,vp.height/2);ctx.rotate(-Math.PI/7);
+    ctx.save();ctx.globalAlpha=.16;ctx.fillStyle='#1A1A70';ctx.font=`${Math.round(vp.width/42)}px system-ui, sans-serif`;ctx.translate(vp.width/2,vp.height/2);ctx.rotate(-Math.PI/7);
     for(let y=-vp.height;y<vp.height;y+=vp.width/6)ctx.fillText(watermark,-ctx.measureText(watermark).width/2,y);ctx.restore();})();return()=>{live=false;};},[pdf,page,zoom,watermark]);
   async function download(){setNote('');try{const out=await room.open(item.id,'downloaded');const bytes=await watermarkPdf(await out.blob.arrayBuffer(),out.watermark);
     const u=URL.createObjectURL(new Blob([bytes as BlobPart],{type:'application/pdf'})),a=document.createElement('a');a.href=u;a.download=item.displayName.replace(/[^\w .-]+/g,'')+' (stamped).pdf';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);setNote('Downloaded a copy stamped with your name.');}catch(e){setNote((e as Error).message);}}

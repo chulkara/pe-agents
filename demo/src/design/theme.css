@@ -58,8 +58,8 @@ button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag
 .sidebar{background-color:var(--k-deep);background-image:var(--k-grain);color:rgba(247,243,237,.66)}
 .nav-item{color:rgba(247,243,237,.78);border-radius:var(--k-radius-pill)}
 .nav-item:hover{background:rgba(247,243,237,.1);color:var(--k-seashell)}
-.nav-item.active{background:var(--k-indigo-selected);color:var(--k-porcelain);box-shadow:inset 3px 0 0 var(--k-ice-blue)}
-.nav-item.active:hover{background:var(--k-indigo-selected)}
+.nav-item.active{background:var(--k-indigo-default);color:#fff;box-shadow:inset 3px 0 0 var(--k-ice-blue)}
+.nav-item.active:hover{background:var(--k-indigo-default)}
 .nav-item .count,.nav-item small{color:inherit;opacity:.7}
 .sidebar .nav-label,.sidebar-strategy .nav-label{text-transform:none;letter-spacing:0;font:600 12px var(--k-ui);color:rgba(247,243,237,.62)}
 .sidebar-strategy strong{color:var(--k-seashell)}
@@ -168,9 +168,9 @@ h1,h2,h3{letter-spacing:-.01em!important}
 :root :is(.ks-seg label,.ks-chips label):has(input:checked):active{background:var(--k-indigo-pressed)!important}
 
 /* Small round play and pause buttons: Petrol at rest */
-:root :is(.kc-play,.kf-play){background:var(--k-petrol-default)!important;color:var(--k-porcelain)!important;transition:background-color var(--k-transition)}
-@media (hover:hover){:root :is(.kc-play,.kf-play):hover{background:var(--k-petrol-hover)!important}}
-:root :is(.kc-play,.kf-play):active{background:var(--k-petrol-pressed)!important}
+:root :is(.kc-play,.kf-play){background:var(--k-navy-default)!important;color:var(--k-porcelain)!important;transition:background-color var(--k-transition)}
+@media (hover:hover){:root :is(.kc-play,.kf-play):hover{background:var(--k-navy-hover)!important}}
+:root :is(.kc-play,.kf-play):active{background:var(--k-navy-pressed)!important}
 
 /* Outline and transparent buttons keep the surface: hover underlines, nothing fills */
 :root :is(.ks-btn:not(.ks-btn-primary):not(.ks-btn-dark):not(.ks-btn-light):not(.kh-btn-light),.ks-pill-line){background:transparent}

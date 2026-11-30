@@ -1,6 +1,6 @@
 /* Kalling design tokens, shared by the public site, the advisor workspace and the owner portal.
    Brand: Kalling Celestial (Implementation Kit v2, Karan, Nov 30 2026). Seven locked colours:
-   Porcelain (canvas), Petrol (ink, dark panels, logo), Indigo (every action), Ice Blue (product and AI showcases),
+   Porcelain (canvas), Navy (ink, dark panels, logo; Karan, Nov 30), Indigo (every action), Petrol (tertiary), Ice Blue (product and AI showcases),
    Golden Olive and Honey (occasional editorial and ownership graphics), Wine (offers, transactions, advisory).
    Everything else here (state shades, neutrals, semantic colours, gradient stops) is derived for implementation and is
    not an additional brand colour. Older token names stay as aliases of their new role, so every screen follows the
@@ -10,27 +10,30 @@
    Manrope for everything read and tapped, Instrument Serif for standalone financial figures only,
    Forum for owner quotes and quiet editorial leads. */
 :root{
-  /* Celestial: the seven locked brand colours */
+  /* Celestial: the seven brand colours, plus Navy, which Karan chose on Nov 30 as the primary dark in place of Petrol.
+     Petrol stays as a tertiary colour for a few graphic panels. */
+  --k-navy:#1A1A70;
   --k-porcelain:#F7F3ED;--k-petrol:#123C43;--k-indigo:#39449D;--k-ice-blue:#CEE4EE;
   --k-golden-olive:#898642;--k-honey:#E4C998;--k-wine:#651C39;
 
   /* Neutrals and text, derived and contrast-checked on Porcelain, white and Ice Blue */
   --k-canvas:var(--k-porcelain);--k-surface:#FFFFFF;--k-white:#FFFFFF;
-  --k-ink:var(--k-petrol);                     /* 10.8:1 on Porcelain */
-  --k-muted:#526369;                           /* 5.7:1 on Porcelain, 4.8:1 on Ice Blue */
+  --k-ink:var(--k-navy);                       /* 13.3:1 on Porcelain */
+  --k-muted:#585A7A;                           /* 6.0:1 on Porcelain, 5.1:1 on Ice Blue */
   --k-olive-text:#171A12;                      /* readable ink on Golden Olive (4.7:1) and Honey */
-  --k-border:#D2D9D7;--k-border-strong:#9AA9AB;
+  --k-border:#D6D7E1;--k-border-strong:#9C9EB5;
   --k-sunken:#EFEAE2;                          /* a quiet panel on Porcelain */
   --k-ice-tint:#E6F1F6;--k-ice-line:#B9D3DF;--k-ice-deep:#83A9BA;
   --k-indigo-tint:#E8EAF5;
-  --k-shadow-card:0 1px 2px rgba(18,60,67,.06),0 12px 32px -18px rgba(18,60,67,.28);
-  --k-shadow-raised:0 1px 2px rgba(18,60,67,.08),0 24px 48px -24px rgba(18,60,67,.36);
+  --k-shadow-card:0 1px 2px rgba(26,26,112,.06),0 12px 32px -18px rgba(26,26,112,.26);
+  --k-shadow-raised:0 1px 2px rgba(26,26,112,.08),0 24px 48px -24px rgba(26,26,112,.34);
 
   /* Interaction states (kit v2): dark at rest, darker on hover, darkest while pressed, dark while selected */
   --k-indigo-default:#39449D;--k-indigo-hover:#323C8A;--k-indigo-pressed:#262E70;--k-indigo-selected:#292F74;
+  --k-navy-default:#1A1A70;--k-navy-hover:#15155E;--k-navy-pressed:#0F0F48;--k-navy-selected:#121254;
   --k-petrol-default:#123C43;--k-petrol-hover:#0F3238;--k-petrol-pressed:#09252A;--k-petrol-selected:#0B2B30;
   --k-wine-default:#651C39;--k-wine-hover:#55162F;--k-wine-pressed:#421026;--k-wine-selected:#4A132A;
-  --k-disabled-bg:#E2E5E3;--k-disabled-text:#526369;
+  --k-disabled-bg:#E3E4EA;--k-disabled-text:#585A7A;
   --k-focus:var(--k-indigo);--k-focus-on-dark:var(--k-ice-blue);
   --k-transition:150ms ease;
 
@@ -41,6 +44,7 @@
   /* Signature gradients: large showcase and editorial surfaces only, never behind controls, figures or small text */
   --k-gradient-atmosphere:radial-gradient(ellipse at 15% 5%,#F7F3ED 0%,#CEE4EE 48%,#83A9BA 100%);
   --k-gradient-frosted-atmosphere:radial-gradient(ellipse at 10% 10%,#F7F3ED 0%,#CEE4EE 42%,#769EAE 100%);
+  --k-gradient-midnight:radial-gradient(ellipse at 85% 100%,#5D62A8 0%,#2E3088 48%,#1A1A70 100%);
   --k-gradient-deep-water:radial-gradient(ellipse at 85% 100%,#8A9FAD 0%,#41696E 48%,#123C43 100%);
   --k-gradient-twilight:radial-gradient(ellipse at 90% 100%,#B17C8D 0%,#651C39 55%,#3C1329 100%);
   --k-gradient-golden-hour-depth:radial-gradient(ellipse at 15% 100%,#E4C998 0%,#898642 55%,#555833 100%);
@@ -52,8 +56,8 @@
   --k-powder-blue:var(--k-ice-blue);--k-powder-blue-tint:var(--k-ice-tint);--k-powder-blue-line:var(--k-ice-line);
   --k-wheat:var(--k-ice-tint);--k-wheat-tint:var(--k-ice-tint);
   --k-seashell:var(--k-porcelain);
-  --k-deep:var(--k-petrol);--k-deep-tint:var(--k-ice-tint);
-  --k-black:var(--k-petrol);--k-silver:var(--k-disabled-bg);--k-silver-strong:var(--k-border-strong);
+  --k-deep:var(--k-navy);--k-deep-tint:var(--k-ice-tint);
+  --k-black:var(--k-navy);--k-silver:var(--k-disabled-bg);--k-silver-strong:var(--k-border-strong);
   --k-purple:var(--k-indigo);--k-purple-2:var(--k-indigo-hover);--k-purple-ink:var(--k-indigo-pressed);
   --k-green:var(--k-success);--k-green-2:#1B4E3A;--k-green-soft:var(--k-success-bg);
   --k-peri:var(--k-ice-blue);--k-peri-soft:var(--k-ice-tint);--k-peri-line:var(--k-ice-line);
