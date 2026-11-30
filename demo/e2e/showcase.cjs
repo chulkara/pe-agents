@@ -28,13 +28,13 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
    assert.equal(await p.getByRole('button',{name:'Play the example sale'}).count(),1,'choosing a stage pauses the flow');
    // The sample label is on both drawings, and the offers are the sample valuation's shares, in dollars.
    assert.equal(await p.locator('.kf .kf-tag').innerText(),'Sample');assert.equal(await p.locator('.kw .kf-tag').innerText(),'Sample');
-   const prices=await p.locator('.kw-offer dd').evaluateAll(d=>d.map(x=>x.textContent));assert.ok(prices.some(x=>/^\$1\.\d+M$/.test(x)),'offer prices are shown in dollars');
+   const prices=await p.locator('.kw-price strong').evaluateAll(d=>d.map(x=>x.textContent));assert.ok(prices.some(x=>/^\$1\.\d+M$/.test(x)),'offer prices are shown in dollars');
    assert.match(await p.locator('.kw .kf-sr').innerText(),/3 sample offers/,'the comparison has a text summary');
    // The opening photograph: its sample notes arrive one by one once it is on screen, and say Sample.
    await p.evaluate(()=>document.querySelector('.kb').scrollIntoView({block:'center'}));
    await p.waitForFunction(()=>document.querySelectorAll('.kb-notes li.on').length===3,null,{timeout:8000});
    assert.equal(await p.locator('.kb .kb-tag').innerText(),'Sample');
-   assert.match(await p.locator('.kb-notes').innerText(),/Offer received: \$1\.\d+M/,'the offer note shows a sample price in dollars');
+   assert.match(await p.locator('.kb-price').innerText(),/^\$1\.\d+M$/,'the offer note shows a sample price in dollars, as the figure');
    assert.equal(await p.locator('.kb-notes').getAttribute('aria-hidden'),'true','the notes are decorative; the caption says them in words');
    // The mission and the closing motto.
    assert.equal(await p.locator('#kh-mission').innerText(),'Our mission is to make buying and selling a business as frictionless as possible.');

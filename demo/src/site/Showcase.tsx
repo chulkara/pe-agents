@@ -13,6 +13,23 @@ import './showcase.css';
 import {photos} from './photos';
 import {Pic} from './Stages';
 
+/** Celestial's supporting graphic, after the North Star emblem: thin orbital paths that cross, small connection points
+ *  and one four-point star where they meet. Decoration only (never a second logo); it takes the colour of its text. */
+export function Orbits({className=''}:{className?:string}){
+  return <svg className={'k-orbits '+className} viewBox="0 0 640 420" aria-hidden="true" focusable="false">
+    <g fill="none" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke">
+      <ellipse cx="320" cy="210" rx="300" ry="120" transform="rotate(-14 320 210)"/>
+      <ellipse cx="320" cy="210" rx="250" ry="168" transform="rotate(22 320 210)"/>
+      <ellipse cx="320" cy="210" rx="190" ry="80" transform="rotate(-38 320 210)" strokeDasharray="2 6"/>
+      <circle cx="320" cy="210" r="56"/>
+    </g>
+    <g fill="currentColor">
+      <circle cx="58" cy="262" r="3.5"/><circle cx="560" cy="120" r="3.5"/><circle cx="210" cy="60" r="2.5"/><circle cx="452" cy="352" r="2.5"/>
+      <path d="M560 96 L563.5 116.5 L584 120 L563.5 123.5 L560 144 L556.5 123.5 L536 120 L556.5 116.5 Z"/>
+    </g>
+  </svg>;
+}
+
 const sample=sampleSaleReady([]),report=saleReadyReport(sample),fit=sample.buyerFit!;
 const sampleOffers=offersFor(report.valuation.mid);
 
@@ -69,6 +86,7 @@ export function SaleFlow({seconds=6}:{seconds?:number}){
   return <div className={'kf'+(running?' kf-running':'')} ref={box}
     onFocus={e=>setHold(!(e.target as Element).closest('.kf-play'))} onBlur={e=>{if(!box.current?.contains(e.relatedTarget as Node))setHold(false);}}>
     <p className="kf-sr">An animated example sale. Stage {stage+1} of {flow.length}, {saleStages[stage].label}: {f.outcomes.map(o=>o.text).join('; ')}.</p>
+    <Orbits className="kf-orbits"/>
     <div className="kf-stage" aria-hidden="true" onPointerEnter={()=>setHold(true)} onPointerLeave={()=>setHold(false)}>
       <span className="kf-tag">Sample</span>
       <article className="kf-company">
@@ -111,7 +129,7 @@ export function SaleFlow({seconds=6}:{seconds?:number}){
 export function TwoWays(){
   const [box,visible]=useOnScreen<HTMLDivElement>();
   const moving=visible&&!reduced();
-  const offers=[...sampleOffers,...sampleOffers];
+  const offers=sampleOffers;
   return <div className={'kw'+(moving?' kw-moving':'')} ref={box}>
     <p className="kf-sr">Selling on your own often means buyers who back out, word getting out and fees found late. With Kalling, offers from checked buyers arrive side by side with every term in writing; the example shows {sampleOffers.length} sample offers.</p>
     <div className="kw-panel kw-old" aria-hidden="true">
@@ -125,13 +143,14 @@ export function TwoWays(){
       <p className="kw-pill">Months of calls. Maybe a sale.</p>
     </div>
     <div className="kw-panel kw-new" aria-hidden="true">
+      <Orbits className="kw-orbits"/>
       <h3>Selling with Kalling</h3>
       <p className="kw-chips"><span className="on">Offers <i>{sampleOffers.length}</i></span><span>Meetings <i>2</i></span><span>Requests <i>{fit.strong}</i></span><span className="kf-tag">Sample</span></p>
       <div className="kw-track"><div className="kw-belt">
         {offers.map((o,i)=><article key={i} className="kw-offer">
           <header><span className="kf-avatar">{o.buyer.split(' ')[1]}</span><span><small>{o.kind}</small><b>{o.buyer}</b></span><BadgeCheck size={16} className="kw-check"/></header>
-          <dl><div><dt>Purchase price</dt><dd>{money(o.price)}</dd></div><div><dt>Cash at closing</dt><dd>{o.cashAtClosingPct}%</dd></div><div><dt>Seller note</dt><dd>{o.sellerNotePct}%</dd></div></dl>
-          <span className="kw-review">Review offer</span>
+          <p className="kw-price"><span>Purchase price</span><strong>{money(o.price)}</strong></p>
+          <footer><span>{o.cashAtClosingPct}% cash at closing, {o.sellerNotePct}% seller note</span><span className="kw-review">Review offer</span></footer>
         </article>)}
       </div></div>
       <p className="kw-pill kw-pill-blue">Every offer side by side, every term in writing</p>
@@ -141,18 +160,20 @@ export function TwoWays(){
 
 /** Three sample notes from a sale on frosted glass, arriving one at a time while on screen (after Mollie's hero).
  *  With reduced motion they are all shown at once. Decorative: the caption beside them says them in words. */
-const saleNotes=()=>{const offer=sampleOffers[1];return [
+const saleNotes=()=>{const offer=sampleOffers[1];return {offer,notes:[
   {icon:<ShieldCheck size={18}/>,title:`${offer.buyer} checked and approved`,sub:'Signed the confidentiality agreement'},
-  {icon:<Banknote size={18}/>,title:`Offer received: ${money(offer.price)}`,sub:`${offer.buyer}, ${offer.cashAtClosingPct}% cash at closing`},
   {icon:<Lock size={18}/>,title:'Your name still private',sub:'Shared only when you choose'},
-];};
-export const saleNotesText=()=>saleNotes().map(x=>x.title).join('; ');
+]};};
+export const saleNotesText=()=>{const {offer,notes}=saleNotes();return `${notes[0].title}; offer received from ${offer.buyer}, ${money(offer.price)}; ${notes[1].title}`;};
 export function SaleNotes({className=''}:{className?:string}){
   const [box,visible]=useOnScreen<HTMLUListElement>();
   const still=reduced();const [n,setN]=useState(still?3:0);
   useEffect(()=>{if(still||!visible)return;const t=window.setTimeout(()=>setN(k=>(k+1)%5),n===0?500:n>=3?3200:1500);return()=>clearTimeout(t);},[n,visible,still]);
+  const {offer,notes}=saleNotes();
   return <ul className={'kb-notes '+className} ref={box} aria-hidden="true">
-    {saleNotes().map((x,i)=><li key={x.title} className={i<n?'on':''}><span>{x.icon}</span><span><b>{x.title}</b><small>{x.sub}</small></span></li>)}
+    <li className={0<n?'on':''}><span>{notes[0].icon}</span><span><b>{notes[0].title}</b><small>{notes[0].sub}</small></span></li>
+    <li className={'kb-offer'+(1<n?' on':'')}><span><Banknote size={18}/></span><span><small>Offer received, {offer.buyer}</small><strong className="kb-price">{money(offer.price)}</strong><small>{offer.cashAtClosingPct}% cash at closing</small></span></li>
+    <li className={2<n?'on':''}><span>{notes[1].icon}</span><span><b>{notes[1].title}</b><small>{notes[1].sub}</small></span></li>
   </ul>;
 }
 

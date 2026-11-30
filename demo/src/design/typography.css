@@ -77,7 +77,7 @@ body{font-family:var(--k-font-ui)}
 :root .kh-card-num,:root .kp-num{font:500 clamp(40px,3.6vw,56px)/1 var(--k-font-grotesk);letter-spacing:-.03em}
 :root .ks-acc-n{font:600 15px/1.4 var(--k-font-ui);letter-spacing:0}
 /* Financial figures: Instrument Serif, with a small uppercase Manrope label above where there is one */
-:root .ks-plate-price{flex-direction:column;align-items:flex-start;gap:8px;font:var(--k-type-fig);font-size:clamp(36px,3.4vw,48px);letter-spacing:var(--k-track-fig)}
+:root .ks-plate-price{flex-direction:column;align-items:flex-start;gap:8px;font:var(--k-type-fig);font-size:clamp(44px,3.8vw,56px);letter-spacing:var(--k-track-fig)}
 :root .ks-plate-price span{display:block;font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:var(--k-grey-1)}
 :root .ks-listing-numbers dd{font:var(--k-type-fig);letter-spacing:var(--k-track-fig)}
 :root .ks-listing-numbers dt{font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:var(--k-grey-1)}
@@ -122,3 +122,20 @@ body{font-family:var(--k-font-ui)}
 :root .ob-big span{font:var(--k-type-fig);letter-spacing:var(--k-track-fig)}
 :root .ex-metrics dd{font:var(--k-type-fig);letter-spacing:var(--k-track-fig)}
 :root .ex-metrics dt{font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase}
+
+/* ---------- Celestial hierarchy (kit v2): Manrope from 11 to 16px, Clash Grotesk 500 from 20 to 64px ---------- */
+/* Reading text on the public site is 16px at most; hierarchy comes from Clash headlines and the serif figures */
+:root :is(.ks-prose,.ks-listing-sub,.ks-lede,.ks-list li,.ks-field-green p,.ks-field-black p,.ks-portal-mock li,.ks-plate-data dd,.kh-gather b,.sr-to,.portal-request-title strong,.portal-help strong){font-size:16px}
+:root .ks .ks-page-head>p{font-size:16px;line-height:1.6}
+:root .ks .ks-page-head>p.kh-label{font:600 14px/20px var(--k-ui)}
+:root .kh .kh-hero-a .kh-lede{font-size:16px}
+/* The footer's one line is a quiet editorial lead: Forum */
+:root .ks-footer-lede{font:400 24px/1.3 var(--k-font-editorial);letter-spacing:var(--k-track-editorial)}
+/* Form sections on the valuation page are headings, not body text */
+:root .ks-value-form legend{font:var(--k-type-section);letter-spacing:var(--k-track-section)}
+/* A ratio is not money: Clash Grotesk, like the other counts */
+:root .ks-sba-dscr{font:500 44px/1 var(--k-font-grotesk)!important;letter-spacing:-.025em}
+:root .portal-summary strong small{font-size:16px}
+/* Small working headings are Manrope at 16px; form section titles in the advisor workspace are card titles */
+:root :is(.portal-memo-section h4,.pro-request h4){font-size:16px}
+:root .adv-listing-form legend{font:var(--k-type-card);font-size:20px;letter-spacing:var(--k-track-card)}
