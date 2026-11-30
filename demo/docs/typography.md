@@ -80,9 +80,9 @@ The logo is the approved North Star emblem beside "Kalling" set in Clash Grotesk
 | Manrope | `@fontsource-variable/manrope` | Variable, self-hosted, latin file preloaded |
 | Instrument Serif | `@fontsource/instrument-serif` 400 | Self-hosted |
 | Forum | `@fontsource/forum` 400 | Self-hosted |
-| Clash Grotesk | Fontshare, variable (200 to 700) | Self-hosted, preloaded; not in the repository |
+| Clash Grotesk | Fontshare, Medium (500) | Self-hosted, preloaded; not in the repository |
 
-The Fontshare licence allows self-hosting on Kalling's own site but forbids publishing the file, so `ClashGrotesk-Variable.woff2` is never committed.
+The Fontshare licence allows self-hosting on Kalling's own site but forbids publishing the file, so `ClashGrotesk-Medium.woff2` is never committed. Medium is the only weight headlines use, and the 520 wordmark is outlined in the logo (from the variable file), so the 20 KB Medium file is all a page downloads. Its encoded form also fits GitHub's 48 KB secret limit, which the variable file does not.
 
 - **Locally:** put the unchanged file from the Fontshare download in `src/design/fonts/private/`.
 - **On main:** the deploy job writes it from the `CLASH_GROTESK_WOFF2_B64` secret of the github-pages environment.
