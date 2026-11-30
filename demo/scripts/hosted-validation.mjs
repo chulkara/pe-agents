@@ -83,8 +83,8 @@ export async function doctor(config,check){
   check(permissionDenied(hidden),'The private execution schema is unavailable to the public client');
   const edge=await boundedFetch(config.url+'/functions/v1/kalling-verification-file',{method:'POST',headers:{apikey:config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({fileId:randomUUID()})});
   check(edge.status===401,'Proof-file validator refuses a request without a user token');
-  const preflight=await boundedFetch(config.url+'/functions/v1/kalling-verification-file',{method:'OPTIONS',headers:{Origin:'https://chulkara.github.io','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,apikey,content-type'}});
-  check(preflight.ok&&preflight.headers.get('access-control-allow-origin')==='https://chulkara.github.io','The deployed validator accepts the GitHub Pages CORS preflight');
+  const preflight=await boundedFetch(config.url+'/functions/v1/kalling-verification-file',{method:'OPTIONS',headers:{Origin:'https://kalling.co','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,apikey,content-type'}});
+  check(preflight.ok&&preflight.headers.get('access-control-allow-origin')==='https://kalling.co','The deployed validator accepts the kalling.co CORS preflight');
   return {actualAuthenticatedTransport:false,reason:'Doctor uses no accounts, uploads or retained fixtures.'};
 }
 
