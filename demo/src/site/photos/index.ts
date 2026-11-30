@@ -4,6 +4,9 @@ import rooftop900 from './rooftop-900.webp';import rooftop1600 from './rooftop-1
 import meeting900 from './meeting-900.webp';import meeting1600 from './meeting-1600.webp';import meeting2400 from './meeting-2400.webp';
 import condensers900 from './condensers-900.webp';import condensers1600 from './condensers-1600.webp';import condensers2400 from './condensers-2400.webp';
 
+import horizon900 from './horizon-900.webp';import horizon1600 from './horizon-1600.webp';import horizon2400 from './horizon-2400.webp';
+import office900 from './office-900.webp';import office1600 from './office-1600.webp';import office2400 from './office-2400.webp';
+import street900 from './street-900.webp';import street1400 from './street-1400.webp';
 import showcase1200 from './showcase-portal-1200.webp';import showcase1920 from './showcase-portal-1920.webp';
 
 export type Photo={src:string;srcSet:string};
@@ -13,5 +16,8 @@ export const photos={
   rooftop:set([[rooftop900,900],[rooftop1600,1600],[rooftop2400,2400]]),
   meeting:set([[meeting900,900],[meeting1600,1600],[meeting2400,2400]]),
   showcase:set([[showcase1200,1200],[showcase1920,1920]]),
+  horizon:set([[horizon900,900],[horizon1600,1600],[horizon2400,2400]]),
+  office:set([[office900,900],[office1600,1600],[office2400,2400]]),
+  street:set([[street900,900],[street1400,1400]]),
   condensers:set([[condensers900,900],[condensers1600,1600],[condensers2400,2400]]),
 };

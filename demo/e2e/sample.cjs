@@ -140,4 +140,16 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    assert.ok(named.length>=2&&named.every(Boolean),'the header and footer logos have an accessible name');
    const icon=await p.evaluate(async()=>{const l=document.querySelector('link[rel~="icon"]');return l?await (await fetch(l.href)).text():'';});
    assert.match(icon,/#3d1534/,'the tab icon is the midnight violet mark');}
+  // The guides' photographs (Karan, Nov 30): selling has the street (confidentiality) and the horizon (closing call),
+  // buying has the office (closing call). Each loads, is decorative, is a WebP of 260 KB or less, and fits the screen.
+  for(const [u,want] of [['#/sell',['street','horizon']],['#/buy',['office']]])for(const w of [1440,390]){
+    await sp.setViewportSize({width:w,height:900});await sp.goto(BASE+u);await sp.reload();await sp.waitForSelector('.kh-end');
+    const H=await sp.evaluate(()=>document.documentElement.scrollHeight);for(let y=0;y<H;y+=600){await sp.evaluate(y=>scrollTo(0,y),y);await sp.waitForTimeout(50);}
+    await sp.waitForFunction(()=>[...document.querySelectorAll('.kh img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:10000});
+    const imgs=await sp.evaluate(()=>[...document.querySelectorAll('.kh img')].map(i=>({alt:i.getAttribute('alt'),src:i.currentSrc,right:i.getBoundingClientRect().right})));
+    for(const name of want)assert.ok(imgs.some(i=>i.src.includes(name)),`${u} shows the ${name} photograph at ${w}px`);
+    for(const i of imgs){assert.equal(i.alt,'',i.src+' is decorative');assert.match(i.src,/\.webp/);assert.ok(i.right<=w+1,i.src+' fits the screen');}
+    const big=await sp.evaluate(async s=>{const o=[];for(const x of s){const n=(await (await fetch(x)).arrayBuffer()).byteLength;if(n>260*1024)o.push(x+' '+n);}return o;},imgs.map(i=>i.src));
+    assert.deepEqual(big,[],`no photograph over 260 KB on ${u}`);
+    assert.equal(await sp.evaluate(()=>document.documentElement.scrollWidth),w,`no sideways scroll on ${u} at ${w}px`);}
   assert.deepEqual(errs,[]);console.log('sample: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

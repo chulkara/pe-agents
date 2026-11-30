@@ -1,5 +1,5 @@
 // Shared pieces of the public site's stage language (home, selling guide, buying guide): the closing call over
-// the condensers photograph, graded photographs, the buyer checks card, and a sideways rail of step cards.
+// a photograph, graded photographs, the buyer checks card, and a sideways rail of step cards.
 import {useRef,type ReactNode} from 'react';
 import {ArrowLeft,ArrowRight} from 'lucide-react';
 import {href,Arrow} from './BrokerSite';
@@ -10,10 +10,10 @@ export function Pic({p,className,sizes,eager=false}:{p:Photo;className:string;si
   return <img className={className} src={p.src} srcSet={p.srcSet} sizes={sizes} alt="" loading={eager?'eager':'lazy'} decoding="async"/>;
 }
 
-/** The closing call over the condensers photograph. Owners get the valuation by default. */
-export function EndCall({title='See what your company is worth',text='A free estimate in about two minutes. Nobody sees your numbers unless you ask.',to='/value',button='Value my company'}:{title?:string;text?:string;to?:string;button?:string}){
+/** The closing call over a photograph (the condensers unless a page picks its own). Owners get the valuation by default. */
+export function EndCall({title='See what your company is worth',text='A free estimate in about two minutes. Nobody sees your numbers unless you ask.',to='/value',button='Value my company',photo=photos.condensers}:{title?:string;text?:string;to?:string;button?:string;photo?:Photo}){
   return <div className="kh-end">
-    <Pic p={photos.condensers} className="kh-end-photo" sizes="(max-width:1360px) 100vw, 1360px"/>
+    <Pic p={photo} className="kh-end-photo" sizes="(max-width:1360px) 100vw, 1360px"/>
     <div className="kh-end-body"><h2>{title}</h2><p>{text}</p><a className="ks-btn kh-btn-light" href={href(to)}>{button}<Arrow/></a></div>
   </div>;
 }

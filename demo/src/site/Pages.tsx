@@ -230,7 +230,9 @@ export function SellPage(){
         {['Three years of profit and loss statements and business tax returns','This year’s statements to date','Maintenance agreements, with renewal dates','Your ten largest customers by revenue (names can be hidden)','Licenses, EPA certifications and insurance certificates','Vehicles and major equipment, owned or leased','Your lease, or deed if you own the building','A team list with roles and tenure, no Social Security numbers'].map(t=><li key={t}><FileCheck size={16} strokeWidth={2} aria-hidden="true"/><b>{t}</b></li>)}
       </ul></section>
     <section className="kh-wrap kh-sec kh-widewrap"><div className="kh-violet">
-      <div className="kh-violet-head"><Lock size={22} aria-hidden="true"/><h2>Confidential from the first call</h2></div>
+      {/* One person on a busy street, reading his phone: everyone around him, and nobody knows */}
+      <div className="kh-violet-head"><Lock size={22} aria-hidden="true"/><h2>Confidential from the first call</h2>
+        <Pic p={photos.street} className="kh-violet-photo" sizes="(max-width:1060px) 92vw, 460px"/></div>
       <ul className="kh-violet-list">
         <li>Listings describe the region and the kind of work, never your name, town or website. Every listing is checked for identifying details before it goes live.</li>
         <li>Buyers create a profile, sign a confidentiality agreement for your listing, and wait for an advisor’s approval.</li>
@@ -238,6 +240,7 @@ export function SellPage(){
         <li>Buyers agree not to contact your staff, customers or suppliers except through Kalling.</li>
       </ul></div></section>
     <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>Common questions</h2><p>Anything else, ask us on the first call. It is free and confidential.</p></div><div><Faq/></div></section>
-    <section className="kh-wrap kh-sec kh-endwrap"><EndCall/></section>
+    {/* The closing call looks past the sale: a quiet horizon */}
+    <section className="kh-wrap kh-sec kh-endwrap"><EndCall photo={photos.horizon}/></section>
   </div>;
 }

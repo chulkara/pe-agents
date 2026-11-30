@@ -7,6 +7,7 @@ import {ndaText,regions,focuses,buyerTypes,fundBands,filterListings,regionState,
 import type {ViewListing} from '../../lib/brokerStore';
 import {href,go,useAsync,useSession,Arrow,type Route} from './BrokerSite';
 import {StepRail,BuyerChecks,EndCall} from './Stages';
+import {photos} from './photos';
 import './home.css';
 import {BuyerDataRoom,OpenedHistory} from './DataRoom';
 import {TermsEditor,BuyerOffers} from '../buyer/Offers';
@@ -159,7 +160,7 @@ export function BuyPage(){
       <div className="kh-buyers-text"><h2>Your request, then the name</h2><p>Sign a listing’s confidentiality agreement online and an advisor reviews your request, usually within one business day. Once approved, you see the company’s name. Documents open as the owner releases them and your advisor publishes the data room, and some only after a signed letter of intent.</p></div>
       <BuyerChecks/>
     </div></section>
-    <section className="kh-wrap kh-sec kh-endwrap"><EndCall title="Find your next company" text="Free to join, and no fee to buy." to="/account?next=profile" button="Create a buyer profile"/></section>
+    <section className="kh-wrap kh-sec kh-endwrap"><EndCall photo={photos.office} title="Find your next company" text="Free to join, and no fee to buy." to="/account?next=profile" button="Create a buyer profile"/></section>
   </div>;
 }
 
