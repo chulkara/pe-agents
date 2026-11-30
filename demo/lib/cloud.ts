@@ -49,10 +49,10 @@ export type CloudRecord = {
 export const CONFIG_KEY = 'kalling-cloud-public-config-v1';
 export const DISCONNECTED_KEY = 'kalling-cloud-disconnected-v1';
 export function deviceConnection(raw:string|null,disconnected:boolean):CloudConfig|null { return raw?validateCloudConfig(JSON.parse(raw)):disconnected?null:validateCloudConfig(deployedCloudProject); }
-/** The owner portal's connection. "Disconnect this device" switches the public site to the fictional demo, but on a
- *  deployed address it must never cut an owner off from their real portal: there the disconnect is ignored and the
- *  deployed project is used. Only on this computer (the demo) does a disconnected device have no connection. */
-export function ownerPortalConnection(raw:string|null,disconnected:boolean,onDemoHost:boolean):CloudConfig|null { return deviceConnection(raw,onDemoHost&&disconnected); }
+/** The owner portal's connection. On a deployed address an owner always signs in to the deployed project: a device's
+ *  "Disconnect" and any project saved in Accounts and cloud stay local to the advisor tools and never redirect an
+ *  owner's password (Codex reviews 2 and 3 of #53). Only on this computer (the demo) do those settings apply. */
+export function ownerPortalConnection(raw:string|null,disconnected:boolean,onDemoHost:boolean):CloudConfig|null { return onDemoHost?deviceConnection(raw,disconnected):validateCloudConfig(deployedCloudProject); }
 export function validateCloudConfig(c: CloudConfig): CloudConfig {
     const url = c.url.trim().replace(/\/$/, '');
     if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url))

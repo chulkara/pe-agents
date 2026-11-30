@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {demoHost} from '../lib/demoHost.ts';
+import {demoHost,ownerInviteToken} from '../lib/demoHost.ts';
 import {ownerPortalConnection} from '../lib/cloud.ts';
 
 // The email-only owner sign-in must never appear on the deployed site (Codex review of #53).
@@ -15,4 +15,21 @@ test('the owner portal keeps its real connection on a deployed address after a d
   assert.ok(ownerPortalConnection(null, false, false), 'deployed address, connected');
   assert.equal(ownerPortalConnection(null, true, true), null, 'this computer, disconnected: the demo');
   assert.ok(ownerPortalConnection(null, false, true), 'this computer, connected');
+});
+
+// A project saved in Accounts and cloud never redirects an owner's sign-in on a deployed address (Codex review 3 of #53).
+test('hosted owner sign-in is pinned to the deployed project', () => {
+  const other = JSON.stringify({url: 'https://otherproject.supabase.co', publishableKey: 'sb_publishable_' + 'x'.repeat(30)});
+  assert.equal(ownerPortalConnection(other, false, false).url, 'https://ymbciapnzdmymtthevjp.supabase.co');
+  assert.equal(ownerPortalConnection(other, true, false).url, 'https://ymbciapnzdmymtthevjp.supabase.co');
+  assert.equal(ownerPortalConnection(other, false, true).url, 'https://otherproject.supabase.co', 'on this computer the saved project applies');
+});
+
+// A browser-local demo invitation is dropped on a deployed address, so it cannot block the owner's real portals.
+test('local demo invitations are dropped on a deployed address', () => {
+  const local = t => t === 'demo-token';
+  assert.equal(ownerInviteToken('demo-token', false, local), '');
+  assert.equal(ownerInviteToken('real-token', false, local), 'real-token');
+  assert.equal(ownerInviteToken('demo-token', true, local), 'demo-token');
+  assert.equal(ownerInviteToken('', false, local), '');
 });

@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import type {SupabaseClient,User} from '@supabase/supabase-js';
 import {Loader2,Lock,LogOut} from 'lucide-react';
 import {CONFIG_KEY,DISCONNECTED_KEY,ownerPortalConnection,clientFor} from '../lib/cloud';
-import {demoHost as isDemoHost} from '../lib/demoHost';
+import {demoHost as isDemoHost,ownerInviteToken} from '../lib/demoHost';
 const demoHost=()=>isDemoHost(location.hostname);
 import {LOCAL_PORTAL_KEY,inviteTokenFromHash,localPortalStore,type PortalStore} from '../lib/portalStore';
 import {cloudPortalStore,acceptPortalInvite} from '../lib/portalCloud';
@@ -22,7 +22,7 @@ const isLocalToken=(t:string)=>!!localDb()?.invites?.some(i=>i.token===t);
 
 /** Entry for invited business owners: a plain sign-in, then only their own portal. */
 export default function OwnerPortalApp(){
-  const [token]=useState(()=>{const t=inviteTokenFromHash(location.hash)||ss.get(TOKEN_KEY);if(t)ss.set(TOKEN_KEY,t);return t;});
+  const [token]=useState(()=>{const t=ownerInviteToken(inviteTokenFromHash(location.hash)||ss.get(TOKEN_KEY),demoHost(),isLocalToken);ss.set(TOKEN_KEY,t);return t;});
   // The email-only demo sign-in exists only where the demo runs (a local address), so the
   // deployed site never offers it, even on a device someone has disconnected from the cloud (Codex review of #53).
   // There, with no cloud connection, owners meet a sign-in instead of a dead end; on kalling.co they always get the
@@ -62,7 +62,7 @@ function CloudOwner({token}:{token:string}){
   const [client,setClient]=useState<SupabaseClient|null>(null),[user,setUser]=useState<User|null>(null),[checked,setChecked]=useState(false),[mode,setMode]=useState<'in'|'up'>('in'),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[portals,setPortals]=useState<Portal[]|null>(null),[portalId,setPortalId]=useState('');
   useEffect(()=>{try{const cfg=ownerPortalConnection(localStorage.getItem(CONFIG_KEY),localStorage.getItem(DISCONNECTED_KEY)==='true',demoHost());if(!cfg){setError('This portal is not available on this device.');setChecked(true);return;}void clientFor(cfg).then(async c=>{setClient(c);const {data}=await c.auth.getUser();setUser(data.user||null);setChecked(true);c.auth.onAuthStateChange((_e,s)=>setUser(s?.user||null));}).catch(e=>{setError(e.message);setChecked(true);});}catch{setError('Saved connection settings are invalid.');setChecked(true);}},[]);
   const store=useMemo(()=>client&&user?cloudPortalStore(client,{side:'seller'}):null,[client,user]);
-  useEffect(()=>{if(!store||!client)return;void (async()=>{try{const t=ss.get(TOKEN_KEY);if(t){const id=await acceptPortalInvite(client,t);ss.set(TOKEN_KEY,'');setPortalId(id);}const list=await store.myPortals();setPortals(list);if(list.length===1)setPortalId(list[0].id);}catch(e){setError((e as Error).message);setPortals([]);}})();},[store]);// eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{if(!store||!client)return;void (async()=>{try{const t=ss.get(TOKEN_KEY);if(t){try{const id=await acceptPortalInvite(client,t);setPortalId(id);}catch(e){setError('That invitation link could not be used: '+(e as Error).message+' Your other portals are below.');}finally{ss.set(TOKEN_KEY,'');}}const list=await store.myPortals();setPortals(list);if(list.length===1)setPortalId(list[0].id);}catch(e){setError((e as Error).message);setPortals([]);}})();},[store]);// eslint-disable-line react-hooks/exhaustive-deps
   async function auth(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!client)return;const d=new FormData(e.currentTarget),email=String(d.get('email')),password=String(d.get('password'));setBusy(true);setError('');setNotice('');
     try{if(mode==='up'){const {error}=await client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname+'#owner'}});if(error)throw error;setNotice('Check your email and click the confirmation link. Then come back here and sign in. This device remembers your invitation.');}
       else{const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error;}}
