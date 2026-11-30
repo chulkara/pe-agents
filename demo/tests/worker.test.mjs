@@ -136,6 +136,9 @@ test('the local demo API accepts only Kalling pages on loopback and completes as
   const pre=await fetch(base+'/v1/jobs',{method:'OPTIONS',headers:{Origin:'https://chulkara.github.io','Access-Control-Request-Private-Network':'true'}});
   assert.equal(pre.status,204);assert.equal(pre.headers.get('access-control-allow-private-network'),'true');assert.equal(pre.headers.get('access-control-allow-origin'),'https://chulkara.github.io');
   assert.equal((await fetch(base+'/v1/status',{headers:{Origin:'https://evil.example'}})).status,403);
+  // The firm's own domain is a Kalling page too; a look-alike domain is not.
+  for(const o of ['https://kalling.co','https://www.kalling.co']){const r=await fetch(base+'/v1/jobs',{method:'OPTIONS',headers:{Origin:o,'Access-Control-Request-Private-Network':'true'}});assert.equal(r.status,204,o);assert.equal(r.headers.get('access-control-allow-origin'),o);}
+  assert.equal((await fetch(base+'/v1/status',{headers:{Origin:'https://kalling.co.evil.example'}})).status,403,'a look-alike domain is refused');
   const {packet}=await createResearchAssignment(setup(),setup().companies[0],'Analyst');
   assert.equal((await fetch(base+'/v1/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({packet})})).status,403,'no origin, no write');
   assert.equal((await fetch(base+'/v1/jobs',{method:'POST',headers:{...kalling,'Content-Type':'text/plain'},body:JSON.stringify({packet})})).status,415);

@@ -11,7 +11,7 @@ import {localModels} from '../lib/agentProtocol.ts';
 
 export const workerVersion='kalling-worker-3';
 export const localApiPort=47311;
-export const allowedOrigins=Object.freeze(['https://chulkara.github.io','http://localhost:5173','http://127.0.0.1:5173','http://localhost:4173','http://127.0.0.1:4173']);
+export const allowedOrigins=Object.freeze(['https://kalling.co','https://www.kalling.co','https://chulkara.github.io','http://localhost:5173','http://127.0.0.1:5173','http://localhost:4173','http://127.0.0.1:4173']);
 const playbooks={'local-research-v1':'research','local-outreach-v1':'outreach','local-recast-v1':'recast','local-teaser-v1':'teaser','local-cim-v1':'cim','local-comps-v1':'comps','local-execution-v1':'execution'};
 const maxPacketBytes=(kind)=>kind==='recast'||kind==='cim'?600000:120000;
 
