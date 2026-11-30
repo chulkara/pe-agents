@@ -39,7 +39,14 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
   // The buying guide's step cards work by keyboard on a phone, and the page never scrolls sideways.
   await sp.goto(BASE+'#/buy');await sp.getByRole('heading',{name:'Buying an HVAC company'}).waitFor();
   {const r=await sp.evaluate(()=>{const l=document.querySelector('#kb-steps');return {tab:l.tabIndex,role:l.getAttribute('role'),cards:l.children.length,arrows:[...document.querySelectorAll('[aria-controls="kb-steps"]')].filter(b=>b.getBoundingClientRect().width>=44).length,wide:document.documentElement.scrollWidth};});
-   assert.deepEqual(r,{tab:0,role:'list',cards:5,arrows:2,wide:390},'the buying guide step cards work by keyboard at 390px');}
+   assert.deepEqual(r,{tab:0,role:'list',cards:5,arrows:2,wide:390},'the buying guide step cards work by keyboard at 390px');
+   // The arrows really move the cards, both ways, when pressed from the keyboard (Codex review of #50).
+   const x=()=>sp.evaluate(()=>document.querySelector('#kb-steps').scrollLeft);
+   await sp.getByRole('button',{name:'Next step'}).focus();await sp.keyboard.press('Enter');await sp.waitForTimeout(700);const right=await x();assert.ok(right>100,'Next step moves the cards right');
+   await sp.keyboard.press('Space');await sp.waitForTimeout(700);const two=await x();assert.ok(two>right+100,'Next step again moves them further');
+   await sp.getByRole('button',{name:'Previous step'}).focus();await sp.keyboard.press('Enter');await sp.waitForTimeout(700);assert.ok(await x()<two-100,'Previous step moves them back');
+   // License and financing stay headings for screen-reader navigation.
+   assert.deepEqual(await sp.locator('.kh-facts2 h3').allInnerTexts(),['The license question','Financing'],'the buying facts keep their headings');}
   // The smallest phones still in use: the longer confidentiality badge must wrap, not widen the page (Codex review of #41).
   await sp.setViewportSize({width:320,height:640});await sp.goto(BASE+'#/');await sp.waitForSelector('.ks-portal-mock');
   assert.equal(await sp.evaluate(()=>document.documentElement.scrollWidth),320,'no sideways scroll on the home page at 320px');

@@ -274,7 +274,7 @@
 .kh-gather li{padding:22px 24px}
 .kh-gather b{font-weight:500}
 .kh-facts2 li{padding:36px}
-.kh-facts2 b{font:500 clamp(26px,2.4vw,34px)/1.1 var(--k-display);letter-spacing:-.01em}
+.kh-facts2 h3{margin:0;font:500 clamp(26px,2.4vw,34px)/1.1 var(--k-display);letter-spacing:-.01em;color:#000}
 .kh-facts2 span{font-size:17px;line-height:1.55}
 .kh-violet{background:var(--k-deep);color:var(--k-seashell);border-radius:var(--kh-r);padding:72px 64px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:start}
 .kh-violet-head{display:grid;gap:20px;justify-items:start}

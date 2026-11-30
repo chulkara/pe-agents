@@ -146,17 +146,17 @@ export function BuyPage(){
         {tone:'wheat',art:<h3 className="kh-card-h">Create a profile</h3>,caption:<>Tell us who you are, the regions you want and how you plan to pay. Sellers want to know their company is going to someone capable.</>},
         {tone:'powder',art:<h3 className="kh-card-h">Sign the confidentiality agreement</h3>,caption:<>Each listing has its own confidentiality agreement. Read it and sign it online in a minute.</>},
         {tone:'violet',art:<h3 className="kh-card-h">Get approved</h3>,caption:<>An advisor reviews your request, usually within one business day. We may ask for proof of funds or a lender pre-qualification before sharing financials.</>},
-        {tone:'blue',art:<h3 className="kh-card-h">Review and ask</h3>,caption:<>See the company name, financial statements and documents. Ask questions on the listing page, then meet the owner.</>},
+        {tone:'blue',art:<h3 className="kh-card-h">Review and ask</h3>,caption:<>See the company name and the documents the owner has released, once your advisor opens the data room. Some files stay locked until a letter of intent is signed. Ask questions on the listing page, then meet the owner.</>},
         {tone:'wheat',art:<h3 className="kh-card-h">Offer and close</h3>,caption:<>Submit an indication of interest or letter of intent. Your advisor coordinates diligence, the lender and the license transition through closing.</>}]}/>
     </section>
     <section className="kh-wrap kh-sec">
       <ul className="kh-bento-tiles kh-facts2" aria-label="Before you buy">
-        <li><b>The license question</b><span>In New Jersey, an HVACR business must have a licensed master HVACR contractor as its bona fide representative. If you aren’t licensed, plan for a licensed employee or the seller to fill that role. Every listing shows how the seller expects to handle it.</span></li>
-        <li><b>Financing</b><span>Many buyers use SBA 7(a) loans with a seller note. Listings show whether the seller will consider financing. Your advisor can introduce lenders who know the HVAC trade. Kalling doesn’t lend or give lending advice.</span></li>
+        <li><h3>The license question</h3><span>In New Jersey, an HVACR business must have a licensed master HVACR contractor as its bona fide representative. If you aren’t licensed, plan for a licensed employee or the seller to fill that role. Every listing shows how the seller expects to handle it.</span></li>
+        <li><h3>Financing</h3><span>Many buyers use SBA 7(a) loans with a seller note. Listings show whether the seller will consider financing. Your advisor can introduce lenders who know the HVAC trade. Kalling doesn’t lend or give lending advice.</span></li>
       </ul>
     </section>
     <section className="kh-wrap kh-sec"><div className="kh-buyers">
-      <div className="kh-buyers-text"><h2>Your request, then the name</h2><p>Sign a listing’s confidentiality agreement online and an advisor reviews your request, usually within one business day. Once approved, you see the company’s name, financials and documents.</p></div>
+      <div className="kh-buyers-text"><h2>Your request, then the name</h2><p>Sign a listing’s confidentiality agreement online and an advisor reviews your request, usually within one business day. Once approved, you see the company’s name. Documents open as the owner releases them and your advisor publishes the data room, and some only after a signed letter of intent.</p></div>
       <BuyerChecks/>
     </div></section>
     <section className="kh-wrap kh-sec kh-endwrap"><EndCall title="Find your next company" text="Free to join, and no fee to buy." to="/account?next=profile" button="Create a buyer profile"/></section>
