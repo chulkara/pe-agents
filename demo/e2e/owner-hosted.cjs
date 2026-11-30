@@ -23,7 +23,8 @@ const row=(id,name)=>({id,firm_id:'f1',company_id:'c'+id,business_name:name,firm
     if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}});
     if(u.pathname==='/auth/v1/token')return json({access_token:jwt,token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'r1',user});
     if(u.pathname==='/auth/v1/user')return json(user);
-    if(u.pathname==='/rest/v1/kalling_portals')return json(onePortal?[row('p1','Russo Heating & Air')]:[row('p1','Russo Heating & Air'),row('p2','Shore Mechanical')]);
+    // The portal list answers a little late, as a real network would, so no check can pass on timing alone (Codex review 6 of #53).
+    if(u.pathname==='/rest/v1/kalling_portals'){await new Promise(t=>setTimeout(t,250));return json(onePortal?[row('p1','Russo Heating & Air')]:[row('p1','Russo Heating & Air'),row('p2','Shore Mechanical')]);}
     if(u.pathname.startsWith('/rest/v1/rpc/kalling_portal_accept')){accepts.push(r.request().postDataJSON()?.p_token);return accepts.length===1?json({message:'Service unavailable'},503):json({message:'This invitation has already been used'},400);}
     return json([]);});
   const p=await ctx.newPage();p.on('pageerror',e=>{if(!/@vite\/client/.test(e.stack||''))errs.push(e.message);}); // the dev server's live-reload socket cannot reach the proxied name
@@ -47,9 +48,9 @@ const row=(id,name)=>({id,firm_id:'f1',company_id:'c'+id,business_name:name,firm
   await p.reload();await p.getByText(/can no longer be used/).waitFor({timeout:10000});
   assert.deepEqual(accepts,[REAL_TOKEN,REAL_TOKEN],'the reload retried the invitation');
   assert.equal(await p.evaluate(()=>sessionStorage.getItem('kalling-portal-invite')),null,'a used invitation is dropped');
-  assert.ok(await p.getByText('Shore Mechanical').isVisible(),'the portals still show');
+  await p.getByRole('button',{name:/Shore Mechanical/}).waitFor({timeout:10000}); // the portals still show
   // An owner with a single portal normally goes straight in, but a pending retry keeps the reload message on screen.
   onePortal=true;accepts.length=0;await p.evaluate(t=>sessionStorage.setItem('kalling-portal-invite',t),REAL_TOKEN);await p.reload();
-  await p.getByText(/could not open your invitation just now/).waitFor({timeout:10000});
-  assert.ok(await p.getByText('Russo Heating & Air').isVisible(),'the single portal is offered, with the message above it');
+  await p.getByRole('button',{name:/Russo Heating & Air/}).waitFor({timeout:10000});
+  assert.ok(await p.getByText(/could not open your invitation just now/).isVisible(),'the single portal is offered, with the retry message still above it');
   assert.deepEqual(errs,[]);console.log('owner on a deployed address: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});
