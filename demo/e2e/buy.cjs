@@ -17,7 +17,7 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   assert.match(await p.locator('.kb3-hero-list').innerText(),/Central Jersey, NJ[\s\S]*KL-1047[\s\S]*\$3\.4M[\s\S]*\$860K[\s\S]*Live/);
   assert.match(await p.locator('.kb3-hero-nda').innerText(),/Confidentiality agreement, KL-1047[\s\S]*Sign and request access/);
   assert.equal(await p.locator('.kb3-hero-visual').getAttribute('aria-hidden'),'true','the screens are pictures; the words say it');
-  assert.deepEqual(await p.locator('.kb3-facts li').allInnerTexts(),['No fee to buy','Listings published by an advisor','Company name after approval','Requests reviewed within one business day']);
+  assert.deepEqual(await p.locator('.kb3-facts li').allInnerTexts(),['A named advisor through closing','Listings published by an advisor','Company name after approval','Requests reviewed within one business day']);
   // Proof and buyer stories wait for real ones (Karan, Dec 1): nothing renders until they exist.
   assert.equal(await p.locator('.kb3-proof,.kb3-stories').count(),0,'no proof strip or stories until there are real ones');
   // For sale now: four live listings, each a link, plus the way to all of them.
@@ -57,8 +57,9 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   // With Kalling, or on your own: two cards with the same six points, honest where they are the same.
   assert.deepEqual(await p.locator('.kb3-plan h3').allInnerTexts(),['With Kalling','On your own']);
   for(const i of [0,1])assert.equal(await p.locator('.kb3-plan').nth(i).locator('li').count(),6);
-  assert.match(await p.locator('.kb3-plan').nth(0).locator('li').last().innerText(),/Fee to the buyer\s+None/);
-  assert.match(await p.locator('.kb3-plan').nth(1).locator('li').last().innerText(),/Fee to the buyer\s+None/);
+  assert.match(await p.locator('.kb3-plan').nth(0).locator('li').last().innerText(),/What you pay\s+A success fee, paid at closing/);
+  assert.match(await p.locator('.kb3-plan').nth(1).locator('li').last().innerText(),/What you pay\s+No fee to Kalling/);
+  assert.doesNotMatch(await p.locator('main,body').first().innerText(),/no fee to buy|free to join/i,'buyers pay a success fee (Karan, Dec 1): the page never says buying is free');
   assert.match(await p.locator('.kb3-compare').innerText(),/your own lawyer and accountant/);
   // Whoever is buying: the four kinds of buyer the profile asks about.
   assert.deepEqual(await p.locator('.kb3-kinds h3').allInnerTexts(),['Owner-operator','Search fund','Strategic HVAC operator','Private equity / family office']);

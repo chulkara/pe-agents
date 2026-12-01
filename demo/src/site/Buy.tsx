@@ -51,7 +51,7 @@ export function BuyPage(){
       </div>
     </section>
     <Stories/>
-    <section className="kh-wrap kh-sec kh-endwrap"><EndCall photo={photos.office} title="Find your next company" text="Free to join, and no fee to buy." to="/account?next=profile" button="Create a buyer profile"/></section>
+    <section className="kh-wrap kh-sec kh-endwrap"><EndCall photo={photos.office} title="Find your next company" text="A named advisor from first look to closing day." to="/account?next=profile" button="Create a buyer profile"/></section>
   </div>;
 }
 
@@ -68,7 +68,7 @@ function Hero({live}:{live:ViewListing[]}){
   return <section className="kh-wrap kb3-hero">
     <div className="kb3-hero-text">
       <h1 className="ks-display kh-title kh-title-sub">Buying an HVAC company</h1>
-      <p className="kb3-lede">Heating, cooling and refrigeration companies for sale in New Jersey and New York, a named advisor, and no fee to buy. You see a company’s name once its owner approves you.</p>
+      <p className="kb3-lede">Heating, cooling and refrigeration companies for sale in New Jersey and New York, and a named advisor through closing. You see a company’s name once its owner approves you.</p>
       <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a><a className="ks-btn" href={href('/listings')}>See companies for sale</a></div>
     </div>
     <div className="kb3-hero-visual" aria-hidden="true">
@@ -84,7 +84,7 @@ function Hero({live}:{live:ViewListing[]}){
       </>}
     </div>
     <ul className="kb2-facts kb3-facts" aria-label="Buying through Kalling">
-      <li><Check size={16} aria-hidden="true"/>No fee to buy</li><li><Check size={16} aria-hidden="true"/>Listings published by an advisor</li>
+      <li><Check size={16} aria-hidden="true"/>A named advisor through closing</li><li><Check size={16} aria-hidden="true"/>Listings published by an advisor</li>
       <li><Check size={16} aria-hidden="true"/>Company name after approval</li><li><Check size={16} aria-hidden="true"/>Requests reviewed within one business day</li>
     </ul>
   </section>;
@@ -127,7 +127,7 @@ function Journey({l}:{l?:ViewListing}){
   const key=(e:KeyboardEvent)=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();const n=(k+d+steps.length)%steps.length;setK(n);tabs.current[n]?.focus();};
   const s=steps[k];
   return <section className="kh-wrap kh-sec kb3-journey" aria-labelledby="kb3-journey-h">
-    <div className="kb2-head"><div><h2 id="kb3-journey-h">From first look to closing day</h2><p>Free to join, and no fee to buy. Buyers and owners meet once the owner says yes.</p></div></div>
+    <div className="kb2-head"><div><h2 id="kb3-journey-h">From first look to closing day</h2><p>Buyers and owners meet once the owner says yes.</p></div></div>
     <div className="kb3-tabs" role="tablist" aria-label="How buying works" onKeyDown={key}>
       {steps.map((x,i)=><button key={x.tab} ref={e=>{tabs.current[i]=e;}} role="tab" id={'kb3-tab-'+i} aria-selected={i===k} aria-controls="kb3-step" tabIndex={i===k?0:-1} className="kb3-tab" onClick={()=>setK(i)}><span className="kb3-tab-n" aria-hidden="true">{i+1}</span>{x.tab}</button>)}
     </div>
@@ -233,7 +233,7 @@ const compare:[string,string,string][]=[
   ['The seller’s documents','A data room the owner approves, with your name on every page','Files sent by email'],
   ['Lenders','An advisor can introduce lenders who know the HVAC trade','Finding a lender yourself'],
   ['The license question','Each listing says how the seller expects to handle it','Working it out with the seller'],
-  ['Fee to the buyer','None','None'],
+  ['What you pay','A success fee, paid at closing','No fee to Kalling'],
 ];
 function Compare(){
   return <section className="kh-wrap kh-sec kb3-compare" aria-labelledby="kb3-compare-h">
