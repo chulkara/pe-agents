@@ -32,9 +32,9 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
    assert.equal(await bg(p,out),'transparent','outline at rest is transparent');
    await p.mouse.move(ob.x+ob.width/2,ob.y+ob.height/2);await p.waitForTimeout(250);assert.equal(await bg(p,out),'transparent','outline stays transparent on hover');
    // Play and pause are Petrol, darker on hover
-   await p.evaluate(()=>document.querySelector('.kf').scrollIntoView({block:'center'}));const pb=await p.locator('.kf-play').boundingBox();
-   await p.mouse.move(5,5);await p.waitForTimeout(200);assert.equal(await bg(p,'.kf-play'),'#3E4B8D','play at rest is the dark blue');
-   await p.mouse.move(pb.x+pb.width/2,pb.y+pb.height/2);await p.waitForTimeout(250);assert.equal(await bg(p,'.kf-play'),'#353F78','play hover darkens');
+   await p.evaluate(()=>document.querySelector('.kf').scrollIntoView({block:'center'}));const pb=await p.locator('.kf .kf-play').boundingBox();
+   await p.mouse.move(5,5);await p.waitForTimeout(200);assert.equal(await bg(p,'.kf .kf-play'),'#3E4B8D','play at rest is the dark blue');
+   await p.mouse.move(pb.x+pb.width/2,pb.y+pb.height/2);await p.waitForTimeout(250);assert.equal(await bg(p,'.kf .kf-play'),'#353F78','play hover darkens');
    // Keyboard focus is visible: a 2px Indigo ring
    await p.evaluate(()=>scrollTo(0,0));await p.keyboard.press('Tab');let ring;for(let i=0;i<12;i++){ring=await p.evaluate(()=>{const e=document.activeElement,c=getComputedStyle(e);return {cls:e.className,style:c.outlineStyle,w:c.outlineWidth};});if(/ks-btn-primary/.test(ring.cls))break;await p.keyboard.press('Tab');}
    assert.equal(ring.style,'solid');assert.equal(ring.w,'2px','focus ring on the primary button');

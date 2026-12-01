@@ -30,12 +30,26 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
    assert.equal(await p.locator('.kf .kf-tag').innerText(),'Sample');assert.equal(await p.locator('.kw .kf-tag').innerText(),'Sample');
    const prices=await p.locator('.kw-offer dd').evaluateAll(d=>d.map(x=>x.textContent));assert.ok(prices.some(x=>/^\$1\.\d+M$/.test(x)),'offer prices are shown in dollars');
    assert.match(await p.locator('.kw .kf-sr').innerText(),/3 sample offers/,'the comparison has a text summary');
-   // The opening photograph: its sample notes arrive one by one once it is on screen, and say Sample.
+   // The opening photograph walks through four stages of a sample sale: notes arrive one by one once it is on
+   // screen, every figure names its source, and the row of stage pictures swaps the photo and the notes.
    await p.evaluate(()=>document.querySelector('.kb').scrollIntoView({block:'center'}));
    await p.waitForFunction(()=>document.querySelectorAll('.kb-notes li.on').length===3,null,{timeout:8000});
    assert.equal(await p.locator('.kb .kb-tag').innerText(),'Sample');
-   assert.match(await p.locator('.kb-notes').innerText(),/Offer received: \$1\.\d+M/,'the offer note shows a sample price in dollars');
+   assert.deepEqual(await p.locator('.kb-rail .kb-label').allInnerTexts(),['Value','Prepare','Meet buyers','Close']);
    assert.equal(await p.locator('.kb-notes').getAttribute('aria-hidden'),'true','the notes are decorative; the caption says them in words');
+   assert.match(await p.locator('.kb figcaption').innerText(),/Close: Offer received: \$1\.\d+M/,'the caption says every stage in words');
+   // It moves on to the next stage by itself while on screen.
+   await p.waitForFunction(()=>document.querySelector('.kb-rail [aria-pressed="true"]')?.innerText==='Prepare',null,{timeout:12000});
+   // Picking a stage shows it, swaps the photo and stops the moving.
+   await p.locator('.kb-rail button',{hasText:'Value'}).click();
+   await p.waitForFunction(()=>document.querySelectorAll('.kb-notes li.on').length===3,null,{timeout:8000});
+   assert.match(await p.locator('.kb-notes').innerText(),/Estimate ready: \$1\.\d+M to \$1\.\d+M\s+From pl-2025\.pdf, page 1 and tax-return-2025\.pdf, page 3/,'the estimate names the documents it came from');
+   await p.locator('.kb-rail button',{hasText:'Close'}).click();
+   await p.waitForFunction(()=>document.querySelectorAll('.kb-notes li.on').length===3,null,{timeout:8000});
+   assert.match(await p.locator('.kb-notes').innerText(),/Offer received: \$1\.\d+M/,'the offer note shows a sample price in dollars');
+   assert.equal(await p.locator('.kb-photo.on').getAttribute('class'),'kb-photo kb-photo-close on','the Close photo is showing');
+   assert.equal(await p.getByRole('button',{name:'Play the sale stages'}).count(),1,'choosing a stage pauses it');
+   await p.waitForTimeout(6500);assert.equal(await p.locator('.kb-rail [aria-pressed="true"]').innerText(),'Close','a chosen stage stays');
    // The mission and the closing motto.
    assert.equal(await p.locator('#kh-mission').innerText(),'We make buying and selling a business as frictionless as possible.');
    assert.equal(await p.locator('.kh-end h2').innerText(),'Here to help you find your Kalling.');
@@ -47,6 +61,8 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
    await p.waitForTimeout(7000);assert.equal(await stage(p),'Getting ready','reduced motion never moves by itself');
    assert.equal(await p.locator('.kw').getAttribute('class'),'kw','the offers belt and drifting cards stay still');
    assert.equal(await p.locator('.kb-notes li.on').count(),3,'with reduced motion the photo notes are all shown at once');
+   assert.equal(await p.getByRole('button',{name:'Play the sale stages'}).count(),1,'with reduced motion the stages start paused');
+   assert.equal(await p.locator('.kb-rail [aria-pressed="true"]').innerText(),'Value','and never move on by themselves');
    await p.getByRole('button',{name:'Play the example sale'}).click();await p.waitForFunction(()=>document.querySelector('.kf-steps [aria-pressed="true"]').innerText!=='Getting ready',null,{timeout:9000});
    await p.context().close();}
 
@@ -57,6 +73,13 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
    assert.deepEqual(out,[],`every card stays inside its panel at ${w}px`);
    const small=await p.evaluate(()=>[...document.querySelectorAll('.kf-steps button,.kf-play')].filter(e=>e.getBoundingClientRect().height<44).length);
    assert.equal(small,0,`stage buttons are at least 44px tall at ${w}px`);
+   // The opening photograph: notes and stage buttons stay inside it, never overlap, and are big enough to tap.
+   await p.evaluate(()=>document.querySelector('.kb').scrollIntoView({block:'center'}));
+   await p.locator('.kb-rail button',{hasText:'Meet buyers'}).click();await p.waitForFunction(()=>document.querySelectorAll('.kb-notes li.on').length===3,null,{timeout:8000});
+   const fit=await p.evaluate(()=>{const box=document.querySelector('.kb').getBoundingClientRect(),notes=document.querySelector('.kb-notes').getBoundingClientRect(),rail=document.querySelector('.kb-rail').getBoundingClientRect();
+     const inside=r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1;
+     return {notes:inside(notes),rail:inside(rail),apart:notes.bottom<=rail.top,small:[...document.querySelectorAll('.kb-rail button')].filter(e=>e.getBoundingClientRect().height<44||e.getBoundingClientRect().width<44).length};});
+   assert.deepEqual(fit,{notes:true,rail:true,apart:true,small:0},`the opening photograph fits together at ${w}px`);
    // The stage list keeps the same height whichever stage is shown, so the page does not jump.
    const heights=[];for(const n of ['Getting ready','Sold']){await p.getByRole('button',{name:n}).click();await p.waitForTimeout(200);heights.push(await p.evaluate(()=>document.querySelector('.kf').getBoundingClientRect().height));}
    assert.ok(Math.abs(heights[0]-heights[1])<2,`the flow keeps its height at ${w}px (${heights})`);

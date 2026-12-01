@@ -144,8 +144,9 @@
 
 /* The opening photograph, with the sale's notes on frosted glass (after Mollie and Revolut) */
 .kb{position:relative;margin:0;border-radius:var(--kh-r);overflow:hidden;width:100%;height:clamp(440px,46vw,640px);background:var(--k-deep);isolation:isolate}
-.kb-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
-.kb::after{content:"";position:absolute;inset:0;background:linear-gradient(20deg,rgba(15,15,72,.6),rgba(15,15,72,.15) 45%,transparent 70%);z-index:0;pointer-events:none}
+.kb-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;opacity:0;transition:opacity .8s ease}
+.kb-photo.on{opacity:1}
+.kb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,15,72,.42),transparent 34%,transparent 58%,rgba(15,15,72,.62));z-index:0;pointer-events:none}
 .kb .kb-tag{position:absolute;top:24px;right:24px;z-index:1;font:var(--k-type-pill);padding:4px 10px;border-radius:999px;background:rgba(247,243,237,.85);color:#000}
 .kb-notes{position:absolute;left:32px;bottom:32px;z-index:1;display:grid;gap:10px;margin:0;padding:0;list-style:none;width:min(360px,calc(100% - 64px))}
 .kb-notes li{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;color:var(--k-seashell);background:rgba(247,243,237,.14);border:1px solid rgba(247,243,237,.22);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);opacity:0;transform:translateY(10px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
@@ -154,13 +155,35 @@
 .kb-notes li>span:last-child{display:grid;gap:2px}
 .kb-notes b{font:600 15px/1.3 var(--k-font-ui)}
 .kb-notes small{font:var(--k-type-caption);opacity:.82}
-@media (prefers-reduced-motion:reduce){.kb-notes li{transition:none}}
+/* The opening photograph's notes sit top left (the stage pictures take the bottom edge) */
+.kb .kb-notes{top:32px;bottom:auto;width:min(400px,calc(100% - 64px))}
+.kb .kb-notes li{background:rgba(26,30,72,.36)}
+/* The row of stage pictures along the bottom (after Mollie): label over a small photo, a bar that fills while a stage plays */
+.kb-rail{position:absolute;left:32px;right:32px;bottom:24px;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,148px)) 44px;justify-content:center;align-items:end;gap:12px}
+.kb-rail>button:not(.kb-play){position:relative;display:grid;gap:6px;padding:0 0 8px;border:0;background:none;color:rgba(247,243,237,.78);font:600 13px/1.2 var(--k-font-ui);text-align:left;cursor:pointer;min-height:44px}
+.kb-rail>button[aria-pressed=true]{color:var(--k-seashell)}
+.kb-thumb{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;opacity:.72;outline:1px solid rgba(247,243,237,.25);outline-offset:-1px;transition:opacity .2s ease,outline-color .2s ease}
+.kb-rail>button[aria-pressed=true] .kb-thumb{opacity:1;outline:2px solid var(--k-seashell);outline-offset:-2px}
+@media (hover:hover){.kb-rail>button:not(.kb-play):hover{color:var(--k-seashell)}.kb-rail>button:not(.kb-play):hover .kb-thumb{opacity:1}}
+.kb-rail>button:focus-visible{outline:2px solid var(--k-seashell);outline-offset:3px;border-radius:10px}
+.kb-prog{position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:rgba(247,243,237,.22);overflow:hidden}
+.kb-prog::after{content:"";position:absolute;inset:0;background:var(--k-seashell);transform:scaleX(0);transform-origin:left}
+.kb-rail>button[aria-pressed=true] .kb-prog::after{transform:scaleX(1)}
+.kb-rail>button[aria-pressed=true] .kb-prog.run::after{animation:kb-fill linear both;animation-duration:inherit}
+@keyframes kb-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.kb-play{align-self:end;margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){.kb-notes li,.kb-photo,.kb-thumb{transition:none}.kb-prog.run::after{animation:none}}
 @media (max-width:760px){
   .kb{height:540px}
   .kb-photo{object-position:42% 50%}
-  .kb::after{background:linear-gradient(0deg,rgba(15,15,72,.55),transparent 60%)}
   .kb-notes{left:16px;right:16px;bottom:16px;width:auto}
+  .kb .kb-notes{top:56px;width:auto}
   .kb .kb-tag{top:16px;right:16px}
+  .kb::after{background:linear-gradient(180deg,rgba(15,15,72,.5),transparent 55%,rgba(15,15,72,.62))}
+  .kb-rail{left:12px;right:12px;bottom:12px;grid-template-columns:repeat(4,minmax(0,1fr)) 44px;gap:6px;align-items:stretch}
+  .kb-rail>button:not(.kb-play){align-content:start}
+  .kb-rail>button:not(.kb-play){font-size:12.5px;text-align:center;padding:0 2px 10px}
+  .kb-play{margin-bottom:4px}
 }
 
 /* A full-width band of midnight violet, for the one dark moment on the page (after Revolut and Robinhood) */

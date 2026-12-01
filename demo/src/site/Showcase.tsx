@@ -4,7 +4,8 @@
 // lib/saleReady.ts) and labelled Sample. Motion pauses off screen, on hover or focus, when the tab is hidden, and
 // never starts by itself for people who ask for reduced motion (WCAG 2.2.2). Nothing here sends or saves anything.
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Banknote,BadgeCheck,Lock,Calculator,Check,ClipboardCheck,FileCheck,FileText,Handshake,KeyRound,Landmark,LoaderCircle,MessageSquareText,Pause,Play,Scale,ShieldCheck,Sparkles,TriangleAlert,UserRound,Users} from 'lucide-react';
+import {Banknote,BadgeCheck,Lock,Calculator,Check,ClipboardCheck,FileCheck,FileText,Handshake,KeyRound,Landmark,LoaderCircle,MessageSquareText,Pause,Play,Scale,ShieldCheck,Sparkles,TrendingUp,TriangleAlert,UserRound,Users} from 'lucide-react';
+import {heroScenes,heroScenesText,type SceneIcon,type SceneKey} from '../../lib/heroScenes';
 import {saleStages} from '../../lib/ownerHome';
 import {saleReadyReport} from '../../lib/saleReady';
 import {money} from '../../lib/hvacValuation';
@@ -173,13 +174,41 @@ export function SaleNotes({className=''}:{className?:string}){
   </ul>;
 }
 
-/** The opening photograph: an HVAC crew at work on a rooftop, with the sale moving quietly in the corner. */
+/** The opening photograph walks through four stages of a sample sale (after Mollie's scene rail): a row of small
+ *  pictures under it swaps the photo and its three notes, and every figure in a note says where it came from
+ *  (lib/heroScenes.ts). It moves on by itself only while on screen, stops when someone picks a stage or presses
+ *  pause, and never moves for people who ask for reduced motion (WCAG 2.2.2). The notes are decorative; the caption
+ *  says all four stages in words. */
+const sceneIcon:Record<SceneIcon,ReactNode>={value:<Calculator size={18}/>,pay:<Banknote size={18}/>,lock:<Lock size={18}/>,lift:<TrendingUp size={18}/>,draft:<FileText size={18}/>,approve:<ShieldCheck size={18}/>,buyers:<Users size={18}/>,checked:<BadgeCheck size={18}/>,advisor:<UserRound size={18}/>,offer:<Banknote size={18}/>,compare:<Scale size={18}/>,decide:<Handshake size={18}/>};
+const scenePhoto:Record<SceneKey,typeof photos.rooftop>={value:photos.rooftop,prepare:photos.condensers,buyers:photos.meeting,close:photos.office};
+const SCENE_MS={first:500,next:1100,hold:3400};
+const sceneMs=SCENE_MS.first+SCENE_MS.next*2+SCENE_MS.hold;
 export function HeroBand(){
-  return <figure className="kb">
-    <Pic p={photos.rooftop} className="kb-photo" sizes="(max-width:1360px) 100vw, 1360px" eager/>
+  const scenes=heroScenes();
+  const [box,visible]=useOnScreen<HTMLElement>();
+  const still=reduced();
+  const [i,setI]=useState(0),[n,setN]=useState(still?3:0),[playing,setPlaying]=useState(!still);
+  useEffect(()=>{if(still||!visible)return;
+    if(n>=3&&!playing)return;
+    const t=window.setTimeout(()=>{if(n<3)setN(n+1);else{setI(k=>(k+1)%scenes.length);setN(0);}},n===0?SCENE_MS.first:n<3?SCENE_MS.next:SCENE_MS.hold);
+    return()=>clearTimeout(t);},[n,i,visible,still,playing,scenes.length]);
+  const choose=(k:number)=>{setPlaying(false);setI(k);setN(still?3:0);};
+  const scene=scenes[i];
+  return <figure className="kb" ref={box}>
+    {scenes.map((s,k)=><Pic key={s.key} p={scenePhoto[s.key]} className={'kb-photo kb-photo-'+s.key+(k===i?' on':'')} sizes="(max-width:1360px) 100vw, 1360px" eager={k===0}/>)}
     <span className="kf-tag kb-tag">Sample</span>
-    <SaleNotes/>
-    <figcaption className="kf-sr">A heating and cooling crew at work on a rooftop. Sample updates from a sale: {saleNotesText()}.</figcaption>
+    <ul className="kb-notes" aria-hidden="true">
+      {scene.notes.map((x,k)=><li key={scene.key+x.title} className={k<n?'on':''}><span>{sceneIcon[x.icon]}</span><span><b>{x.title}</b><small>{x.source}</small></span></li>)}
+    </ul>
+    <div className="kb-rail" role="group" aria-label="Stages of a sample sale">
+      {scenes.map((s,k)=><button type="button" key={s.key} aria-pressed={k===i} onClick={()=>choose(k)}>
+        <Pic p={scenePhoto[s.key]} className="kb-thumb" sizes="160px"/>
+        <span className="kb-label">{s.label}</span>
+        <i className={'kb-prog'+(k===i&&playing&&visible&&!still?' run':'')} key={k===i?'run'+i:'idle'} style={{animationDuration:sceneMs+'ms'}}/>
+      </button>)}
+      <button type="button" className="kf-play kb-play" onClick={()=>{if(playing)setPlaying(false);else{setPlaying(true);if(n>=3){setI(k=>(k+1)%scenes.length);setN(0);}}}} aria-label={playing?'Pause the sale stages':'Play the sale stages'}>{playing?<Pause size={14}/>:<Play size={14}/>}</button>
+    </div>
+    <figcaption className="kf-sr">A sample sale in four stages, over photographs of heating and cooling work. {heroScenesText(scenes)}.</figcaption>
   </figure>;
 }
 
