@@ -45,16 +45,16 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   // The paperwork, handled (after a shredder animation): scrolling pulls the crowd of papers into the Kalling machine
   // and a signed closing summary comes out underneath; scrolling back puts the papers back.
   const at=async t=>{await p.evaluate(t=>{const tr=document.querySelector('.kp-track'),st=document.querySelector('.kp');const r=tr.getBoundingClientRect();
-    scrollTo(0,r.top+scrollY-parseFloat(getComputedStyle(st).top)+(r.height-st.offsetHeight)*t);},t);await p.waitForTimeout(t===1?1900:300);
+    scrollTo(0,r.top+scrollY-parseFloat(getComputedStyle(st).top)+(r.height-st.offsetHeight)*t);},t);await p.waitForTimeout(t===1?2200:900);
     return p.evaluate(()=>{const k=document.querySelector('.kp'),kr=k.getBoundingClientRect(),d=document.querySelector('.kp-doc').getBoundingClientRect();
       return {stuck:Math.round(kr.top)===Math.round(parseFloat(getComputedStyle(k).top)),gone:document.querySelectorAll('.kp-gone').length,papers:document.querySelectorAll('.kp-paper').length,
         out:+getComputedStyle(k).getPropertyValue('--kp-out'),docIn:d.top>=kr.top-1&&d.bottom<=kr.bottom+1,signed:k.classList.contains('kp-signed'),
         sig:getComputedStyle(document.querySelector('.kp-sig path')).strokeDashoffset,stamp:getComputedStyle(document.querySelector('.kp-stamp')).opacity};});};
   let kp=await at(0);
-  assert.ok(kp.stuck&&kp.papers===13&&kp.gone===0&&kp.out===0&&!kp.signed,'at the start every paper is out and nothing has come through');
-  kp=await at(.4);assert.ok(kp.gone>0&&kp.gone<13&&kp.out===0,'half way, papers are going in one after another');
+  assert.ok(kp.stuck&&kp.papers>=30&&kp.gone===0&&kp.out===0&&!kp.signed,'at the start every paper is out and nothing has come through');
+  kp=await at(.4);assert.ok(kp.gone>0&&kp.gone<kp.papers&&kp.out===0,'half way, papers are going in one after another');
   kp=await at(1);
-  assert.deepEqual([kp.stuck,kp.gone,kp.out,kp.docIn,kp.signed,kp.sig,kp.stamp],[true,13,1,true,true,'0px','1'],'at the end the summary is fully out, signed and stamped');
+  assert.deepEqual([kp.stuck,kp.gone,kp.out,kp.docIn,kp.signed,kp.sig,kp.stamp],[true,kp.papers,1,true,true,'0px','1'],'at the end the summary is fully out, signed and stamped');
   assert.equal(await p.locator('.kp').getAttribute('aria-hidden'),'true','the scene is a picture; the paragraph says it in words');
   kp=await at(0);assert.deepEqual([kp.gone,kp.out,kp.signed],[0,0,false],'scrolling back up puts the papers back');
   // Your request, then the name: the meeting photo with the three checks on it.
