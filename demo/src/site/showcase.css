@@ -194,7 +194,7 @@
 
 /* First screen, version a (Mollie): headline left, words and buttons right, the photo straight after */
 .kh-hero-a{justify-items:stretch;text-align:left;padding-left:40px;padding-right:40px}
-.kh-hero-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:40px;align-items:end;width:100%}
+.kh-hero-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,320px);gap:32px;align-items:end;width:100%}
 .kh .kh-hero-a .kh-title{font-size:clamp(38px,min(5.8vw,10svh),84px)!important}
 .kh-hero-side{display:grid;gap:22px;justify-items:start;padding-bottom:.4em}
 .kh .kh-hero-a .kh-lede{margin:0;text-align:left;max-width:36ch;font-size:17px}
