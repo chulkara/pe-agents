@@ -3,7 +3,7 @@
 /* First screen: words and two doors on the left, the condensers photo with a live listing on the right */
 .kb2-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:48px;align-items:center;padding-top:clamp(40px,7svh,88px)}
 .kb2 .kb2-hero .kh-title-sub{text-align:left;margin:0}
-.kb2-lede{margin:24px 0 0;font:400 18px/1.55 var(--k-font-ui);color:var(--k-grey-1);max-width:44ch}
+.kb2 .kb2-hero .kb2-lede{margin:24px 0 0;font:400 18px/1.55 var(--k-font-ui);color:var(--k-grey-1);max-width:44ch}
 .kb2-hero .kh-actions{justify-content:flex-start;margin-top:32px}
 .kb2-hero-photo{position:relative;border-radius:var(--kh-r);overflow:hidden;min-height:clamp(420px,46vw,560px);background:var(--k-deep)}
 .kb2-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -104,7 +104,7 @@
   .kb2-math-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:640px){
-  .kb2-lede{font-size:17px}
+  .kb2 .kb2-hero .kb2-lede{font-size:17px}
   .kb2-hero .kh-actions .ks-btn{flex:1 1 100%;justify-content:center}
   .kb2-hero-photo{min-height:460px;border-radius:24px}
   .kb2-lcard{left:12px;right:12px;bottom:12px;padding:16px}
