@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {buyMath,buyMathStart} from '../lib/buyMath.ts';
+import {buyMath,buyMathStart,BUYER_FEE_PCT} from '../lib/buyMath.ts';
 import {sbaCheck,sbaDefaults,annualPayment} from '../lib/sba.ts';
 
 test('starts at 10% cash, a 5% standby note and the listing pages\' example rate', ()=>{
@@ -23,4 +23,11 @@ test('says plainly when a structure does not work', ()=>{
   const tight=buyMath({price:3400000,sde:400000,cashPct:10,notePct:5,ratePct:12});
   assert.ok(!tight.ok);assert.match(tight.summary,/typically need at least 1\.25x/);
   for(const m of [thin,tight])assert.ok(!m.summary.includes('--'));
+});
+
+test('adds Kalling\'s 8% buyer fee at closing on top of the buyer\'s cash, outside the SBA equity', ()=>{
+  assert.equal(BUYER_FEE_PCT,8);
+  const m=buyMath({price:3400000,sde:860000,...buyMathStart});
+  assert.equal(m.fee,272000);assert.equal(m.buyerCash,340000);assert.equal(m.cashAtClosing,612000);
+  assert.equal(m.loan,2890000,'the fee does not change the loan');
 });

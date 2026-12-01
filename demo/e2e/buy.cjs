@@ -42,7 +42,7 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   // What it takes to buy: the first listing to start, worked out by lib/buyMath.ts.
   const rows=async()=>Object.fromEntries((await p.locator('.kb2-rows div').evaluateAll(d=>d.map(x=>[x.querySelector('dt').textContent,x.querySelector('dd').textContent]))));
   let r=await rows();
-  assert.equal(r['Asking price'],'$3,400,000');assert.equal(r['Your cash'],'$340,000');assert.equal(r['Seller note'],'$170,000');assert.equal(r['SBA loan, 10 years'],'$2,890,000');
+  assert.equal(r['Asking price'],'$3,400,000');assert.equal(r['Your cash'],'$340,000');assert.equal(r['Kalling’s fee, 8% at closing'],'$272,000');assert.equal(r['Your cash at closing, with the fee'],'$612,000');assert.equal(r['Seller note'],'$170,000');assert.equal(r['SBA loan, 10 years'],'$2,890,000');
   assert.equal(await p.locator('.kb2-result-figure').innerText(),'$38,996');assert.equal(r['Coverage'],'1.65×');
   assert.match(await p.locator('.kb2-verdict').innerText(),/^Coverage is 1\.65×, above the 1\.25× SBA lenders typically need\.$/);
   // Another listing changes every figure.
@@ -57,7 +57,7 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   // With Kalling, or on your own: two cards with the same six points, honest where they are the same.
   assert.deepEqual(await p.locator('.kb3-plan h3').allInnerTexts(),['With Kalling','On your own']);
   for(const i of [0,1])assert.equal(await p.locator('.kb3-plan').nth(i).locator('li').count(),6);
-  assert.match(await p.locator('.kb3-plan').nth(0).locator('li').last().innerText(),/What you pay\s+A success fee, a percentage of the price, paid at closing/);
+  assert.match(await p.locator('.kb3-plan').nth(0).locator('li').last().innerText(),/What you pay\s+A success fee of 8% of the price, paid at closing/);
   assert.match(await p.locator('.kb3-plan').nth(1).locator('li').last().innerText(),/What you pay\s+No fee to Kalling/);
   assert.doesNotMatch(await p.locator('main,body').first().innerText(),/no fee to buy|free to join/i,'buyers pay a success fee (Karan, Dec 1): the page never says buying is free');
   assert.match(await p.locator('.kb3-compare').innerText(),/your own lawyer and accountant/);

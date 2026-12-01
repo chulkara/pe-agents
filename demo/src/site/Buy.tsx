@@ -1,6 +1,6 @@
 import {useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import {Bell,Check,FileText,Lock} from 'lucide-react';
-import {buyMath,buyMathStart} from '../../lib/buyMath';
+import {buyMath,buyMathStart,BUYER_FEE_PCT} from '../../lib/buyMath';
 import {SBA_MIN_COVERAGE} from '../../lib/sba';
 import {money} from '../../lib/hvacValuation';
 import {buyerTypes,fundBands,regionState,type BuyerType} from '../../lib/brokerage';
@@ -213,6 +213,8 @@ function BuyMathSection({live}:{live:ViewListing[]}){
           <div><dt>Your cash</dt><dd>{dollars(m.buyerCash)}</dd></div>
           <div><dt>Seller note</dt><dd>{dollars(m.sellerNote)}</dd></div>
           <div><dt>SBA loan, {m.years} years</dt><dd>{dollars(m.loan)}</dd></div>
+          <div><dt>Kalling’s fee, {BUYER_FEE_PCT}% at closing</dt><dd>{dollars(m.fee)}</dd></div>
+          <div><dt>Your cash at closing, with the fee</dt><dd>{dollars(m.cashAtClosing)}</dd></div>
           <div><dt>Earnings before your pay</dt><dd>{dollars(l.sde)}</dd></div>
           <div><dt>Left after {dollars(m.salary)} pay and the loan</dt><dd>{dollars(m.afterDebt)}</dd></div>
           <div><dt>Coverage</dt><dd>{m.dscr===null?'No loan':m.dscr.toFixed(2)+'×'}</dd></div>
@@ -233,7 +235,7 @@ const compare:[string,string,string][]=[
   ['The seller’s documents','A data room the owner approves, with your name on every page','Files sent by email'],
   ['Lenders','An advisor can introduce lenders who know the HVAC trade','Finding a lender yourself'],
   ['The license question','Each listing says how the seller expects to handle it','Working it out with the seller'],
-  ['What you pay','A success fee, a percentage of the price, paid at closing','No fee to Kalling'],
+  ['What you pay',`A success fee of ${BUYER_FEE_PCT}% of the price, paid at closing`,'No fee to Kalling'],
 ];
 function Compare(){
   return <section className="kh-wrap kh-sec kb3-compare" aria-labelledby="kb3-compare-h">
