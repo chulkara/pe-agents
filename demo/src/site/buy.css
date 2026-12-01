@@ -136,53 +136,64 @@
   .kb2-table td::before{content:attr(data-l);display:block;font:var(--k-type-ui-label);color:var(--k-grey-1)}
 }
 
-/* The paperwork, handled: an overfilled box of a sale's papers, then the view pans down to one page to sign */
-.kb2-paper{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center}
-.kb2 .kb2-paper h2+p{margin-top:16px}
-.kp{position:relative;height:clamp(500px,44vw,580px);border-radius:var(--kh-r);overflow:hidden;background:linear-gradient(180deg,var(--k-sunken),#fff 70%);box-shadow:0 0 0 1px var(--k-line);--kp-pan:640px}
-.kp-scene{position:absolute;left:0;right:0;top:0;transform:translateY(0)}
-.kp-play .kp-scene{transform:translateY(calc(-1 * var(--kp-pan)));transition:transform 2.8s cubic-bezier(.65,0,.35,1) 1s}
-.kp-done .kp-scene{transform:translateY(calc(-1 * var(--kp-pan)))}
-.kp-pile{position:relative;height:520px}
-.kp-paper{position:absolute;width:min(34%,170px);aspect-ratio:3/4;padding:12px;border-radius:6px;background:#fff;box-shadow:0 6px 18px rgba(20,22,60,.14),0 0 0 1px rgba(20,22,60,.06);transform:rotate(var(--r));
-  background-image:repeating-linear-gradient(180deg,transparent 0 13px,var(--k-sunken) 13px 16px);background-position:0 40px;background-size:100% calc(100% - 52px);background-repeat:no-repeat}
-.kp-paper b{display:block;font:600 13px/1.25 var(--k-font-ui);color:#000}
-.kp-folder{background-color:var(--k-golden-olive);background-image:none}
-.kp-folder b{color:var(--k-olive-text)}
-.kp-note{width:min(24%,110px);aspect-ratio:1;background:#E4C998;background-image:none;box-shadow:0 4px 10px rgba(20,22,60,.12)}
-.kp-note b{font:500 14px/1.25 var(--k-font-ui)}
-.kp-box{position:absolute;left:4%;right:4%;top:360px;height:160px;border-radius:12px 12px 0 0;background:linear-gradient(180deg,#6f6c33,var(--k-golden-olive) 18%);box-shadow:0 -6px 18px rgba(20,22,60,.18);display:grid;place-items:center}
-.kp-box-label{font:600 14px/1 var(--k-font-ui);color:var(--k-porcelain);padding:8px 14px;border:1px solid rgba(247,243,237,.5);border-radius:999px}
-.kp-play .kp-paper{animation:kp-jiggle .45s ease-in-out 2}
-@keyframes kp-jiggle{0%,100%{transform:rotate(var(--r))}50%{transform:rotate(calc(var(--r) + 3deg)) translateY(-4px)}}
-.kp-doc{position:relative;width:min(440px,86%);margin:56px auto 40px;padding:28px;border-radius:16px;background:#fff;box-shadow:0 18px 48px rgba(20,22,60,.16),0 0 0 1px rgba(20,22,60,.06);display:grid;gap:12px}
+/* The paperwork, handled (after a shredder animation Karan liked): papers crowd the top and jostle; scrolling pulls
+   them one by one into the Kalling machine and a closing summary slides out underneath. Positions come from the
+   scroll in Paperwork.tsx; the jostle and the blinking lights are CSS. */
+.kb2-paper{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px;align-items:start}
+.kp-track{position:relative}
+.kp-scrub .kp-track{height:calc(600px + 120vh)}
+.kp-scrub .kp{position:sticky;top:max(88px,calc(50vh - 300px))}
+.kp-scrub .kb2-paper-text{position:sticky;top:max(88px,calc(50vh - 300px));min-height:600px;display:flex;flex-direction:column;justify-content:center}
+.kb2 .kb2-paper-text h2+p{margin-top:16px}
+.kp{position:relative;height:600px;border-radius:var(--kh-r);overflow:hidden;background:#E4C998;--kp-slot:318px;--kp-out:0;--kp-shake:0px;--kp-pan:0px}
+.kp-scene{position:absolute;inset:0;transform:translateY(calc(var(--kp-out) * -1 * var(--kp-pan)))}
+.kp-paper{position:absolute;z-index:1;width:min(25%,124px);aspect-ratio:3/4;transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--rr)) scale(var(--s,1));transform-origin:50% 50%;will-change:transform}
+.kp-gone{visibility:hidden}
+.kp-jig{display:block;height:100%;padding:10px;border-radius:5px;background:#fff;box-shadow:0 2px 0 rgba(23,26,18,.12);animation:kp-jostle 1.1s ease-in-out infinite alternate}
+.kp-paper:nth-child(3n+1) .kp-jig{animation-duration:.8s;animation-delay:-.3s}
+.kp-paper:nth-child(3n+2) .kp-jig{animation-duration:1.4s;animation-delay:-.7s}
+.kp-busy .kp-jig{animation-duration:.35s}
+@keyframes kp-jostle{0%{transform:translate(-2px,1px) rotate(-1.5deg)}50%{transform:translate(2px,-3px) rotate(1deg)}100%{transform:translate(-1px,2px) rotate(2deg)}}
+.kp-jig b{display:block;font:600 12px/1.2 var(--k-font-ui);color:#000}
+.kp-jig i{display:block;margin-top:10px;height:calc(100% - 44px);background:repeating-linear-gradient(180deg,var(--k-navy) 0 3px,transparent 3px 12px);opacity:.22;border-radius:2px}
+.kp-folder .kp-jig{background:var(--k-golden-olive)}
+.kp-folder .kp-jig b{color:var(--k-olive-text)}
+.kp-folder .kp-jig i{background:repeating-linear-gradient(180deg,var(--k-olive-text) 0 3px,transparent 3px 12px)}
+.kp-note{width:min(20%,96px);aspect-ratio:1}
+.kp-note .kp-jig{background:var(--k-porcelain)}
+.kp-note .kp-jig i{display:none}
+.kp-machine{position:absolute;z-index:3;left:12%;right:12%;top:290px;height:92px;border-radius:18px;background:var(--k-navy);display:grid;place-items:center;transform:translateX(var(--kp-shake));box-shadow:0 6px 0 #2A3260}
+.kp-machine::before{content:"";position:absolute;left:12%;right:12%;top:12px;height:8px;border-radius:4px;background:#1d2366}
+.kp-slot{position:absolute;left:14%;right:14%;bottom:-4px;height:8px;border-radius:4px;background:#1d2366}
+.kp-lights{position:absolute;left:18px;top:30px;display:flex;gap:6px}
+.kp-lights i{width:9px;height:9px;border-radius:50%;background:var(--k-porcelain)}
+.kp-lights i+i{background:var(--k-golden-olive)}
+.kp-busy .kp-lights i+i{animation:kp-blink .4s steps(2) infinite}
+@keyframes kp-blink{50%{opacity:.2}}
+.kp-machine-logo{height:24px;color:var(--k-porcelain);margin-top:12px}.kp-machine-logo svg{height:100%;width:auto}
+.kp-out{position:absolute;z-index:2;left:50%;top:378px;width:min(400px,80%);transform:translateX(-50%);overflow:hidden;padding:0 12px 24px}
+.kp-doc{position:relative;padding:22px;border-radius:0 0 14px 14px;background:#fff;box-shadow:0 10px 30px rgba(23,26,18,.16);display:grid;gap:10px;transform:translateY(calc((var(--kp-out) - 1) * 48px));clip-path:inset(0 -40px calc((1 - var(--kp-out)) * 100%) -40px)}
 .kp-doc-top{display:flex;justify-content:space-between;align-items:center}
-.kp-logo{height:22px;color:#000}.kp-logo svg{height:100%;width:auto}
+.kp-logo{height:20px;color:#000}.kp-logo svg{height:100%;width:auto}
 .kp-tag{font:600 12px/1 var(--k-font-ui);padding:5px 10px;border-radius:999px;background:var(--k-sunken)}
-.kp-doc-title{margin:8px 0 0;font:var(--k-type-card);letter-spacing:var(--k-track-card)}
+.kp-doc-title{margin:6px 0 0;font:var(--k-type-card);letter-spacing:var(--k-track-card)}
 .kp-doc-sub{margin:0;font:var(--k-type-ui-label);color:var(--k-grey-1)}
-.kp-doc-checks{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.kp-doc-checks{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:7px}
 .kp-doc-checks li{display:flex;gap:8px;align-items:center;font:400 14px/1.35 var(--k-font-ui)}
 .kp-doc-checks li::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;background:var(--k-golden-olive) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.2 2.2 4.8-4.9' fill='none' stroke='%23171A12' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
-.kp-lines{display:block;height:44px;background:repeating-linear-gradient(180deg,var(--k-sunken) 0 6px,transparent 6px 16px)}
-.kp-sign{position:relative;display:grid;gap:2px;margin-top:4px}
+.kp-sign{position:relative;display:grid;gap:2px;margin-top:6px}
 .kp-sign-tab{justify-self:start;font:600 12px/1 var(--k-font-ui);color:#fff;background:var(--k-indigo);padding:6px 12px;border-radius:999px}
-.kp-sig{width:200px;height:50px}
-.kp-sig path{fill:none;stroke:#1d2366;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
-.kp-play .kp-sig path{animation:kp-sign 1.3s ease-out 4.1s forwards}
-.kp-done .kp-sig path{stroke-dashoffset:0}
-@keyframes kp-sign{to{stroke-dashoffset:0}}
-.kp-sign-line{border-top:1px solid #000;padding-top:4px;font:var(--k-type-ui-label);color:var(--k-grey-1);max-width:240px}
-.kp-stamp{position:absolute;right:24px;bottom:28px;font:600 16px/1 var(--k-font-ui);color:var(--k-olive-text);background:rgba(137,134,66,.16);border:2px solid var(--k-golden-olive);border-radius:10px;padding:10px 14px;transform:rotate(-10deg) scale(.6);opacity:0}
-.kp-play .kp-stamp{animation:kp-stamp .35s cubic-bezier(.2,.7,.2,1.3) 5.5s forwards}
-.kp-done .kp-stamp{opacity:1;transform:rotate(-10deg)}
-@keyframes kp-stamp{to{opacity:1;transform:rotate(-10deg)}}
-.kp-again{position:absolute;right:16px;bottom:16px;z-index:2;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--k-line);background:rgba(255,255,255,.9);font:600 14px/1 var(--k-font-ui);color:#000;cursor:pointer}
-.kp-again:disabled{opacity:0;pointer-events:none}
-.kp-again:focus-visible{outline:2px solid var(--k-indigo);outline-offset:2px}
-@media (max-width:900px){.kb2-paper{grid-template-columns:minmax(0,1fr);gap:28px}}
-@media (max-width:640px){.kp{height:520px;border-radius:24px}.kp-paper b{font-size:12px}.kp-doc{padding:20px}}
-@media (prefers-reduced-motion:reduce){.kp-scene,.kp-paper,.kp-sig path,.kp-stamp{transition:none!important;animation:none!important}}
+.kp-sig{width:190px;height:46px}
+.kp-sig path{fill:none;stroke:#1d2366;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.1s ease-out .15s}
+.kp-signed .kp-sig path{stroke-dashoffset:0}
+.kp-sign-line{border-top:1px solid #000;padding-top:4px;font:var(--k-type-ui-label);color:var(--k-grey-1);max-width:230px}
+.kp-stamp{position:absolute;right:20px;bottom:22px;font:600 16px/1 var(--k-font-ui);color:var(--k-olive-text);background:rgba(137,134,66,.16);border:2px solid var(--k-golden-olive);border-radius:10px;padding:10px 14px;transform:rotate(-10deg) scale(.6);opacity:0;transition:opacity .25s ease 1.25s,transform .35s cubic-bezier(.2,.7,.2,1.3) 1.25s}
+.kp-signed .kp-stamp{opacity:1;transform:rotate(-10deg)}
+.kp-still .kp-paper{display:none}
+.kp-still .kp{--kp-out:1}
+@media (max-width:900px){.kb2-paper{grid-template-columns:minmax(0,1fr);gap:24px}.kp-scrub .kb2-paper-text{position:static;min-height:0}}
+@media (max-width:640px){.kp{height:520px;border-radius:24px;--kp-slot:274px}.kp-scrub .kp-track{height:calc(520px + 110vh)}.kp-scrub .kp{top:max(76px,calc(50vh - 260px))}.kp-machine{top:248px;height:84px;left:8%;right:8%}.kp-out{top:328px;width:88%}.kp-doc{padding:18px}.kp-jig b{font-size:11px}.kb2 .kb2-paper-text p{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.kp-jig,.kp-lights i{animation:none!important}.kp-sig path,.kp-stamp{transition:none!important}}
 
 /* Your request, then the name: the words beside a photo of a meeting, with the three checks on the photo */
 .kb2-request{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:48px;align-items:center}

@@ -155,10 +155,7 @@ export function BuyPage(){
         <Pic p={photos.crowd} className="kb2-crowd" sizes="(max-width:640px) 80vw, 400px"/></div>
       <ol className="kb2-steps">{buySteps.map((x,k)=><li key={x.title}><span className="kb2-n" aria-hidden="true">{k+1}</span><h3>{x.title}</h3><p>{x.text}</p></li>)}</ol>
     </section>
-    <section className="kh-wrap kh-sec kb2-paper" aria-labelledby="kb2-paper-h">
-      <div><h2 id="kb2-paper-h">The paperwork, handled</h2><p>Tax returns, leases, licenses, lender forms: a sale runs on hundreds of papers. Your advisor and the agents sort and check them. What reaches you is a summary to read and a place to sign.</p></div>
-      <Paperwork/>
-    </section>
+    <Paperwork/>
     {live.length>0&&<BuyMathSection live={live.slice(0,4)}/>}
     <BuyCompare/>
     <section className="kh-wrap kh-sec">
