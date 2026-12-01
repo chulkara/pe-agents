@@ -163,7 +163,7 @@ export function HomePage(){
       <div className="kh-buyers">
         <div className="kh-buyers-text">
           <h2>Buying an HVAC company?</h2>
-          <p>Create a free profile with your region and budget. Sign a listing’s confidentiality agreement online and an advisor reviews your request, usually within one business day.</p>
+          <p>Create a profile with your region and budget. Sign a listing’s confidentiality agreement online and an advisor reviews your request, usually within one business day.</p>
           <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a><a className="ks-btn" href={href('/buy')}>How buying works</a></div>
         </div>
         <BuyerChecks/>
