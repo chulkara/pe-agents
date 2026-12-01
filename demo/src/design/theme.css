@@ -55,22 +55,23 @@ button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag
 ::selection{background:var(--k-wheat)}
 
 /* Advisor workspace: midnight violet sidebar with the seashell logo */
-.sidebar{background-color:var(--k-deep);background-image:var(--k-grain);color:rgba(255,244,235,.66)}
-.nav-item{color:rgba(255,244,235,.78);border-radius:var(--k-radius-pill)}
-.nav-item:hover{background:rgba(255,244,235,.1);color:var(--k-seashell)}
-.nav-item.active{background:var(--k-seashell);color:var(--k-deep)}
+.sidebar{background-color:var(--k-deep);background-image:var(--k-grain);color:rgba(247,243,237,.66)}
+.nav-item{color:rgba(247,243,237,.78);border-radius:var(--k-radius-pill)}
+.nav-item:hover{background:rgba(247,243,237,.1);color:var(--k-seashell)}
+.nav-item.active{background:var(--k-navy-selected);color:#fff;box-shadow:inset 3px 0 0 var(--k-porcelain)}
+.nav-item.active:hover{background:var(--k-navy-selected)}
 .nav-item .count,.nav-item small{color:inherit;opacity:.7}
-.sidebar .nav-label,.sidebar-strategy .nav-label{text-transform:none;letter-spacing:0;font:600 12px var(--k-ui);color:rgba(255,244,235,.62)}
+.sidebar .nav-label,.sidebar-strategy .nav-label{text-transform:none;letter-spacing:0;font:600 12px var(--k-ui);color:rgba(247,243,237,.62)}
 .sidebar-strategy strong{color:var(--k-seashell)}
 /* The firm switcher is a soft seashell glass on the violet, not a dark box */
-.workspace-switch{background:rgba(255,244,235,.08);border-color:rgba(255,244,235,.18);border-radius:var(--k-radius-card);color:var(--k-seashell)}
-.workspace-switch:hover{background:rgba(255,244,235,.14)}
-.workspace-switch small{color:rgba(255,244,235,.62)}
+.workspace-switch{background:rgba(247,243,237,.08);border-color:rgba(247,243,237,.18);border-radius:var(--k-radius-card);color:var(--k-seashell)}
+.workspace-switch:hover{background:rgba(247,243,237,.14)}
+.workspace-switch small{color:rgba(247,243,237,.62)}
 .brand{color:var(--k-seashell)}
 .brand-logo{--logo-h:38px}
 .loading-logo{--logo-h:56px;color:var(--k-deep)}
 .footer-logo{--logo-h:22px;margin-right:8px}
-.nav-item:focus-visible,.sidebar a:focus-visible,.sidebar button:focus-visible{outline-color:var(--k-wheat)}
+.nav-item:focus-visible,.sidebar a:focus-visible,.sidebar button:focus-visible{outline-color:var(--k-porcelain)}
 
 /* Heading tracking is set per role in typography.css */
 h1,h2,h3{letter-spacing:-.01em!important}
@@ -80,7 +81,7 @@ h1,h2,h3{letter-spacing:-.01em!important}
 :root .oh-next,:root .oh-next.quiet{background:var(--k-wheat);background-image:none;color:#000}
 :root .oh-next h2,:root .oh-next.quiet h2{color:#000;font-family:var(--k-display);font-weight:500}
 :root .oh-next p,:root .oh-next.quiet p{color:#000}
-:root .oh-next .oh-kicker,:root .oh-next.quiet .oh-kicker{color:#3d3a33;font-weight:600}
+:root .oh-next .oh-kicker,:root .oh-next.quiet .oh-kicker{color:var(--k-olive-text);font-weight:600}
 :root .oh-next .btn{background:transparent;border-color:#000;color:#000}
 :root .oh-next .btn.primary{background:#000;border-color:#000;color:#fff}
 :root .oh-next .btn:hover{background:#000;color:#fff}
@@ -103,7 +104,7 @@ h1,h2,h3{letter-spacing:-.01em!important}
 .ks-wordmark{line-height:0}
 .ks-wordmark .k-logo{--logo-h:clamp(64px,15vw,240px)}
 /* Light, quiet footer (after Sana): page tone, black wordmark, small grey labels */
-:root .ks-header{background:rgba(255,244,235,.84);border-bottom-color:var(--k-line)}
+:root .ks-header{background:rgba(247,243,237,.84);border-bottom-color:var(--k-line)}
 :root .ks-footer{background:var(--k-white);background-image:none;color:#000;border-top:1px solid var(--k-line)}
 :root .ks-footer h2{color:var(--k-grey-1)}
 :root .ks-wordmark{color:#000}
@@ -120,7 +121,7 @@ h1,h2,h3{letter-spacing:-.01em!important}
 /* State picker on the listings page: the label sits above the pill instead of inside it */
 :root .ks-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:none;padding:0;row-gap:8px}
 :root .ks-seg legend{grid-column:1/-1;float:left;margin:0;padding:0}
-:root .ks-seg label{background:var(--mist);border-radius:0;min-height:44px;display:grid;place-items:center;padding:0}
+:root .ks-seg label{background:transparent;box-shadow:inset 0 0 0 1px var(--k-border-strong);border-radius:0;min-height:44px;display:grid;place-items:center;padding:0}
 :root .ks-seg label:nth-of-type(1){border-radius:999px 0 0 999px}
 :root .ks-seg label:last-of-type{border-radius:0 999px 999px 0}
 :root .ks-seg label:has(input:checked){background:var(--k-french-blue);color:#fff}
@@ -140,3 +141,59 @@ h1,h2,h3{letter-spacing:-.01em!important}
 .cloud-brand .k-logo{--logo-h:30px}
 
 @media (prefers-reduced-motion:reduce){*{transition-duration:0s!important;animation-duration:0s!important}}
+
+/* ===================================================================================================
+   Celestial interaction rules (Celestial kit v2, kept with the earlier design, Karan Nov 30). Every enabled solid button is dark at rest, a little
+   darker on hover and darker again while pressed. A selected solid control stays dark (selected wins over hover,
+   pressed wins while held, disabled wins over all). Outline, transparent and background-matched controls are the
+   exception: they keep the surface and show selection with text, a border, an underline or a bar.
+   Explicit state colours, never a white overlay, so nothing settles lighter.
+   =================================================================================================== */
+:root{--btn-rest:var(--k-indigo-default);--btn-hover:var(--k-indigo-hover);--btn-pressed:var(--k-indigo-pressed);--btn-selected:var(--k-indigo-selected)}
+
+/* Solid primary actions: Indigo, on every surface, Wine and Petrol included */
+:root :is(.ks-btn-primary,.ks-btn-dark,.ks-pill-dark,.ks-btn-light,.ks-pill-light,.kh-btn-light,.btn.primary,.btn.dark,.k-btn-primary,.kh-pill a){
+  background:var(--k-indigo-default)!important;border-color:var(--k-indigo-default)!important;color:#fff!important;
+  transition:background-color var(--k-transition),border-color var(--k-transition),transform var(--k-transition)}
+@media (hover:hover){:root :is(.ks-btn-primary,.ks-btn-dark,.ks-pill-dark,.ks-btn-light,.ks-pill-light,.kh-btn-light,.btn.primary,.btn.dark,.k-btn-primary,.kh-pill a):not(:disabled):not([aria-disabled=true]):hover{
+  background:var(--k-indigo-hover)!important;border-color:var(--k-indigo-hover)!important;color:#fff!important}}
+:root :is(.ks-btn-primary,.ks-btn-dark,.ks-pill-dark,.ks-btn-light,.ks-pill-light,.kh-btn-light,.btn.primary,.btn.dark,.k-btn-primary,.kh-pill a):not(:disabled):not([aria-disabled=true]):active{
+  background:var(--k-indigo-pressed)!important;border-color:var(--k-indigo-pressed)!important;transform:scale(.985)}
+
+/* Selected solid controls: segmented pickers, chips, saved toggles, step tabs. Dark while selected, hover included */
+:root :is(.ks-seg label:has(input:checked),.ks-chips label:has(input:checked),.ks-save[aria-pressed=true],.ex-tabs [aria-current=page],.ex-judgment-pick label.on,
+  .iv-modes button[aria-pressed=true],.uw-case-switch button.active,.flow-steps button.active,.workflow-path>button.active,.experience-step-track>button.active,.desk-guided-progress>button.current){
+  background:var(--k-indigo-selected)!important;border-color:var(--k-indigo-selected)!important;color:#fff!important;box-shadow:none!important}
+:root :is(.experience-step-track>button.active>span){background:rgba(255,255,255,.16)!important;border-color:rgba(255,255,255,.4)!important;color:#fff!important}
+:root :is(.ks-seg label,.ks-chips label):has(input:checked):active{background:var(--k-indigo-pressed)!important}
+
+/* Small round play and pause buttons: Petrol at rest */
+:root :is(.kc-play,.kf-play){background:var(--k-navy-default)!important;color:var(--k-porcelain)!important;transition:background-color var(--k-transition)}
+@media (hover:hover){:root :is(.kc-play,.kf-play):hover{background:var(--k-navy-hover)!important}}
+:root :is(.kc-play,.kf-play):active{background:var(--k-navy-pressed)!important}
+
+/* Outline and transparent buttons keep the surface: hover underlines, nothing fills */
+:root :is(.ks-btn:not(.ks-btn-primary):not(.ks-btn-dark):not(.ks-btn-light):not(.kh-btn-light),.ks-pill-line){background:transparent}
+@media (hover:hover){:root :is(.ks-btn:not(.ks-btn-primary):not(.ks-btn-dark):not(.ks-btn-light):not(.kh-btn-light),.ks-pill-line,.ks-btn-ghost):hover{background:transparent!important;color:inherit;text-decoration:underline;text-underline-offset:4px;box-shadow:inset 0 0 0 1px currentColor}}
+:root :is(.ks-btn:not(.ks-btn-primary):not(.ks-btn-dark):not(.ks-btn-light):not(.kh-btn-light),.ks-pill-line,.ks-btn-ghost):active{box-shadow:inset 0 0 0 2px currentColor}
+:root .btn:not(.primary):not(.dark){background:transparent;border-color:var(--k-border-strong);color:var(--k-ink)}
+@media (hover:hover){:root .btn:not(.primary):not(.dark):not(:disabled):hover{background:transparent;border-color:var(--k-ink);box-shadow:inset 0 0 0 1px var(--k-ink)}}
+:root .k-btn:not(.k-btn-primary):not(.k-btn-quiet){background:transparent;border-color:var(--k-border-strong);color:var(--k-ink)}
+@media (hover:hover){:root .k-btn:not(.k-btn-primary):not(.k-btn-quiet):not(:disabled):hover{border-color:var(--k-ink);box-shadow:inset 0 0 0 1px var(--k-ink)}}
+
+/* Selected rows and cards are background-matched: the surface stays, an Indigo bar and border mark the choice */
+:root :is(.desk-queues>button.selected,.connection-list>button.active,.execution-item-row.selected,.investment-source-list>button.selected,.research-topic.selected,
+  .work-list-item.selected,.version-list>button.selected,.experience-choice-card.active,.adv-offer-head.on){
+  background:var(--k-surface)!important;border-color:var(--k-indigo)!important;box-shadow:inset 3px 0 0 var(--k-indigo),inset 0 0 0 1px var(--k-indigo)!important;color:var(--k-ink)}
+
+/* Navigation links: the current page is text and an underline, never a light pill */
+:root .ks-nav a[aria-current=page]{background:transparent;color:var(--k-indigo);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+:root .ks-nav a:hover,:root .ks-navbtn:hover,:root .ks-navbtn[aria-expanded=true],:root .ks-navbtn.current{background:transparent;color:var(--k-indigo)}
+
+/* Disabled: one neutral style everywhere */
+:root :is(.btn,.k-btn,.ks-btn,.ks-pill,.kh-pill a):is(:disabled,[aria-disabled=true]){background:var(--k-disabled-bg)!important;border-color:var(--k-disabled-bg)!important;color:var(--k-disabled-text)!important;opacity:1;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+
+/* Keyboard focus: Indigo on light surfaces, Ice Blue on dark ones */
+:root :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--k-focus);outline-offset:3px}
+:root :is(.sidebar,.ks-sheet,.ks-access,.kh-band-dark,.kw-new,.kf-hub,.kh-end-body,.kh-promise,.portal-help,.kh-violet,.k-on-dark) :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline-color:var(--k-focus-on-dark)}
+@media (prefers-reduced-motion:reduce){:root :is(.ks-btn,.btn,.k-btn,.kh-pill a,.kc-play,.kf-play):active{transform:none!important}}

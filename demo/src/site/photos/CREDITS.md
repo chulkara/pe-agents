@@ -4,7 +4,7 @@ All photographs are in natural colour with a light, even grade: lifted shadows, 
 
 | File | Subject | Source |
 |---|---|---|
-| rooftop-*.webp | Technicians on a rooftop with condenser units | Unsplash, "Singapore Stock Photos" (iS5GDeLDk0E), Unsplash License |
+| rooftop-*.webp | Technicians on a rooftop with condenser units, recoloured into the Celestial palette by Karan (Nov 30) | Unsplash, "Singapore Stock Photos" (iS5GDeLDk0E), Unsplash License |
 | condensers-*.webp | A row of rooftop condensers | Unsplash, Carl Wragg (8PuhEqdwaN8), Unsplash License |
 | meeting-*.webp | Two people working at laptops | Unsplash, charlesdeluvio (Lks7vei-eAg), Unsplash License |
 | horizon-*.webp | Snow-capped mountains at dusk (selling guide, closing call) | Unsplash, Damien Dufour (BUm3ke-GfPQ), Unsplash License |

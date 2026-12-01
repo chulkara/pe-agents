@@ -13,6 +13,23 @@ import './showcase.css';
 import {photos} from './photos';
 import {Pic} from './Stages';
 
+/** The supporting graphic, after the North Star emblem (kept from the Celestial pass, Karan Nov 30): thin orbital paths that cross, small connection points
+ *  and one four-point star where they meet. Decoration only (never a second logo); it takes the colour of its text. */
+export function Orbits({className=''}:{className?:string}){
+  return <svg className={'k-orbits '+className} viewBox="0 0 640 420" aria-hidden="true" focusable="false">
+    <g fill="none" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke">
+      <ellipse cx="320" cy="210" rx="300" ry="120" transform="rotate(-14 320 210)"/>
+      <ellipse cx="320" cy="210" rx="250" ry="168" transform="rotate(22 320 210)"/>
+      <ellipse cx="320" cy="210" rx="190" ry="80" transform="rotate(-38 320 210)" strokeDasharray="2 6"/>
+      <circle cx="320" cy="210" r="56"/>
+    </g>
+    <g fill="currentColor">
+      <circle cx="58" cy="262" r="3.5"/><circle cx="560" cy="120" r="3.5"/><circle cx="210" cy="60" r="2.5"/><circle cx="452" cy="352" r="2.5"/>
+      <path d="M560 96 L563.5 116.5 L584 120 L563.5 123.5 L560 144 L556.5 123.5 L536 120 L556.5 116.5 Z"/>
+    </g>
+  </svg>;
+}
+
 const sample=sampleSaleReady([]),report=saleReadyReport(sample),fit=sample.buyerFit!;
 const sampleOffers=offersFor(report.valuation.mid);
 

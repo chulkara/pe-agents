@@ -4,7 +4,7 @@ import {Nameplate} from './Market';
 import {useEffect,useRef,useState} from 'react';
 import {AirVent,BadgeCheck,Check,Handshake,Sparkles,FileCheck,FileSearch,Lock,MapPin,Send,ShieldCheck,UserCheck} from 'lucide-react';
 import {FeatureCarousel} from './Carousel';
-import {HeroBand,SaleFlow,SaleNotes,TurningLine,TwoWays,saleNotesText} from './Showcase';
+import {HeroBand,Orbits,SaleFlow,SaleNotes,TurningLine,TwoWays,saleNotesText} from './Showcase';
 import {photos} from './photos';
 import {EndCall,Pic,BuyerChecks} from './Stages';
 import './home.css';
@@ -78,7 +78,7 @@ export function HomePage(){
     {/* 2. Why Kalling: the mission said once, then what we do, what we do better and why us */}
     <section className="kh-wrap kh-sec" aria-labelledby="kh-mission">
       <div className="kh-mission">
-        <h2 id="kh-mission">Our mission is to make buying and selling a business as frictionless as possible.</h2>
+        <div className="kh-mission-statement"><Orbits className="kh-mission-orbits"/><h2 id="kh-mission">We make buying and selling a business as frictionless as possible.</h2></div>
         <ul className="kh-mission-cols">
           <li><Handshake size={24} aria-hidden="true"/><h3>What we do</h3><p>We sell heating, cooling and refrigeration companies in New Jersey and New York, from the first estimate to the day the keys change hands.</p></li>
           <li><Sparkles size={24} aria-hidden="true"/><h3>What we do better</h3><p>AI does the hours of paperwork, so your advisor spends their time on you. Every figure shows its source, and every buyer is checked before they learn your name.</p></li>
@@ -177,7 +177,7 @@ export function HomePage(){
       <EndCall title="Here to help you find your Kalling." text="Selling the company you built, or buying your next one. Start with a free estimate in about two minutes. Nobody sees your numbers unless you ask."/>
     </section>
 
-    <div className={'kh-pill'+(pill?' on':'')} aria-hidden={!pill}><span>Free valuation in about two minutes</span><a href={href('/value')} tabIndex={pill?0:-1}>Start</a></div>
+    <div className={'kh-pill'+(pill?' on':'')} aria-hidden={!pill}><span className="kh-pill-text">Free valuation in about two minutes</span><a href={href('/value')} tabIndex={pill?0:-1}><span className="kh-pill-long">Start</span><span className="kh-pill-short">Free valuation</span></a></div>
   </div>;
 }
 

@@ -28,7 +28,7 @@
 .portal-progress{grid-column:1/-1;display:grid;gap:8px;padding:6px 0 4px}
 .portal-progress p{margin:0;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;font:450 12px var(--k-ui);color:var(--k-grey-1)}
 .portal-progress i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--k-surface);border:1px solid var(--k-line);margin-right:-8px}.portal-progress i.done{background:var(--k-green);border-color:var(--k-green)}.portal-progress i.sent{background:var(--k-peri);border-color:var(--k-peri)}
-.portal-nav{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 26px;position:sticky;top:0;z-index:5;padding:10px 0;background:rgba(255,244,235,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--k-line)}
+.portal-nav{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 26px;position:sticky;top:0;z-index:5;padding:10px 0;background:rgba(247,243,237,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--k-line)}
 .portal-nav a{display:inline-flex;gap:7px;align-items:center;min-height:44px;padding:0 16px;border-radius:var(--k-radius-pill);border:1px solid rgba(0,0,0,.28);background:#fff;font:500 14px var(--k-ui);color:#000;text-decoration:none}.portal-nav a:hover{border-color:#000}
 .portal-nav a:focus-visible,.portal-request-head:focus-visible,.portal-mobilebar a:focus-visible,.portal-mobilebar button:focus-visible{outline:2px solid #000;outline-offset:2px}
 .portal-nav em,.portal-admin-tabs em,.portal-mobilebar em{font-style:normal;font-size:11px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:var(--k-radius-pill);background:var(--k-peri);color:#000;display:inline-grid;place-items:center}

@@ -7,12 +7,26 @@
    Manrope for everything read and tapped, Instrument Serif for headline financial figures only,
    Forum for human, editorial words (owner quotes, trust messages, closing lines). */
 :root{
-  /* Brand palette */
-  --k-french-blue:#3e4b8e;--k-french-blue-deep:#2e386c;--k-french-blue-tint:#e7eaf4;
+  /* Brand palette. Karan, Nov 30: the earlier design, with a Porcelain page, Navy for the dark panels (#3E4B8D, the Value my company blue, Karan Nov 30), Indigo for
+     actions (Celestial's), Wine for offers and the confidentiality promise, Golden Olive for the mission block, and Golden
+     Olive where the sand used to be. */
+  --k-porcelain:#F7F3ED;--k-navy:#3E4B8D;--k-indigo:#39449D;--k-wine:#651C39;
+  --k-golden-olive:#898642;--k-olive-light:var(--k-golden-olive);--k-olive-text:#171A12;
+  --k-french-blue:var(--k-indigo);--k-french-blue-deep:#323C8A;--k-french-blue-tint:#e7eaf4;
   --k-powder-blue:#a6bcc9;--k-powder-blue-tint:#dde6eb;--k-powder-blue-line:#c5d3db;
-  --k-wheat:#f6e0b6;--k-wheat-tint:#fbefd6;
-  --k-seashell:#fff4eb;
-  --k-deep:#3d1534;--k-deep-tint:#efe5ec;
+  --k-wheat:var(--k-golden-olive);--k-wheat-tint:#EFEDD8;
+  --k-seashell:var(--k-porcelain);
+  --k-deep:var(--k-navy);--k-deep-tint:#E8E8F1;
+
+  /* Button states (Celestial interaction rule): dark at rest, darker on hover, darker again while pressed, dark when selected */
+  --k-indigo-default:#39449D;--k-indigo-hover:#323C8A;--k-indigo-pressed:#262E70;--k-indigo-selected:#292F74;
+  --k-navy-default:#3E4B8D;--k-navy-hover:#353F78;--k-navy-pressed:#2A3260;--k-navy-selected:#2E386C;
+  --k-wine-default:#651C39;--k-wine-hover:#55162F;--k-wine-pressed:#421026;--k-wine-selected:#4A132A;
+  --k-disabled-bg:#E3E4EA;--k-disabled-text:#585A7A;--k-focus:var(--k-indigo);--k-focus-on-dark:#F7F3ED;
+  --k-transition:150ms ease;
+  --k-gradient-twilight:radial-gradient(ellipse at 90% 100%,#B17C8D 0%,#651C39 55%,#3C1329 100%);
+  --k-ink:#000;--k-surface:#fff;--k-sunken:#EFEAE2;--k-border:rgba(0,0,0,.14);--k-border-strong:#7c838c;--k-ice-blue:#dde6eb;
+  --k-shadow-card:0 1px 2px rgba(26,26,112,.06),0 12px 32px -18px rgba(26,26,112,.26);
   --k-black:#000;--k-white:#fff;--k-silver:#c3c8ce;--k-silver-strong:#7c838c;
 
   /* Roles. The older names stay so every screen picks up the new palette at once:
