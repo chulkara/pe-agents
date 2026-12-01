@@ -36,15 +36,10 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
   assert.deepEqual(small,[],'footer links are at least 40px tall');
   await sp.goto(BASE+'#/sell');await sp.getByRole('heading',{name:'Selling your HVAC company'}).waitFor();assert.match(await sp.innerText('.ks-portal-mock'),/Signed confidentiality agreement/);assert.doesNotMatch(await sp.innerText('body'),/\bNDAs?\b/,'the selling guide says confidentiality agreement');
   assert.equal(await sp.evaluate(()=>document.documentElement.scrollWidth),390,'no sideways scroll on the selling guide');
-  // The buying guide's step cards work by keyboard on a phone, and the page never scrolls sideways.
+  // The buying guide's five steps are one ordered list, stacked on a phone, and the page never scrolls sideways.
   await sp.goto(BASE+'#/buy');await sp.getByRole('heading',{name:'Buying an HVAC company'}).waitFor();
-  {const r=await sp.evaluate(()=>{const l=document.querySelector('#kb-steps');return {tab:l.tabIndex,role:l.getAttribute('role'),cards:l.children.length,arrows:[...document.querySelectorAll('[aria-controls="kb-steps"]')].filter(b=>b.getBoundingClientRect().width>=44).length,wide:document.documentElement.scrollWidth};});
-   assert.deepEqual(r,{tab:0,role:'list',cards:5,arrows:2,wide:390},'the buying guide step cards work by keyboard at 390px');
-   // The arrows really move the cards, both ways, when pressed from the keyboard (Codex review of #50).
-   const x=()=>sp.evaluate(()=>document.querySelector('#kb-steps').scrollLeft);
-   await sp.getByRole('button',{name:'Next step'}).focus();await sp.keyboard.press('Enter');await sp.waitForTimeout(700);const right=await x();assert.ok(right>100,'Next step moves the cards right');
-   await sp.keyboard.press('Space');await sp.waitForTimeout(700);const two=await x();assert.ok(two>right+100,'Next step again moves them further');
-   await sp.getByRole('button',{name:'Previous step'}).focus();await sp.keyboard.press('Enter');await sp.waitForTimeout(700);assert.ok(await x()<two-100,'Previous step moves them back');
+  {const r=await sp.evaluate(()=>{const l=document.querySelector('.kb2-steps');const left=[...l.children].map(e=>Math.round(e.getBoundingClientRect().left));return {tag:l.tagName,cards:l.children.length,stacked:new Set(left).size,wide:document.documentElement.scrollWidth};});
+   assert.deepEqual(r,{tag:'OL',cards:5,stacked:1,wide:390},'the buying guide steps stack in order at 390px');
    // License and financing stay headings for screen-reader navigation.
    assert.deepEqual(await sp.locator('.kh-facts2 h3').allInnerTexts(),['The license question','Financing'],'the buying facts keep their headings');}
   // The smallest phones still in use: the longer confidentiality badge must wrap, not widen the page (Codex review of #41).
@@ -144,8 +139,8 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    const icon=await p.evaluate(async()=>{const l=document.querySelector('link[rel~="icon"]');return l?await (await fetch(l.href)).text():'';});
    assert.match(icon,/#3E4B8D/i,'the tab icon is the dark blue mark');}
   // The guides' photographs (Karan, Nov 30): selling has the street (confidentiality) and the horizon (closing call),
-  // buying has the office (closing call). Each loads, is decorative, is a WebP of 260 KB or less, and fits the screen.
-  for(const [u,want] of [['#/sell',['street','horizon']],['#/buy',['office']]])for(const w of [1440,390]){
+  // buying has the condensers (first screen), the two groups from above (how buying works, Dec 1) and the office (closing call). Each loads, is decorative, is a WebP of 260 KB or less, and fits the screen.
+  for(const [u,want] of [['#/sell',['street','horizon']],['#/buy',['condensers','crowd','office']]])for(const w of [1440,390]){
     await sp.setViewportSize({width:w,height:900});await sp.goto(BASE+u);await sp.reload();await sp.waitForSelector('.kh-end');
     const H=await sp.evaluate(()=>document.documentElement.scrollHeight);for(let y=0;y<H;y+=600){await sp.evaluate(y=>scrollTo(0,y),y);await sp.waitForTimeout(50);}
     await sp.waitForFunction(()=>[...document.querySelectorAll('.kh img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:10000});
