@@ -1,0 +1,129 @@
+/* The buying guide (Karan, Dec 1, after Mollie Capital, Shopify Capital and Robinhood). Builds on home.css (.kh). */
+
+/* First screen: words and two doors on the left, the condensers photo with a live listing on the right */
+.kb2-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:48px;align-items:center;padding-top:clamp(40px,7svh,88px)}
+.kb2 .kb2-hero .kh-title-sub{text-align:left;margin:0}
+.kb2-lede{margin:24px 0 0;font:400 18px/1.55 var(--k-font-ui);color:var(--k-grey-1);max-width:44ch}
+.kb2-hero .kh-actions{justify-content:flex-start;margin-top:32px}
+.kb2-hero-photo{position:relative;border-radius:var(--kh-r);overflow:hidden;min-height:clamp(420px,46vw,560px);background:var(--k-deep)}
+.kb2-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kb2-lcard{position:absolute;left:20px;right:20px;bottom:20px;display:grid;gap:8px;padding:18px 20px;border-radius:20px;background:rgba(247,243,237,.96);color:#000;text-decoration:none;box-shadow:0 14px 40px rgba(20,22,60,.22);transition:transform .15s ease}
+@media (hover:hover){.kb2-lcard:hover{transform:translateY(-2px)}}
+.kb2-lcard:focus-visible{outline:2px solid var(--k-indigo);outline-offset:3px}
+.kb2-lcard-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font:var(--k-type-ui-label);color:var(--k-grey-1)}
+.kb2-lcard b{font:var(--k-type-card);letter-spacing:var(--k-track-card);max-width:28ch}
+.kb2-lcard dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px 12px;margin:6px 0 0}
+.kb2-lcard dt{font:var(--k-type-ui-label);color:var(--k-grey-1)}
+.kb2-lcard dd{margin:2px 0 0;font:600 16px/1.2 var(--k-font-ui)}
+.kb2-lcard dd.kb2-money{font:400 clamp(26px,2.4vw,32px)/1.05 var(--k-font-figure);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.kb2-facts{grid-column:1/-1;list-style:none;margin:0;padding:24px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--k-line)}
+.kb2-facts li{display:flex;align-items:center;gap:8px;font:500 15px/1.35 var(--k-font-ui);color:#000;padding:0 16px}
+.kb2-facts li:first-child{padding-left:0}
+.kb2-facts li+li{border-left:1px solid var(--k-line)}
+.kb2-facts svg{flex:none;color:var(--k-olive-text);background:var(--k-golden-olive);border-radius:50%;padding:3px;width:20px;height:20px}
+
+/* Section heads */
+.kb2-head{display:flex;justify-content:space-between;align-items:end;gap:16px 32px;flex-wrap:wrap;margin-bottom:32px}
+.kb2-head .ks-link{display:inline-flex;align-items:center;gap:6px}
+.kb2 .kb2-head h2+p{margin:0}
+
+/* For sale now */
+.kb2-plates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kb2-plates .ks-plate{min-height:320px}
+.kb2-plates .ks-plate h3{font-size:20px}
+
+/* The five steps in one row (Mollie Capital) */
+.kb2-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--k-line);border-radius:24px;background:#fff;overflow:hidden}
+.kb2-steps li{padding:24px 22px 28px;display:grid;align-content:start;gap:10px}
+.kb2-steps li+li{border-left:1px solid var(--k-line)}
+.kb2-n{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--k-porcelain);box-shadow:inset 0 0 0 1px var(--k-line);font:600 14px/1 var(--k-font-ui)}
+.kb2 .kb2-steps h3{margin:8px 0 0;font:var(--k-type-card);letter-spacing:var(--k-track-card)}
+.kb2-steps p{margin:0;font:400 15px/1.5 var(--k-font-ui);color:var(--k-grey-1)}
+
+/* What it takes to buy */
+.kb2-math-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.kb2-panel{background:#fff;border-radius:24px;box-shadow:0 0 0 1px var(--k-line);padding:28px}
+.kb2-pick{border:0;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.kb2-pick legend{font:var(--k-type-ui-label);color:var(--k-grey-1);margin-bottom:8px;padding:0}
+.kb2-pick label{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--k-line);cursor:pointer;min-height:44px}
+.kb2-pick input{position:absolute;opacity:0;pointer-events:none}
+.kb2-pick label:has(input:checked){box-shadow:inset 0 0 0 2px var(--k-navy)}
+.kb2-pick label:has(input:focus-visible){outline:2px solid var(--k-indigo);outline-offset:2px}
+.kb2-pick b{display:block;font:600 15px/1.3 var(--k-font-ui)}
+.kb2-pick small{font:var(--k-type-caption);color:var(--k-grey-1)}
+.kb2-pick-price{font:600 15px/1 var(--k-font-ui);white-space:nowrap}
+.kb2-range{display:grid;gap:4px;margin-top:20px}
+.kb2-range>span{display:flex;justify-content:space-between;gap:12px;font:500 15px/1.4 var(--k-font-ui);color:var(--k-grey-1)}
+.kb2-range output{color:#000;font-weight:600}
+.kb2-range input{width:100%;accent-color:var(--k-indigo);min-height:32px}
+.kb2-result-label{margin:0;font:var(--k-type-ui-label);color:var(--k-grey-1)}
+.kb2-result-figure{margin:6px 0 0;font:var(--k-type-fig);letter-spacing:var(--k-track-fig);font-variant-numeric:tabular-nums}
+.kb2-split{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:20px 0 8px;background:var(--k-navy)}
+.kb2-split i{display:block}
+.kb2-cash{background:var(--k-golden-olive)}.kb2-note{background:var(--k-wine)}.kb2-loan{background:var(--k-navy);flex:1}
+.kb2-key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;font:var(--k-type-ui-label);color:var(--k-grey-1)}
+.kb2-key li{display:flex;align-items:center;gap:6px}
+.kb2-key i{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.kb2-rows{margin:20px 0 0;display:grid;gap:10px}
+.kb2-rows div{display:flex;justify-content:space-between;gap:16px;font:400 15px/1.4 var(--k-font-ui)}
+.kb2-rows dt{color:var(--k-grey-1)}
+.kb2-rows dd{margin:0;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kb2-meter{position:relative;height:10px;border-radius:5px;background:var(--k-sunken);margin:20px 0 0}
+.kb2-meter i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--k-golden-olive)}
+.kb2-meter.low i{background:var(--k-wine)}
+.kb2-meter em{position:absolute;top:-4px;bottom:-4px;width:2px;background:#000}
+.kb2-verdict{margin:12px 0 16px;font:500 15px/1.45 var(--k-font-ui)}
+.kb2-verdict.low{color:var(--k-wine)}
+.kb2-result .ks-link{display:inline-flex;align-items:center;gap:6px}
+.kb2-fine{margin:16px 0 0;font:var(--k-type-caption);color:var(--k-grey-1);max-width:80ch}
+
+/* With Kalling, or on your own (Shopify Capital's table) */
+.kb2-table-wrap{border-radius:24px;box-shadow:0 0 0 1px var(--k-line);overflow:hidden;background:#fff}
+.kb2-table{width:100%;border-collapse:collapse;font:400 15px/1.45 var(--k-font-ui);white-space:normal}
+.kb2-table th,.kb2-table td{text-align:left;vertical-align:top;padding:16px 20px;border-top:1px solid var(--k-line)}
+.kb2-table thead th{border-top:0;font:600 15px/1.3 var(--k-font-ui);background:var(--k-sunken)}
+.kb2-table thead th:nth-child(2){background:var(--k-navy);color:#fff}
+.kb2-table tbody th{font-weight:600;width:26%}
+.kb2-table td:nth-child(2){background:rgba(62,75,141,.06);color:#000}
+.kb2-table td:nth-child(3){color:var(--k-grey-1)}
+.kb2-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width:1100px){
+  .kb2-plates{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kb2-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kb2-steps li+li{border-left:0}
+  .kb2-steps li{border-top:1px solid var(--k-line)}
+  .kb2-steps li:nth-child(-n+2){border-top:0}
+  .kb2-steps li:nth-child(even){border-left:1px solid var(--k-line)}
+}
+@media (max-width:900px){
+  .kb2-hero{grid-template-columns:minmax(0,1fr);gap:32px}
+  .kb2-hero-photo{min-height:440px}
+  .kb2-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 0}
+  .kb2-facts li:nth-child(3){padding-left:0;border-left:0}
+  .kb2-math-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .kb2-lede{font-size:17px}
+  .kb2-hero .kh-actions .ks-btn{flex:1 1 100%;justify-content:center}
+  .kb2-hero-photo{min-height:460px;border-radius:24px}
+  .kb2-lcard{left:12px;right:12px;bottom:12px;padding:16px}
+  .kb2-lcard dl{gap:8px}
+  .kb2-facts{grid-template-columns:minmax(0,1fr)}
+  .kb2-facts li{padding:0;border-left:0!important}
+  .kb2-plates{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(82vw,320px);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;scrollbar-width:none}
+  .kb2-plates::-webkit-scrollbar{display:none}
+  .kb2-plates .ks-plate{scroll-snap-align:start}
+  .kb2-steps{grid-template-columns:minmax(0,1fr)}
+  .kb2-steps li{border-left:0!important;border-top:1px solid var(--k-line)}
+  .kb2-steps li:first-child{border-top:0}
+  .kb2-steps li:nth-child(2){border-top:1px solid var(--k-line)}
+  .kb2-panel{padding:20px}
+  .kb2-table thead{display:none}
+  .kb2-table,.kb2-table tbody{display:block}
+  .kb2-table tr{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:14px 16px;border-top:1px solid var(--k-line)}
+  .kb2-table tbody tr:first-child{border-top:0}
+  .kb2 .kb2-table th,.kb2 .kb2-table td{display:block;border:0;padding:3px 0;width:auto!important;background:none!important}
+  .kb2-table tbody th{font-size:16px;margin-bottom:4px}
+  .kb2-table td::before{content:attr(data-l);display:block;font:var(--k-type-ui-label);color:var(--k-grey-1)}
+}

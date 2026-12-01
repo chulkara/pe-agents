@@ -1,14 +1,18 @@
 import {matchListings} from '../../lib/matching';
 import {OfferBuilder} from '../buyer/OfferBuilder';
 import {ExecutionWorkspace} from '../execution/ExecutionWorkspace';
-import {useEffect,useState,type FormEvent} from 'react';
+import {useEffect,useState,type FormEvent,type ReactNode} from 'react';
+import {Check} from 'lucide-react';
+import {buyMath,buyMathStart} from '../../lib/buyMath';
+import {SBA_MIN_COVERAGE} from '../../lib/sba';
 import {money} from '../../lib/hvacValuation';
 import {ndaText,regions,focuses,buyerTypes,fundBands,filterListings,regionState,type ListingFilter,type Region,type Focus,type BuyerType,type Funds,type Buyer} from '../../lib/brokerage';
 import type {ViewListing} from '../../lib/brokerStore';
 import {href,go,useAsync,useSession,Arrow,type Route} from './BrokerSite';
-import {StepRail,BuyerChecks,EndCall} from './Stages';
+import {BuyerChecks,EndCall,Pic} from './Stages';
 import {photos} from './photos';
 import './home.css';
+import './buy.css';
 import {BuyerDataRoom,OpenedHistory} from './DataRoom';
 import {TermsEditor,BuyerOffers} from '../buyer/Offers';
 import {verificationBadge} from '../../lib/buyerVerification';
@@ -133,23 +137,24 @@ function OfferForm({l,busy,submit}:{l:ViewListing;busy:boolean;submit:(o:Paramet
   return <div className="ks-offer"><h2>Make an offer</h2><OfferBuilder listing={l} busy={busy} submit={submit}/></div>;
 }
 
+/** The buying guide (Karan, Dec 1, after Mollie Capital, Shopify Capital and Robinhood): a company and its numbers in
+ *  the first screen, the companies for sale, the five steps in one row, what it takes to buy one (lib/buyMath.ts),
+ *  what Kalling does next to buying on your own, the license and financing facts, the approval and the closing call. */
 export function BuyPage(){
-  // The buying guide in the home page's language: five colour step cards, the license and financing facts as two tiles,
-  // what a buyer passes before seeing a name, and the closing call.
-  return <div className="kh kp2">
-    <section className="kh-hero kh-hero-sub">
-      <h1 className="ks-display kh-title kh-title-sub">Buying an HVAC company</h1>
-      <p className="kh-lede">Kalling lists heating, cooling and refrigeration companies in New Jersey and New York. Profiles are free. You never pay Kalling a fee to buy.</p>
-      <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a><a className="ks-btn" href={href('/listings')}>Browse listings</a></div>
+  const {store}=useSession();const res=useAsync(()=>store.listings(),[store]);
+  const live=(res.data||[]).filter(l=>l.status==='Live').sort((a,b)=>String(b.publishedAt||'').localeCompare(String(a.publishedAt||''))||b.number.localeCompare(a.number));
+  return <div className="kh kp2 kb2">
+    <BuyHero l={live[0]}/>
+    {live.length>0&&<section className="kh-wrap kh-sec kb2-sale" aria-labelledby="kb2-sale-h">
+      <div className="kb2-head"><h2 id="kb2-sale-h">For sale now</h2><a className="ks-link" href={href('/listings')}>All companies for sale<Arrow/></a></div>
+      <div className="kb2-plates">{live.slice(0,4).map(l=><Nameplate key={l.id} l={l}/>)}</div>
+    </section>}
+    <section className="kh-wrap kh-sec" aria-labelledby="kb2-steps-h">
+      <div className="kb2-head"><h2 id="kb2-steps-h">How buying works</h2><p>Free to join, and no fee to buy.</p></div>
+      <ol className="kb2-steps">{buySteps.map((x,k)=><li key={x.title}><span className="kb2-n" aria-hidden="true">{k+1}</span><h3>{x.title}</h3><p>{x.text}</p></li>)}</ol>
     </section>
-    <section className="kh-sec" aria-labelledby="kb-steps-title">
-      <StepRail id="kb-steps" title="How buying works" label="How buying works, in five steps" intro={<p>Free to join, and no fee to buy.</p>} cards={[
-        {tone:'wheat',art:<h3 className="kh-card-h">Create a profile</h3>,caption:<>Tell us who you are, the regions you want and how you plan to pay. Sellers want to know their company is going to someone capable.</>},
-        {tone:'powder',art:<h3 className="kh-card-h">Sign the confidentiality agreement</h3>,caption:<>Each listing has its own confidentiality agreement. Read it and sign it online in a minute.</>},
-        {tone:'violet',art:<h3 className="kh-card-h">Get approved</h3>,caption:<>An advisor reviews your request, usually within one business day. We may ask for proof of funds or a lender pre-qualification before sharing financials.</>},
-        {tone:'blue',art:<h3 className="kh-card-h">Review and ask</h3>,caption:<>See the company name and the documents the owner has released, once your advisor opens the data room. Some files stay locked until a letter of intent is signed. Ask questions on the listing page, then meet the owner.</>},
-        {tone:'wheat',art:<h3 className="kh-card-h">Offer and close</h3>,caption:<>Submit an indication of interest or letter of intent. Your advisor coordinates diligence, the lender and the license transition through closing.</>}]}/>
-    </section>
+    {live.length>0&&<BuyMathSection live={live.slice(0,4)}/>}
+    <BuyCompare/>
     <section className="kh-wrap kh-sec">
       <ul className="kh-bento-tiles kh-facts2" aria-label="Before you buy">
         <li><h3>The license question</h3><span>In New Jersey, an HVACR business must have a licensed master HVACR contractor as its bona fide representative. If you aren’t licensed, plan for a licensed employee or the seller to fill that role. Every listing shows how the seller expects to handle it.</span></li>
@@ -162,6 +167,99 @@ export function BuyPage(){
     </div></section>
     <section className="kh-wrap kh-sec kh-endwrap"><EndCall photo={photos.office} title="Find your next company" text="Free to join, and no fee to buy." to="/account?next=profile" button="Create a buyer profile"/></section>
   </div>;
+}
+
+const buySteps:{title:string;text:ReactNode}[]=[
+  {title:'Create a profile',text:<>Tell us who you are, the regions you want and how you plan to pay. Sellers want to know their company is going to someone capable.</>},
+  {title:'Sign the confidentiality agreement',text:<>Each listing has its own confidentiality agreement. Read it and sign it online in a minute.</>},
+  {title:'Get approved',text:<>An advisor reviews your request, usually within one business day. We may ask for proof of funds or a lender pre-qualification before sharing financials.</>},
+  {title:'Review and ask',text:<>See the company name and the documents the owner has released, once your advisor opens the data room. Some files stay locked until a letter of intent is signed. Ask questions on the listing page, then meet the owner.</>},
+  {title:'Offer and close',text:<>Submit an indication of interest or letter of intent. Your advisor coordinates diligence, the lender and the license transition through closing.</>},
+];
+
+/** First screen: the words and two doors on the left; on the right, the condensers photo with the newest live listing's
+ *  price and earnings on it (Shopify Capital's split, Robinhood's price-first stock page). */
+function BuyHero({l}:{l?:ViewListing}){
+  return <section className="kh-wrap kb2-hero">
+    <div className="kb2-hero-text">
+      <h1 className="ks-display kh-title kh-title-sub">Buying an HVAC company</h1>
+      <p className="kb2-lede">Heating, cooling and refrigeration companies for sale in New Jersey and New York, a named advisor, and no fee to buy. You see a company’s name once its owner approves you.</p>
+      <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a><a className="ks-btn" href={href('/listings')}>See companies for sale</a></div>
+    </div>
+    <div className="kb2-hero-photo">
+      <Pic p={photos.condensers} className="kb2-photo" sizes="(max-width:900px) 100vw, 680px" eager/>
+      {l&&<a className="kb2-lcard" href={href('/listings/'+l.number)}>
+        <span className="kb2-lcard-top"><span>Listed in {l.region}, {regionState(l.region)}</span>{l.sample&&<span className="ks-tag">Sample</span>}</span>
+        <b>{l.headline}</b>
+        <dl><div><dt>Asking price</dt><dd className="kb2-money">{money(l.askingPrice)}</dd></div><div><dt>Earnings</dt><dd className="kb2-money">{money(l.sde)}</dd></div><div><dt>Seller financing</dt><dd>{l.sellerFinancing?'Considered':'No'}</dd></div></dl>
+      </a>}
+    </div>
+    <ul className="kb2-facts" aria-label="Buying through Kalling">
+      <li><Check size={16} aria-hidden="true"/>No fee to buy</li><li><Check size={16} aria-hidden="true"/>Listings published by an advisor</li>
+      <li><Check size={16} aria-hidden="true"/>Company name after approval</li><li><Check size={16} aria-hidden="true"/>Requests reviewed within one business day</li>
+    </ul>
+  </section>;
+}
+
+/** What it takes to buy (after Mollie Capital's "See what's possible" and Robinhood's order box): pick a listing, move
+ *  your cash and a standby seller note, and see the loan, the monthly payment and coverage. All from lib/buyMath.ts. */
+function BuyMathSection({live}:{live:ViewListing[]}){
+  const [id,setId]=useState(live[0].id),[cash,setCash]=useState(buyMathStart.cashPct),[note,setNote]=useState(buyMathStart.notePct),[rate,setRate]=useState(buyMathStart.ratePct);
+  const l=live.find(x=>x.id===id)||live[0];
+  const m=buyMath({price:l.askingPrice,sde:l.sde,cashPct:cash,notePct:note,ratePct:rate});
+  const dollars=(n:number)=>'$'+Math.round(n).toLocaleString('en-US');
+  const meter=Math.min(100,((m.dscr??0)/2.5)*100);
+  return <section className="kh-wrap kh-sec kb2-math" aria-labelledby="kb2-math-h">
+    <div className="kb2-head"><h2 id="kb2-math-h">What it takes to buy one</h2><p>Pick a listing and move the sliders. Your lender sets the real rate and terms.</p></div>
+    <div className="kb2-math-grid">
+      <div className="kb2-panel">
+        <fieldset className="kb2-pick"><legend>Listing</legend>{live.map(x=><label key={x.id}><input type="radio" name="kb2-listing" checked={x.id===l.id} onChange={()=>setId(x.id)}/><span><b>{x.region}, {x.focus}</b><small>{x.number}{x.sample?', sample':''}</small></span><span className="kb2-pick-price">{money(x.askingPrice)}</span></label>)}</fieldset>
+        <label className="kb2-range"><span>Your cash at closing <output>{cash}%</output></span><input type="range" min={5} max={40} step={1} value={cash} onChange={e=>setCash(+e.target.value)}/></label>
+        <label className="kb2-range"><span>Seller note, on standby <output>{note}%</output></span><input type="range" min={0} max={20} step={1} value={note} onChange={e=>setNote(+e.target.value)}/></label>
+        <label className="kb2-range"><span>Example SBA rate <output>{rate}%</output></span><input type="range" min={7} max={14} step={0.25} value={rate} onChange={e=>setRate(+e.target.value)}/></label>
+      </div>
+      <div className="kb2-panel kb2-result" aria-live="polite">
+        <p className="kb2-result-label">Monthly loan payment</p>
+        <p className="kb2-result-figure">{dollars(m.monthlyPayment)}</p>
+        <div className="kb2-split" aria-hidden="true"><i style={{width:cash+'%'}} className="kb2-cash"/><i style={{width:note+'%'}} className="kb2-note"/><i className="kb2-loan"/></div>
+        <ul className="kb2-key" aria-hidden="true"><li><i className="kb2-cash"/>Your cash</li><li><i className="kb2-note"/>Seller note</li><li><i className="kb2-loan"/>SBA loan</li></ul>
+        <dl className="kb2-rows">
+          <div><dt>Asking price</dt><dd>{dollars(l.askingPrice)}</dd></div>
+          <div><dt>Your cash</dt><dd>{dollars(m.buyerCash)}</dd></div>
+          <div><dt>Seller note</dt><dd>{dollars(m.sellerNote)}</dd></div>
+          <div><dt>SBA loan, {m.years} years</dt><dd>{dollars(m.loan)}</dd></div>
+          <div><dt>Earnings before your pay</dt><dd>{dollars(l.sde)}</dd></div>
+          <div><dt>Left after {dollars(m.salary)} pay and the loan</dt><dd>{dollars(m.afterDebt)}</dd></div>
+          <div><dt>Coverage</dt><dd>{m.dscr===null?'No loan':m.dscr.toFixed(2)+'×'}</dd></div>
+        </dl>
+        <div className={'kb2-meter'+(m.ok?'':' low')} aria-hidden="true"><i style={{width:meter+'%'}}/><em style={{left:(SBA_MIN_COVERAGE/2.5*100)+'%'}}/></div>
+        <p className={'kb2-verdict'+(m.ok?'':' low')}>{m.summary}</p>
+        <a className="ks-link" href={href('/listings/'+l.number)}>Open this listing<Arrow/></a>
+      </div>
+    </div>
+    <p className="kb2-fine">Arithmetic from SBA 7(a) rules: at least 10% equity for a change of ownership, a seller note on full standby can count for half of it, and lenders typically look for 1.25× coverage. Not a lending decision.</p>
+  </section>;
+}
+
+/** What Kalling does next to buying on your own (Shopify Capital's comparison table). Only what the guide already says
+ *  Kalling does; nothing about any other company. */
+const compareRows:[string,string,string][]=[
+  ['Finding companies','HVAC companies for sale in New Jersey and New York, in one place','Searching and calling owners yourself'],
+  ['Confidentiality','One agreement per listing, signed online in a minute','Drafting and sending your own'],
+  ['The seller’s documents','A data room the owner approves, with your name on every page','Files sent by email'],
+  ['Lenders','An advisor can introduce lenders who know the HVAC trade','Finding a lender yourself'],
+  ['The license question','Each listing says how the seller expects to handle it','Working it out with the seller'],
+  ['Your own lawyer and accountant','Still recommended','Still recommended'],
+  ['Fee to the buyer','None','None'],
+];
+function BuyCompare(){
+  return <section className="kh-wrap kh-sec kb2-compare" aria-labelledby="kb2-compare-h">
+    <div className="kb2-head"><h2 id="kb2-compare-h">With Kalling, or on your own</h2></div>
+    <div className="kb2-table-wrap"><table className="kb2-table">
+      <thead><tr><th scope="col"><span className="kb2-sr">What you need</span></th><th scope="col">With Kalling</th><th scope="col">On your own</th></tr></thead>
+      <tbody>{compareRows.map(([what,us,alone])=><tr key={what}><th scope="row">{what}</th><td data-l="With Kalling">{us}</td><td data-l="On your own">{alone}</td></tr>)}</tbody>
+    </table></div>
+  </section>;
 }
 
 export function AccountPage({route}:{route:Route}){
