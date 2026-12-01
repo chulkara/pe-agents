@@ -150,7 +150,8 @@ export function BuyPage(){
       <div className="kb2-plates">{live.slice(0,4).map(l=><Nameplate key={l.id} l={l}/>)}</div>
     </section>}
     <section className="kh-wrap kh-sec" aria-labelledby="kb2-steps-h">
-      <div className="kb2-head"><h2 id="kb2-steps-h">How buying works</h2><p>Free to join, and no fee to buy.</p></div>
+      <div className="kb2-head kb2-steps-head"><div><h2 id="kb2-steps-h">How buying works</h2><p>Free to join, and no fee to buy. Buyers and owners meet once the owner says yes.</p></div>
+        <Pic p={photos.crowd} className="kb2-crowd" sizes="(max-width:640px) 80vw, 400px"/></div>
       <ol className="kb2-steps">{buySteps.map((x,k)=><li key={x.title}><span className="kb2-n" aria-hidden="true">{k+1}</span><h3>{x.title}</h3><p>{x.text}</p></li>)}</ol>
     </section>
     {live.length>0&&<BuyMathSection live={live.slice(0,4)}/>}

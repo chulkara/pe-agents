@@ -33,6 +33,12 @@
 .kb2-plates .ks-plate h3{font-size:20px}
 
 /* The five steps in one row (Mollie Capital) */
+/* Two groups seen from above, standing on the page itself (the photo's ground is Porcelain) */
+.kb2-steps-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:end;gap:24px 48px;margin-bottom:16px}
+.kb2-crowd{display:block;width:100%;height:auto;aspect-ratio:1;position:relative;z-index:0;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent),linear-gradient(transparent,#000 5%,#000 95%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent),linear-gradient(transparent,#000 5%,#000 95%,transparent);mask-composite:intersect}
+.kb2-steps{position:relative;z-index:1}
 .kb2-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--k-line);border-radius:24px;background:#fff;overflow:hidden}
 .kb2-steps li{padding:24px 22px 28px;display:grid;align-content:start;gap:10px}
 .kb2-steps li+li{border-left:1px solid var(--k-line)}
@@ -105,6 +111,8 @@
 }
 @media (max-width:640px){
   .kb2 .kb2-hero .kb2-lede{font-size:17px}
+  .kb2-steps-head{grid-template-columns:minmax(0,1fr);margin-bottom:0}
+  .kb2-crowd{max-width:320px;justify-self:center}
   .kb2-hero .kh-actions .ks-btn{flex:1 1 100%;justify-content:center}
   .kb2-hero-photo{min-height:460px;border-radius:24px}
   .kb2-lcard{left:12px;right:12px;bottom:12px;padding:16px}

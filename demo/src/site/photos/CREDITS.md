@@ -9,6 +9,7 @@ All photographs are in natural colour with a light, even grade: lifted shadows, 
 | meeting-*.webp | Two people working at laptops | Unsplash, charlesdeluvio (Lks7vei-eAg), Unsplash License |
 | horizon-*.webp | Snow-capped mountains at dusk (selling guide, closing call) | Unsplash, Damien Dufour (BUm3ke-GfPQ), Unsplash License |
 | office-*.webp | Three people at a high table by tall windows (buying guide, closing call) | Unsplash, Rodeo Project Management Software (b2L3f7ednYE), Unsplash License |
+| crowd-*.webp | Two groups of people talking, seen from above on a plain light ground (buying guide, how buying works). Background evened to Porcelain #F7F3ED so it sits on the page | Supplied by Karan (Dec 1); licence to be confirmed by Karan |
 | street-*.webp | A man on his phone on a busy street, cropped to leave out the shop posters (selling guide, confidentiality) | Unsplash, Arlind Photography (ndMZF_ByeOA), Unsplash License |
 
 People in these photographs are not Kalling clients, buyers or staff, and the site never labels them as such.

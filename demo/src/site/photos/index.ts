@@ -7,6 +7,7 @@ import condensers900 from './condensers-900.webp';import condensers1600 from './
 import horizon900 from './horizon-900.webp';import horizon1600 from './horizon-1600.webp';import horizon2400 from './horizon-2400.webp';
 import office900 from './office-900.webp';import office1600 from './office-1600.webp';import office2400 from './office-2400.webp';
 import street900 from './street-900.webp';import street1400 from './street-1400.webp';
+import crowd700 from './crowd-700.webp';import crowd1092 from './crowd-1092.webp';
 import showcase1200 from './showcase-portal-1200.webp';import showcase1920 from './showcase-portal-1920.webp';
 
 export type Photo={src:string;srcSet:string};
@@ -20,4 +21,5 @@ export const photos={
   office:set([[office900,900],[office1600,1600],[office2400,2400]]),
   street:set([[street900,900],[street1400,1400]]),
   condensers:set([[condensers900,900],[condensers1600,1600],[condensers2400,2400]]),
+  crowd:set([[crowd700,700],[crowd1092,1092]]),
 };
