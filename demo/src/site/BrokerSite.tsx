@@ -12,7 +12,8 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {UnsubscribeAlerts} from '../buyer/Alerts';
 import {HomePage,SellPage} from './Pages';
 import {ValuePage} from './Valuation';
-import {ListingsPage,ListingPage,BuyPage,AccountPage} from './Market';
+import {ListingsPage,ListingPage,AccountPage} from './Market';
+import {BuyPage} from './Buy';
 import {Logo} from '../design/Logo';
 
 export type Route={path:string;parts:string[];query:URLSearchParams};

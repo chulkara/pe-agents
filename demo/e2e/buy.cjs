@@ -1,28 +1,44 @@
-// The buying guide (#/buy, Karan Dec 1, after Mollie Capital, Shopify Capital and Robinhood): a live listing and its
-// numbers in the first screen, the companies for sale, the five steps in one row, what it takes to buy one (lib/buyMath.ts),
-// Kalling next to buying on your own, and a page that fits a 320px phone with nothing hidden behind a fade.
+// The buying guide (#/buy, Karan Dec 1, rebuilt on the layout of Mollie's Payments page): the product's own screens
+// beside the promise, the companies for sale, the five steps as tabs, what else a buyer gets, what it takes to buy one
+// (lib/buyMath.ts), Kalling next to going alone as two cards, who buys, and a page that fits a 320px phone.
 const {chromium}=require('playwright');const assert=require('node:assert/strict');
 const BASE=process.env.BASE||'http://127.0.0.1:4173/';
 const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');};
 (async()=>{const b=await chromium.launch(),errs=[];
   const open=async(opts={})=>{const ctx=await b.newContext({viewport:{width:1440,height:900},...opts});await ctx.addInitScript(init);
-    const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(BASE+'#/buy');await p.getByRole('heading',{name:'Buying an HVAC company'}).waitFor();await p.waitForSelector('.kb2-lcard');return p;};
+    const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(BASE+'#/buy');await p.getByRole('heading',{name:'Buying an HVAC company'}).waitFor();await p.waitForSelector('.kb3-hero-list');return p;};
   const p=await open();
-  // First screen: the words, both doors and a live listing on the photo, all on screen at once with no fade.
+  // First screen: the words, both doors and the product's screens, all on screen at once with no fade.
   const first=await p.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();const op=s=>getComputedStyle(document.querySelector(s)).opacity;
-    return {lede:op('.kb2-lede'),doors:op('.kb2-hero .kh-actions'),cardBottom:Math.round(r('.kb2-lcard').bottom),anim:getComputedStyle(document.querySelector('.kb2-lede')).animationName};});
+    return {lede:op('.kb3-lede'),doors:op('.kb3-hero .kh-actions'),screens:Math.round(Math.max(r('.kb3-hero-list').bottom,r('.kb3-hero-nda').bottom)),anim:getComputedStyle(document.querySelector('.kb3-lede')).animationName};});
   assert.deepEqual([first.lede,first.doors,first.anim],['1','1','none'],'the hero text is shown at once');
-  assert.ok(first.cardBottom<=900,'the listing on the photo is in the first screen');
-  const card=await p.locator('.kb2-lcard').innerText();
-  assert.match(card,/Listed in Central Jersey, NJ[\s\S]*Sample[\s\S]*1,900 maintenance agreements[\s\S]*Asking price\s+\$3\.4M[\s\S]*Earnings\s+\$860K[\s\S]*Seller financing\s+Considered/);
-  assert.match(await p.locator('.kb2-lcard').getAttribute('href'),/#\/listings\/KL-1047$/);
-  assert.deepEqual(await p.locator('.kb2-facts li').allInnerTexts(),['No fee to buy','Listings published by an advisor','Company name after approval','Requests reviewed within one business day']);
+  assert.ok(first.screens<=900,'the product screens are in the first screen');
+  // The companies-for-sale screen lists the live listings with their real figures; the agreement is the newest one's.
+  assert.match(await p.locator('.kb3-hero-list').innerText(),/Central Jersey, NJ[\s\S]*KL-1047[\s\S]*\$3\.4M[\s\S]*\$860K[\s\S]*Live/);
+  assert.match(await p.locator('.kb3-hero-nda').innerText(),/Confidentiality agreement, KL-1047[\s\S]*Sign and request access/);
+  assert.equal(await p.locator('.kb3-hero-visual').getAttribute('aria-hidden'),'true','the screens are pictures; the words say it');
+  assert.deepEqual(await p.locator('.kb3-facts li').allInnerTexts(),['No fee to buy','Listings published by an advisor','Company name after approval','Requests reviewed within one business day']);
+  // Proof and buyer stories wait for real ones (Karan, Dec 1): nothing renders until they exist.
+  assert.equal(await p.locator('.kb3-proof,.kb3-stories').count(),0,'no proof strip or stories until there are real ones');
   // For sale now: four live listings, each a link, plus the way to all of them.
   assert.equal(await p.locator('.kb2-plates .ks-plate').count(),4);
   assert.equal(await p.locator('.kb2-sale a.ks-link').getAttribute('href'),'#/listings');
-  // The five steps sit in one row on a laptop.
-  const tops=await p.locator('.kb2-steps li').evaluateAll(l=>l.map(e=>Math.round(e.getBoundingClientRect().top)));
-  assert.equal(tops.length,5);assert.equal(new Set(tops).size,1,'five steps in one row at 1440px');
+  // The five steps as tabs: one is shown at a time with its screen; clicks and arrow keys move between them.
+  const tabs=p.getByRole('tab');assert.equal(await tabs.count(),5);
+  assert.deepEqual(await tabs.evaluateAll(t=>t.map(e=>e.textContent)),['1Profile','2Sign','3Approval','4Review','5Close']);
+  const shown=async()=>p.evaluate(()=>[document.querySelector('[role=tab][aria-selected=true]').textContent,document.querySelector('.kb3-step h3').textContent,document.querySelector('.kb3-step-win .kb3-win-title').textContent]);
+  assert.deepEqual(await shown(),['1Profile','Create a profile','Buyer profile']);
+  await tabs.nth(3).click();assert.deepEqual(await shown(),['4Review','Review and ask','Data room, KL-1047']);
+  assert.match(await p.locator('.kb3-step-win').innerText(),/Payroll detail\s+After a letter of intent/,'some files stay locked until a letter of intent');
+  await p.keyboard.press('ArrowRight');assert.deepEqual(await shown(),['5Close','Offer and close','Closing, KL-1047']);
+  assert.equal(await p.evaluate(()=>document.activeElement.textContent),'5Close','focus follows the arrow key');
+  await p.keyboard.press('ArrowRight');assert.equal((await shown())[0],'1Profile','the arrow keys wrap around');
+  await p.getByRole('button',{name:/Next: sign the confidentiality agreement/}).click();assert.equal((await shown())[1],'Sign the confidentiality agreement');
+  // More to go on than a listing: four cards, each with its screen, figures from the listing and the lender checklist.
+  assert.deepEqual(await p.locator('.kb3-tools .kb3-card h3').allInnerTexts(),['Read a company in a minute','Come to the lender ready','Know who holds the license','Hear when a company fits']);
+  assert.match(await p.locator('.kb3-tools .kb3-card').first().innerText(),/\$3\.4M[\s\S]*Revenue\s+\$4\.6M[\s\S]*Earnings\s+\$860K[\s\S]*Agreements\s+1,900[\s\S]*Recurring work\s+58%/);
+  assert.match(await p.locator('.kb3-tools .kb3-card').nth(1).innerText(),/Acquisition plan and industry experience\s+Reviewed by advisor/);
+  assert.match(await p.locator('.kb3-tools .kb3-card').nth(2).innerText(),/bona fide representative/,'the license rule is said in words');
   // What it takes to buy: the first listing to start, worked out by lib/buyMath.ts.
   const rows=async()=>Object.fromEntries((await p.locator('.kb2-rows div').evaluateAll(d=>d.map(x=>[x.querySelector('dt').textContent,x.querySelector('dd').textContent]))));
   let r=await rows();
@@ -38,10 +54,14 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   assert.match(await p.locator('.kb2-verdict').innerText(),/SBA requires at least 10% equity for a change of ownership; this structure has 5%\./);
   assert.equal(await p.locator('.kb2-verdict').evaluate(e=>getComputedStyle(e).color),'rgb(101, 28, 57)');
   assert.equal(await p.locator('.kb2-result a').getAttribute('href'),'#/listings/KL-1041');
-  // With Kalling, or on your own: seven rows, honest where they are the same.
-  assert.equal(await p.locator('.kb2-table tbody tr').count(),7);
-  assert.deepEqual(await p.locator('.kb2-table tbody tr').last().locator('td').allInnerTexts(),['None','None']);
-  assert.deepEqual(await p.locator('.kb2-table thead th').allInnerTexts(),['What you need','With Kalling','On your own']);
+  // With Kalling, or on your own: two cards with the same six points, honest where they are the same.
+  assert.deepEqual(await p.locator('.kb3-plan h3').allInnerTexts(),['With Kalling','On your own']);
+  for(const i of [0,1])assert.equal(await p.locator('.kb3-plan').nth(i).locator('li').count(),6);
+  assert.match(await p.locator('.kb3-plan').nth(0).locator('li').last().innerText(),/Fee to the buyer\s+None/);
+  assert.match(await p.locator('.kb3-plan').nth(1).locator('li').last().innerText(),/Fee to the buyer\s+None/);
+  assert.match(await p.locator('.kb3-compare').innerText(),/your own lawyer and accountant/);
+  // Whoever is buying: the four kinds of buyer the profile asks about.
+  assert.deepEqual(await p.locator('.kb3-kinds h3').allInnerTexts(),['Owner-operator','Search fund','Strategic HVAC operator','Private equity / family office']);
   // The paperwork, in order (after a shredder animation): scrolling pulls the crowd of papers into the Kalling machine
   // and a signed closing summary comes out underneath; scrolling back puts the papers back.
   const at=async t=>{await p.evaluate(t=>{const tr=document.querySelector('.kp-track'),st=document.querySelector('.kp');const r=tr.getBoundingClientRect();
@@ -68,11 +88,11 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
    assert.deepEqual(await q.evaluate(()=>{const k=document.querySelector('.kp');return [document.querySelector('.kb2-paper').classList.contains('kp-still'),k.classList.contains('kp-signed'),getComputedStyle(k).position,
      getComputedStyle(document.querySelector('.kp-paper')).display,getComputedStyle(document.querySelector('.kp-stamp')).opacity,getComputedStyle(document.querySelector('.kp-doc')).clipPath];}),
      [true,true,'relative','none','1','inset(0px -40px 0%)']);await q.context().close();}
-  // Phones: nothing sideways, every table cell and figure fits, the listings swipe, the steps stack.
+  // Phones: nothing sideways, every figure fits, the listings swipe, the step tabs swipe inside their bar, buttons are big enough.
   for(const [w,h] of [[390,844],[320,640]]){const q=await open({viewport:{width:w,height:h}});
-    const fit=await q.evaluate(()=>{const over=[...document.querySelectorAll('.kb2 td,.kb2 th,.kb2 dd,.kb2-result-figure,.kb2-lcard b')].filter(e=>e.scrollWidth>e.clientWidth+1||(!e.closest('.kb2-plates')&&e.getBoundingClientRect().right>innerWidth+1)).map(e=>e.textContent.slice(0,30));
-      const row=document.querySelector('.kb2-plates');const steps=[...document.querySelectorAll('.kb2-steps li')].map(e=>Math.round(e.getBoundingClientRect().left));
-      return {over,sw:document.documentElement.scrollWidth,swipes:row.scrollWidth>row.clientWidth,stacked:new Set(steps).size===1,lede:getComputedStyle(document.querySelector('.kb2-lede')).opacity,small:[...document.querySelectorAll('.kb2-pick label,.kb2-hero .ks-btn')].filter(e=>e.getBoundingClientRect().height<44).length};});
-    assert.deepEqual(fit,{over:[],sw:w,swipes:true,stacked:true,lede:'1',small:0},`the buying guide fits at ${w}px`);
+    const fit=await q.evaluate(()=>{const over=[...document.querySelectorAll('.kb2 dd,.kb2-result-figure,.kb3-money,.kb3-card,.kb3-plan,.kb3-step,.kb3-tabs')].filter(e=>(!e.matches('.kb3-tabs')&&e.scrollWidth>e.clientWidth+1)||(!e.closest('.kb2-plates')&&e.getBoundingClientRect().right>innerWidth+1)).map(e=>e.className+' '+e.textContent.slice(0,30));
+      const row=document.querySelector('.kb2-plates'),bar=document.querySelector('.kb3-tabs');
+      return {over,sw:document.documentElement.scrollWidth,swipes:row.scrollWidth>row.clientWidth,lede:getComputedStyle(document.querySelector('.kb3-lede')).opacity,small:[...document.querySelectorAll('.kb2-pick label,.kb3-hero .ks-btn,.kb3-tab')].filter(e=>e.getBoundingClientRect().height<44).length,barFits:bar.getBoundingClientRect().right<=innerWidth+1};});
+    assert.deepEqual(fit,{over:[],sw:w,swipes:true,lede:'1',small:0,barFits:true},`the buying guide fits at ${w}px`);
     await q.context().close();}
   assert.deepEqual(errs,[]);console.log('buy: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});
