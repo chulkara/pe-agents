@@ -233,7 +233,7 @@ const compare:[string,string,string][]=[
   ['The seller’s documents','A data room the owner approves, with your name on every page','Files sent by email'],
   ['Lenders','An advisor can introduce lenders who know the HVAC trade','Finding a lender yourself'],
   ['The license question','Each listing says how the seller expects to handle it','Working it out with the seller'],
-  ['What you pay','A success fee, paid at closing','No fee to Kalling'],
+  ['What you pay','A success fee, a percentage of the price, paid at closing','No fee to Kalling'],
 ];
 function Compare(){
   return <section className="kh-wrap kh-sec kb3-compare" aria-labelledby="kb3-compare-h">
