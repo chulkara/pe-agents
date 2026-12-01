@@ -1,4 +1,5 @@
-// Kalling Celestial (kit v2, with Navy as the primary dark, Karan Nov 30): the exact brand colours, the button interaction rule and contrast on the key surfaces,
+// Kalling's look (Karan, Nov 30): the earlier design on Porcelain, with Navy dark panels, Indigo actions, Wine offers and
+// promise, a Golden Olive mission block, and the Celestial button interaction rule. Checks the exact colours, the button interaction rule and contrast on the key surfaces,
 // checked on what the browser really renders, on a laptop and a phone, public site, owner portal and advisor workspace.
 // Solid buttons: dark at rest, darker on hover, darker again while pressed, back to rest after release. Selected
 // controls stay dark, hover included. Outline and transparent controls never fill. Disabled is one neutral style.
@@ -13,13 +14,12 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
   const open=async(u,opts={})=>{const ctx=await b.newContext({viewport:{width:1440,height:900},...opts});await ctx.addInitScript(init);const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(BASE+u);await p.waitForTimeout(900);return p;};
 
   {// The seven brand colours are the tokens, exactly
-   const p=await open('#/');const t=await p.evaluate(()=>{const c=getComputedStyle(document.documentElement);return ['navy','porcelain','petrol','indigo','ice-blue','golden-olive','honey','wine'].map(n=>c.getPropertyValue('--k-'+n).trim().toUpperCase());});
-   assert.deepEqual(t,['#1A1A70','#F7F3ED','#123C43','#39449D','#CEE4EE','#898642','#E4C998','#651C39'],'Navy and the seven Celestial colours');
+   const p=await open('#/');const t=await p.evaluate(()=>{const c=getComputedStyle(document.documentElement);return ['porcelain','navy','indigo','wine','golden-olive','olive-light'].map(n=>c.getPropertyValue('--k-'+n).trim().toUpperCase());});
+   assert.deepEqual(t,['#F7F3ED','#1A1A70','#39449D','#651C39','#898642','#E2DFBE'],'the brand colours');
    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.ks')).backgroundColor).then(hex),'#F7F3ED','the page is Porcelain');
-   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-title')).color).then(hex),'#1A1A70','headlines are Navy');
    // The old plum, sand and periwinkle are gone from what renders
-   const old=await p.evaluate(()=>{const bad=['rgb(61, 21, 52)','rgb(255, 244, 235)','rgb(246, 224, 182)','rgb(166, 188, 201)','rgb(62, 75, 142)'];return [...document.querySelectorAll('body *')].filter(e=>{const c=getComputedStyle(e);return bad.includes(c.backgroundColor)||bad.includes(c.color);}).map(e=>e.className).slice(0,5);});
-   assert.deepEqual(old,[],'no retired colour on the home page');
+   const old=await p.evaluate(()=>{const bad=['rgb(61, 21, 52)','rgb(255, 244, 235)','rgb(246, 224, 182)','rgb(62, 75, 142)'];return [...document.querySelectorAll('body *')].filter(e=>{const c=getComputedStyle(e);return bad.includes(c.backgroundColor)||bad.includes(c.color);}).map(e=>e.className).slice(0,5);});
+   assert.deepEqual(old,[],'no old plum, peach, sand or french blue on the home page');
 
    // Primary button: rest, hover, pressed, back to rest
    const btn='.kh-actions .ks-btn-primary';const box=await p.locator(btn).first().boundingBox();
@@ -41,12 +41,17 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
    // Disabled: one neutral style
    const dis=await p.evaluate(()=>{const x=document.querySelector('.kh-actions .ks-btn-primary').cloneNode(true);x.setAttribute('aria-disabled','true');document.body.append(x);return getComputedStyle(x).backgroundColor;}).then(hex);
    assert.equal(dis,'#E3E4EA','disabled buttons are neutral');
+   // The promise and the offers panel are Wine, and their buttons blue
+   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.kw-new')).backgroundColor).then(hex),'#651C39','selling with Kalling is Wine');
+   assert.equal(await bg(p,'.kw-review'),'#39449D','its offer buttons are Indigo');
+   assert.equal(await bg(p,'.kh-promise .ks-btn'),'#39449D','the promise button is Indigo');
+   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-mission-statement')).backgroundColor).then(hex),'#898642','the mission block is Golden Olive');
    // Contrast on the brand surfaces: solid colours behind real text
    const surfaces=await p.evaluate(()=>{const parse=x=>{const m=x.match(/[\d.]+/g).map(Number);return [m[0],m[1],m[2],m[3]??1];};
      // The colour behind the text: every background layer from the element up, composited over the first opaque one
      const pick=(s,t)=>{const e=document.querySelector(s),c=getComputedStyle(e);const layers=[];let n=e;while(n){const b=parse(getComputedStyle(n).backgroundColor);if(b[3]>0)layers.push(b);if(b[3]>=1)break;n=n.parentElement;}
        let out=[255,255,255];for(const l of layers.reverse())out=out.map((v,i)=>l[i]*l[3]+v*(1-l[3]));return [t,c.color,`rgb(${out.map(Math.round).join(', ')})`];};
-     return [pick('.kh-mission h2','mission on Golden Olive'),pick('.kw-new h3','offers panel on Wine'),pick('.kf-hub-tile b','advisor and AI on Navy'),pick('.kw-price strong','offer price on white'),pick('.kh-end-body p','closing words on Navy'),pick('.kh-promise-body blockquote p','promise on Wine'),pick('.kh-lede','lede on Porcelain'),pick('.kf-company dt','labels on white'),pick('.kh-actions .ks-btn-primary','button label on Indigo')];});
+     return [pick('.kh-mission h2','mission on Golden Olive'),pick('.kw-new h3','offers panel on Wine'),pick('.kf-hub-tile b','advisor and AI on Navy'),pick('.kw-offer dd','offer figures on white'),pick('.kh-lede','lede on Porcelain'),pick('.kf-company dt','labels on white'),pick('.kh-value-text p','estimate words on light golden olive'),pick('.kh-actions .ks-btn-primary','button label on Indigo')];});
    for(const [t,fg,bgc] of surfaces){const r=ratio(hex(fg),hex(bgc));assert.ok(r>=4.5,`${t}: ${r.toFixed(2)}:1`);console.log(`  contrast ${t}: ${r.toFixed(2)}:1`);}
    await p.context().close();}
 
@@ -69,7 +74,7 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
   {// The owner portal: Porcelain page, the next step on an Ice Blue tint with an Indigo action
    const p=await open('#sample');await p.waitForSelector('.oh-next',{timeout:8000});
    assert.equal(await bg(p,'.portal-page'),'#F7F3ED','portal page is Porcelain');
-   assert.equal(await bg(p,'.oh-next'),'#E6F1F6','the next step sits on an Ice Blue tint, not sand');
+   assert.equal(await bg(p,'.oh-next'),'#E2DFBE','the next step sits on the lighter golden olive, not sand');
    const pb=await p.$('.oh-next .btn.primary');if(pb)assert.equal(await bg(p,'.oh-next .btn.primary'),'#39449D','its action is Indigo');
    await p.context().close();}
 

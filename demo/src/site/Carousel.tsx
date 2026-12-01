@@ -7,7 +7,7 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Pause,Play} from 'lucide-react';
 
-export type FeatureCard={tone:'ice'|'paper'|'petrol'|'indigo';title:string;text:string;art:ReactNode};
+export type FeatureCard={tone:'wheat'|'powder'|'violet'|'blue';title:string;text:string;art:ReactNode};
 
 export function FeatureCarousel({id,label,cards,seconds=6}:{id:string;label:string;cards:FeatureCard[];seconds?:number}){
   const rail=useRef<HTMLOListElement>(null),box=useRef<HTMLDivElement>(null);

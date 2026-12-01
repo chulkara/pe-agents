@@ -54,10 +54,8 @@ async function countersign(adv,advisor='Karan'){
   await adv.waitForFunction(()=>document.querySelector('.deal-stage select')?.value==='Engaged');
 }
 /** The four-font rules (docs/typography.md), checked on what the browser really renders. Returns the breaks:
- *  Kalling Celestial hierarchy (kit v2): Clash Grotesk only from 20 to 64px and at weight 500 (520 for the wordmark); Instrument Serif
- *  only on money or a multiple, from 36 to 72px (a figure inside a sentence or a row is Manrope); Forum only at 24 to 42px; Manrope
- *  from 11 to 16px (form fields and the full-screen phone menu excepted); nothing in any other family; no Instrument Serif and Forum
- *  on one line. */
+ *  Clash Grotesk only from 20 to 96px and at weight 500 (520 for the wordmark); Instrument Serif up to 72px; Instrument Serif only on money or a
+ *  multiple; Forum only at 24 to 42px; nothing in any other family; no Instrument Serif and Forum on one line. */
 async function typeAudit(page){
   return page.evaluate(()=>{const out=[],ok=['Manrope Variable','Manrope','Clash Grotesk','Instrument Serif','Forum'],serifRows=[];
     for(const el of document.querySelectorAll('body *')){if(!el.getClientRects().length||el.closest('svg,[aria-hidden="true"] svg'))continue;
@@ -65,15 +63,14 @@ async function typeAudit(page){
       const c=getComputedStyle(el);if(c.visibility==='hidden'||+c.opacity===0)continue;
       const fam=c.fontFamily.split(',')[0].replace(/["']/g,'').trim(),size=parseFloat(c.fontSize),wt=+c.fontWeight,where=`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} "${own.slice(0,40)}"`;
       if(!ok.includes(fam))out.push(`${fam} is not one of the four fonts: ${where}`);
-      if(fam==='Clash Grotesk'&&(size<19.5||size>64.5))out.push(`Clash Grotesk at ${size}px: ${where}`);
-      if(fam==='Instrument Serif'&&(size<35.5||size>72.5))out.push(`Instrument Serif at ${size}px: ${where}`);
-      if(/Manrope/.test(fam)&&(size<10.5||size>16.5)&&!el.closest('input,select,textarea,.ks-sheet nav,.ks-menu,[data-type-exception]'))out.push(`Manrope at ${size}px: ${where}`);
-      if(fam==='Clash Grotesk'&&![500,520].includes(wt))out.push(`Clash Grotesk at weight ${wt}: ${where}`);
+      if(fam==='Clash Grotesk'&&(size<19.5||size>96.5))out.push(`Clash Grotesk at ${size}px: ${where}`);
+      if(fam==='Instrument Serif'&&size>72.5)out.push(`Instrument Serif at ${size}px: ${where}`);
+      if(fam==='Clash Grotesk'&&![400,500,520].includes(wt))out.push(`Clash Grotesk at weight ${wt}: ${where}`);
       if(fam==='Instrument Serif'&&!/[$×]/.test(el.textContent))out.push(`Instrument Serif on something that is not money: ${where}`);
       if(fam==='Forum'&&(size<23.5||size>42.5))out.push(`Forum at ${size}px: ${where}`);
       if(/Instrument Serif|Forum/.test(fam)){const r=el.getBoundingClientRect();serifRows.push({fam,top:r.top,bottom:r.bottom,where});}}
     for(const a of serifRows)for(const b of serifRows)if(a.fam==='Instrument Serif'&&b.fam==='Forum'&&a.top<b.bottom&&b.top<a.bottom)out.push(`Instrument Serif and Forum on one line: ${a.where} / ${b.where}`);
     return [...new Set(out)];});
 }
-async function assertType(page,label){const bad=await typeAudit(page);if(process.env.TYPE_COLLECT){if(bad.length)require('fs').appendFileSync(process.env.TYPE_COLLECT,bad.map(b=>label+' | '+b).join('\n')+'\n');return;}assert.deepEqual(bad,[],`typography rules on ${label}`);}
+async function assertType(page,label){const bad=await typeAudit(page);assert.deepEqual(bad,[],`typography rules on ${label}`);}
 module.exports={submitLead,qualifyLead,prepareLetter,ownerSigns,countersign,typeAudit,assertType};

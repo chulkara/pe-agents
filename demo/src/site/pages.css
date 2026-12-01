@@ -1,4 +1,4 @@
-/* Kalling site pages after Sana:centred page heads with a small label, centred section heads above their
+/* Kalling site pages after Sana: centred page heads with a small label, centred section heads above their
    content, rounded tonal panels instead of full-bleed bands, and one centred closing call. */
 
 /* Page heads on every public page */
@@ -7,7 +7,7 @@
 :root .ks .ks-page-head>p{margin:0 auto;font-size:19px;line-height:1.5;color:var(--k-grey-1);max-width:46ch}
 :root .ks-page-head .ks-actions{justify-content:center}
 
-/* Sell and buy guides:each split section becomes a centred head above a centred column */
+/* Sell and buy guides: each split section becomes a centred head above a centred column */
 .kp .ks-split{grid-template-columns:1fr;gap:32px;max-width:860px;margin-left:auto;margin-right:auto}
 .kp .ks-split>div:first-child{justify-items:center;text-align:center}
 .kp .ks-split>div:first-child h2{margin:0;font:var(--k-type-headline);letter-spacing:var(--k-track-headline)}
@@ -17,7 +17,7 @@
 .kp .ks-field-green{max-width:1132px;margin:96px auto 0;width:calc(100% - 48px);border-radius:var(--k-radius-panel);padding:64px 0;background-image:none}
 .kp .ks-field-green .ks-split{padding:0 24px}
 
-/* Buying:five numbered steps in a row (a true sequence), then a soft panel */
+/* Buying: five numbered steps in a row (a true sequence), then a soft panel */
 .kp-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
 .kp-steps li{background:#fff;border-radius:24px;padding:24px;display:grid;align-content:start;gap:10px;border:0}
 .kp-num{font:500 clamp(28px,2.4vw,36px)/1 var(--k-font-grotesk);letter-spacing:-.03em;color:var(--k-french-blue)}
@@ -27,7 +27,7 @@
 .kp-panel h2{font:var(--k-type-headline);letter-spacing:var(--k-track-headline);margin:0 0 14px}
 .kp-panel .ks-two{gap:48px}
 
-/* Valuation:the confidential review form sits in a wheat panel */
+/* Valuation: the confidential review form sits in a wheat panel */
 :root .ks-review{background:var(--k-wheat-tint);border-radius:var(--k-radius-panel);padding:56px;max-width:1132px;margin:96px auto 0;border-top:0;box-sizing:border-box}
 :root .ks-review-form,:root .ks-thanks{border-top:0;padding-top:0}
 :root .ks-review input,:root .ks-review select,:root .ks-review textarea{background:#fff}

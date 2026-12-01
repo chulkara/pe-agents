@@ -1,4 +1,4 @@
-/* Sale-ready page. Phone first:one column, big type for the number that matters, plain words. */
+/* Sale-ready page. Phone first: one column, big type for the number that matters, plain words. */
 .sr{display:grid;gap:18px;margin:28px 0;padding:28px clamp(18px,4vw,36px);border:1px solid var(--k-line);border-radius:var(--k-radius-panel);background:#fff;min-width:0}
 .sr-meta{margin:0;font:450 13px var(--k-ui);color:var(--k-grey-2)}
 .sr h2{margin:0;font:500 clamp(24px,3.4vw,34px)/1.12 var(--k-font);letter-spacing:-.03em;text-wrap:balance}
@@ -7,7 +7,7 @@
 .sr-basis-line{margin:0;font-size:15px;line-height:1.55;color:var(--k-grey-1)}
 .sr-up{color:var(--k-green)}.sr-down{color:var(--k-error)}
 .sr-note{margin:4px 0 0;padding:16px 18px;background:var(--k-peri-soft);border-radius:var(--k-radius-input);display:grid;gap:8px}
-.sr-note p{margin:0;font-size:15px;line-height:1.6;color:var(--k-ink)}
+.sr-note p{margin:0;font-size:15px;line-height:1.6;color:#000}
 .sr-note cite{font:450 13px var(--k-ui);font-style:normal;color:var(--k-grey-1)}
 .sr-block{display:grid;gap:10px;padding-top:18px;border-top:1px solid var(--k-line)}
 .sr h3{margin:0;font:500 20px/1.25 var(--k-font);letter-spacing:-.01em}
@@ -18,7 +18,7 @@
 .sr-drag-head strong{font-size:16px;line-height:1.35}
 .sr-gain{font:500 14px var(--k-ui);color:var(--k-green);white-space:nowrap;font-variant-numeric:tabular-nums}
 .sr-drags p{margin:0;font-size:14px;line-height:1.55;color:var(--k-grey-1)}
-.sr-drags .sr-fix{display:flex;gap:8px;align-items:flex-start;color:var(--k-ink)}
+.sr-drags .sr-fix{display:flex;gap:8px;align-items:flex-start;color:#000}
 .sr-fix svg{flex:0 0 auto;margin-top:3px;color:var(--k-green)}
 .sr-drags .sr-assume{font-size:12.5px;color:var(--k-grey-2)}
 .sr-bar{height:10px;border-radius:var(--k-radius-pill);background:rgba(0,0,0,.08);overflow:hidden}

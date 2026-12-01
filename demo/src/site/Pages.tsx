@@ -99,27 +99,27 @@ export function HomePage(){
     <section className="kh-sec" aria-labelledby="kh-ai">
       <div className="kh-wrap kh-center-head"><h2 id="kh-ai">AI does the grunt work. People decide.</h2><p>Kalling’s AI reads your records and drafts the paperwork a sale needs, and fixed rules match buyers and search documents. A person approves what anyone sees.</p></div>
       <FeatureCarousel id="kh-ai-cards" label="What Kalling does for a sale" cards={[
-        {tone:'ice',title:'Earnings, recast',text:'AI reads your statements and suggests add-backs, each pointing to the file and page it came from. Your advisor accepts, edits or skips each one.',art:<>
+        {tone:'wheat',title:'Earnings, recast',text:'AI reads your statements and suggests add-backs, each pointing to the file and page it came from. Your advisor accepts, edits or skips each one.',art:<>
           <span className="kh-card-tag">Sample</span><p className="kh-mini-label">Proposed add-backs</p>
           <p className="kh-mini-row"><span>Owner’s salary and benefits<small>Tax return 2025, page 2</small></span><b>+$85,000</b></p>
           <p className="kh-mini-row"><span>One-time roof repair<small>Profit and loss 2025, page 4</small></span><b>+$22,000</b></p>
           <p className="kh-mini-note"><Check size={14} aria-hidden="true"/>Reviewed by your advisor</p></>},
-        {tone:'paper',title:'The memorandum, drafted',text:'Drafted from your answers and records. Each statement needs a source or your confirmation, and you and your advisor approve it before buyers read it.',art:<>
+        {tone:'powder',title:'The memorandum, drafted',text:'Drafted from your answers and records. Each statement needs a source or your confirmation, and you and your advisor approve it before buyers read it.',art:<>
           <span className="kh-card-tag">Sample</span><div className="kh-mini-doc"><b>The business</b><i/><i/><i className="short"/><b>Customers</b><i/><i className="short"/></div>
           <p className="kh-mini-row"><span>Each statement sourced or confirmed</span><b>Approved</b></p></>},
-        {tone:'petrol',title:'A privacy check',text:'Your listing and memorandum are checked for details that could identify you before they go out. Your own files are shared only once you approve them.',art:<>
+        {tone:'violet',title:'A privacy check',text:'Your listing and memorandum are checked for details that could identify you before they go out. Your own files are shared only once you approve them.',art:<>
           <span className="kh-card-tag">Sample</span><p className="kh-mini-label">Before a listing goes live</p>
           <p className="kh-mini-row"><span>Town name in paragraph 3</span><b className="due">Fix first</b></p>
           <p className="kh-mini-row"><span>Customer name in table 2</span><b>Removed</b></p>
           <p className="kh-mini-note"><Lock size={14} aria-hidden="true"/>Your name stays private</p></>},
-        {tone:'indigo',title:'Buyers who fit',text:'Buyers in the directory are scored by fixed rules on area, price, cash to close, buyer type and trade experience, with the reason in plain words.',art:<>
+        {tone:'blue',title:'Buyers who fit',text:'Buyers in the directory are scored by fixed rules on area, price, cash to close, buyer type and trade experience, with the reason in plain words.',art:<>
           <span className="kh-card-tag">Sample</span><p className="kh-mini-label">Best fit for Russo Heating &amp; Air</p>
           <p className="kh-mini-row"><span>Buyer 1, owner-operator<small>Buys in Central Jersey</small></span><b>Strong fit</b></p>
           <p className="kh-mini-row"><span>Buyer 4, HVAC company<small>Can pay the asking price</small></span><b>Good fit</b></p></>},
-        {tone:'ice',title:'Answers with the page',text:'Approved buyers search the documents and get the exact passage and the page it came from.',art:<>
+        {tone:'wheat',title:'Answers with the page',text:'Approved buyers search the documents and get the exact passage and the page it came from.',art:<>
           <span className="kh-card-tag">Sample</span><p className="kh-mini-ask">How much revenue is maintenance?</p>
           <p className="kh-mini-quote">“Maintenance agreements were 38% of 2025 revenue.”<small>Annual summary 2025, page 4</small></p></>},
-        {tone:'paper',title:'Private by design',text:'Drafting runs on Kalling’s own computer. Nothing you upload goes to an outside AI company.',art:<>
+        {tone:'powder',title:'Private by design',text:'Drafting runs on Kalling’s own computer. Nothing you upload goes to an outside AI company.',art:<>
           <span className="kh-card-tag">Sample</span><p className="kh-mini-big"><Lock size={30} aria-hidden="true"/></p>
           <p className="kh-mini-row"><span>Runs on Kalling’s own computer</span><b>On</b></p>
           <p className="kh-mini-row"><span>Outside AI services</span><b className="due">None</b></p></>},
@@ -138,7 +138,7 @@ export function HomePage(){
       </figure>
     </section>
 
-    {/* 6. The estimate itself, live, on the Ice Blue atmosphere */}
+    {/* 6. The estimate itself, live, on wheat */}
     <section className="kh-wrap kh-sec">
       <div className="kh-value">
         <div className="kh-value-text"><h2>What is your company worth?</h2><p>Move the sliders and the range updates as you go. Nobody sees your numbers unless you ask for a review.</p></div>
@@ -146,11 +146,11 @@ export function HomePage(){
       </div>
     </section>
 
-    {/* 7. Two ways to sell: selling alone stays neutral, selling with Kalling is the Wine panel with the offers */}
-    <section className="kh-wrap kh-sec kh-widewrap" aria-labelledby="kh-ways">
+    {/* 7. Two ways to sell, the page's one dark band: scattered buyers on your own, offers side by side with Kalling */}
+    <section className="kh-band" aria-labelledby="kh-ways"><div className="kh-wrap kh-widewrap">
       <div className="kh-center-head"><h2 id="kh-ways">Two ways to sell</h2><p>Most owners sell once. Here is what a checked, private process changes.</p></div>
       <TwoWays/>
-    </section>
+    </div></section>
 
     <section className="kh-wrap kh-sec">
       <div className="kh-split-head kh-split-row"><div><h2>For sale now</h2><p>Every listing is anonymous: the region and the kind of work, never the name.</p></div><a className="ks-btn" href={href('/listings')}>All listings<Arrow/></a></div>
@@ -181,7 +181,7 @@ export function HomePage(){
   </div>;
 }
 
-/** The owner portal on a phone, rising from an Ice Blue stage, with status chips either side (home and selling guide). */
+/** The owner portal on a phone, rising from a powder-blue stage, with status chips either side (home and selling guide). */
 function OwnerStage(){
   return <>
     <div className="kh-stage">

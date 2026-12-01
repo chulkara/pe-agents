@@ -144,11 +144,11 @@ export function BuyPage(){
     </section>
     <section className="kh-sec" aria-labelledby="kb-steps-title">
       <StepRail id="kb-steps" title="How buying works" label="How buying works, in five steps" intro={<p>Free to join, and no fee to buy.</p>} cards={[
-        {tone:'ice',art:<h3 className="kh-card-h">Create a profile</h3>,caption:<>Tell us who you are, the regions you want and how you plan to pay. Sellers want to know their company is going to someone capable.</>},
-        {tone:'paper',art:<h3 className="kh-card-h">Sign the confidentiality agreement</h3>,caption:<>Each listing has its own confidentiality agreement. Read it and sign it online in a minute.</>},
-        {tone:'petrol',art:<h3 className="kh-card-h">Get approved</h3>,caption:<>An advisor reviews your request, usually within one business day. We may ask for proof of funds or a lender pre-qualification before sharing financials.</>},
-        {tone:'indigo',art:<h3 className="kh-card-h">Review and ask</h3>,caption:<>See the company name and the documents the owner has released, once your advisor opens the data room. Some files stay locked until a letter of intent is signed. Ask questions on the listing page, then meet the owner.</>},
-        {tone:'ice',art:<h3 className="kh-card-h">Offer and close</h3>,caption:<>Submit an indication of interest or letter of intent. Your advisor coordinates diligence, the lender and the license transition through closing.</>}]}/>
+        {tone:'wheat',art:<h3 className="kh-card-h">Create a profile</h3>,caption:<>Tell us who you are, the regions you want and how you plan to pay. Sellers want to know their company is going to someone capable.</>},
+        {tone:'powder',art:<h3 className="kh-card-h">Sign the confidentiality agreement</h3>,caption:<>Each listing has its own confidentiality agreement. Read it and sign it online in a minute.</>},
+        {tone:'violet',art:<h3 className="kh-card-h">Get approved</h3>,caption:<>An advisor reviews your request, usually within one business day. We may ask for proof of funds or a lender pre-qualification before sharing financials.</>},
+        {tone:'blue',art:<h3 className="kh-card-h">Review and ask</h3>,caption:<>See the company name and the documents the owner has released, once your advisor opens the data room. Some files stay locked until a letter of intent is signed. Ask questions on the listing page, then meet the owner.</>},
+        {tone:'wheat',art:<h3 className="kh-card-h">Offer and close</h3>,caption:<>Submit an indication of interest or letter of intent. Your advisor coordinates diligence, the lender and the license transition through closing.</>}]}/>
     </section>
     <section className="kh-wrap kh-sec">
       <ul className="kh-bento-tiles kh-facts2" aria-label="Before you buy">

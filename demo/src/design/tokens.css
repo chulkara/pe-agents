@@ -1,70 +1,44 @@
 /* Kalling design tokens, shared by the public site, the advisor workspace and the owner portal.
-   Brand: Kalling Celestial (Implementation Kit v2, Karan, Nov 30 2026). Seven locked colours:
-   Porcelain (canvas), Navy (ink, dark panels, logo; Karan, Nov 30), Indigo (every action), Petrol (tertiary), Ice Blue (product and AI showcases),
-   Golden Olive and Honey (occasional editorial and ownership graphics), Wine (offers, transactions, advisory).
-   Everything else here (state shades, neutrals, semantic colours, gradient stops) is derived for implementation and is
-   not an additional brand colour. Older token names stay as aliases of their new role, so every screen follows the
-   palette without being rewritten; new code uses the Celestial names.
+   Source of truth: the "Kalling Design System" artifact Karan approved on 2026-11-28.
+   Palette: french blue (primary), powder blue (secondary), wheat (tertiary), seashell (page),
+   midnight violet (deep accent), with black, white and silver.
    Type (four fonts, each with one job; full rules in docs/typography.md):
-   Clash Grotesk for structure (wordmark, headlines, deal titles; 20 to 64px, weight 500),
-   Manrope for everything read and tapped, Instrument Serif for standalone financial figures only,
-   Forum for owner quotes and quiet editorial leads. */
+   Clash Grotesk for structure (wordmark, headlines, card titles; 20px and up, weight 500),
+   Manrope for everything read and tapped, Instrument Serif for headline financial figures only,
+   Forum for human, editorial words (owner quotes, trust messages, closing lines). */
 :root{
-  /* Celestial: the seven brand colours, plus Navy, which Karan chose on Nov 30 as the primary dark in place of Petrol.
-     Petrol stays as a tertiary colour for a few graphic panels. */
-  --k-navy:#1A1A70;
-  --k-porcelain:#F7F3ED;--k-petrol:#123C43;--k-indigo:#39449D;--k-ice-blue:#CEE4EE;
-  --k-golden-olive:#898642;--k-honey:#E4C998;--k-wine:#651C39;
+  /* Brand palette. Karan, Nov 30: the earlier design, with a Porcelain page, Navy for the dark panels, Indigo for
+     actions (Celestial's), Wine for offers and the confidentiality promise, Golden Olive for the mission block, and a
+     lighter golden olive where the sand used to be. */
+  --k-porcelain:#F7F3ED;--k-navy:#1A1A70;--k-indigo:#39449D;--k-wine:#651C39;
+  --k-golden-olive:#898642;--k-olive-light:#E2DFBE;--k-olive-text:#171A12;
+  --k-french-blue:var(--k-indigo);--k-french-blue-deep:#323C8A;--k-french-blue-tint:#e7eaf4;
+  --k-powder-blue:#a6bcc9;--k-powder-blue-tint:#dde6eb;--k-powder-blue-line:#c5d3db;
+  --k-wheat:var(--k-olive-light);--k-wheat-tint:#EFEDD8;
+  --k-seashell:var(--k-porcelain);
+  --k-deep:var(--k-navy);--k-deep-tint:#E8E8F1;
 
-  /* Neutrals and text, derived and contrast-checked on Porcelain, white and Ice Blue */
-  --k-canvas:var(--k-porcelain);--k-surface:#FFFFFF;--k-white:#FFFFFF;
-  --k-ink:var(--k-navy);                       /* 13.3:1 on Porcelain */
-  --k-muted:#585A7A;                           /* 6.0:1 on Porcelain, 5.1:1 on Ice Blue */
-  --k-olive-text:#171A12;                      /* readable ink on Golden Olive (4.7:1) and Honey */
-  --k-border:#D6D7E1;--k-border-strong:#9C9EB5;
-  --k-sunken:#EFEAE2;                          /* a quiet panel on Porcelain */
-  --k-ice-tint:#E6F1F6;--k-ice-line:#B9D3DF;--k-ice-deep:#83A9BA;
-  --k-indigo-tint:#E8EAF5;
-  --k-shadow-card:0 1px 2px rgba(26,26,112,.06),0 12px 32px -18px rgba(26,26,112,.26);
-  --k-shadow-raised:0 1px 2px rgba(26,26,112,.08),0 24px 48px -24px rgba(26,26,112,.34);
-
-  /* Interaction states (kit v2): dark at rest, darker on hover, darkest while pressed, dark while selected */
+  /* Button states (Celestial interaction rule): dark at rest, darker on hover, darker again while pressed, dark when selected */
   --k-indigo-default:#39449D;--k-indigo-hover:#323C8A;--k-indigo-pressed:#262E70;--k-indigo-selected:#292F74;
   --k-navy-default:#1A1A70;--k-navy-hover:#15155E;--k-navy-pressed:#0F0F48;--k-navy-selected:#121254;
-  --k-petrol-default:#123C43;--k-petrol-hover:#0F3238;--k-petrol-pressed:#09252A;--k-petrol-selected:#0B2B30;
   --k-wine-default:#651C39;--k-wine-hover:#55162F;--k-wine-pressed:#421026;--k-wine-selected:#4A132A;
-  --k-disabled-bg:#E3E4EA;--k-disabled-text:#585A7A;
-  --k-focus:var(--k-indigo);--k-focus-on-dark:var(--k-ice-blue);
+  --k-disabled-bg:#E3E4EA;--k-disabled-text:#585A7A;--k-focus:var(--k-indigo);--k-focus-on-dark:#dde6eb;
   --k-transition:150ms ease;
-
-  /* Semantic colours stay separate from the brand */
-  --k-success:#24654C;--k-success-bg:#E5F1EA;--k-warning:#795008;--k-warning-bg:#F8EBD1;
-  --k-error:#A30824;--k-error-bg:#FBE7E9;
-
-  /* Signature gradients: large showcase and editorial surfaces only, never behind controls, figures or small text */
-  --k-gradient-atmosphere:radial-gradient(ellipse at 15% 5%,#F7F3ED 0%,#CEE4EE 48%,#83A9BA 100%);
-  --k-gradient-frosted-atmosphere:radial-gradient(ellipse at 10% 10%,#F7F3ED 0%,#CEE4EE 42%,#769EAE 100%);
-  --k-gradient-midnight:radial-gradient(ellipse at 85% 100%,#5D62A8 0%,#2E3088 48%,#1A1A70 100%);
-  --k-gradient-deep-water:radial-gradient(ellipse at 85% 100%,#8A9FAD 0%,#41696E 48%,#123C43 100%);
   --k-gradient-twilight:radial-gradient(ellipse at 90% 100%,#B17C8D 0%,#651C39 55%,#3C1329 100%);
-  --k-gradient-golden-hour-depth:radial-gradient(ellipse at 15% 100%,#E4C998 0%,#898642 55%,#555833 100%);
-  --k-gradient-blue-hour:linear-gradient(145deg,#123C43 0%,#39449D 48%,#CEE4EE 100%);
-  --k-gradient-golden-hour:linear-gradient(145deg,#898642 0%,#E4C998 55%,#F7F3ED 100%);
+  --k-ink:#000;--k-surface:#fff;--k-sunken:#EFEAE2;--k-border:rgba(0,0,0,.14);--k-border-strong:#7c838c;--k-ice-blue:#dde6eb;
+  --k-shadow-card:0 1px 2px rgba(26,26,112,.06),0 12px 32px -18px rgba(26,26,112,.26);
+  --k-black:#000;--k-white:#fff;--k-silver:#c3c8ce;--k-silver-strong:#7c838c;
 
-  /* Older names, now aliases of their Celestial role. The old plum, sand and periwinkle are retired. */
-  --k-french-blue:var(--k-indigo);--k-french-blue-deep:var(--k-indigo-hover);--k-french-blue-tint:var(--k-indigo-tint);
-  --k-powder-blue:var(--k-ice-blue);--k-powder-blue-tint:var(--k-ice-tint);--k-powder-blue-line:var(--k-ice-line);
-  --k-wheat:var(--k-ice-tint);--k-wheat-tint:var(--k-ice-tint);
-  --k-seashell:var(--k-porcelain);
-  --k-deep:var(--k-navy);--k-deep-tint:var(--k-ice-tint);
-  --k-black:var(--k-navy);--k-silver:var(--k-disabled-bg);--k-silver-strong:var(--k-border-strong);
-  --k-purple:var(--k-indigo);--k-purple-2:var(--k-indigo-hover);--k-purple-ink:var(--k-indigo-pressed);
-  --k-green:var(--k-success);--k-green-2:#1B4E3A;--k-green-soft:var(--k-success-bg);
-  --k-peri:var(--k-ice-blue);--k-peri-soft:var(--k-ice-tint);--k-peri-line:var(--k-ice-line);
-  --k-grey-1:var(--k-muted);--k-grey-2:var(--k-muted);
-  --k-line:rgba(18,60,67,.16);--k-line-strong:var(--k-petrol);
-  --k-error-soft:var(--k-error-bg);
-  --k-radius-panel:28px;--k-radius-card:20px;--k-radius-input:14px;--k-radius-pill:999px;
+  /* Roles. The older names stay so every screen picks up the new palette at once:
+     "purple" is now the primary action colour (french blue), "green" means success,
+     "peri" is powder blue. New code should use the palette names above. */
+  --k-purple:var(--k-french-blue);--k-purple-2:var(--k-french-blue-deep);--k-purple-ink:var(--k-french-blue-deep);
+  --k-green:#2c6a4c;--k-green-2:#22533b;--k-green-soft:#e3efe8;
+  --k-peri:var(--k-powder-blue);--k-peri-soft:var(--k-powder-blue-tint);--k-peri-line:var(--k-powder-blue-line);
+  --k-grey-1:#555b63;--k-grey-2:#666c73;--k-surface:var(--k-seashell);
+  --k-line:rgba(0,0,0,.14);--k-line-strong:#000;
+  --k-error:#a3313b;--k-error-soft:#f8e4e5;
+  --k-radius-panel:28px;--k-radius-card:16px;--k-radius-input:16px;--k-radius-pill:999px;
 
   /* Type: the four families */
   --k-font-grotesk:'Clash Grotesk','Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
@@ -80,13 +54,13 @@
   --k-type-brand:520 28px/1 var(--k-font-grotesk);--k-track-brand:-.025em;
   /* The public site leads with its headline (Karan, Nov 30): hero and section headlines at the large scale, sized to
      the screen's height too, so the whole first screen still fits. Working screens keep the quieter page scale. */
-  --k-type-display:500 clamp(36px,min(4.6vw,8.6svh),64px)/1.05 var(--k-font-grotesk);--k-track-display:-.03em;
-  --k-type-display-sub:500 clamp(36px,4.4vw,60px)/1.05 var(--k-font-grotesk);
-  --k-type-headline:500 clamp(30px,3.4vw,48px)/1.08 var(--k-font-grotesk);--k-track-headline:-.02em;
+  --k-type-display:400 clamp(38px,min(6.3vw,11svh),96px)/.96 var(--k-font-grotesk);--k-track-display:-.03em;
+  --k-type-display-sub:400 clamp(40px,5.6vw,84px)/.98 var(--k-font-grotesk);
+  --k-type-headline:400 clamp(34px,4.4vw,60px)/1.02 var(--k-font-grotesk);--k-track-headline:-.02em;
   --k-type-page:500 clamp(28px,2.9vw,40px)/1.1 var(--k-font-grotesk);--k-track-page:-.025em;
   --k-type-section:500 clamp(24px,2.2vw,32px)/1.15 var(--k-font-grotesk);--k-track-section:-.02em;
   --k-type-card:500 clamp(20px,1.6vw,24px)/1.2 var(--k-font-grotesk);--k-track-card:-.02em;
-  --k-type-body:400 16px/1.55 var(--k-font-ui);--k-type-lede:400 16px/1.6 var(--k-font-ui);
+  --k-type-body:400 16px/1.55 var(--k-font-ui);
   --k-type-body-2:400 14px/1.5 var(--k-font-ui);
   --k-type-ui-label:500 13px/1.4 var(--k-font-ui);
   --k-type-nav:500 14px/1.4 var(--k-font-ui);
@@ -95,7 +69,7 @@
   --k-type-pill:600 12px/1.3 var(--k-font-ui);
   --k-type-overline:600 11px/1.4 var(--k-font-ui);--k-track-overline:.08em;
   --k-type-fig-hero:400 clamp(56px,5vw,72px)/1 var(--k-font-figure);--k-track-fig:-.02em;
-  --k-type-fig:400 clamp(40px,3.6vw,56px)/1 var(--k-font-figure);
+  --k-type-fig:400 clamp(36px,3.2vw,48px)/1 var(--k-font-figure);
   --k-type-editorial:400 clamp(28px,3vw,42px)/1.25 var(--k-font-editorial);--k-track-editorial:.005em;
   --k-type-quote:400 clamp(24px,2.6vw,36px)/1.3 var(--k-font-editorial);
 

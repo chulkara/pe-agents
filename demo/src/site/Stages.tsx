@@ -20,7 +20,7 @@ export function EndCall({title='See what your company is worth',text='A free est
 
 /** What a buyer passes before learning a company's name, as a sample card on midnight violet. */
 export function BuyerChecks(){
-  return <div className="kh-buyers-art kh-card-petrol" aria-hidden="true">
+  return <div className="kh-buyers-art kh-card-violet" aria-hidden="true">
     <div className="kh-card-art">
       <span className="kh-card-tag">Sample</span>
       <p className="kh-mini-label">Before a buyer learns a company’s name</p>
@@ -31,7 +31,7 @@ export function BuyerChecks(){
   </div>;
 }
 
-export type RailCard={tone:'ice'|'paper'|'petrol'|'indigo';art:ReactNode;caption:ReactNode};
+export type RailCard={tone:'wheat'|'powder'|'violet'|'blue';art:ReactNode;caption:ReactNode};
 
 /** Tall solid colour cards that scroll sideways: a labelled list you can Tab to, with arrow buttons at every width. */
 export function StepRail({id,title,label,cards,intro}:{id:string;title:string;label:string;cards:RailCard[];intro?:ReactNode}){
