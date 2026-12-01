@@ -42,7 +42,7 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   assert.equal(await p.locator('.kb2-table tbody tr').count(),7);
   assert.deepEqual(await p.locator('.kb2-table tbody tr').last().locator('td').allInnerTexts(),['None','None']);
   assert.deepEqual(await p.locator('.kb2-table thead th').allInnerTexts(),['What you need','With Kalling','On your own']);
-  // The paperwork, handled (after a shredder animation): scrolling pulls the crowd of papers into the Kalling machine
+  // The paperwork, in order (after a shredder animation): scrolling pulls the crowd of papers into the Kalling machine
   // and a signed closing summary comes out underneath; scrolling back puts the papers back.
   const at=async t=>{await p.evaluate(t=>{const tr=document.querySelector('.kp-track'),st=document.querySelector('.kp');const r=tr.getBoundingClientRect();
     scrollTo(0,r.top+scrollY-parseFloat(getComputedStyle(st).top)+(r.height-st.offsetHeight)*t);},t);await p.waitForTimeout(t===1?2200:900);
@@ -50,6 +50,8 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
       return {stuck:Math.round(kr.top)===Math.round(parseFloat(getComputedStyle(k).top)),gone:document.querySelectorAll('.kp-gone').length,papers:document.querySelectorAll('.kp-paper').length,
         out:+getComputedStyle(k).getPropertyValue('--kp-out'),docIn:d.top>=kr.top-1&&d.bottom<=kr.bottom+1,signed:k.classList.contains('kp-signed'),
         sig:getComputedStyle(document.querySelector('.kp-sig path')).strokeDashoffset,stamp:getComputedStyle(document.querySelector('.kp-stamp')).opacity};});};
+  assert.equal(await p.locator('#kb2-paper-h').innerText(),'The paperwork, in order');
+  assert.match(await p.locator('.kb2-paper-text p').innerText(),/keep your attorney, CPA and lender working from the same files/,'the page says who does the legal, tax and loan papers');
   let kp=await at(0);
   assert.ok(kp.stuck&&kp.papers>=30&&kp.gone===0&&kp.out===0&&!kp.signed,'at the start every paper is out and nothing has come through');
   kp=await at(.4);assert.ok(kp.gone>0&&kp.gone<kp.papers&&kp.out===0,'half way, papers are going in one after another');

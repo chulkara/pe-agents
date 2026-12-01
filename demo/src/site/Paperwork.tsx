@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import {Logo} from '../design/Logo';
 
-/** "The paperwork, handled" (Karan, Dec 1, after a shredder animation he liked): a sale's papers stand in tall stacks
+/** "The paperwork, in order" (Karan, Dec 1, after a shredder animation he liked): a sale's papers stand in tall stacks
  *  on the Kalling machine; as the page scrolls each stack is fed in from the bottom, and a clean closing summary slides
  *  out underneath, then gets signed. Scrolling back up reverses it. People who ask for reduced motion see the signed
  *  summary with no movement. The scene is a picture; the paragraph beside it says the same in words, so the scene is
@@ -69,7 +69,7 @@ export function Paperwork(){
     addEventListener('scroll',go,{passive:true});addEventListener('resize',go);
     return()=>{removeEventListener('scroll',go);removeEventListener('resize',go);if(frame)cancelAnimationFrame(frame);};},[still]);
   return <section className={'kh-wrap kh-sec kb2-paper'+(still?' kp-still':' kp-scrub')} aria-labelledby="kb2-paper-h">
-      <div className="kb2-paper-text"><h2 id="kb2-paper-h">The paperwork, handled</h2><p>Tax returns, leases, licenses, lender forms: a sale runs on hundreds of papers. Your advisor and the agents sort and check them. What reaches you is a summary to read and a place to sign.</p></div>
+      <div className="kb2-paper-text"><h2 id="kb2-paper-h">The paperwork, in order</h2><p>Tax returns, leases, licenses, lender forms: a sale runs on hundreds of papers. Your advisor and the agents gather, sort and check them, and keep your attorney, CPA and lender working from the same files. What reaches you is a summary to read and a place to sign.</p></div>
       <div className="kp-track" ref={track}><div className={'kp'+(signed?' kp-signed':'')} ref={stage} aria-hidden="true">
         <div className="kp-scene">
           <div className="kp-feed">{stacks.map((sheets,s)=><div key={s} className={'kp-stack kp-stack-'+s}>
