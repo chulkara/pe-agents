@@ -7,6 +7,8 @@ import condensers900 from './condensers-900.webp';import condensers1600 from './
 import horizon900 from './horizon-900.webp';import horizon1600 from './horizon-1600.webp';import horizon2400 from './horizon-2400.webp';
 import office900 from './office-900.webp';import office1600 from './office-1600.webp';import office2400 from './office-2400.webp';
 import street900 from './street-900.webp';import street1400 from './street-1400.webp';
+import cafe900 from './cafe-900.webp';import cafe1600 from './cafe-1600.webp';import cafe2400 from './cafe-2400.webp';
+import van900 from './van-900.webp';import van1600 from './van-1600.webp';import van2400 from './van-2400.webp';
 import crowd700 from './crowd-700.webp';import crowd1092 from './crowd-1092.webp';
 import showcase1200 from './showcase-portal-1200.webp';import showcase1920 from './showcase-portal-1920.webp';
 
@@ -22,4 +24,6 @@ export const photos={
   street:set([[street900,900],[street1400,1400]]),
   condensers:set([[condensers900,900],[condensers1600,1600],[condensers2400,2400]]),
   crowd:set([[crowd700,700],[crowd1092,1092]]),
+  cafe:set([[cafe900,900],[cafe1600,1600],[cafe2400,2400]]),
+  van:set([[van900,900],[van1600,1600],[van2400,2400]]),
 };

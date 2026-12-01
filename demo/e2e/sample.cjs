@@ -140,7 +140,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    assert.match(icon,/#3E4B8D/i,'the tab icon is the dark blue mark');}
   // The guides' photographs (Karan, Nov 30): selling has the street (confidentiality) and the horizon (closing call),
   // buying has the condensers (first screen), the two groups from above (how buying works, Dec 1) and the office (closing call). Each loads, is decorative, is a WebP of 260 KB or less, and fits the screen.
-  for(const [u,want] of [['#/sell',['street','horizon']],['#/buy',['condensers','crowd','office']]])for(const w of [1440,390]){
+  for(const [u,want] of [['#/sell',['street','horizon']],['#/buy',['condensers','crowd','cafe','office']]])for(const w of [1440,390]){
     await sp.setViewportSize({width:w,height:900});await sp.goto(BASE+u);await sp.reload();await sp.waitForSelector('.kh-end');
     const H=await sp.evaluate(()=>document.documentElement.scrollHeight);for(let y=0;y<H;y+=600){await sp.evaluate(y=>scrollTo(0,y),y);await sp.waitForTimeout(50);}
     await sp.waitForFunction(()=>[...document.querySelectorAll('.kh img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:10000});

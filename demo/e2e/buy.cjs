@@ -42,7 +42,32 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   assert.equal(await p.locator('.kb2-table tbody tr').count(),7);
   assert.deepEqual(await p.locator('.kb2-table tbody tr').last().locator('td').allInnerTexts(),['None','None']);
   assert.deepEqual(await p.locator('.kb2-table thead th').allInnerTexts(),['What you need','With Kalling','On your own']);
+  // The paperwork, in order (after a shredder animation): scrolling pulls the crowd of papers into the Kalling machine
+  // and a signed closing summary comes out underneath; scrolling back puts the papers back.
+  const at=async t=>{await p.evaluate(t=>{const tr=document.querySelector('.kp-track'),st=document.querySelector('.kp');const r=tr.getBoundingClientRect();
+    scrollTo(0,r.top+scrollY-parseFloat(getComputedStyle(st).top)+(r.height-st.offsetHeight)*t);},t);await p.waitForTimeout(t===1?2200:900);
+    return p.evaluate(()=>{const k=document.querySelector('.kp'),kr=k.getBoundingClientRect(),d=document.querySelector('.kp-doc').getBoundingClientRect();
+      return {stuck:Math.round(kr.top)===Math.round(parseFloat(getComputedStyle(k).top)),gone:document.querySelectorAll('.kp-gone').length,papers:document.querySelectorAll('.kp-paper').length,
+        out:+getComputedStyle(k).getPropertyValue('--kp-out'),docIn:d.top>=kr.top-1&&d.bottom<=kr.bottom+1,signed:k.classList.contains('kp-signed'),
+        sig:getComputedStyle(document.querySelector('.kp-sig path')).strokeDashoffset,stamp:getComputedStyle(document.querySelector('.kp-stamp')).opacity};});};
+  assert.equal(await p.locator('#kb2-paper-h').innerText(),'The paperwork, in order');
+  assert.match(await p.locator('.kb2-paper-text p').innerText(),/keep your attorney, CPA and lender working from the same files/,'the page says who does the legal, tax and loan papers');
+  let kp=await at(0);
+  assert.ok(kp.stuck&&kp.papers>=30&&kp.gone===0&&kp.out===0&&!kp.signed,'at the start every paper is out and nothing has come through');
+  kp=await at(.4);assert.ok(kp.gone>0&&kp.gone<kp.papers&&kp.out===0,'half way, papers are going in one after another');
+  kp=await at(1);
+  assert.deepEqual([kp.stuck,kp.gone,kp.out,kp.docIn,kp.signed,kp.sig,kp.stamp],[true,kp.papers,1,true,true,'0px','1'],'at the end the summary is fully out, signed and stamped');
+  assert.equal(await p.locator('.kp').getAttribute('aria-hidden'),'true','the scene is a picture; the paragraph says it in words');
+  kp=await at(0);assert.deepEqual([kp.gone,kp.out,kp.signed],[0,0,false],'scrolling back up puts the papers back');
+  // Your request, then the name: the meeting photo with the three checks on it.
+  assert.match(await p.locator('.kb2-request .kb2-photo').getAttribute('src'),/cafe-/);
+  assert.deepEqual(await p.locator('.kb2-checks p b').allInnerTexts(),['Complete','Signed','Approved']);
   await p.context().close();
+  // Reduced motion: the signed summary at once, no papers, nothing pinned.
+  {const q=await open({reducedMotion:'reduce'});
+   assert.deepEqual(await q.evaluate(()=>{const k=document.querySelector('.kp');return [document.querySelector('.kb2-paper').classList.contains('kp-still'),k.classList.contains('kp-signed'),getComputedStyle(k).position,
+     getComputedStyle(document.querySelector('.kp-paper')).display,getComputedStyle(document.querySelector('.kp-stamp')).opacity,getComputedStyle(document.querySelector('.kp-doc')).clipPath];}),
+     [true,true,'relative','none','1','inset(0px -40px 0%)']);await q.context().close();}
   // Phones: nothing sideways, every table cell and figure fits, the listings swipe, the steps stack.
   for(const [w,h] of [[390,844],[320,640]]){const q=await open({viewport:{width:w,height:h}});
     const fit=await q.evaluate(()=>{const over=[...document.querySelectorAll('.kb2 td,.kb2 th,.kb2 dd,.kb2-result-figure,.kb2-lcard b')].filter(e=>e.scrollWidth>e.clientWidth+1||(!e.closest('.kb2-plates')&&e.getBoundingClientRect().right>innerWidth+1)).map(e=>e.textContent.slice(0,30));

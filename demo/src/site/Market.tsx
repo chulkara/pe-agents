@@ -9,7 +9,8 @@ import {money} from '../../lib/hvacValuation';
 import {ndaText,regions,focuses,buyerTypes,fundBands,filterListings,regionState,type ListingFilter,type Region,type Focus,type BuyerType,type Funds,type Buyer} from '../../lib/brokerage';
 import type {ViewListing} from '../../lib/brokerStore';
 import {href,go,useAsync,useSession,Arrow,type Route} from './BrokerSite';
-import {BuyerChecks,EndCall,Pic} from './Stages';
+import {EndCall,Pic} from './Stages';
+import {Paperwork} from './Paperwork';
 import {photos} from './photos';
 import './home.css';
 import './buy.css';
@@ -154,6 +155,7 @@ export function BuyPage(){
         <Pic p={photos.crowd} className="kb2-crowd" sizes="(max-width:640px) 80vw, 400px"/></div>
       <ol className="kb2-steps">{buySteps.map((x,k)=><li key={x.title}><span className="kb2-n" aria-hidden="true">{k+1}</span><h3>{x.title}</h3><p>{x.text}</p></li>)}</ol>
     </section>
+    <Paperwork/>
     {live.length>0&&<BuyMathSection live={live.slice(0,4)}/>}
     <BuyCompare/>
     <section className="kh-wrap kh-sec">
@@ -162,10 +164,18 @@ export function BuyPage(){
         <li><h3>Financing</h3><span>Many buyers use SBA 7(a) loans with a seller note. Listings show whether the seller will consider financing. Your advisor can introduce lenders who know the HVAC trade. Kalling doesn’t lend or give lending advice.</span></li>
       </ul>
     </section>
-    <section className="kh-wrap kh-sec"><div className="kh-buyers">
-      <div className="kh-buyers-text"><h2>Your request, then the name</h2><p>Sign a listing’s confidentiality agreement online and an advisor reviews your request, usually within one business day. Once approved, you see the company’s name. Documents open as the owner releases them and your advisor publishes the data room, and some only after a signed letter of intent.</p></div>
-      <BuyerChecks/>
-    </div></section>
+    <section className="kh-wrap kh-sec kb2-request" aria-labelledby="kb2-request-h">
+      <div className="kb2-request-text"><h2 id="kb2-request-h">Your request, then the name</h2><p>Sign a listing’s confidentiality agreement online and an advisor reviews your request, usually within one business day. Once approved, you see the company’s name. Documents open as the owner releases them and your advisor publishes the data room, and some only after a signed letter of intent.</p></div>
+      <div className="kb2-request-photo">
+        <Pic p={photos.cafe} className="kb2-photo" sizes="(max-width:900px) 100vw, 640px"/>
+        <div className="kb2-checks" aria-hidden="true">
+          <span className="kb2-checks-top"><span>Before a buyer learns a company’s name</span><span className="ks-tag">Sample</span></span>
+          <p><span>Buyer profile, Central Jersey</span><b>Complete</b></p>
+          <p><span>Confidentiality agreement</span><b>Signed</b></p>
+          <p><span>Advisor review</span><b>Approved</b></p>
+        </div>
+      </div>
+    </section>
     <section className="kh-wrap kh-sec kh-endwrap"><EndCall photo={photos.office} title="Find your next company" text="Free to join, and no fee to buy." to="/account?next=profile" button="Create a buyer profile"/></section>
   </div>;
 }

@@ -71,6 +71,11 @@
 .kh-promise blockquote p{margin:0;font:var(--k-type-editorial);letter-spacing:var(--k-track-editorial);color:var(--k-seashell);text-wrap:balance}
 .kh-promise figcaption{font:600 14px/20px var(--k-ui);color:var(--k-porcelain)}
 .kh-promise .ks-btn{margin-top:8px}
+/* The van photo (Dec 1): the van stands on the left, so the words sit on the right over the house */
+.kh-promise-right{justify-content:flex-end}
+.kh-promise-right .kh-promise-photo{object-position:30% 62%}
+.kh-promise-right::before{background:linear-gradient(270deg,rgba(101,28,57,.97) 0%,rgba(101,28,57,.94) 44%,rgba(101,28,57,.3) 64%,rgba(101,28,57,0) 78%)}
+.kh-promise-right .kh-promise-body{max-width:560px}
 
 /* Light and ghost buttons on the violet panels */
 .kh-btn-light{background:var(--k-seashell)!important;border-color:var(--k-seashell)!important;color:#000!important}
@@ -220,6 +225,9 @@
   .kh-promise{min-height:0;align-items:flex-end}
   .kh-promise::before{background:linear-gradient(180deg,rgba(101,28,57,.15) 0%,rgba(101,28,57,.86) 45%,rgba(101,28,57,.97))}
   .kh-promise-body{padding:200px 24px 32px}
+  .kh-promise-right .kh-promise-photo{object-position:38% 30%}
+  .kh-promise-right::before{background:linear-gradient(180deg,rgba(101,28,57,0) 0%,rgba(101,28,57,.15) 30%,rgba(101,28,57,.9) 56%,rgba(101,28,57,.97))}
+  .kh-promise-right .kh-promise-body{padding-top:280px}
   .kh-value{padding:32px 16px 16px}
   .kh-value-text{padding:0 8px}
   .kh-value-card{padding:20px}
