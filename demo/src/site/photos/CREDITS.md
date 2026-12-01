@@ -10,6 +10,8 @@ All photographs are in natural colour with a light, even grade: lifted shadows, 
 | horizon-*.webp | Snow-capped mountains at dusk (selling guide, closing call) | Unsplash, Damien Dufour (BUm3ke-GfPQ), Unsplash License |
 | office-*.webp | Three people at a high table by tall windows (buying guide, closing call) | Unsplash, Rodeo Project Management Software (b2L3f7ednYE), Unsplash License |
 | crowd-*.webp | Two groups of people talking, seen from above on a plain light ground (buying guide, how buying works). Background evened to Porcelain #F7F3ED so it sits on the page | Supplied by Karan (Dec 1); licence to be confirmed by Karan |
+| cafe-*.webp | Two people talking over a laptop at a café table, a third person in the foreground (buying guide, Your request, then the name) | Pexels, Edmond Dantès (4339913), Pexels License; supplied by Karan (Dec 1) |
+| van-*.webp | A technician at the back of a white service van in a home's driveway (home page, the promise) | Supplied by Karan (Dec 1). The ladder rack carries an Adrian Steel label and the backpack a Milwaukee logo, so this looks like a manufacturer's marketing photo: permission to be confirmed by Karan |
 | street-*.webp | A man on his phone on a busy street, cropped to leave out the shop posters (selling guide, confidentiality) | Unsplash, Arlind Photography (ndMZF_ByeOA), Unsplash License |
 
 People in these photographs are not Kalling clients, buyers or staff, and the site never labels them as such.

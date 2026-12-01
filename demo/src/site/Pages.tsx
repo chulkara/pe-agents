@@ -128,8 +128,8 @@ export function HomePage(){
 
     {/* 5. The promise, said once and large: a rule of the firm, not a testimonial */}
     <section className="kh-wrap kh-sec kh-widewrap">
-      <figure className="kh-promise">
-        <Pic p={photos.meeting} className="kh-promise-photo" sizes="(max-width:1360px) 100vw, 1360px"/>
+      <figure className="kh-promise kh-promise-right">
+        <Pic p={photos.van} className="kh-promise-photo" sizes="(max-width:1360px) 100vw, 1360px"/>
         <div className="kh-promise-body">
           <blockquote><p>Buyers learn your company’s name only after they sign a confidentiality agreement and an advisor approves them.</p></blockquote>
           <figcaption>How every Kalling sale works</figcaption>
