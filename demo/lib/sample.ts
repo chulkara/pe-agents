@@ -45,3 +45,17 @@ export async function seedSample(kv:ReturnType<typeof memoryKV>){
   return {id,owner};
 }
 
+
+/** Fictional offers for the home page's "Selling with Kalling" panel. Each price is a stated share of the sample
+ *  valuation's middle (worked out by saleReadyReport from the inputs above), so every figure shown traces to these
+ *  named inputs. They are labelled Sample wherever they appear. */
+export const sampleOfferTerms=[
+  {buyer:'Buyer 1',kind:'Owner-operator',shareOfMid:1.0,cashAtClosingPct:80,sellerNotePct:20},
+  {buyer:'Buyer 4',kind:'HVAC company',shareOfMid:1.04,cashAtClosingPct:90,sellerNotePct:10},
+  {buyer:'Buyer 7',kind:'Search fund',shareOfMid:0.97,cashAtClosingPct:75,sellerNotePct:25},
+] as const;
+
+/** The sample offers with their prices: each is its share of the valuation's middle, rounded to the nearest $10,000. */
+export function sampleOffers(valuationMid:number){
+  return sampleOfferTerms.map(o=>({...o,price:Math.round(valuationMid*o.shareOfMid/10000)*10000}));
+}

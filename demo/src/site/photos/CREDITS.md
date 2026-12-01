@@ -1,6 +1,6 @@
 # Photo credits
 
-All photographs are graded into the Kalling palette with a gradient map (see the design system).
+All photographs are in natural colour with a light, even grade: lifted shadows, a touch of warmth and slightly calmer colour (Karan, Nov 30), exported from the Unsplash originals below as WebP at quality 78.
 
 | File | Subject | Source |
 |---|---|---|

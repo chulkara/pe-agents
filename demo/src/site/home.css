@@ -23,7 +23,7 @@
 /* The whole hero, facts strip included, fits the first screen: spacing and type scale with the window height too */
 .kh-hero{display:grid;justify-items:center;text-align:center;padding:clamp(28px,9svh,104px) 24px 0;max-width:var(--kh-wide);margin:0 auto}
 .kh-title{max-width:none!important;margin:0;font:var(--k-type-display)!important;letter-spacing:var(--k-track-display)!important;text-wrap:balance}
-.kh-title span{display:block;color:inherit}
+.kh-title>span{display:block;color:inherit}
 .kh .kh-lede{margin:clamp(16px,3svh,28px) 0 0;max-width:44ch;font-size:20px;line-height:1.5;color:var(--k-grey-1)}
 .kh-hero .kh-actions{margin-top:clamp(20px,3.5svh,32px)}
 .kh-facts{list-style:none;margin:clamp(28px,8svh,88px) 0 0;padding:clamp(16px,3svh,28px) 0 0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--k-line)}
@@ -31,8 +31,8 @@
 .kh-facts svg{color:var(--k-french-blue)}
 .kh-facts li+li{border-left:1px solid var(--k-line)}
 @media (prefers-reduced-motion:no-preference){
-  .kh-title span{animation:kh-rise .9s cubic-bezier(.2,.7,.2,1) both}
-  .kh-title span+span{animation-delay:.12s}
+  .kh-title>span{animation:kh-rise .9s cubic-bezier(.2,.7,.2,1) both}
+  .kh-title>span+span{animation-delay:.12s}
   .kh-hero .kh-lede,.kh-hero .kh-actions{animation:kh-fade .9s .3s ease-out both}
 }
 @keyframes kh-rise{from{opacity:0;transform:translateY(.35em)}to{opacity:1;transform:none}}
@@ -163,7 +163,7 @@
 .kh-end-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
 /* The shade behind the words: deep enough that body text keeps 4.5:1 over any part of any closing photo, at every
    width (measured in e2e/sample.cjs), while the photo still shows at the edges */
-.kh-end::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 70% 60% at 50% 52%,rgba(40,12,34,.8),rgba(52,17,44,.62) 60%,rgba(61,21,52,.35))}
+.kh-end::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 70% 60% at 50% 52%,rgba(24,10,20,.8),rgba(24,10,20,.64) 60%,rgba(24,10,20,.42))}
 .kh-end-body{display:grid;justify-items:center;gap:20px;padding:64px 24px}
 .kh .kh-end h2{color:var(--k-seashell);font:var(--k-type-editorial);letter-spacing:var(--k-track-editorial)!important;max-width:18ch}
 .kh .kh-end-body p{color:var(--k-seashell);max-width:40ch}
