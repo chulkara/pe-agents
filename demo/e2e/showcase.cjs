@@ -109,4 +109,18 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
    assert.ok(Math.abs(heights[0]-heights[1])<2,`the flow keeps its height at ${w}px (${heights})`);
    await p.context().close();}
 
+  // The home estimate card keeps its size while its sliders move (Karan, Dec 1: it jumped between one line and two).
+  for(const [w,h] of [[1440,900],[390,844],[320,640]]){const p=await open({viewport:{width:w,height:h}});
+   await p.evaluate(()=>document.querySelector('.kh-value-card').scrollIntoView({block:'center'}));await p.waitForTimeout(300);
+   const look=()=>p.evaluate(()=>{const c=document.querySelector('.kh-value-card'),f=document.querySelector('.kh-value-card .ks-gauge strong');const r=c.getBoundingClientRect();
+     return {h:Math.round(r.height),top:Math.round(r.top),lines:Math.round(f.getBoundingClientRect().height/parseFloat(getComputedStyle(f).lineHeight)),fits:[...f.children].every(x=>x.scrollWidth<=f.clientWidth+1),text:f.textContent};});
+   const first=await look(),seen=[first];
+   for(const k of [0,1,2]){const s=p.locator('.kh-value-card input[type=range]').nth(k);await s.focus();
+     for(const key of ['Home','End','Home'])await s.press(key),seen.push(await look());
+     for(let n=0;n<12;n++)await s.press('PageUp'),seen.push(await look());}
+   const texts=new Set(seen.map(x=>x.text));assert.ok(texts.size>5,`the estimate changes as the sliders move at ${w}px`);
+   for(const x of seen){assert.ok(Math.abs(x.h-first.h)<=1&&Math.abs(x.top-first.top)<=1,`the card stays put at ${w}px: ${x.text} is ${x.h}px tall at ${x.top}, first was ${first.h} at ${first.top}`);
+     assert.ok(x.fits,`${x.text} fits the card at ${w}px`);}
+   await p.context().close();}
+
   assert.deepEqual(errs,[]);console.log('showcase: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});
