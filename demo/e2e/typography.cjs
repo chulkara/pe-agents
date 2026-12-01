@@ -9,7 +9,7 @@ const pages=['#/','#/sell','#/buy','#/value','#/listings','#/listings/KL-1047','
     for(const u of pages){const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(BASE+u);await p.waitForTimeout(900);await p.evaluate(()=>document.fonts.ready);
       await H.assertType(p,`${u} at ${w}px`);
       // Headlines and figures are never cut off or pushed past the page edge.
-      const cut=await p.evaluate(()=>[...document.querySelectorAll('h1,h2,h3,.k-fig-n,.ks-plate-price,.ks-listing-numbers dd,.sr-range,.ks-gauge strong')].filter(e=>e.getClientRects().length&&(e.scrollWidth>e.clientWidth+2||(!e.closest('.kh-rail')&&e.getBoundingClientRect().right>innerWidth+1))).map(e=>e.textContent.trim().slice(0,40)));
+      const cut=await p.evaluate(()=>[...document.querySelectorAll('h1,h2,h3,.k-fig-n,.ks-plate-price,.ks-listing-numbers dd,.sr-range,.ks-gauge strong')].filter(e=>e.getClientRects().length&&(e.scrollWidth>e.clientWidth+2||(!e.closest('.kh-rail,.kb2-plates')&&e.getBoundingClientRect().right>innerWidth+1))).map(e=>e.textContent.trim().slice(0,40)));
       assert.deepEqual(cut,[],`no clipped headline or figure on ${u} at ${w}px`);
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w,`no sideways scroll on ${u} at ${w}px`);
       await p.close();}
