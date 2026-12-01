@@ -1,29 +1,30 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import {Logo} from '../design/Logo';
 
-/** "The paperwork, handled" (Karan, Dec 1, after a shredder animation he liked): a sale's papers crowd the top and
- *  drift; as the page scrolls they are fed into the Kalling machine, bottom of the pile first, and a clean closing summary slides
+/** "The paperwork, handled" (Karan, Dec 1, after a shredder animation he liked): a sale's papers stand in tall stacks
+ *  on the Kalling machine; as the page scrolls each stack is fed in from the bottom, and a clean closing summary slides
  *  out underneath, then gets signed. Scrolling back up reverses it. People who ask for reduced motion see the signed
  *  summary with no movement. The scene is a picture; the paragraph beside it says the same in words, so the scene is
  *  hidden from screen readers. Sample only: Pat Russo and Russo Heating & Air are invented. */
-const labels:[string,('note'|'folder')?][]=[
-  ['2025 tax return'],['Lease'],['Payroll'],['Equipment list'],['NJ HVACR license'],['Bank statements'],['Insurance','folder'],
-  ['Customer contracts','folder'],['Lender forms'],['Vehicle titles'],['Permits','folder'],['Call the bank','note'],
-  ['Sign by Friday?','note'],['2024 tax return'],['Profit and loss'],['Balance sheet'],['Lease amendment'],['W-2s'],
-  ['Service agreements','folder'],['Vendor contracts'],['SBA forms'],['Letter of intent'],['Purchase agreement'],
-  ['Disclosure schedules','folder'],['Workers comp'],['EPA 608 cards'],['Where is the lease?','note'],['2023 tax return'],
-  ['Org chart'],['Truck leases'],['Bank letter','folder'],['Accounts receivable'],['Call the attorney','note'],['Tool inventory'],
-];
-// A fixed, crowded pile: three loose rows spilling over the top edge, the bottom row resting on the machine.
-// Positions come from a small seeded generator so every visit (and every test) draws the same pile.
-const papers=labels.map(([label,tone],i)=>{const rnd=(k:number)=>{const x=Math.sin(i*12.9898+k*78.233)*43758.5453;return x-Math.floor(x);};
-  const row=i%3;return {label,tone,x:Math.round(-4+rnd(1)*84),y:Math.round(-40+row*78+rnd(2)*40),r:Math.round(-18+rnd(3)*36),row};});
-// The pile is fed in bottom row first, so the papers above sink down as the ones under them go in.
-const order=papers.map((p,i)=>[p.y,i]).sort((a,b)=>b[0]-a[0]).map(([,i],rank)=>[i,rank]).sort((a,b)=>a[0]-b[0]).map(([,rank])=>rank);
-const IN_START=.02,IN_END=.58,IN_LEN=.16,OUT_START=.5,OUT_LEN=.42;
-const IN_STEP=(IN_END-IN_START-IN_LEN)/(papers.length-1);
+// Five tall, neat stacks standing on the machine, taller than the frame: organized, and still too much to face alone.
+// Every sheet shows its name along its top edge, like files in a drawer.
+const kinds=['2025 taxes','2024 taxes','2023 taxes','Profit & loss','Balance sheet','Lease','Lease rider','Payroll',
+  'W-2s','Equipment','Tool list','Truck titles','Truck leases','HVACR license','EPA 608 cards','Permits','Insurance',
+  'Workers comp','Contracts','Service plans','Vendors','Receivables','Lender forms','SBA forms','Bank letter',
+  'Offer letter','Sale contract','Disclosures','Org chart','Jan statement','Feb statement','Mar statement',
+  'Apr statement','May statement','Jun statement','Jul statement','Aug statement','Sep statement','Oct statement',
+  'Nov statement','Dec statement','Q1 payroll','Q2 payroll','Q3 payroll','Q4 payroll','Invoice 2201','Invoice 2202',
+  'Invoice 2203','Invoice 2204','Invoice 2205','Invoice 2206','Warranties','Fleet policy','Sales tax','1099s',
+  'Rent ledger','Customer list','Price book','Safety manual','Training','Utility bills','Phone plan','Software',
+  'Suppliers','Card bills','Loan schedule','Asset list','LLC agreement','Noncompetes'];
+const STACKS=[10,16,8,13,11];
+const rnd=(i:number,k:number)=>{const x=Math.sin(i*12.9898+k*78.233)*43758.5453;return x-Math.floor(x);};
+let n=0;
+const stacks=STACKS.map(h=>Array.from({length:h},()=>{const i=n++;
+  return {label:kinds[i%kinds.length],tone:i%7===3?'folder':i%11===5?'form':undefined,r:+(-2.2+rnd(i,1)*4.4).toFixed(1),x:Math.round(-7+rnd(i,2)*14)};}));
+// Each stack feeds from the bottom over the first part of the scroll, the stacks a moment apart from each other.
+const IN_START=.02,IN_LEN=.46,IN_GAP=.02,IN_END=IN_START+IN_LEN+IN_GAP*(STACKS.length-1),OUT_START=.52,OUT_LEN=.4;
 const clamp=(x:number)=>x<0?0:x>1?1:x;
-const ease=(x:number)=>x*x*(3-2*x);
 const easeOut=(x:number)=>1-Math.pow(1-x,3);
 
 export function Paperwork(){
@@ -36,19 +37,15 @@ export function Paperwork(){
       const r=tr.getBoundingClientRect(),top=parseFloat(getComputedStyle(st).top)||0,run=r.height-st.offsetHeight;
       return clamp(run>0?(top-r.top)/run:0);};
     const render=(t:number)=>{const st=stage.current;if(!st)return;
-      const W=st.clientWidth,slotX=W/2,slotY=parseFloat(getComputedStyle(st).getPropertyValue('--kp-slot'))||260;
-      const els=st.querySelectorAll<HTMLElement>('.kp-paper');let gone=0;
-      const ps=papers.map((_,i)=>ease(clamp((t-IN_START-order[i]*IN_STEP)/IN_LEN)));ps.forEach(p=>{gone+=p;});
-      const sink=gone/papers.length;
-      els.forEach((el,i)=>{const p=ps[i];
-        const hx=el.offsetLeft+el.offsetWidth/2,hy=el.offsetTop+el.offsetHeight/2;
-        // Papers still waiting settle down into the space the others left; the moving one glides into the slot.
-        const settle=Math.min(sink*150,Math.max(0,slotY-60-hy));
-        el.style.setProperty('--dx',((slotX-hx)*p).toFixed(1)+'px');
-        el.style.setProperty('--dy',(settle*(1-p)+(slotY-hy)*p).toFixed(1)+'px');
-        el.style.setProperty('--s',(1-.5*p).toFixed(3));
-        el.style.setProperty('--rr',(papers[i].r*(1-p)).toFixed(1)+'deg');
-        el.classList.toggle('kp-gone',p>=.999);
+      const css=getComputedStyle(st),step=parseFloat(css.getPropertyValue('--kp-step'))||22;
+      st.querySelectorAll<HTMLElement>('.kp-stack').forEach((stack,s)=>{
+        const h=STACKS[s],fed=clamp((t-IN_START-s*IN_GAP)/IN_LEN)*h;
+        stack.querySelectorAll<HTMLElement>('.kp-paper').forEach((el,k)=>{const local=fed-k;
+          // Waiting sheets move down one place each time the one under them goes in; the bottom sheet slides into the machine.
+          const y=local<=0?-(k-fed)*step:local*(el.offsetHeight+step);
+          el.style.setProperty('--y',y.toFixed(1)+'px');
+          el.classList.toggle('kp-gone',local>=1);
+        });
       });
       st.classList.toggle('kp-busy',t>IN_START&&t<IN_END);
       const out=st.querySelector<HTMLElement>('.kp-out');
@@ -67,7 +64,9 @@ export function Paperwork(){
       <div className="kb2-paper-text"><h2 id="kb2-paper-h">The paperwork, handled</h2><p>Tax returns, leases, licenses, lender forms: a sale runs on hundreds of papers. Your advisor and the agents sort and check them. What reaches you is a summary to read and a place to sign.</p></div>
       <div className="kp-track" ref={track}><div className={'kp'+(signed?' kp-signed':'')} ref={stage} aria-hidden="true">
         <div className="kp-scene">
-          {papers.map(p=><span key={p.label} className={'kp-paper'+(p.tone?' kp-'+p.tone:'')} style={{left:p.x+'%',top:p.y+'px','--rr':p.r+'deg',zIndex:1+p.row} as CSSProperties}><span className="kp-jig"><b>{p.label}</b><i/></span></span>)}
+          <div className="kp-feed">{stacks.map((sheets,s)=><div key={s} className={'kp-stack kp-stack-'+s}>
+            {sheets.map((p,k)=><span key={k} className={'kp-paper'+(p.tone?' kp-'+p.tone:'')} style={{'--rr':p.r+'deg','--jx':p.x+'px',zIndex:sheets.length-k} as CSSProperties}><b>{p.label}</b><i/></span>)}
+          </div>)}</div>
           <div className="kp-out">
             <div className="kp-doc">
               <div className="kp-doc-top"><Logo className="kp-logo" label=""/><span className="kp-tag">Sample</span></div>
