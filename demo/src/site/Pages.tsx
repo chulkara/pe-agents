@@ -4,7 +4,7 @@ import {Nameplate} from './Market';
 import {useEffect,useRef,useState} from 'react';
 import {AirVent,BadgeCheck,Check,Handshake,Sparkles,FileCheck,FileSearch,Lock,MapPin,Send,ShieldCheck,UserCheck} from 'lucide-react';
 import {FeatureCarousel} from './Carousel';
-import {HeroBand,Orbits,SaleFlow,SaleNotes,TurningLine,TwoWays,saleNotesText} from './Showcase';
+import {HeroScrub,Orbits,SaleFlow,SaleNotes,TurningLine,TwoWays,saleNotesText} from './Showcase';
 import {photos} from './photos';
 import {EndCall,Pic,BuyerChecks} from './Stages';
 import './home.css';
@@ -62,7 +62,7 @@ export function HomePage(){
       </div>
       {facts}
     </section>
-    <section className="kh-wrap kh-widewrap kh-band-photo" aria-label="A sale in progress (sample)"><HeroBand/></section>
+    <HeroScrub/>
     </>:<section className="kh-hero kh-hero-b">
       <Pic p={photos.rooftop} className="kh-hero-photo" sizes="100vw" eager/>
       <div className="kh-hero-in">

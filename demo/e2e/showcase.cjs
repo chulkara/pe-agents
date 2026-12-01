@@ -32,7 +32,7 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
    assert.match(await p.locator('.kw .kf-sr').innerText(),/3 sample offers/,'the comparison has a text summary');
    // The opening photograph walks through four stages of a sample sale: notes arrive one by one once it is on
    // screen, every figure names its source, and the row of stage pictures swaps the photo and the notes.
-   await p.evaluate(()=>document.querySelector('.kb').scrollIntoView({block:'center'}));
+   await p.evaluate(()=>(()=>{const w=document.querySelector('.kc3');scrollTo(0,w.getBoundingClientRect().top+scrollY-120);})());
    await p.waitForFunction(()=>document.querySelectorAll('.kb-notes li.on').length===3,null,{timeout:8000});
    assert.equal(await p.locator('.kb .kb-tag').innerText(),'Sample');
    assert.deepEqual(await p.locator('.kb-rail .kb-label').allInnerTexts(),['Value','Prepare','Meet buyers','Close']);
@@ -50,6 +50,26 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
    assert.equal(await p.locator('.kb-photo.on').getAttribute('class'),'kb-photo kb-photo-close on','the Close photo is showing');
    assert.equal(await p.getByRole('button',{name:'Play the sale stages'}).count(),1,'choosing a stage pauses it');
    await p.waitForTimeout(6500);assert.equal(await p.locator('.kb-rail [aria-pressed="true"]').innerText(),'Close','a chosen stage stays');
+   // Scrolling on, the photograph shrinks into the middle of three sample companies' cards (after Revolut).
+   assert.equal(await p.locator('.kc3-scrub').count(),1,'a wide screen with motion gets the scrolling version');
+   const end=await p.evaluate(()=>{const w=document.querySelector('.kc3');return w.getBoundingClientRect().top+scrollY+w.offsetHeight-innerHeight;});
+   await p.evaluate(y=>scrollTo(0,y),end);await p.waitForTimeout(400);
+   const shrunk=await p.evaluate(()=>{const st=document.querySelector('.kc3-stage'),kb=document.querySelector('.kc3-band .kb');
+     return {e:+getComputedStyle(st).getPropertyValue('--e'),clip:getComputedStyle(kb).clipPath,rail:getComputedStyle(document.querySelector('.kb-rail')).visibility,
+       sides:[...document.querySelectorAll('.kc3-side')].map(c=>+getComputedStyle(c).opacity)};});
+   assert.ok(shrunk.e>.95,`the photo has shrunk by the end (${shrunk.e})`);assert.match(shrunk.clip,/^inset\(/);
+   assert.equal(shrunk.rail,'hidden','the stage buttons leave with the notes, so they cannot be tabbed to');
+   assert.deepEqual(shrunk.sides,[1,1],'both other cards are showing');
+   assert.match(await p.locator('.kc3-mid').innerText(),/Russo Heating & Air[\s\S]*9\s+buyers fit, 4 of them strongly/);
+   assert.match(await p.locator('.kc3-left').innerText(),/Larkspur Cooling Co\.[\s\S]*\$\d+K to \$\d+K/);
+   assert.match(await p.locator('.kc3-right').innerText(),/Tidewell Mechanical[\s\S]*\$\d\.\d+M[\s\S]*cash at closing/);
+   const boxes=await p.evaluate(()=>['.kc3-left','.kc3-mid','.kc3-right'].map(q=>document.querySelector(q)).map(e=>{const r=e.getBoundingClientRect();return [r.left,r.right];}));
+   assert.ok(boxes[0][1]<=boxes[1][0]+1&&boxes[1][1]<=boxes[2][0]+1,'the three cards sit side by side without overlapping '+JSON.stringify(boxes));
+   assert.match(await p.locator('.kc3-pin > .kf-sr').innerText(),/Larkspur Cooling Co\.[\s\S]*Russo Heating & Air[\s\S]*Tidewell Mechanical/,'the cards are said in words');
+   // Back up, the photo is whole again and its stage buttons work.
+   await p.evaluate(()=>document.querySelector('.kc3').scrollIntoView({block:'start'}));await p.evaluate(()=>scrollBy(0,-300));await p.waitForTimeout(400);
+   assert.equal(await p.evaluate(()=>+getComputedStyle(document.querySelector('.kc3-stage')).getPropertyValue('--e')),0,'scrolled back, the photo is whole');
+   await p.locator('.kb-rail button',{hasText:'Prepare'}).click();
    // The mission and the closing motto.
    assert.equal(await p.locator('#kh-mission').innerText(),'We make buying and selling a business as frictionless as possible.');
    assert.equal(await p.locator('.kh-end h2').innerText(),'Here to help you find your Kalling.');
@@ -63,6 +83,7 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
    assert.equal(await p.locator('.kb-notes li.on').count(),3,'with reduced motion the photo notes are all shown at once');
    assert.equal(await p.getByRole('button',{name:'Play the sale stages'}).count(),1,'with reduced motion the stages start paused');
    assert.equal(await p.locator('.kb-rail [aria-pressed="true"]').innerText(),'Value','and never move on by themselves');
+   assert.equal(await p.locator('.kc3-static .kc3-row .kc3-card').count(),3,'with reduced motion the three cards sit in a row under the photo');
    await p.getByRole('button',{name:'Play the example sale'}).click();await p.waitForFunction(()=>document.querySelector('.kf-steps [aria-pressed="true"]').innerText!=='Getting ready',null,{timeout:9000});
    await p.context().close();}
 
@@ -74,12 +95,15 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
    const small=await p.evaluate(()=>[...document.querySelectorAll('.kf-steps button,.kf-play')].filter(e=>e.getBoundingClientRect().height<44).length);
    assert.equal(small,0,`stage buttons are at least 44px tall at ${w}px`);
    // The opening photograph: notes and stage buttons stay inside it, never overlap, and are big enough to tap.
-   await p.evaluate(()=>document.querySelector('.kb').scrollIntoView({block:'center'}));
+   await p.evaluate(()=>(()=>{const w=document.querySelector('.kc3');scrollTo(0,w.getBoundingClientRect().top+scrollY-120);})());
    await p.locator('.kb-rail button',{hasText:'Meet buyers'}).click();await p.waitForFunction(()=>document.querySelectorAll('.kb-notes li.on').length===3,null,{timeout:8000});
    const fit=await p.evaluate(()=>{const box=document.querySelector('.kb').getBoundingClientRect(),notes=document.querySelector('.kb-notes').getBoundingClientRect(),rail=document.querySelector('.kb-rail').getBoundingClientRect();
      const inside=r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1;
      return {notes:inside(notes),rail:inside(rail),apart:notes.bottom<=rail.top,small:[...document.querySelectorAll('.kb-rail button')].filter(e=>e.getBoundingClientRect().height<44||e.getBoundingClientRect().width<44).length};});
    assert.deepEqual(fit,{notes:true,rail:true,apart:true,small:0},`the opening photograph fits together at ${w}px`);
+   if(w<900){assert.equal(await p.locator('.kc3-static .kc3-card').count(),3,`phones get the cards in a row at ${w}px`);
+     const row=await p.evaluate(()=>{const r=document.querySelector('.kc3-row');return {scrolls:r.scrollWidth>r.clientWidth,snap:getComputedStyle(r).scrollSnapType};});
+     assert.ok(row.scrolls&&/x/.test(row.snap),`the cards swipe sideways inside their row at ${w}px`);}
    // The stage list keeps the same height whichever stage is shown, so the page does not jump.
    const heights=[];for(const n of ['Getting ready','Sold']){await p.getByRole('button',{name:n}).click();await p.waitForTimeout(200);heights.push(await p.evaluate(()=>document.querySelector('.kf').getBoundingClientRect().height));}
    assert.ok(Math.abs(heights[0]-heights[1])<2,`the flow keeps its height at ${w}px (${heights})`);

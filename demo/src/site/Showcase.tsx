@@ -6,6 +6,7 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Banknote,BadgeCheck,Lock,Calculator,Check,ClipboardCheck,FileCheck,FileText,Handshake,KeyRound,Landmark,LoaderCircle,MessageSquareText,Pause,Play,Scale,ShieldCheck,Sparkles,TrendingUp,TriangleAlert,UserRound,Users} from 'lucide-react';
 import {heroScenes,heroScenesText,type SceneIcon,type SceneKey} from '../../lib/heroScenes';
+import {heroCards,heroCardsText,type HeroCard} from '../../lib/heroCards';
 import {saleStages} from '../../lib/ownerHome';
 import {saleReadyReport} from '../../lib/saleReady';
 import {money} from '../../lib/hvacValuation';
@@ -210,6 +211,58 @@ export function HeroBand(){
     </div>
     <figcaption className="kf-sr">A sample sale in four stages, over photographs of heating and cooling work. {heroScenesText(scenes)}.</figcaption>
   </figure>;
+}
+
+/** One sample company's card: a photo with the stage on top and the company, its figure and the figure's source below. */
+function CardLabel({c}:{c:HeroCard}){
+  return <div className="kc3-label">
+    <span className="kc3-stage-pill">{c.stage}</span>
+    <div className="kc3-panel"><b>{c.company}</b><small>{c.place}</small>
+      <p className="kc3-figure"><span className={c.money?'kc3-money':'kc3-count'}>{c.figure}</span> {c.figureLabel}</p><small className="kc3-src">{c.source}</small></div>
+  </div>;
+}
+const cardPhoto:Record<HeroCard['key'],typeof photos.rooftop>={valuing:photos.office,buyers:photos.rooftop,offers:photos.condensers};
+function Card({c,className='',hidden=false}:{c:HeroCard;className?:string;hidden?:boolean}){
+  return <div className={'kc3-card '+className} aria-hidden={hidden||undefined}><Pic p={cardPhoto[c.key]} className="kc3-photo" sizes="320px"/><CardLabel c={c}/></div>;
+}
+
+const ease=(x:number)=>x<0?0:x>1?1:x*x*(3-2*x);
+/** The opening photograph, then (after Revolut's hero) the photograph shrinks into the middle of three sample
+ *  companies' cards as the page scrolls: one sale you just watched, and two more at other stages. The scrolling
+ *  version runs on wide screens only and never for people who ask for reduced motion; they, and phones, get the
+ *  photograph and then the three cards in a row. Nothing here moves the page or takes focus. */
+export function HeroScrub(){
+  const cards=heroCards();
+  const wide=()=>typeof matchMedia==='function'&&matchMedia('(min-width:900px)').matches&&!reduced();
+  const [scrub,setScrub]=useState(wide);
+  const wrap=useRef<HTMLElement>(null),pin=useRef<HTMLDivElement>(null),stage=useRef<HTMLDivElement>(null);
+  useEffect(()=>{if(typeof matchMedia!=='function')return;
+    const qs=[matchMedia('(min-width:900px)'),matchMedia('(prefers-reduced-motion: reduce)')];const on=()=>setScrub(wide());
+    qs.forEach(q=>q.addEventListener?.('change',on));return()=>qs.forEach(q=>q.removeEventListener?.('change',on));},[]);
+  useEffect(()=>{if(!scrub)return;let frame=0;
+    const draw=()=>{frame=0;const w=wrap.current,pn=pin.current,st=stage.current;if(!w||!pn||!st)return;
+      const r=w.getBoundingClientRect(),top=parseFloat(getComputedStyle(pn).top)||0,run=r.height-pn.offsetHeight;
+      const e=ease(run>0?((top-r.top)/run-.08)/.8:0);
+      const W=st.clientWidth,H=st.clientHeight,cw=Math.min(300,W*.24),ch=Math.min(H-40,cw*1.32),gap=Math.max(16,W*.02);
+      const cy=H-20-ch/2,x0=(W-cw)/2,y0=cy-ch/2;
+      st.style.setProperty('--e',String(e));
+      st.style.setProperty('--clip',`inset(${y0*e}px ${x0*e}px ${(H-cy-ch/2)*e}px ${x0*e}px round ${24-6*e}px)`);
+      st.style.setProperty('--cw',cw+'px');st.style.setProperty('--ch',ch+'px');st.style.setProperty('--cx',x0+'px');st.style.setProperty('--cy',y0+'px');st.style.setProperty('--gap',gap+'px');
+      st.style.setProperty('--show',String(ease((e-.7)/.28)));st.style.setProperty('--hide',String(Math.max(0,1-e*3)));
+      st.classList.toggle('kc3-moved',e>.34);};
+    const go=()=>{if(!frame)frame=requestAnimationFrame(draw);};draw();
+    addEventListener('scroll',go,{passive:true});addEventListener('resize',go);
+    return()=>{removeEventListener('scroll',go);removeEventListener('resize',go);if(frame)cancelAnimationFrame(frame);};},[scrub]);
+  const head=<div className="kc3-head"><h2 id="kh-owners">Owners like you, at every stage</h2><p>Three sample sales on Kalling. Every figure is worked out from the owner’s own numbers.</p></div>;
+  return <section className={'kh-wrap kh-widewrap kh-band-photo kc3 '+(scrub?'kc3-scrub':'kc3-static')} ref={wrap} aria-label="A sale in progress (sample)">
+    {scrub?<div className="kc3-pin" ref={pin}><div className="kc3-stage" ref={stage}>
+      {head}
+      <div className="kc3-band"><HeroBand/></div>
+      <div className="kc3-mid" aria-hidden="true"><CardLabel c={cards[1]}/></div>
+      <Card c={cards[0]} className="kc3-side kc3-left" hidden/><Card c={cards[2]} className="kc3-side kc3-right" hidden/>
+    </div><p className="kf-sr">Three sample companies on Kalling: {heroCardsText(cards)}.</p></div>
+    :<><HeroBand/><div className="kc3-after">{head}<div className="kc3-row">{cards.map(c=><Card key={c.key} c={c}/>)}</div></div></>}
+  </section>;
 }
 
 /** The last line of the home headline, turning over every few seconds (after Mollie). Screen readers get the whole
