@@ -218,7 +218,7 @@ function CardLabel({c}:{c:HeroCard}){
   return <div className="kc3-label">
     <span className="kc3-stage-pill">{c.stage}</span>
     <div className="kc3-panel"><b>{c.company}</b><small>{c.place}</small>
-      <p className="kc3-figure"><span>{c.figure}</span> {c.figureLabel}</p><small className="kc3-src">{c.source}</small></div>
+      <p className="kc3-figure"><span className={c.money?'kc3-money':'kc3-count'}>{c.figure}</span> {c.figureLabel}</p><small className="kc3-src">{c.source}</small></div>
   </div>;
 }
 const cardPhoto:Record<HeroCard['key'],typeof photos.rooftop>={valuing:photos.office,buyers:photos.rooftop,offers:photos.condensers};

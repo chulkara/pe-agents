@@ -292,6 +292,7 @@
 .kc3-panel small{font:var(--k-type-caption);color:var(--k-grey-1)}
 .kc3-figure{margin:6px 0 0;font:500 14px/1.3 var(--k-font-ui);color:#000}
 .kc3-figure span{display:block;font:400 clamp(30px,2.6vw,38px)/1.05 var(--k-font-figure);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.kc3-figure .kc3-count{font:500 clamp(28px,2.4vw,34px)/1.05 var(--k-font-grotesk);letter-spacing:-.02em}
 .kc3-panel .kc3-src{margin-top:4px}
 .kc3-after{margin-top:clamp(48px,6vw,88px)}
 .kc3-static .kc3-head{position:static;opacity:1;transform:none;margin-bottom:28px}

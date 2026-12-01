@@ -5,7 +5,7 @@
 import {estimateHvacValue,money,type HvacInputs} from './hvacValuation.ts';
 import {sampleSaleReady,sampleOffers} from './sample.ts';
 
-export type HeroCard={key:'valuing'|'buyers'|'offers';company:string;place:string;stage:string;figure:string;figureLabel:string;source:string};
+export type HeroCard={key:'valuing'|'buyers'|'offers';company:string;place:string;stage:string;figure:string;figureLabel:string;source:string;/** True when the figure is money (set in Instrument Serif); counts use the headline face. */money:boolean};
 
 /** The two invented companies' answers, as an owner would give them in the free valuation. */
 export const heroCardInputs:{shore:HvacInputs;hudson:HvacInputs}={
@@ -19,9 +19,9 @@ export function heroCards():HeroCard[]{
   const hudsonMid=estimateHvacValue(heroCardInputs.hudson).mid,offers=sampleOffers(hudsonMid);
   const best=offers.reduce((a,b)=>b.price>a.price?b:a);
   return [
-    {key:'valuing',company:'Larkspur Cooling Co.',place:'Monmouth County, NJ',stage:'Getting a valuation',figure:`${money(shore.low)} to ${money(shore.high)}`,figureLabel:'Estimated value',source:'From the owner’s answers in the free valuation'},
-    {key:'buyers',company:russo.businessName,place:'Somerset County, NJ',stage:'Meeting buyers',figure:String(fit.total),figureLabel:`buyers fit, ${fit.strong} of them strongly`,source:'From Kalling’s buyer directory'},
-    {key:'offers',company:'Tidewell Mechanical',place:'Westchester County, NY',stage:'Comparing offers',figure:money(best.price),figureLabel:`best of ${offers.length} offers`,source:`${best.buyer}, ${best.cashAtClosingPct}% cash at closing`},
+    {key:'valuing',company:'Larkspur Cooling Co.',place:'Monmouth County, NJ',stage:'Getting a valuation',figure:`${money(shore.low)} to ${money(shore.high)}`,figureLabel:'Estimated value',source:'From the owner’s answers in the free valuation',money:true},
+    {key:'buyers',company:russo.businessName,place:'Somerset County, NJ',stage:'Meeting buyers',figure:String(fit.total),figureLabel:`buyers fit, ${fit.strong} of them strongly`,source:'From Kalling’s buyer directory',money:false},
+    {key:'offers',company:'Tidewell Mechanical',place:'Westchester County, NY',stage:'Comparing offers',figure:money(best.price),figureLabel:`best of ${offers.length} offers`,source:`${best.buyer}, ${best.cashAtClosingPct}% cash at closing`,money:true},
   ];
 }
 

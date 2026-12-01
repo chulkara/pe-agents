@@ -20,6 +20,8 @@ test('every figure is worked out from named inputs and says where it came from',
   const o=sampleOffers(estimateHvacValue(heroCardInputs.hudson).mid),best=o.reduce((a,b)=>b.price>a.price?b:a);
   assert.equal(offers.figure,money(best.price));assert.equal(offers.source,`${best.buyer}, ${best.cashAtClosingPct}% cash at closing`);
   for(const x of heroCards())assert.ok(x.source.length>10,x.company);
+  assert.deepEqual(heroCards().map(x=>x.money),[true,false,true],'only money is set as money');
+  for(const x of heroCards())assert.equal(x.money,x.figure.startsWith('$'),x.figure);
 });
 
 test('the invented companies stay in Kalling\'s range and the text says every card', ()=>{
