@@ -136,34 +136,43 @@
   .kb2-table td::before{content:attr(data-l);display:block;font:var(--k-type-ui-label);color:var(--k-grey-1)}
 }
 
-/* The paperwork, in order (after a shredder animation Karan liked): a pile crowds the top; scrolling feeds the papers
-   one by one into the Kalling machine and a closing summary slides out underneath. Positions come from the
-   scroll in Paperwork.tsx. */
+/* The paperwork, in order (after a shredder animation Karan liked): papers crowd the top and jostle; scrolling pulls
+   them one by one into the Kalling machine and a closing summary slides out underneath. Positions come from the
+   scroll in Paperwork.tsx; the jostle and the blinking lights are CSS. */
 .kb2-paper{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px;align-items:start}
 .kp-track{position:relative}
 .kp-scrub .kp-track{height:calc(600px + 120vh)}
 .kp-scrub .kp{position:sticky;top:max(88px,calc(50vh - 300px))}
 .kp-scrub .kb2-paper-text{position:sticky;top:max(88px,calc(50vh - 300px));min-height:600px;display:flex;flex-direction:column;justify-content:center}
 .kb2 .kb2-paper-text h2+p{margin-top:16px}
-.kp{position:relative;height:600px;border-radius:var(--kh-r);overflow:hidden;background:var(--k-french-blue-tint);--kp-top:290px;--kp-row:58px;--kp-pw:104px;--kp-ph:136px;--kp-out:0;--kp-pan:0px}
+.kp{position:relative;height:600px;border-radius:var(--kh-r);overflow:hidden;background:#E4C998;--kp-top:290px;--kp-ml:12%;--kp-mr:88%;--kp-step:22px;--kp-sheet:124px;--kp-out:0;--kp-pan:0px}
 .kp-scene{position:absolute;inset:0;transform:translateY(calc(var(--kp-out) * -1 * var(--kp-pan)))}
-.kp-feed{position:absolute;z-index:1;left:0;right:0;top:0;height:calc(var(--kp-top) + 40px);overflow:hidden}
-.kp-paper{position:absolute;width:var(--kp-pw);height:var(--kp-ph);padding:7px 8px 0;border-radius:2px;background:#fff;box-shadow:0 0 0 1px rgba(30,38,90,.12),0 2px 6px rgba(30,38,90,.08);transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--rr)) scale(var(--s,1));will-change:transform}
-.kp-paper b::before{content:"";display:inline-block;width:6px;height:6px;margin:0 5px 1px 0;background:var(--k-navy);vertical-align:middle}
-.kp-c1 b::before{background:var(--k-powder-blue)}
-.kp-c2 b::before{background:var(--k-golden-olive)}
+.kp-feed{position:absolute;left:0;right:0;top:0;height:calc(var(--kp-top) + 40px);overflow:hidden;
+  /* Nothing shows beside or below the machine: outside it, papers stop at its top edge; over it, they go into the slot. */
+  clip-path:polygon(0 0,100% 0,100% var(--kp-top),var(--kp-mr) var(--kp-top),var(--kp-mr) 100%,var(--kp-ml) 100%,var(--kp-ml) var(--kp-top),0 var(--kp-top))}
+.kp-stack{position:absolute;bottom:22px;width:15%;height:0;transform-origin:50% 100%;animation:kp-sway 5s ease-in-out infinite alternate}
+.kp-stack-0{left:13%;width:15%;animation-delay:-1s}.kp-stack-1{left:25.5%;z-index:2;animation-duration:6s;animation-delay:-3s}.kp-stack-2{left:40%;width:17%;animation-delay:-2s}
+.kp-stack-3{left:55.5%;z-index:2;animation-duration:5.6s;animation-delay:-4s}.kp-stack-4{left:69.5%;width:17%;animation-duration:6.4s}
+@keyframes kp-sway{0%{transform:rotate(-.35deg)}100%{transform:rotate(.35deg)}}
+.kp-paper{position:absolute;left:0;right:0;bottom:0;height:var(--kp-sheet);padding:5px 8px;border-radius:4px;background:#fff;box-shadow:0 -1px 0 rgba(23,26,18,.14),0 1px 2px rgba(23,26,18,.08);transform:translate(var(--jx),var(--y,0px)) rotate(var(--rr));will-change:transform}
 .kp-gone{visibility:hidden}
-.kp-paper b{display:block;font:600 10px/12px var(--k-font-ui);letter-spacing:.01em;color:#1d2140;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp-paper i{display:block;margin-top:9px;height:calc(100% - 36px);--ln:rgba(62,75,141,.2)}
-.kp-t0{background:repeating-linear-gradient(180deg,var(--ln) 0 2px,transparent 2px 9px)}
-.kp-t1{box-shadow:inset 0 0 0 1px var(--ln);background:linear-gradient(90deg,transparent 40%,var(--ln) 40% calc(40% + 1px),transparent 0 70%,var(--ln) 70% calc(70% + 1px),transparent 0),repeating-linear-gradient(180deg,var(--ln) 0 1px,transparent 1px 13px)}
-.kp-t2{background:linear-gradient(var(--k-navy),var(--k-navy)) 6% 100%/16% 34% no-repeat,linear-gradient(var(--k-navy),var(--k-navy)) 30% 100%/16% 52% no-repeat,linear-gradient(var(--k-navy),var(--k-navy)) 54% 100%/16% 46% no-repeat,linear-gradient(var(--k-indigo),var(--k-indigo)) 78% 100%/16% 78% no-repeat,linear-gradient(var(--ln),var(--ln)) 0 100%/100% 1px no-repeat;opacity:.7}
-.kp-t3{background:linear-gradient(rgba(62,75,141,.55),rgba(62,75,141,.55)) 0 0/46% 5px no-repeat,repeating-linear-gradient(180deg,transparent 0 14px,var(--ln) 14px 16px,transparent 16px 22px)}
-.kp-machine{position:absolute;z-index:3;left:12%;right:12%;top:290px;height:92px;border-radius:12px;background:var(--k-navy);display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 14px 30px rgba(30,38,90,.22)}
-.kp-machine::before{content:"";position:absolute;left:12%;right:12%;top:16px;height:3px;border-radius:2px;background:rgba(247,243,237,.18)}
-.kp-meter{position:absolute;left:12%;top:16px;height:3px;width:calc(76% * var(--kp-fed,0));border-radius:2px;background:var(--k-porcelain)}
-.kp-slot{position:absolute;left:10%;right:10%;bottom:10px;height:3px;border-radius:2px;background:#232b5e}
-.kp-machine-logo{height:22px;color:var(--k-porcelain);margin-top:6px}.kp-machine-logo svg{height:100%;width:auto}
+.kp-paper b{display:block;font:600 11px/12px var(--k-font-ui);color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-paper i{display:block;margin-top:10px;height:calc(100% - 40px);background:repeating-linear-gradient(180deg,var(--k-navy) 0 2px,transparent 2px 10px);opacity:.2}
+.kp-folder{background:var(--k-golden-olive)}
+.kp-folder b{color:var(--k-olive-text)}
+.kp-folder i{background:repeating-linear-gradient(180deg,var(--k-olive-text) 0 2px,transparent 2px 10px)}
+.kp-form{background:var(--k-porcelain)}
+.kp-clip::before{content:"";position:absolute;right:14px;top:-5px;width:7px;height:16px;border:2px solid #8b8f98;border-radius:5px}
+.kp-sticky{position:absolute;right:-14px;top:-13px;padding:4px 7px;white-space:nowrap;font:600 10px/1.2 var(--k-font-ui);font-style:normal;color:#000;background:#F3DE8A;box-shadow:0 1px 2px rgba(23,26,18,.18);transform:rotate(7deg);z-index:1}
+.kp-machine{position:absolute;z-index:3;left:12%;right:12%;top:290px;height:92px;border-radius:18px;background:var(--k-navy);display:grid;place-items:center;box-shadow:0 6px 0 #2A3260}
+.kp-machine::before{content:"";position:absolute;left:12%;right:12%;top:12px;height:8px;border-radius:4px;background:#1d2366}
+.kp-slot{position:absolute;left:14%;right:14%;bottom:-4px;height:8px;border-radius:4px;background:#1d2366}
+.kp-lights{position:absolute;left:18px;top:30px;display:flex;gap:6px}
+.kp-lights i{width:9px;height:9px;border-radius:50%;background:var(--k-porcelain)}
+.kp-lights i+i{background:var(--k-golden-olive)}
+.kp-busy .kp-lights i+i{animation:kp-blink 1.2s ease-in-out infinite}
+@keyframes kp-blink{50%{opacity:.2}}
+.kp-machine-logo{height:24px;color:var(--k-porcelain);margin-top:12px}.kp-machine-logo svg{height:100%;width:auto}
 .kp-out{position:absolute;z-index:2;left:50%;top:378px;width:min(400px,80%);transform:translateX(-50%);overflow:hidden;padding:0 12px 24px}
 .kp-doc{position:relative;padding:22px;border-radius:0 0 14px 14px;background:#fff;box-shadow:0 10px 30px rgba(23,26,18,.16);display:grid;gap:10px;transform:translateY(calc((var(--kp-out) - 1) * 64px));clip-path:inset(0 -40px calc((1 - var(--kp-out)) * 100%) -40px)}
 .kp-doc-top{display:flex;justify-content:space-between;align-items:center}
@@ -185,8 +194,8 @@
 .kp-still .kp-paper{display:none}
 .kp-still .kp{--kp-out:1}
 @media (max-width:900px){.kb2-paper{grid-template-columns:minmax(0,1fr);gap:24px}.kp-scrub .kb2-paper-text{position:static;min-height:0}}
-@media (max-width:640px){.kp{height:520px;border-radius:24px;--kp-top:248px;--kp-row:50px;--kp-pw:78px;--kp-ph:102px}.kp-paper{padding:6px 5px 0}.kp-paper b{font-size:9.5px;line-height:12px}.kp-scrub .kp-track{height:calc(520px + 110vh)}.kp-scrub .kp{top:max(76px,calc(50vh - 260px))}.kp-machine{top:248px;height:84px;left:8%;right:8%}.kp-out{top:328px;width:88%}.kp-doc{padding:18px}.kb2 .kb2-paper-text p{font-size:16px}}
-@media (prefers-reduced-motion:reduce){.kp-sig path,.kp-stamp{transition:none!important}}
+@media (max-width:640px){.kp{height:520px;border-radius:24px;--kp-top:248px;--kp-ml:8%;--kp-mr:92%;--kp-step:18px}.kp-stack{width:22%}.kp-stack-0{left:8%;width:22%}.kp-stack-1{left:28.5%}.kp-stack-2{left:49%;width:22%}.kp-stack-3{left:69.5%}.kp-stack-4{display:none}.kp{--kp-sheet:106px}.kp-paper{padding:3px 6px}.kp-sticky{right:-6px;font-size:9px}.kp-paper b{font-size:10px;line-height:12px}.kp-scrub .kp-track{height:calc(520px + 110vh)}.kp-scrub .kp{top:max(76px,calc(50vh - 260px))}.kp-machine{top:248px;height:84px;left:8%;right:8%}.kp-out{top:328px;width:88%}.kp-doc{padding:18px}.kb2 .kb2-paper-text p{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.kp-stack,.kp-lights i{animation:none!important}.kp-sig path,.kp-stamp{transition:none!important}}
 
 /* Your request, then the name: the words beside a photo of a meeting, with the three checks on the photo */
 .kb2-request{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:48px;align-items:center}
