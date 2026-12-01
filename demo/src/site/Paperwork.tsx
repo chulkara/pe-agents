@@ -19,9 +19,13 @@ const kinds=['2025 taxes','2024 taxes','2023 taxes','Profit & loss','Balance she
   'Suppliers','Card bills','Loan schedule','Asset list','LLC agreement','Noncompetes'];
 const STACKS=[10,16,8,13,11];
 const rnd=(i:number,k:number)=>{const x=Math.sin(i*12.9898+k*78.233)*43758.5453;return x-Math.floor(x);};
+const notes:Record<number,string>={12:'Call the bank',21:'Sign by Friday?',38:'Where is the lease?',44:'Ask Dana'};
 let n=0;
+// Each sheet is a little off: tilted, pushed sideways, a different size, some with a clip or a note stuck on.
 const stacks=STACKS.map(h=>Array.from({length:h},()=>{const i=n++;
-  return {label:kinds[i%kinds.length],tone:i%7===3?'folder':i%11===5?'form':undefined,r:+(-2.2+rnd(i,1)*4.4).toFixed(1),x:Math.round(-7+rnd(i,2)*14)};}));
+  return {label:kinds[i%kinds.length],tone:i%7===3?'folder':i%11===5?'form':undefined,r:+(-4.5+rnd(i,1)*9).toFixed(1),
+    x:Math.round(-12+rnd(i,2)*24),l:Math.round(-8+rnd(i,4)*12),w:Math.round(-8+rnd(i,5)*12),h:Math.round(rnd(i,6)*22),
+    clip:i%9===2,note:notes[i]};}));
 // Each stack feeds from the bottom over the first part of the scroll, the stacks a moment apart from each other.
 const IN_START=.02,IN_LEN=.46,IN_GAP=.02,IN_END=IN_START+IN_LEN+IN_GAP*(STACKS.length-1),OUT_START=.52,OUT_LEN=.4;
 const clamp=(x:number)=>x<0?0:x>1?1:x;
@@ -39,11 +43,15 @@ export function Paperwork(){
     const render=(t:number)=>{const st=stage.current;if(!st)return;
       const css=getComputedStyle(st),step=parseFloat(css.getPropertyValue('--kp-step'))||22;
       st.querySelectorAll<HTMLElement>('.kp-stack').forEach((stack,s)=>{
-        const h=STACKS[s],fed=clamp((t-IN_START-s*IN_GAP)/IN_LEN)*h;
+        const h=STACKS[s],sheet=stacks[s],fed=clamp((t-IN_START-s*IN_GAP)/IN_LEN)*h;
         stack.querySelectorAll<HTMLElement>('.kp-paper').forEach((el,k)=>{const local=fed-k;
           // Waiting sheets move down one place each time the one under them goes in; the bottom sheet slides into the machine.
-          const y=local<=0?-(k-fed)*step:local*(el.offsetHeight+step);
+          // As a sheet reaches the bottom it straightens up, then the machine takes it in, slowly and then quickly.
+          const neat=clamp(local+1),p=sheet[k];
+          const y=local<=0?-(k-fed)*step:local*local*(el.offsetHeight+step);
           el.style.setProperty('--y',y.toFixed(1)+'px');
+          el.style.setProperty('--rr',(p.r*(1-neat)).toFixed(2)+'deg');
+          el.style.setProperty('--jx',(p.x*(1-neat)).toFixed(1)+'px');
           el.classList.toggle('kp-gone',local>=1);
         });
       });
@@ -65,7 +73,7 @@ export function Paperwork(){
       <div className="kp-track" ref={track}><div className={'kp'+(signed?' kp-signed':'')} ref={stage} aria-hidden="true">
         <div className="kp-scene">
           <div className="kp-feed">{stacks.map((sheets,s)=><div key={s} className={'kp-stack kp-stack-'+s}>
-            {sheets.map((p,k)=><span key={k} className={'kp-paper'+(p.tone?' kp-'+p.tone:'')} style={{'--rr':p.r+'deg','--jx':p.x+'px',zIndex:sheets.length-k} as CSSProperties}><b>{p.label}</b><i/></span>)}
+            {sheets.map((p,k)=><span key={k} className={'kp-paper'+(p.tone?' kp-'+p.tone:'')+(p.clip?' kp-clip':'')} style={{'--rr':p.r+'deg','--jx':p.x+'px',left:p.l+'px',right:p.w+'px',height:'calc(var(--kp-sheet) + '+p.h+'px)',zIndex:sheets.length-k} as CSSProperties}><b>{p.label}</b><i/>{p.note&&<em className="kp-sticky">{p.note}</em>}</span>)}
           </div>)}</div>
           <div className="kp-out">
             <div className="kp-doc">
