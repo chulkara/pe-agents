@@ -69,7 +69,7 @@
 .kh-promise-body{display:grid;justify-items:start;gap:20px;padding:64px;max-width:640px}
 .kh-promise blockquote{margin:0}
 .kh-promise blockquote p{margin:0;font:var(--k-type-editorial);letter-spacing:var(--k-track-editorial);color:var(--k-seashell);text-wrap:balance}
-.kh-promise figcaption{font:600 14px/20px var(--k-ui);color:var(--k-olive-light)}
+.kh-promise figcaption{font:600 14px/20px var(--k-ui);color:var(--k-porcelain)}
 .kh-promise .ks-btn{margin-top:8px}
 
 /* Light and ghost buttons on the violet panels */
@@ -77,12 +77,12 @@
 .kh-btn-light:hover{background:var(--k-wheat)!important;border-color:var(--k-wheat)!important}
 .kh-btn-ghost{background:transparent!important;border-color:rgba(247,243,237,.55)!important;color:var(--k-seashell)!important}
 .kh-btn-ghost:hover{border-color:var(--k-seashell)!important}
-.kh-promise :focus-visible,.kh-end :focus-visible,.kh-deep :focus-visible{outline-color:var(--k-wheat)!important}
+.kh-promise :focus-visible,.kh-end :focus-visible,.kh-deep :focus-visible{outline-color:var(--k-porcelain)!important}
 
 /* 5. The estimate on wheat: words left, the live card right */
 .kh-value{background:var(--k-wheat);border-radius:var(--kh-r);padding:72px 64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:56px;align-items:center}
 .kh-value-text{display:grid;gap:18px}
-.kh .kh-value-text p{color:#3d3a33}
+.kh .kh-value-text p{color:var(--k-olive-text)}
 .kh-value-card{width:100%;background:#fff;border-radius:24px;padding:28px;box-shadow:0 24px 60px rgba(26,26,112,.14)}
 .kh-value-card .ks-quick label{color:var(--k-grey-1)}
 
@@ -131,7 +131,7 @@
 .kh-rail>li{list-style:none}
 .kh-card{scroll-snap-align:start;display:grid;gap:16px;align-content:start}
 .kh-card-art{position:relative;aspect-ratio:4/5;border-radius:24px;padding:28px;display:grid;align-content:end;gap:10px;overflow:hidden}
-.kh-card-wheat .kh-card-art{background:var(--k-wheat)}
+.kh-card-wheat .kh-card-art{background:var(--k-wheat);color:var(--k-olive-text)}
 .kh-card-powder .kh-card-art{background:var(--k-powder-blue)}
 .kh-card-violet .kh-card-art{background:var(--k-deep);color:var(--k-seashell)}
 .kh-card-blue .kh-card-art{background:var(--k-french-blue);color:#fff}
@@ -145,7 +145,7 @@
 .kh-card-violet .kh-mini-row{background:rgba(247,243,237,.96)}
 .kh-mini-row b{flex-shrink:0;font:600 12px/16px var(--k-ui);padding:4px 10px;border-radius:999px;background:var(--k-green-soft);color:var(--k-green)}
 .kh-mini-row b.due{background:var(--k-wheat);color:#000}
-.kh-mini-note{display:flex;gap:8px;align-items:center;font:500 13px/1.4 var(--k-ui);color:var(--k-wheat);margin-top:6px!important}
+.kh-mini-note{display:flex;gap:8px;align-items:center;font:500 13px/1.4 var(--k-ui);color:inherit;margin-top:6px!important}
 .kh-card-cap{margin:0;font-size:16px;line-height:1.5;color:var(--k-grey-1);max-width:36ch}
 .kh-card-cap b{color:#000;font-weight:600}
 
@@ -281,7 +281,7 @@
 .kh-facts2 span{font-size:17px;line-height:1.55}
 .kh-violet{background:var(--k-deep);color:var(--k-seashell);border-radius:var(--kh-r);padding:72px 64px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:start}
 .kh-violet-head{display:grid;gap:20px;justify-items:start}
-.kh-violet-head svg{color:var(--k-wheat)}
+.kh-violet-head svg{color:var(--k-porcelain)}
 .kh .kh-violet h2{color:var(--k-seashell)}
 .kh-violet-photo{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:18% 50%;border-radius:20px;margin-top:20px}
 .kh-violet-list{list-style:none;margin:0;padding:0;display:grid;gap:0}

@@ -58,8 +58,8 @@ button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag
 .sidebar{background-color:var(--k-deep);background-image:var(--k-grain);color:rgba(247,243,237,.66)}
 .nav-item{color:rgba(247,243,237,.78);border-radius:var(--k-radius-pill)}
 .nav-item:hover{background:rgba(247,243,237,.1);color:var(--k-seashell)}
-.nav-item.active{background:var(--k-indigo-default);color:#fff;box-shadow:inset 3px 0 0 var(--k-powder-blue-tint)}
-.nav-item.active:hover{background:var(--k-indigo-default)}
+.nav-item.active{background:var(--k-navy-selected);color:#fff;box-shadow:inset 3px 0 0 var(--k-porcelain)}
+.nav-item.active:hover{background:var(--k-navy-selected)}
 .nav-item .count,.nav-item small{color:inherit;opacity:.7}
 .sidebar .nav-label,.sidebar-strategy .nav-label{text-transform:none;letter-spacing:0;font:600 12px var(--k-ui);color:rgba(247,243,237,.62)}
 .sidebar-strategy strong{color:var(--k-seashell)}
@@ -71,7 +71,7 @@ button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag
 .brand-logo{--logo-h:38px}
 .loading-logo{--logo-h:56px;color:var(--k-deep)}
 .footer-logo{--logo-h:22px;margin-right:8px}
-.nav-item:focus-visible,.sidebar a:focus-visible,.sidebar button:focus-visible{outline-color:var(--k-wheat)}
+.nav-item:focus-visible,.sidebar a:focus-visible,.sidebar button:focus-visible{outline-color:var(--k-porcelain)}
 
 /* Heading tracking is set per role in typography.css */
 h1,h2,h3{letter-spacing:-.01em!important}
@@ -81,7 +81,7 @@ h1,h2,h3{letter-spacing:-.01em!important}
 :root .oh-next,:root .oh-next.quiet{background:var(--k-wheat);background-image:none;color:#000}
 :root .oh-next h2,:root .oh-next.quiet h2{color:#000;font-family:var(--k-display);font-weight:500}
 :root .oh-next p,:root .oh-next.quiet p{color:#000}
-:root .oh-next .oh-kicker,:root .oh-next.quiet .oh-kicker{color:#3d3a33;font-weight:600}
+:root .oh-next .oh-kicker,:root .oh-next.quiet .oh-kicker{color:var(--k-olive-text);font-weight:600}
 :root .oh-next .btn{background:transparent;border-color:#000;color:#000}
 :root .oh-next .btn.primary{background:#000;border-color:#000;color:#fff}
 :root .oh-next .btn:hover{background:#000;color:#fff}

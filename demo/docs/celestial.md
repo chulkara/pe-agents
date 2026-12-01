@@ -11,11 +11,10 @@ contrast on what the browser really renders.
 | Name | HEX | Where |
 |---|---|---|
 | Porcelain | #F7F3ED | Every page's canvas (was the peach seashell) |
-| Navy | #1A1A70 | Dark panels: the advisor and AI panel, the "two ways to sell" band, the workspace sidebar, toasts, play buttons, the browser tab icon (was midnight violet) |
+| Dark blue | #3E4B8D | The Value my company blue (Karan, Nov 30), for dark panels: the advisor and AI panel, the "two ways to sell" band, the workspace sidebar, toasts, play buttons, the browser tab icon (was midnight violet) |
 | Indigo | #39449D | Every action: buttons, links, selected controls, focus rings, including on Wine |
 | Wine | #651C39 | Offers and advisory: the "selling with Kalling" panel and the confidentiality promise, each with Indigo buttons |
-| Golden Olive | #898642 | The mission block, with the North Star orbits; text on it is #171A12 (4.7:1) |
-| Light golden olive | #E2DFBE | Where the sand used to be: the estimate panel, the warm AI cards, the owner's next step, the offers caption |
+| Golden Olive | #898642 | The mission block (Porcelain headline, 3.4:1, AA for large text) with the North Star orbits in Porcelain; and where the sand used to be: the estimate panel, the warm AI cards, the owner's next step, the offers caption (black or #171A12 text, 4.7:1 and up) |
 | Powder blue | #a6bcc9 | The earlier design's product stage (the moving sale), unchanged |
 
 Text stays black, as in the earlier design.
@@ -23,9 +22,9 @@ Text stays black, as in the earlier design.
 ## Buttons and selection (from Celestial)
 
 - Every enabled solid button is dark at rest (Indigo #39449D), darker on hover (#323C8A), darker again while pressed
-  (#262E70) and returns to rest when released. Play and pause buttons are Navy (#1A1A70, #15155E, #0F0F48).
+  (#262E70) and returns to rest when released. Play and pause buttons are the dark blue (#3E4B8D, #353F78, #2A3260).
 - A selected control (a state picker, a chip, a step tab) stays dark (#292F74), hover included. The current workspace
-  section is Indigo on the Navy sidebar.
+  section is a darker blue (#2E386C) on the sidebar.
 - Outline, transparent and background-matched controls keep the surface; hover underlines; selected rows and cards show
   an Indigo bar and border.
 - Disabled is one neutral style (#E3E4EA with #585A7A text). Focus is a 2px ring, Indigo on light surfaces and a light
@@ -34,7 +33,7 @@ Text stays black, as in the earlier design.
 ## Graphic and photographs
 
 - The orbits (`Orbits` in `src/site/Showcase.tsx`) sit on the mission block only: thin crossing paths, small connection
-  points and one four-point star, after the North Star emblem, drawn in the light golden olive. Decoration, never a
+  points and one four-point star, after the North Star emblem, drawn in Porcelain. Decoration, never a
   second logo.
 - The home photograph is Karan's recolour of the Unsplash rooftop; the other photographs are in natural colour.
 - On phones the floating valuation pill is a compact "Free valuation" button at the bottom right, clear of the safe area,

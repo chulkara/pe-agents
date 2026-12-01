@@ -37,7 +37,7 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
    assert.match(await p.locator('.kb-notes').innerText(),/Offer received: \$1\.\d+M/,'the offer note shows a sample price in dollars');
    assert.equal(await p.locator('.kb-notes').getAttribute('aria-hidden'),'true','the notes are decorative; the caption says them in words');
    // The mission and the closing motto.
-   assert.equal(await p.locator('#kh-mission').innerText(),'Our mission is to make buying and selling a business as frictionless as possible.');
+   assert.equal(await p.locator('#kh-mission').innerText(),'We make buying and selling a business as frictionless as possible.');
    assert.equal(await p.locator('.kh-end h2').innerText(),'Here to help you find your Kalling.');
    await p.context().close();}
 

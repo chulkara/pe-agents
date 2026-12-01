@@ -142,7 +142,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    const named=await p.evaluate(()=>[...document.querySelectorAll('.ks-header .k-logo,.ks-wordmark .k-logo')].map(e=>{const named=e.getAttribute('role')==='img'&&e.getAttribute('aria-label')==='Kalling',hidden=!!e.closest('[aria-hidden="true"]'),inNamedLink=!!e.closest('a[aria-label]');return named&&!hidden||inNamedLink;}));
    assert.ok(named.length>=2&&named.every(Boolean),'the header and footer logos have an accessible name');
    const icon=await p.evaluate(async()=>{const l=document.querySelector('link[rel~="icon"]');return l?await (await fetch(l.href)).text():'';});
-   assert.match(icon,/#1A1A70/i,'the tab icon is the Navy mark');}
+   assert.match(icon,/#3E4B8D/i,'the tab icon is the dark blue mark');}
   // The guides' photographs (Karan, Nov 30): selling has the street (confidentiality) and the horizon (closing call),
   // buying has the office (closing call). Each loads, is decorative, is a WebP of 260 KB or less, and fits the screen.
   for(const [u,want] of [['#/sell',['street','horizon']],['#/buy',['office']]])for(const w of [1440,390]){

@@ -78,7 +78,7 @@ export function HomePage(){
     {/* 2. Why Kalling: the mission said once, then what we do, what we do better and why us */}
     <section className="kh-wrap kh-sec" aria-labelledby="kh-mission">
       <div className="kh-mission">
-        <div className="kh-mission-statement"><Orbits className="kh-mission-orbits"/><h2 id="kh-mission">Our mission is to make buying and selling a business as frictionless as possible.</h2></div>
+        <div className="kh-mission-statement"><Orbits className="kh-mission-orbits"/><h2 id="kh-mission">We make buying and selling a business as frictionless as possible.</h2></div>
         <ul className="kh-mission-cols">
           <li><Handshake size={24} aria-hidden="true"/><h3>What we do</h3><p>We sell heating, cooling and refrigeration companies in New Jersey and New York, from the first estimate to the day the keys change hands.</p></li>
           <li><Sparkles size={24} aria-hidden="true"/><h3>What we do better</h3><p>AI does the hours of paperwork, so your advisor spends their time on you. Every figure shows its source, and every buyer is checked before they learn your name.</p></li>
