@@ -68,6 +68,9 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-gauge-label{font-size:14px;color:var(--ink2)}
 .ks-gauge strong{font-size:clamp(40px,4vw,60px);font-weight:500;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums;padding-bottom:10px;border-bottom:1px solid var(--ink)}
 .ks-gauge-sub{font-size:13px;color:var(--ink2);padding-top:8px}
+/* Steady: the figure is always two lines and the line under it one, so the card never changes height mid-drag */
+.ks-gauge-steady strong span{display:block;white-space:nowrap}
+.ks-gauge-steady .ks-gauge-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ks-scale-track{position:relative;height:28px;border-radius:999px;background:rgba(0,0,0,.08)}
 .ks-scale-pill{position:absolute;top:0;bottom:0;border-radius:999px;background:var(--purple);transition:left .5s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1)}
 .ks-scale-mid{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--lime);transition:left .5s cubic-bezier(.2,.8,.2,1)}

@@ -5,10 +5,12 @@ import {regions,type Region} from '../../lib/brokerage';
 import {useSession,href,Arrow} from './BrokerSite';
 
 /** The estimate as a figure: large numbers over a scale, the range drawn as a pill. */
-export function Gauge({v,caption}:{v:Valuation|null;caption?:string}){
+/** The estimate as a figure. `steady` (the home page's sliders) always sets it on two lines, "$2.05M to" over "$2.63M",
+ *  so the card keeps its height while a slider moves instead of jumping between one line and two. */
+export function Gauge({v,caption,steady=false}:{v:Valuation|null;caption?:string;steady?:boolean}){
   const max=v?Math.max(1e6,Math.ceil(v.high*1.3/500000)*500000):4e6,pct=(x:number)=>Math.min(100,Math.max(0,x/max*100));
-  return <figure className="ks-gauge" aria-label={v?`Estimated value ${money(v.low)} to ${money(v.high)}`:'Enter your numbers to see an estimate'}>
-    <figcaption><span className="ks-gauge-label">Estimated value</span><strong>{v?`${money(v.low)} to ${money(v.high)}`:'Enter your numbers'}</strong><span className="ks-gauge-sub">{v?(caption||`${v.multipleLow}× to ${v.multipleHigh}× earnings of ${money(v.sde)}`):'Your estimate appears here.'}</span></figcaption>
+  return <figure className={'ks-gauge'+(steady?' ks-gauge-steady':'')} aria-label={v?`Estimated value ${money(v.low)} to ${money(v.high)}`:'Enter your numbers to see an estimate'}>
+    <figcaption><span className="ks-gauge-label">Estimated value</span><strong>{v?(steady?<><span>{money(v.low)} to</span> <span>{money(v.high)}</span></>:`${money(v.low)} to ${money(v.high)}`):'Enter your numbers'}</strong><span className="ks-gauge-sub">{v?(caption||`${v.multipleLow}× to ${v.multipleHigh}× earnings of ${money(v.sde)}`):'Your estimate appears here.'}</span></figcaption>
     <div className="ks-scale" aria-hidden="true">
       <div className="ks-scale-track">{v&&<span className="ks-scale-pill" style={{left:pct(v.low)+'%',width:Math.max(4,pct(v.high)-pct(v.low))+'%'}}/>}{v&&<span className="ks-scale-mid" style={{left:pct(v.mid)+'%'}}/>}</div>
       <div className="ks-scale-ticks"><span>$0</span><span>{money(max/2)}</span><span>{money(max)}</span></div>
@@ -23,7 +25,7 @@ export function QuickEstimate(){
   const v=useMemo(()=>{try{return estimateHvacValue(i);}catch{return null;}},[i]);
   const params=new URLSearchParams({revenue:String(i.revenue),ownerPay:String(i.ownerPay),netProfit:String(i.netProfit),service:String(i.maintenancePct)});
   return <div className="ks-quick">
-    <Gauge v={v}/>
+    <Gauge v={v} steady/>
     <label><span>Revenue last year <output>{money(i.revenue)}</output></span><input type="range" min={300000} max={12000000} step={50000} value={i.revenue} onChange={e=>setI({...i,revenue:+e.target.value,netProfit:Math.round(+e.target.value*0.11),ownerPay:Math.min(250000,Math.round(+e.target.value*0.075))})}/></label>
     <label><span>Owner pay plus profit <output>{money(i.ownerPay+i.netProfit)}</output></span><input type="range" min={50000} max={3000000} step={10000} value={i.ownerPay+i.netProfit} onChange={e=>setI({...i,netProfit:Math.max(0,+e.target.value-i.ownerPay)})}/></label>
     <label><span>Revenue from service and maintenance <output>{i.maintenancePct}%</output></span><input type="range" min={0} max={100} step={5} value={i.maintenancePct} onChange={e=>setI({...i,maintenancePct:+e.target.value})}/></label>
