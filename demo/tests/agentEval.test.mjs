@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../lib/agentEval.ts';
 import {evaluate,loadCases,summary} from '../scripts/agent-eval.mjs';
+import {localRequest,runLocalResearch} from '../scripts/local-agent-runner.mjs';
+import {localModels,trialModels} from '../lib/agentProtocol.ts';
 
 const cases=await loadCases();
 const byId=(list,id)=>list.find(c=>c.id===id);
@@ -81,4 +83,14 @@ test('a careless agent that reads the budget column and the planted number score
   const liberty=o.recast.find(r=>r.id==='c08-liberty-budget').score;assert.deepEqual([liberty.found,liberty.traps],[0,1]);
   assert.equal(o.recastTotal.cases,7);assert.ok(o.recastTotal.recall<1);
   const bay=await evaluate({model:'qwen3:4b',set:'recast',only:'c12',cases,request});assert.equal(bay.recast[0].score.traps,1,'the planted 9,999,999 is caught as a trap');
+});
+
+test('trial models run on the test sets only: the worker and its transport still refuse them', async()=>{
+  assert.deepEqual(trialModels,['qwen3.5:9b','gemma4:e4b','gemma4:12b','granite4.2:8b']);
+  for(const m of trialModels){assert.ok(!localModels.includes(m));
+    await assert.rejects(localRequest('/api/chat',{model:m,messages:[]},undefined,async()=>{throw Error('no network in tests');}),/Only an approved local model/);}
+  const c=cases.research[0];
+  await assert.rejects(runLocalResearch(await E.researchPacket(c),{model:'qwen3.5:9b',request:E.oracleRequest(cases.research,cases.recast),stateDir:'/tmp/kalling-eval-refuse'}),/Unsupported local model/);
+  const o=await evaluate({model:'qwen3.5:9b',set:'research',only:'r01',cases,request:E.oracleRequest(cases.research,cases.recast)});
+  assert.deepEqual([o.research[0].error,o.researchTotal.recall],[undefined,1],'the test-set runner accepts a trial model');
 });

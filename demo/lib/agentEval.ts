@@ -1,7 +1,7 @@
 // Test sets for the local agents (growth plan, Dec 1): fictional cases with the answers a careful analyst would
 // accept, turned into real assignments and scored against what the agents return. Nothing here calls a model; the
 // runner (scripts/agent-eval.mjs) sends the assignments through the same local-only playbooks the product uses.
-import {agentVersion,agentTopics,packetBody,sha256,sourcePassages,type AgentClaim,type AgentPacket,type AgentTopic} from './agentProtocol.ts';
+import {agentVersion,agentTopics,localModels,packetBody,sha256,sourcePassages,trialModels,type AgentClaim,type AgentPacket,type AgentTopic} from './agentProtocol.ts';
 import {amountIn,makePacket,norm,yearOnSource,type DocInput,type DraftPacket,type ExtractedLine,type RecastField} from './drafting.ts';
 
 // ── Cases ───────────────────────────────────────────────────────────────────────────────────
@@ -148,7 +148,7 @@ export function oracleRequest(research:ResearchCase[],recast:RecastCase[]){
   const reply=(content:unknown)=>({done:true,done_reason:'stop',prompt_eval_count:1,eval_count:1,message:{content:JSON.stringify(content)}});
   return async(path:string,body:{messages:{role:string;content:string}[];model:string})=>{
     if(path==='/api/status')return {cloud:{disabled:true,source:'config'}};
-    if(path==='/api/tags')return {models:['qwen3:4b','qwen3:8b','qwen3:14b'].map(name=>({name,size:2500000000,digest:'0'.repeat(64)}))};
+    if(path==='/api/tags')return {models:[...localModels,...trialModels].map(name=>({name,size:2500000000,digest:'0'.repeat(64)}))};
     if(path==='/api/show')return {modelfile:'FROM /local/weights'};
     const input=JSON.parse(body.messages[1].content);
     if(input.source&&input.passages){

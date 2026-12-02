@@ -2,8 +2,8 @@ import {runLocalExecution} from './local-execution.mjs';
 // Kalling research computer: claims connected assignments, runs them with local Qwen,
 // reports progress, retries safely and serves the local demo on 127.0.0.1 only.
 import {createServer} from 'node:http';
-import {mkdir,readFile,writeFile,rename,readdir,stat} from 'node:fs/promises';
-import {join} from 'node:path';
+import {mkdir,readFile,writeFile,rename,readdir,stat,rm,rmdir} from 'node:fs/promises';
+import {join,resolve,dirname,sep} from 'node:path';
 import {runLocalResearch,runLocalOutreach,localModel,localRequest,localRunnerVersion,localSafetyPolicy} from './local-agent-runner.mjs';
 import {deployedCloudProject} from '../lib/cloudProject.ts';
 import {runLocalDraft} from './local-drafting.mjs';
@@ -107,6 +107,13 @@ export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),m
     catch(e){cloudFailure(e);}
   }
 
+  // Once Kalling has the result, the computer keeps no copy of the job: its checkpoint and result hold excerpts from
+  // owner documents. Only folders inside the worker's own state folder are removed (Karan, Dec 1).
+  async function clearWorkingCopy(packet){
+    const base=resolve(stateDir),dir=resolve(base,String(packet?.scopeId||''),String(packet?.id||''));
+    if(!packet?.scopeId||!packet?.id||!dir.startsWith(base+sep)||dir===base)return;
+    try{await rm(dir,{recursive:true,force:true});await rmdir(dirname(dir)).catch(()=>{});}catch(e){log('Could not clear the working copy: '+String(e.message||e));}
+  }
   async function run(source,job){
     const kind=job.kind,packet=job.packet,ac=new AbortController(),counter={done:0,calls:0,label:''};
     const active=state.active={source,id:job.id,kind,company:packet.company?.name||'',startedAt:Date.now(),progress:{stage:'starting',label:kind==='research'?'Starting research':'Starting the draft'},outcome:'',abort:()=>ac.abort()};
@@ -122,7 +129,7 @@ export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),m
       const out=await runners[kind](packet,{model:modelFor(kind),stateDir,signal:ac.signal,request,onProgress:e=>void report(describeProgress(kind,packet,e,counter))});
       await chain;
       if(source==='cloud'){
-        for(let n=0;;n++){try{const s=await cloud.finish(state.config.cloud.token,job.id,job.lease_token,out.result,null,true);log(`Finished ${kind} for ${active.company}: ${s==='ok'?'returned for review':s}.`);break;}
+        for(let n=0;;n++){try{const s=await cloud.finish(state.config.cloud.token,job.id,job.lease_token,out.result,null,true);log(`Finished ${kind} for ${active.company}: ${s==='ok'?'returned for review':s}.`);if(s==='ok')await clearWorkingCopy(packet);break;}
           catch(e){cloudFailure(e);if(e.denied||n>=4)break;await new Promise(r=>setTimeout(r,2000*2**n));}}
       }else{const j=state.local.get(job.id);if(j.status!=='cancelled'){j.status='succeeded';j.result=out.result;j.error='';j.progress={stage:'ready-for-review',label:'Ready for review',at:new Date().toISOString()};await saveLocal(j);}log(`Finished local ${kind} for ${active.company}.`);}
     }catch(e){

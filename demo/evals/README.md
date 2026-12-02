@@ -58,7 +58,12 @@ npm run eval:agents                                       # both sets on qwen3:4
 npm run eval:agents -- recast --model qwen3:8b --verbose  # one set, one model, every miss listed
 npm run eval:agents -- --model qwen3:4b,qwen3:8b,qwen3:14b # compare the three pinned models
 npm run eval:agents -- --case c02                         # one case
+npm run eval:agents -- --model qwen3.5:9b,gemma4:e4b,granite4.2:8b   # newer models, test sets only
 ```
+
+The newer open-weight models (`trialModels` in `lib/agentProtocol.ts`: Qwen3.5 9B, Gemma 4 E4B and 12B, Granite 4.2
+8B, all Apache 2.0) run here and nowhere else: the worker refuses them for real jobs. Install one with
+`ollama pull <name>` first. A model moves to the worker's list only after it scores well and Karan approves.
 
 Each case runs through the same playbooks the product uses: the prompts, the schemas, the citation checks and the
 retries. Results are saved to `evals/results/<date>-<model>-<set>.json`. Commit the baseline so later runs can be

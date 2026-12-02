@@ -1,6 +1,6 @@
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,readFile} from 'node:fs/promises';
+import {mkdtemp,rm,readFile,readdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {PGlite} from '@electric-sql/pglite';
@@ -68,9 +68,11 @@ test('pairing stores only a computer token and rejects bad codes before any requ
 });
 
 test('a queued assignment is claimed, run locally, reported and imported as proposals for review',async()=>{
-  const model=ollama(),w=await worker({request:model.request});await w.pair(await pairCode());
-  const {workspace,id}=await enqueue();
+  const model=ollama(),dir=await tmp(),w=await worker({dir,request:model.request});await w.pair(await pairCode());
+  const {workspace,id,packet}=await enqueue();
   const row=await until(async()=>{const r=await jobRow(id);return r.status==='succeeded'&&r;});
+  // The computer keeps no copy once Kalling has the result: no checkpoint, no result, no folder for the assignment.
+  await until(async()=>!(await readdir(dir)).includes(packet.scopeId));
   assert.equal(row.progress.stage,'ready-for-review');assert.equal(row.attempts,1);
   assert.equal(row.result.executionPolicy,'local-only-required-v2');assert.equal(row.result.metrics.apiCostUSD,0);
   const next=await importResearchResult(workspace,workspace.companies[0],row.result);

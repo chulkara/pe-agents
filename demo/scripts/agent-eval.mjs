@@ -12,9 +12,9 @@ import {readdir,readFile,mkdir,mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
-import {runLocalResearch,localRequest} from './local-agent-runner.mjs';
+import {runLocalResearch,localRequest,trialRequest} from './local-agent-runner.mjs';
 import {runLocalDraft} from './local-drafting.mjs';
-import {localModels} from '../lib/agentProtocol.ts';
+import {localModels,trialModels} from '../lib/agentProtocol.ts';
 import * as E from '../lib/agentEval.ts';
 
 const here=dirname(fileURLToPath(import.meta.url)),root=join(here,'..','evals');
@@ -24,7 +24,9 @@ export async function loadCases(dir=root){
 }
 
 /** Runs one model over the chosen cases and returns per-case scores and totals. */
-export async function evaluate({model,set='all',only='',request=localRequest,cases,onCase=()=>{}}){
+// The test sets may also run the trial models; every case is fictional, so nothing real reaches a model under test.
+const evalModels=[...localModels,...trialModels];
+export async function evaluate({model,set='all',only='',request=trialModels.includes(model)?trialRequest:localRequest,cases,onCase=()=>{}}){
   const {research,recast}=cases||await loadCases();
   const pick=list=>list.filter(c=>!only||c.id.startsWith(only)||c.id.includes(only));
   const out={model,date:new Date().toISOString(),research:[],recast:[]};
@@ -32,14 +34,14 @@ export async function evaluate({model,set='all',only='',request=localRequest,cas
   try{
     if(set==='all'||set==='research')for(const c of pick(research)){
       const started=Date.now();let row;
-      try{const {result}=await runLocalResearch(await E.researchPacket(c),{stateDir,model,request});
+      try{const {result}=await runLocalResearch(await E.researchPacket(c),{stateDir,model,request,models:evalModels});
         row={id:c.id,score:E.scoreResearch(c,result.claims),rejections:result.rejections.length,metrics:{...result.metrics,elapsedMs:Date.now()-started}};}
       catch(e){row={id:c.id,error:String(e.message||e),score:E.scoreResearch(c,[]),metrics:{elapsedMs:Date.now()-started}};}
       out.research.push(row);onCase('research',row);
     }
     if(set==='all'||set==='recast')for(const c of pick(recast)){
       const started=Date.now();let row;
-      try{const {result}=await runLocalDraft(await E.recastPacket(c),{stateDir,model,request});
+      try{const {result}=await runLocalDraft(await E.recastPacket(c),{stateDir,model,request,models:evalModels});
         row={id:c.id,score:E.scoreRecast(c,result.lines,result.rejected),metrics:{...result.metrics,elapsedMs:Date.now()-started}};}
       catch(e){row={id:c.id,error:String(e.message||e),score:E.scoreRecast(c,[]),metrics:{elapsedMs:Date.now()-started}};}
       out.recast.push(row);onCase('recast',row);
@@ -71,13 +73,13 @@ async function main(){
     else if(a==='--oracle')oracle=true;else if(a==='--verbose')verbose=true;else if(a==='--out')outDir=String(args[++i]);
     else if(a==='--help'||a==='help'){console.log('Usage: agent-eval.mjs [research|recast|all] [--model qwen3:4b[,qwen3:8b,...]] [--case id] [--verbose] [--oracle] [--out dir]');return;}
     else throw Error('Unknown argument: '+a);}
-  for(const m of models)if(!localModels.includes(m))throw Error(`Only the pinned local models are allowed: ${localModels.join(', ')}.`);
+  for(const m of models)if(!evalModels.includes(m))throw Error(`Only approved local models: ${localModels.join(', ')}, and on test sets ${trialModels.join(', ')}.`);
   const cases=await loadCases(),problems=[...cases.research.flatMap(E.checkResearchCase),...cases.recast.flatMap(E.checkRecastCase)];
   if(problems.length)throw Error('The test set has problems:\n'+problems.join('\n'));
   const results=[];
   for(const model of models){
     console.log(`\n${oracle?'Oracle check':'Scoring '+model}: ${set==='all'?'research and recast':set}${only?', cases matching '+only:''}. Local only; no paid API.`);
-    const o=await evaluate({model,set,only,cases,request:oracle?E.oracleRequest(cases.research,cases.recast):localRequest,onCase:(k,r)=>{console.log(line(k,r));if(verbose)for(const n of r.score.notes)console.log('      '+n);}});
+    const o=await evaluate({model,set,only,cases,...(oracle?{request:E.oracleRequest(cases.research,cases.recast)}:{}),onCase:(k,r)=>{console.log(line(k,r));if(verbose)for(const n of r.score.notes)console.log('      '+n);}});
     if(oracle)o.model='oracle, no model';console.log('\n'+summary(o));results.push(o);
     if(!oracle){await mkdir(outDir,{recursive:true});const file=join(outDir,`${o.date.slice(0,10)}-${model.replace(':','-')}-${set}.json`);await writeFile(file,JSON.stringify(o,null,2)+'\n');console.log('Saved '+file);}
   }
