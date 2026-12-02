@@ -69,6 +69,30 @@ Each case runs through the same playbooks the product uses: the prompts, the sch
 retries. Results are saved to `evals/results/<date>-<model>-<set>.json`. Commit the baseline so later runs can be
 compared against it.
 
+## Baseline: qwen3:4b, Dec 1, 2026
+
+Run on the research computer (M1, 16 GB) with Ollama local-only. The full result is in
+`results/2026-12-02-qwen3-4b-all.json` (the file name uses the UTC date).
+
+- **Research:** recall 70.5%, precision 76.4%, 3 of 12 cases perfect, 3 traps taken, 1 failed, 6 minutes.
+- **Recast:** recall 67.7%, precision 66.2%, 1 of 10 cases perfect (plus the 2 known-gap cases), 8 traps taken,
+  1 failed, 14 minutes, add-back categories 66.7%.
+
+What it shows:
+
+- **One bad comparison throws away a whole research result.** `r02` failed because the model compared claims it
+  never made.
+- **Reviews and a parent company's figures still get through.** All three research traps are a single review, an
+  opinion, and a parent's count of companies.
+- **Tax pages are the weakest.** The Form 1120-S (`c03`) never produced a valid reading in three tries, and every
+  figure on the three-year page (`c04`) was rejected by the citation check.
+- **Recast traps are about picking the right line.** The 8 traps were:
+  - a single income line read as total revenue, twice;
+  - staff wages and staff payroll tax read as the owner's;
+  - the whole legal line taken as one-time;
+  - in the ledger (`c10`), three ordinary purchases filed as owner pay or add-backs.
+- **The known gaps behave as expected.** Thousands were read as dollars, and both year columns were rejected.
+
 ## Adding cases
 
 - Edit `generate/research_cases.py` or `generate/recast_cases.py` and run it with `python3`. It rewrites the folder.
