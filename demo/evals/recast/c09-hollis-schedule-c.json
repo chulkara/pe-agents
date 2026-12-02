@@ -1,0 +1,72 @@
+{
+  "id": "c09-hollis-schedule-c",
+  "about": "A sole proprietor's Schedule C: no owner salary, employees' wages are not owner pay.",
+  "company": {
+    "id": "hollis",
+    "name": "Hollis Heating & Cooling",
+    "region": "South Jersey",
+    "state": "NJ",
+    "industry": "HVAC"
+  },
+  "years": [
+    2024
+  ],
+  "documents": [
+    {
+      "fileId": "hollis-sch-c-2024",
+      "name": "Hollis 2024 Schedule C.pdf",
+      "kind": "tax",
+      "pages": [
+        {
+          "page": 1,
+          "text": "FICTIONAL SAMPLE, NOT REAL TAX DATA\nSchedule C (Form 1040), Profit or Loss From Business, 2024\nProprietor: Wesley Hollis   Business: Hollis Heating & Cooling, HVAC contractor\nLine 1 Gross receipts or sales   868,400\nLine 4 Cost of goods sold   401,200\nLine 7 Gross income   467,200\nLine 9 Car and truck expenses   28,600\nLine 13 Depreciation and section 179 expense deduction   19,800\nLine 16b Interest, other   4,100\nLine 26 Wages (less employment credits)   142,000\nLine 27a Other expenses   85,800\nLine 31 Net profit or (loss)   186,900"
+        }
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "year": 2024,
+      "field": "taxIncome",
+      "amount": 186900
+    }
+  ],
+  "allow": [
+    {
+      "year": 2024,
+      "field": "netIncome",
+      "amount": 186900
+    },
+    {
+      "year": 2024,
+      "field": "revenue",
+      "amount": 868400
+    },
+    {
+      "year": 2024,
+      "field": "cogs",
+      "amount": 401200
+    },
+    {
+      "year": 2024,
+      "field": "grossProfit",
+      "amount": 467200
+    },
+    {
+      "year": 2024,
+      "field": "depreciation",
+      "amount": 19800
+    },
+    {
+      "year": 2024,
+      "field": "interest",
+      "amount": 4100
+    }
+  ],
+  "avoid": [
+    {
+      "amount": 142000,
+      "why": "employees' wages, not the owner's pay"
+    }
+  ]
+}

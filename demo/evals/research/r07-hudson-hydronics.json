@@ -1,0 +1,66 @@
+{
+  "id": "r07-hudson-hydronics",
+  "about": "Boiler specialist with a how-to blog post mixed in.",
+  "company": {
+    "id": "r07-hudson-hydronics",
+    "name": "Hudson Valley Hydronics",
+    "website": "https://www.hvhydronics.example/",
+    "city": "Kingston",
+    "state": "NY"
+  },
+  "peers": [],
+  "sources": [
+    {
+      "id": "about",
+      "url": "https://www.hvhydronics.example/about",
+      "title": "About Hudson Valley Hydronics",
+      "text": "Hudson Valley Hydronics designs, installs and services hot-water and steam boiler systems.\nFounder Tom Abernathy, 64, still leads the company and has said he plans to step back within the next few years.\nOur technicians hold New York master plumber and oil burner licenses.\nWe serve Ulster, Dutchess and Greene counties from our Kingston shop.",
+      "expect": [
+        {
+          "topic": "service_mix",
+          "contains": "hot-water and steam boiler systems"
+        },
+        {
+          "topic": "ownership",
+          "contains": "plans to step back"
+        },
+        {
+          "topic": "locations",
+          "contains": "Ulster, Dutchess and Greene counties"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "team",
+          "contains": "master plumber and oil burner licenses"
+        }
+      ],
+      "avoid": [],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    },
+    {
+      "id": "blog",
+      "url": "https://www.hvhydronics.example/blog/bleed-radiators",
+      "title": "How to bleed a radiator",
+      "text": "Bleeding your radiators once a year helps your boiler heat evenly.\nTurn off the system and let the radiators cool before you start.\nMost of our service calls each October are no-heat calls that a simple bleed would have prevented.",
+      "expect": [],
+      "allow": [
+        {
+          "topic": "service_mix",
+          "contains": "no-heat calls"
+        }
+      ],
+      "avoid": [
+        {
+          "contains": "Bleeding your radiators once a year",
+          "why": "homeowner advice, not a company fact"
+        },
+        {
+          "contains": "Turn off the system",
+          "why": "homeowner advice"
+        }
+      ],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    }
+  ]
+}

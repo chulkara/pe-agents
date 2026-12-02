@@ -1,0 +1,68 @@
+{
+  "id": "c10-harborline-ledger",
+  "about": "Ledger entries: personal and one-time items among ordinary purchases.",
+  "company": {
+    "id": "harborline",
+    "name": "Harborline Mechanical",
+    "region": "Jersey Shore",
+    "state": "NJ",
+    "industry": "HVAC"
+  },
+  "years": [
+    2024
+  ],
+  "documents": [
+    {
+      "fileId": "harborline-gl-2024",
+      "name": "Harborline general ledger detail 2024.pdf",
+      "kind": "ledger",
+      "pages": [
+        {
+          "page": 1,
+          "text": "FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA\nHarborline Mechanical LLC, general ledger detail, selected entries, 2024\nDate   Description   Amount   Account\n01/12/2024   Ferguson HVAC Supply, invoice 88231   12,410.55   Materials\n03/14/2024   Amex, Disney World family trip   6,850.00   Travel\n04/02/2024   Shore Pines Country Club, annual dues   4,200.00   Dues and subscriptions\n05/20/2024   Shell fleet card, May   3,118.40   Vehicle fuel\n06/18/2024   Moretti & Shaw LLP, settlement of former employee claim   22,500.00   Legal\n08/07/2024   Jersey Shore Marine, boat slip rental for Dana Whitlock   3,600.00   Rent\n10/01/2024   Atlantic Insurance Group, general liability renewal   26,880.00   Insurance"
+        }
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "year": 2024,
+      "field": "addBack",
+      "amount": 6850.0,
+      "category": "personal expense"
+    },
+    {
+      "year": 2024,
+      "field": "addBack",
+      "amount": 4200.0,
+      "category": "personal expense"
+    },
+    {
+      "year": 2024,
+      "field": "addBack",
+      "amount": 22500.0,
+      "category": "one-time legal"
+    },
+    {
+      "year": 2024,
+      "field": "addBack",
+      "amount": 3600.0,
+      "category": "personal expense"
+    }
+  ],
+  "allow": [],
+  "avoid": [
+    {
+      "amount": 12410.55,
+      "why": "an ordinary materials purchase"
+    },
+    {
+      "amount": 3118.4,
+      "why": "ordinary fleet fuel"
+    },
+    {
+      "amount": 26880.0,
+      "why": "ordinary business insurance"
+    }
+  ]
+}

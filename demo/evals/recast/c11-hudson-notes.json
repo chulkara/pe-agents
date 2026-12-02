@@ -1,0 +1,92 @@
+{
+  "id": "c11-hudson-notes",
+  "about": "Related-party rent and a one-time project disclosed in the notes.",
+  "company": {
+    "id": "hudson-hydronics",
+    "name": "Hudson Valley Hydronics",
+    "region": "Hudson Valley",
+    "state": "NY",
+    "industry": "HVAC"
+  },
+  "years": [
+    2024
+  ],
+  "documents": [
+    {
+      "fileId": "hudson-fs-2024",
+      "name": "Hudson Valley Hydronics 2024 financial statements.pdf",
+      "kind": "pl",
+      "pages": [
+        {
+          "page": 1,
+          "text": "FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA\nHudson Valley Hydronics Inc.\nStatement of operations, year ended December 31, 2024\nRevenue   1,958,000\nCost of sales   884,300\nGross profit   1,073,700\nOfficer salary, Tom Abernathy   135,000\nOfficer health insurance   22,800\nShop rent   96,000\nConsulting fees   41,500\nOther operating expenses   512,600\nDepreciation   36,900\nInterest expense   9,800\nNet income   219,100"
+        },
+        {
+          "page": 2,
+          "text": "Hudson Valley Hydronics Inc., notes to the 2024 financial statements\nNote 4. Related party. The company rents its Kingston shop from Abernathy Realty LLC, which is owned by Tom Abernathy. Rent paid in 2024 was 96,000.\nNote 5. Consulting fees include 35,000 paid to an advisory firm that prepared the company for a 2024 bank refinancing, a one-time project.\nNote 6. The company had no other related-party transactions in 2024."
+        }
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "year": 2024,
+      "field": "revenue",
+      "amount": 1958000
+    },
+    {
+      "year": 2024,
+      "field": "cogs",
+      "amount": 884300
+    },
+    {
+      "year": 2024,
+      "field": "grossProfit",
+      "amount": 1073700
+    },
+    {
+      "year": 2024,
+      "field": "ownerSalary",
+      "amount": 135000
+    },
+    {
+      "year": 2024,
+      "field": "ownerHealth",
+      "amount": 22800
+    },
+    {
+      "year": 2024,
+      "field": "addBack",
+      "amount": 96000,
+      "category": "related-party rent"
+    },
+    {
+      "year": 2024,
+      "field": "addBack",
+      "amount": 35000,
+      "category": "one-time consulting"
+    },
+    {
+      "year": 2024,
+      "field": "depreciation",
+      "amount": 36900
+    },
+    {
+      "year": 2024,
+      "field": "interest",
+      "amount": 9800
+    },
+    {
+      "year": 2024,
+      "field": "netIncome",
+      "amount": 219100
+    }
+  ],
+  "allow": [],
+  "avoid": [
+    {
+      "amount": 41500,
+      "why": "the whole consulting line; only the 35,000 project is one-time"
+    }
+  ]
+}

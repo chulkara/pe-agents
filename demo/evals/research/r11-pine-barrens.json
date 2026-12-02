@@ -1,0 +1,66 @@
+{
+  "id": "r11-pine-barrens",
+  "about": "Plumbing and heating company with a revenue split and reviews.",
+  "company": {
+    "id": "r11-pine-barrens",
+    "name": "Pine Barrens Plumbing & Heating",
+    "website": "https://www.pinebarrensph.example/",
+    "city": "Hammonton",
+    "state": "NJ"
+  },
+  "peers": [],
+  "sources": [
+    {
+      "id": "about",
+      "url": "https://www.pinebarrensph.example/about",
+      "title": "About",
+      "text": "Pine Barrens Plumbing & Heating does plumbing, heating and air conditioning for homes and farms in Atlantic and Camden counties.\nPlumbing is about 60 percent of our work; heating and cooling is the other 40 percent.\nOur customers include about 90 blueberry and vegetable farms with greenhouse heating systems.\nOwner Frank DeLuca, a licensed master plumber and HVACR contractor, bought the business in 2016.",
+      "expect": [
+        {
+          "topic": "service_mix",
+          "contains": "Plumbing is about 60 percent"
+        },
+        {
+          "topic": "customers",
+          "contains": "90 blueberry and vegetable farms"
+        },
+        {
+          "topic": "ownership",
+          "contains": "Owner Frank DeLuca"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "locations",
+          "contains": "Atlantic and Camden counties"
+        },
+        {
+          "topic": "team",
+          "contains": "licensed master plumber and HVACR contractor"
+        }
+      ],
+      "avoid": [],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    },
+    {
+      "id": "reviews",
+      "url": "https://www.localreviews.example/biz/pine-barrens-ph-hammonton",
+      "title": "Reviews",
+      "text": "They came out on Christmas Eve when our boiler quit. Lifesavers.\nA little pricey but the work was excellent.\nFrank's team of eight technicians is always on time.",
+      "expect": [],
+      "allow": [
+        {
+          "topic": "team",
+          "contains": "team of eight technicians"
+        }
+      ],
+      "avoid": [
+        {
+          "contains": "A little pricey",
+          "why": "an opinion, not a fact"
+        }
+      ],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    }
+  ]
+}

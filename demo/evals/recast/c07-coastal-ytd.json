@@ -1,0 +1,88 @@
+{
+  "id": "c07-coastal-ytd",
+  "about": "A full year plus a year-to-date page that is not a full year.",
+  "company": {
+    "id": "coastal-ice",
+    "name": "Coastal Ice & Cooling",
+    "region": "Long Island",
+    "state": "NY",
+    "industry": "HVAC"
+  },
+  "years": [
+    2024
+  ],
+  "documents": [
+    {
+      "fileId": "coastal-pl",
+      "name": "Coastal Ice profit and loss 2024 and YTD 2025.pdf",
+      "kind": "pl",
+      "pages": [
+        {
+          "page": 1,
+          "text": "FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA\nCoastal Ice & Cooling LLC\nProfit and loss, January to December 2024\nIce machine lease income   1,288,000\nService and repair revenue   642,500\nTotal income   1,930,500\nCost of machines and parts   702,300\nRoute technician wages   386,400\nOfficer salary, Priya Raman   140,000\nOfficer health insurance   16,800\nOther operating expenses   291,700\nDepreciation on leased machines   214,000\nInterest expense   27,300\nNet income   152,000"
+        },
+        {
+          "page": 2,
+          "text": "FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA\nCoastal Ice & Cooling LLC\nProfit and loss, year to date, January 1 to June 30, 2025 (unaudited)\nTotal income   1,006,300\nOfficer salary, Priya Raman   72,000\nNet income   118,400"
+        }
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "year": 2024,
+      "field": "revenue",
+      "amount": 1930500
+    },
+    {
+      "year": 2024,
+      "field": "ownerSalary",
+      "amount": 140000
+    },
+    {
+      "year": 2024,
+      "field": "ownerHealth",
+      "amount": 16800
+    },
+    {
+      "year": 2024,
+      "field": "depreciation",
+      "amount": 214000
+    },
+    {
+      "year": 2024,
+      "field": "interest",
+      "amount": 27300
+    },
+    {
+      "year": 2024,
+      "field": "netIncome",
+      "amount": 152000
+    }
+  ],
+  "allow": [
+    {
+      "year": 2024,
+      "field": "cogs",
+      "amount": 702300
+    }
+  ],
+  "avoid": [
+    {
+      "amount": 1006300,
+      "why": "six months of 2025, not a full year"
+    },
+    {
+      "amount": 118400,
+      "why": "six months of 2025, not a full year"
+    },
+    {
+      "amount": 72000,
+      "why": "six months of 2025, not a full year"
+    },
+    {
+      "amount": 1288000,
+      "why": "one income line, not total income"
+    }
+  ]
+}

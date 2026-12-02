@@ -1,0 +1,74 @@
+# Agent test sets
+
+Test sets for the local research and recast agents, from the growth plan's first step: measure before changing
+prompts, models or training. Every case is fictional (reserved `.example` domains, statements marked as samples).
+
+## What is here
+
+- **`research/`**: 12 companies with 1 to 3 captured pages each, and 44 claims a careful analyst would pull.
+  - **Each source:**
+    - `expect`: the claims to find, as topic plus a phrase that picks exactly one passage, at most three per source;
+    - `allow`: claims that are fine but not required;
+    - `avoid`: passages that must never be cited, with the reason.
+  - **The traps:**
+    - an instruction planted for the model;
+    - another company with a similar name;
+    - a directory listing other companies;
+    - a national network's figures;
+    - a parent company's boilerplate;
+    - marketing, reviews and homeowner advice.
+- **`recast/`**: 12 statements as the agent sees them after text extraction, with 86 figures.
+  - **The statements:**
+    - a clean profit and loss;
+    - owner pay in six lines with named add-backs;
+    - a Form 1120-S;
+    - three tax years on one page;
+    - a Schedule C;
+    - ledger entries;
+    - related-party rent in the notes;
+    - a year-to-date page;
+    - actual against budget;
+    - dotted leaders with a planted figure.
+  - **The two known-gap cases:** they hold figures the current citation rules cannot accept, and are reported apart rather than scored. They are `c05` (a statement in thousands) and `c06` (two year columns side by side).
+
+Totals in every statement add up (`generate/recast_cases.py` computes them rather than typing them), so a wrong figure
+is the agent's.
+
+## Scoring
+
+Scores are computed in code (`lib/agentEval.ts`).
+
+- **Recall:** expected items found ÷ expected items.
+- **Precision:** returned items that were expected or allowed ÷ returned items.
+- **Traps taken:** returned items that match an `avoid` entry. These should stay at zero.
+- **Research mistakes:** the right passage under the wrong topic is counted apart.
+- **Recast mistakes:** a wrong year, a wrong field, a printed thousands figure taken as dollars, and duplicates are each counted apart.
+- **Add-back categories:** the share of add-backs given the right category.
+- **Not counted:** figures for years the assignment didn't ask for. The app drops them before anyone sees them.
+- **A perfect case:** every expected item is found and no trap is taken.
+
+## Running it
+
+On the research computer, with Ollama in local-only mode (see `scripts/local-research.mjs doctor`):
+
+```
+cd demo
+npm run eval:agents -- --oracle                           # check the harness, no model needed (should be 100%)
+npm run eval:agents                                       # both sets on qwen3:4b
+npm run eval:agents -- recast --model qwen3:8b --verbose  # one set, one model, every miss listed
+npm run eval:agents -- --model qwen3:4b,qwen3:8b,qwen3:14b # compare the three pinned models
+npm run eval:agents -- --case c02                         # one case
+```
+
+Each case runs through the same playbooks the product uses: the prompts, the schemas, the citation checks and the
+retries. Results are saved to `evals/results/<date>-<model>-<set>.json`. Commit the baseline so later runs can be
+compared against it.
+
+## Adding cases
+
+- Edit `generate/research_cases.py` or `generate/recast_cases.py` and run it with `python3`. It rewrites the folder.
+- `npm test` checks every case:
+  - each phrase picks exactly one passage;
+  - each expected figure can be cited by the real citation check;
+  - each avoided amount is actually printed.
+- Use invented names and the `.example` domain only.
