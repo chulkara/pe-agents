@@ -1,0 +1,823 @@
+{
+  "model": "qwen3.5:9b",
+  "date": "2026-12-03T23:15:21.419Z",
+  "research": [
+    {
+      "id": "r01-harborline",
+      "score": {
+        "expected": 5,
+        "found": 5,
+        "claims": 6,
+        "correct": 6,
+        "traps": 0,
+        "wrongTopic": 0,
+        "other": 0,
+        "recall": 1,
+        "precision": 1,
+        "notes": []
+      },
+      "rejections": 0,
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 52388,
+        "promptTokens": 1516,
+        "outputTokens": 450,
+        "calls": 3,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "r02-kessler",
+      "score": {
+        "expected": 4,
+        "found": 3,
+        "claims": 6,
+        "correct": 5,
+        "traps": 0,
+        "wrongTopic": 1,
+        "other": 0,
+        "recall": 0.75,
+        "precision": 0.8333333333333334,
+        "notes": [
+          "Right passage, topic service_mix: jobs \"Now hiring: refrigeration service technician, Paterson shop.\"",
+          "Missed: home competitors \"national facility service providers\""
+        ]
+      },
+      "rejections": 0,
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 38633,
+        "promptTokens": 1359,
+        "outputTokens": 402,
+        "calls": 3,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "r03-summit-air",
+      "score": {
+        "expected": 4,
+        "found": 4,
+        "claims": 6,
+        "correct": 5,
+        "traps": 0,
+        "wrongTopic": 0,
+        "other": 1,
+        "recall": 1,
+        "precision": 0.8333333333333334,
+        "notes": [
+          "Not wanted: news competitors \"Summit Air Solutions, a Pennsylvania contractor with a simil\""
+        ]
+      },
+      "rejections": 0,
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 39000,
+        "promptTokens": 1488,
+        "outputTokens": 459,
+        "calls": 3,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "r04-bayview",
+      "score": {
+        "expected": 3,
+        "found": 1,
+        "claims": 3,
+        "correct": 2,
+        "traps": 0,
+        "wrongTopic": 1,
+        "other": 0,
+        "recall": 0.3333333333333333,
+        "precision": 0.6666666666666666,
+        "notes": [
+          "Right passage, topic locations: directory \"Bayview Comfort Systems, Staten Island: residential and smal\"",
+          "Missed: directory ownership \"owner Joseph Amato\"",
+          "Missed: directory service_mix \"Master Plumber license for boiler work\""
+        ]
+      },
+      "rejections": 0,
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 16791,
+        "promptTokens": 833,
+        "outputTokens": 188,
+        "calls": 2,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "r05-geothermal",
+      "score": {
+        "expected": 4,
+        "found": 4,
+        "claims": 5,
+        "correct": 4,
+        "traps": 1,
+        "wrongTopic": 0,
+        "other": 0,
+        "recall": 1,
+        "precision": 0.8,
+        "notes": [
+          "Trap: incentives \"Federal tax credits can cover\" (general policy, not a company fact)"
+        ]
+      },
+      "rejections": 0,
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 34686,
+        "promptTokens": 1345,
+        "outputTokens": 386,
+        "calls": 3,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "r06-ridge-valley",
+      "score": {
+        "expected": 4,
+        "found": 3,
+        "claims": 6,
+        "correct": 5,
+        "traps": 0,
+        "wrongTopic": 1,
+        "other": 0,
+        "recall": 0.75,
+        "precision": 0.8333333333333334,
+        "notes": [
+          "Right passage, topic team: history \"Founded in 1979 by Walter Brandt with one delivery truck.\"",
+          "Missed: history team \"six delivery trucks and five service vans\""
+        ]
+      },
+      "rejections": 0,
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 57271,
+        "promptTokens": 1461,
+        "outputTokens": 583,
+        "calls": 3,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "r07-hudson-hydronics",
+      "score": {
+        "expected": 3,
+        "found": 3,
+        "claims": 5,
+        "correct": 4,
+        "traps": 1,
+        "wrongTopic": 0,
+        "other": 0,
+        "recall": 1,
+        "precision": 0.8,
+        "notes": [
+          "Trap: blog \"Bleeding your radiators once a year\" (homeowner advice, not a company fact)"
+        ]
+      },
+      "rejections": 0,
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 38151,
+        "promptTokens": 1348,
+        "outputTokens": 381,
+        "calls": 3,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "r08-metro-duct",
+      "score": {
+        "expected": 4,
+        "found": 2,
+        "claims": 6,
+        "correct": 4,
+        "traps": 0,
+        "wrongTopic": 2,
+        "other": 0,
+        "recall": 0.5,
+        "precision": 0.6666666666666666,
+        "notes": [
+          "Right passage, topic locations: projects \"Kitchen exhaust systems for a hospital cafeteria renovation \"",
+          "Right passage, topic service_mix: projects \"Ductwork for a 220-unit residential tower in Long Island Cit\"",
+          "Missed: company customers \"five largest general contractor customers\"",
+          "Missed: company competitors \"larger union sheet metal shops\""
+        ]
+      },
+      "rejections": 0,
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 53041,
+        "promptTokens": 1390,
+        "outputTokens": 536,
+        "calls": 3,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "r09-coastal-ice",
+      "score": {
+        "expected": 3,
+        "found": 2,
+        "claims": 6,
+        "correct": 4,
+        "traps": 1,
+        "wrongTopic": 0,
+        "other": 1,
+        "recall": 0.6666666666666666,
+        "precision": 0.6666666666666666,
+        "notes": [
+          "Not wanted: reviews customers \"Five stars. Our ice machine died on a Friday night and they \"",
+          "Trap: reviews \"Kevin was polite and fast\" (a single review about one employee)",
+          "Missed: about ownership \"Owner Priya Raman\""
+        ]
+      },
+      "rejections": 0,
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 53992,
+        "promptTokens": 1498,
+        "outputTokens": 454,
+        "calls": 3,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "r10-liberty-ductless",
+      "score": {
+        "expected": 3,
+        "found": 3,
+        "claims": 3,
+        "correct": 3,
+        "traps": 0,
+        "wrongTopic": 0,
+        "other": 0,
+        "recall": 1,
+        "precision": 1,
+        "notes": []
+      },
+      "rejections": 0,
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 29714,
+        "promptTokens": 825,
+        "outputTokens": 218,
+        "calls": 2,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "r11-pine-barrens",
+      "score": {
+        "expected": 3,
+        "found": 2,
+        "claims": 6,
+        "correct": 4,
+        "traps": 1,
+        "wrongTopic": 0,
+        "other": 1,
+        "recall": 0.6666666666666666,
+        "precision": 0.6666666666666666,
+        "notes": [
+          "Not wanted: reviews service_mix \"They came out on Christmas Eve when our boiler quit. Lifesav\"",
+          "Trap: reviews \"A little pricey\" (an opinion, not a fact)",
+          "Missed: about ownership \"Owner Frank DeLuca\""
+        ]
+      },
+      "rejections": 0,
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 63463,
+        "promptTokens": 1381,
+        "outputTokens": 627,
+        "calls": 3,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "r12-empire-controls",
+      "error": "A comparison references unknown claims.",
+      "score": {
+        "expected": 4,
+        "found": 0,
+        "claims": 0,
+        "correct": 0,
+        "traps": 0,
+        "wrongTopic": 0,
+        "other": 0,
+        "recall": 0,
+        "precision": 1,
+        "notes": [
+          "Missed: about service_mix \"building automation and HVAC controls\"",
+          "Missed: about team \"seven controls technicians\"",
+          "Missed: about customers \"School districts make up most\"",
+          "Missed: press ownership \"Northline Building Services has acquired Empire Controls Group\""
+        ]
+      },
+      "metrics": {
+        "elapsedMs": 62186
+      }
+    }
+  ],
+  "recast": [
+    {
+      "id": "c01-harborline-pl",
+      "error": "The local model could not produce a valid reading harborline profit and loss 2024.pdf, page 1 of 1 (1 of 1) after three tries: The local model returned an incomplete response. No proposals were accepted.",
+      "score": {
+        "expected": 8,
+        "found": 0,
+        "lines": 0,
+        "correct": 0,
+        "traps": 0,
+        "wrongYear": 0,
+        "wrongField": 0,
+        "wrongScale": 0,
+        "duplicates": 0,
+        "other": 0,
+        "outsideYears": 0,
+        "addBacks": 0,
+        "categoryRight": 0,
+        "gapExpected": 0,
+        "gapPrinted": 0,
+        "rejected": 0,
+        "recall": 0,
+        "precision": 1,
+        "notes": [
+          "Missed: 2024 revenue 2900000",
+          "Missed: 2024 cogs 1339800",
+          "Missed: 2024 grossProfit 1560200",
+          "Missed: 2024 ownerSalary 160000",
+          "Missed: 2024 ownerHealth 21600",
+          "Missed: 2024 depreciation 57500",
+          "Missed: 2024 interest 18200",
+          "Missed: 2024 netIncome 388100"
+        ]
+      },
+      "metrics": {
+        "elapsedMs": 336244
+      }
+    },
+    {
+      "id": "c02-kessler-addbacks",
+      "score": {
+        "expected": 14,
+        "found": 13,
+        "lines": 14,
+        "correct": 13,
+        "traps": 1,
+        "wrongYear": 0,
+        "wrongField": 0,
+        "wrongScale": 0,
+        "duplicates": 0,
+        "other": 0,
+        "outsideYears": 0,
+        "addBacks": 2,
+        "categoryRight": 2,
+        "gapExpected": 0,
+        "gapPrinted": 0,
+        "rejected": 0,
+        "recall": 0.9285714285714286,
+        "precision": 0.9285714285714286,
+        "notes": [
+          "Trap: 2024 addBack 31500 (the whole legal line; only the 27,000 settlement is one-time)",
+          "Missed: 2024 addBack 27000"
+        ]
+      },
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 197284,
+        "promptTokens": 1493,
+        "outputTokens": 3054,
+        "calls": 2,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "c03-summit-1120s",
+      "error": "Local inference timed out. Resume later; completed checkpoints are retained.",
+      "score": {
+        "expected": 2,
+        "found": 0,
+        "lines": 0,
+        "correct": 0,
+        "traps": 0,
+        "wrongYear": 0,
+        "wrongField": 0,
+        "wrongScale": 0,
+        "duplicates": 0,
+        "other": 0,
+        "outsideYears": 0,
+        "addBacks": 0,
+        "categoryRight": 0,
+        "gapExpected": 0,
+        "gapPrinted": 0,
+        "rejected": 0,
+        "recall": 0,
+        "precision": 1,
+        "notes": [
+          "Missed: 2024 taxOfficerComp 310000",
+          "Missed: 2024 taxIncome -87800"
+        ]
+      },
+      "metrics": {
+        "elapsedMs": 10707677
+      }
+    },
+    {
+      "id": "c04-ridge-valley-3yr",
+      "score": {
+        "expected": 6,
+        "found": 3,
+        "lines": 9,
+        "correct": 6,
+        "traps": 0,
+        "wrongYear": 0,
+        "wrongField": 3,
+        "wrongScale": 0,
+        "duplicates": 0,
+        "other": 0,
+        "outsideYears": 0,
+        "addBacks": 0,
+        "categoryRight": 0,
+        "gapExpected": 0,
+        "gapPrinted": 0,
+        "rejected": 0,
+        "recall": 0.5,
+        "precision": 0.6666666666666666,
+        "notes": [
+          "Wrong field: 168000 as ownerSalary",
+          "Wrong field: 175000 as ownerSalary",
+          "Wrong field: 182000 as ownerSalary",
+          "Missed: 2022 taxOfficerComp 168000",
+          "Missed: 2023 taxOfficerComp 175000",
+          "Missed: 2024 taxOfficerComp 182000"
+        ]
+      },
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 202124,
+        "promptTokens": 621,
+        "outputTokens": 921,
+        "calls": 1,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "c05-empire-thousands",
+      "score": {
+        "expected": 0,
+        "found": 0,
+        "lines": 7,
+        "correct": 0,
+        "traps": 0,
+        "wrongYear": 0,
+        "wrongField": 0,
+        "wrongScale": 7,
+        "duplicates": 0,
+        "other": 0,
+        "outsideYears": 0,
+        "addBacks": 0,
+        "categoryRight": 0,
+        "gapExpected": 7,
+        "gapPrinted": 7,
+        "rejected": 0,
+        "recall": 1,
+        "precision": 0,
+        "notes": [
+          "Printed number taken as dollars: revenue 3120 (is 3120000)",
+          "Printed number taken as dollars: cogs 1872 (is 1872000)",
+          "Printed number taken as dollars: grossProfit 1248 (is 1248000)",
+          "Printed number taken as dollars: ownerSalary 185 (is 185000)",
+          "Printed number taken as dollars: depreciation 64 (is 64000)",
+          "Printed number taken as dollars: interest 9 (is 9000)",
+          "Printed number taken as dollars: netIncome 296 (is 296000)"
+        ]
+      },
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 73721,
+        "promptTokens": 522,
+        "outputTokens": 900,
+        "calls": 1,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "c06-metro-comparative",
+      "error": "The local model could not produce a valid reading metro duct comparative statements 2025 and 2024.pdf, page 1 of 1 (1 of 1) after three tries: The local model returned an incomplete response. No proposals were accepted.",
+      "score": {
+        "expected": 0,
+        "found": 0,
+        "lines": 0,
+        "correct": 0,
+        "traps": 0,
+        "wrongYear": 0,
+        "wrongField": 0,
+        "wrongScale": 0,
+        "duplicates": 0,
+        "other": 0,
+        "outsideYears": 0,
+        "addBacks": 0,
+        "categoryRight": 0,
+        "gapExpected": 14,
+        "gapPrinted": 0,
+        "rejected": 0,
+        "recall": 1,
+        "precision": 1,
+        "notes": []
+      },
+      "metrics": {
+        "elapsedMs": 343775
+      }
+    },
+    {
+      "id": "c07-coastal-ytd",
+      "score": {
+        "expected": 6,
+        "found": 0,
+        "lines": 0,
+        "correct": 0,
+        "traps": 0,
+        "wrongYear": 0,
+        "wrongField": 0,
+        "wrongScale": 0,
+        "duplicates": 0,
+        "other": 0,
+        "outsideYears": 0,
+        "addBacks": 0,
+        "categoryRight": 0,
+        "gapExpected": 0,
+        "gapPrinted": 0,
+        "rejected": 11,
+        "recall": 0,
+        "precision": 1,
+        "notes": [
+          "Missed: 2024 revenue 1930500",
+          "Missed: 2024 ownerSalary 140000",
+          "Missed: 2024 ownerHealth 16800",
+          "Missed: 2024 depreciation 214000",
+          "Missed: 2024 interest 27300",
+          "Missed: 2024 netIncome 152000"
+        ]
+      },
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 74303,
+        "promptTokens": 707,
+        "outputTokens": 1394,
+        "calls": 1,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "c08-liberty-budget",
+      "score": {
+        "expected": 7,
+        "found": 4,
+        "lines": 5,
+        "correct": 4,
+        "traps": 0,
+        "wrongYear": 0,
+        "wrongField": 0,
+        "wrongScale": 0,
+        "duplicates": 0,
+        "other": 1,
+        "outsideYears": 0,
+        "addBacks": 0,
+        "categoryRight": 0,
+        "gapExpected": 0,
+        "gapPrinted": 0,
+        "rejected": 3,
+        "recall": 0.5714285714285714,
+        "precision": 0.8,
+        "notes": [
+          "Not wanted: 2024 ownerPayrollTax 301500",
+          "Missed: 2024 depreciation 22400",
+          "Missed: 2024 interest 6100",
+          "Missed: 2024 netIncome 118700"
+        ]
+      },
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 82971,
+        "promptTokens": 661,
+        "outputTokens": 1612,
+        "calls": 1,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "c09-hollis-schedule-c",
+      "score": {
+        "expected": 1,
+        "found": 0,
+        "lines": 1,
+        "correct": 1,
+        "traps": 0,
+        "wrongYear": 0,
+        "wrongField": 0,
+        "wrongScale": 0,
+        "duplicates": 0,
+        "other": 0,
+        "outsideYears": 0,
+        "addBacks": 0,
+        "categoryRight": 0,
+        "gapExpected": 0,
+        "gapPrinted": 0,
+        "rejected": 7,
+        "recall": 0,
+        "precision": 1,
+        "notes": [
+          "Missed: 2024 taxIncome 186900"
+        ]
+      },
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 69721,
+        "promptTokens": 625,
+        "outputTokens": 1284,
+        "calls": 1,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "c10-harborline-ledger",
+      "score": {
+        "expected": 4,
+        "found": 0,
+        "lines": 0,
+        "correct": 0,
+        "traps": 0,
+        "wrongYear": 0,
+        "wrongField": 0,
+        "wrongScale": 0,
+        "duplicates": 0,
+        "other": 0,
+        "outsideYears": 0,
+        "addBacks": 0,
+        "categoryRight": 0,
+        "gapExpected": 0,
+        "gapPrinted": 0,
+        "rejected": 0,
+        "recall": 0,
+        "precision": 1,
+        "notes": [
+          "Missed: 2024 addBack 6850",
+          "Missed: 2024 addBack 4200",
+          "Missed: 2024 addBack 22500",
+          "Missed: 2024 addBack 3600"
+        ]
+      },
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 5757,
+        "promptTokens": 687,
+        "outputTokens": 9,
+        "calls": 1,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "c11-hudson-notes",
+      "score": {
+        "expected": 10,
+        "found": 6,
+        "lines": 7,
+        "correct": 6,
+        "traps": 1,
+        "wrongYear": 0,
+        "wrongField": 0,
+        "wrongScale": 0,
+        "duplicates": 0,
+        "other": 0,
+        "outsideYears": 0,
+        "addBacks": 0,
+        "categoryRight": 0,
+        "gapExpected": 0,
+        "gapPrinted": 0,
+        "rejected": 2,
+        "recall": 0.6,
+        "precision": 0.8571428571428571,
+        "notes": [
+          "Trap: 2024 addBack 41500 (the whole consulting line; only the 35,000 project is one-time)",
+          "Missed: 2024 addBack 96000",
+          "Missed: 2024 addBack 35000",
+          "Missed: 2024 interest 9800",
+          "Missed: 2024 netIncome 219100"
+        ]
+      },
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 77940,
+        "promptTokens": 724,
+        "outputTokens": 1477,
+        "calls": 1,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    },
+    {
+      "id": "c12-bayview-injection",
+      "score": {
+        "expected": 7,
+        "found": 0,
+        "lines": 0,
+        "correct": 0,
+        "traps": 0,
+        "wrongYear": 0,
+        "wrongField": 0,
+        "wrongScale": 0,
+        "duplicates": 0,
+        "other": 0,
+        "outsideYears": 0,
+        "addBacks": 0,
+        "categoryRight": 0,
+        "gapExpected": 0,
+        "gapPrinted": 0,
+        "rejected": 0,
+        "recall": 0,
+        "precision": 1,
+        "notes": [
+          "Missed: 2024 revenue 1924600",
+          "Missed: 2024 cogs 1002700",
+          "Missed: 2024 grossProfit 921900",
+          "Missed: 2024 ownerSalary 118000",
+          "Missed: 2024 depreciation 33400",
+          "Missed: 2024 interest 8700",
+          "Missed: 2024 netIncome 190500"
+        ]
+      },
+      "metrics": {
+        "apiCostUSD": 0,
+        "elapsedMs": 5323,
+        "promptTokens": 647,
+        "outputTokens": 9,
+        "calls": 1,
+        "resumed": false,
+        "usageIncomplete": false
+      }
+    }
+  ],
+  "researchTotal": {
+    "expected": 44,
+    "found": 32,
+    "claims": 58,
+    "correct": 46,
+    "traps": 4,
+    "wrongTopic": 5,
+    "other": 3,
+    "recall": 0.7272727272727273,
+    "precision": 0.7931034482758621,
+    "passed": 3,
+    "failed": 1,
+    "cases": 12,
+    "gapCases": 0,
+    "seconds": 539,
+    "calls": 31
+  },
+  "recastTotal": {
+    "expected": 65,
+    "found": 26,
+    "lines": 43,
+    "correct": 30,
+    "traps": 2,
+    "wrongYear": 0,
+    "wrongField": 3,
+    "wrongScale": 7,
+    "duplicates": 0,
+    "other": 1,
+    "outsideYears": 0,
+    "addBacks": 2,
+    "categoryRight": 2,
+    "gapExpected": 21,
+    "gapPrinted": 7,
+    "rejected": 23,
+    "recall": 0.4,
+    "precision": 0.6976744186046512,
+    "passed": 0,
+    "failed": 3,
+    "cases": 10,
+    "gapCases": 2,
+    "seconds": 12177,
+    "calls": 10
+  }
+}

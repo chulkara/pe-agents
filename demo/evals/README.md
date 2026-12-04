@@ -94,6 +94,30 @@ What it shows:
   - in the ledger (`c10`), three ordinary purchases filed as owner pay or add-backs.
 - **The known gaps behave as expected.** Thousands were read as dollars, and both year columns were rejected.
 
+## Newer models, Dec 3 to 4, 2026
+
+Same Mac, same cases, test sets only. Every call could take 10 minutes (3 minutes in the qwen3:4b baseline). These runs
+used the code before the fix that drops a bad comparison and keeps the claims, so a research case could still fail on one
+bad comparison.
+
+| Model | Research found / precision | Research traps | Recast found / precision | Recast traps | Add-back categories | Failed cases | Time per case, research / recast |
+|---|---|---|---|---|---|---|---|
+| qwen3:4b (today's model) | 70.5% / 76.4% | 3 | 67.7% / 66.2% | 8 | 66.7% | 2 | 32s / 72s |
+| **gemma4:12b** | **81.8% / 90.9%** | **1** | **81.5% / 75.6%** | **6** | **100%** | **0** | 51s / 113s |
+| gemma4:e4b | 54.5% / 76.6% | 4 | 80% / 65% | 8 | 66.7% | 3 | 21s / 16s |
+| granite4.2:8b | 75% / 74.6% | 5 | 70.8% / 58% | 12 | 66.7% | 0 | 73s / 125s |
+| qwen3.5:9b | 72.7% / 79.3% | 4 | 40% / 69.8% | 2 | 100% | 4 | 45s / 17 min |
+
+- **gemma4:12b is the best on every quality measure.** It had no failed cases, took 1 research trap, and was about
+  1.6 times slower than qwen3:4b. Its recast traps are still about picking the right line: a single income line as
+  total revenue, all staff payroll tax, and a whole legal or consulting line taken as one-time.
+- **gemma4:e4b is the fastest.** All 3 of its failures were the bad-comparison problem the fix now handles.
+- **qwen3.5:9b is too slow to use for recast on this Mac.** It averaged 17 minutes a statement and failed 3 statements.
+- **Tax pages are still weak for every model.** On the three-year page (`c04`), no model found more than half the
+  figures. The issue is the citation rules, not the model.
+
+`results/2026-12-04-granite4.2-8b-all.json` is the rerun with the 10-minute limit. Its first run hit the 3-minute limit.
+
 ## Adding cases
 
 - Edit `generate/research_cases.py` or `generate/recast_cases.py` and run it with `python3`. It rewrites the folder.
