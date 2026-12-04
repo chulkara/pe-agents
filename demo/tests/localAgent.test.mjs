@@ -7,7 +7,7 @@ import {sample} from '../lib/domain.ts';
 import {hydrate,ops} from '../lib/operating.ts';
 import {manualResearch,companyFlow,prepareSourcedCall,preparedFacts,flowStatus,reviewedCaptureAssignment} from '../lib/researchFlow.ts';
 import {createResearchAssignment,assignmentPacket,importResearchResult,reviewResearchResult,cancelResearchAssignment,agentEvaluation,agentRuns} from '../lib/researchAgent.ts';
-import {validatePacket,validateExtraction,validateResult,validateComparisons,duplicateCandidates,researchUnknowns,sourcePassages,passageSelectionSchema,validatePassageSelection} from '../lib/agentProtocol.ts';
+import {validatePacket,validateExtraction,validateResult,validateComparisons,selectComparisons,duplicateCandidates,researchUnknowns,sourcePassages,passageSelectionSchema,validatePassageSelection} from '../lib/agentProtocol.ts';
 import {runLocalResearch,localModel,localRequest,assertLocalOnly} from '../scripts/local-agent-runner.mjs';
 
 const quote='Our locksmith technicians install access control systems for commercial customers in New Jersey.';
@@ -53,3 +53,21 @@ test('a result can deliver information gaps when all selected passages are inval
 test('omitted selections are visible in imported results and pilot metrics, with no accepted evidence',async()=>{const {workspace,packet}=await exported(),r=result(packet);r.rejections=[{sourceId:packet.sources[0].id,claimIndex:1,reason:'Unknown source passage'}];const w=await importResearchResult(workspace,c(workspace),r);assert.equal(agentRuns(w,c(w))[0].result.rejections.length,1);assert.equal(agentEvaluation(w).rejectedProposals,1);assert.equal(c(w).evidence.length,0);await assert.rejects(()=>validateResult({...r,rejections:[{sourceId:'other-company',claimIndex:1,reason:'Unknown source passage'}]},packet),/diagnostics/);});
 test('a failed legacy exact-quote attempt resumes with passage IDs without resetting global usage',async()=>temporary(async(dir)=>{const {packet}=await exported(),failing=mockRequest(packet,{invalidJson:true});await assert.rejects(()=>runLocalResearch(packet,{stateDir:dir,...failing}),/invalid JSON/);const path=join(dir,packet.scopeId,packet.id,'checkpoint.json'),s=JSON.parse(await readFile(path,'utf8')),legacy='source:'+packet.sources[0].id;delete s.attempts[legacy+':passages-v1'];s.attempts[legacy]=2;s.calls=2;s.error='A proposed claim does not match a safe exact source excerpt.';await writeFile(path,JSON.stringify(s));const good=mockRequest(packet),out=await runLocalResearch(packet,{stateDir:dir,...good});assert.equal(out.result.claims.length,1);assert.equal(out.result.metrics.calls,3);assert.equal(out.result.metrics.resumed,true);const saved=JSON.parse(await readFile(path,'utf8'));assert.equal(saved.attempts[legacy],2);assert.equal(saved.attempts[legacy+':passages-v1'],1);}));
 test('valid legacy source checkpoints are revalidated and reused without new model calls',async()=>temporary(async(dir)=>{const {packet}=await exported(),mock=mockRequest(packet);await runLocalResearch(packet,{stateDir:dir,...mock});const path=join(dir,packet.scopeId,packet.id,'checkpoint.json'),s=JSON.parse(await readFile(path,'utf8')),legacy='source:'+packet.sources[0].id;s.status='Failed';delete s.result;s.steps[legacy]={claims:[{topic:'service_mix',value:'Earlier supported source proposal.',quote:packet.sources[0].text}],questions:[]};delete s.steps[legacy+':passages-v1'];await writeFile(path,JSON.stringify(s));const resumed=mockRequest(packet),out=await runLocalResearch(packet,{stateDir:dir,...resumed});assert.equal(resumed.counts['/api/chat'],undefined);assert.equal(out.result.claims[0].quote,packet.sources[0].text);assert.equal(out.result.claims[0].value,'Earlier supported source proposal.');}));
+test('a comparison that cites unknown claims is dropped; the cited claims and the valid comparisons are kept',async()=>temporary(async(dir)=>{
+  let w=setup();w=manualResearch(w,c(w),{url:'https://company.co/about',title:'About',excerpt:'Our experienced locksmith technicians provide commercial installation and repair services in New Jersey.'});
+  const {packet}=await exported(w),mock=mockRequest(packet),progress=[];
+  const request=async(path,body,signal)=>{const r=await mock.request(path,body,signal);if(path!=='/api/chat')return r;const input=JSON.parse(body.messages[1].content);if(!input.claims)return r;
+    const [a,b]=input.claims.map(x=>x.id);return {...r,message:{content:JSON.stringify({comparisons:[{claimIds:[a,b],reason:'The two sources describe the service area differently.'},{claimIds:[a,'claim-the-model-invented'],reason:'Conflict with a claim that was never made.'}]})}};};
+  const out=await runLocalResearch(packet,{stateDir:dir,request,onProgress:x=>progress.push(x)});
+  assert.equal(out.result.claims.length,2);assert.equal(out.result.comparisons.length,1);assert.deepEqual(out.result.comparisons[0].claimIds,out.result.claims.map(x=>x.id));
+  assert.ok(progress.some(x=>/Omitted 1 comparison that cited unknown claims; 2 cited proposals retained/.test(x.status||'')));
+  await validateResult(out.result,packet);
+  const reopened=await runLocalResearch(packet,{stateDir:dir,request:async()=>{throw Error('no model call on reopen');}});assert.equal(reopened.reused,true);assert.equal(reopened.result.comparisons.length,1);
+}));
+test('selecting comparisons keeps only well-formed ones but still fails closed on a malformed envelope',()=>{
+  const claims=[{id:'x'},{id:'y'}];
+  assert.deepEqual(selectComparisons({comparisons:[{claimIds:['x','y'],reason:'Differ.'},{claimIds:['x','x'],reason:'Same claim twice.'},{claimIds:['x','z'],reason:'Unknown.'},{claimIds:['x','y'],reason:''},null]},claims),{comparisons:[{claimIds:['x','y'],reason:'Differ.'}],omitted:4});
+  assert.throws(()=>selectComparisons({comparisons:'none'},claims),/Invalid comparison result/);
+  assert.throws(()=>selectComparisons({comparisons:Array(7).fill({claimIds:['x','y'],reason:'r'})},claims),/Invalid comparison result/);
+  assert.throws(()=>validateComparisons({comparisons:[{claimIds:['x','z'],reason:'Unknown.'}]},claims),/unknown claims/,'stored results stay strict');
+});

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../lib/agentEval.ts';
 import {evaluate,loadCases,summary} from '../scripts/agent-eval.mjs';
-import {localRequest,runLocalResearch} from '../scripts/local-agent-runner.mjs';
+import {localRequest,runLocalResearch,chatTimeoutMs,evalChatTimeoutMs} from '../scripts/local-agent-runner.mjs';
 import {localModels,trialModels} from '../lib/agentProtocol.ts';
 
 const cases=await loadCases();
@@ -93,4 +93,12 @@ test('trial models run on the test sets only: the worker and its transport still
   await assert.rejects(runLocalResearch(await E.researchPacket(c),{model:'qwen3.5:9b',request:E.oracleRequest(cases.research,cases.recast),stateDir:'/tmp/kalling-eval-refuse'}),/Unsupported local model/);
   const o=await evaluate({model:'qwen3.5:9b',set:'research',only:'r01',cases,request:E.oracleRequest(cases.research,cases.recast)});
   assert.deepEqual([o.research[0].error,o.researchTotal.recall],[undefined,1],'the test-set runner accepts a trial model');
+});
+test('real jobs keep the 3-minute limit; the test sets allow 10 minutes so slower models are scored on quality', async()=>{
+  assert.deepEqual([chatTimeoutMs,evalChatTimeoutMs],[180000,600000]);
+  const reply=obj=>({ok:true,body:{getReader(){let sent=false;return {read:async()=>sent?{done:true}:(sent=true,{done:false,value:new TextEncoder().encode(JSON.stringify(obj))}),cancel:async()=>{}};}}});
+  const slow=async(url,{signal})=>url.endsWith('/api/status')?reply({cloud:{disabled:true}}):new Promise((_,fail)=>signal.addEventListener('abort',()=>fail(Error('aborted'))));
+  const started=Date.now();
+  await assert.rejects(localRequest('/api/chat',{model:'qwen3:4b',messages:[]},undefined,slow,localModels,40),/Local inference timed out/);
+  assert.ok(Date.now()-started<2000,'the limit passed in is the one applied');
 });

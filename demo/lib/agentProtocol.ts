@@ -103,6 +103,14 @@ export function validateComparisons(value:unknown,claims:AgentClaim[]):AgentComp
   for(const c of v.comparisons) requireThat(c&&strings(c.claimIds,4,120)&&new Set(c.claimIds).size>=2&&c.claimIds.every(id=>claims.some(x=>x.id===id))&&string(c.reason,1,450),'A comparison references unknown claims.');
   return v.comparisons;
 }
+/** For a fresh model reply: keeps the comparisons that cite two or more known claims and drops the rest, so one bad
+ * comparison no longer throws away every cited claim. Stored results still go through validateComparisons. */
+export function selectComparisons(value:unknown,claims:AgentClaim[]):{comparisons:AgentComparison[];omitted:number}{
+  const v=value as {comparisons:AgentComparison[]};
+  requireThat(v&&Array.isArray(v.comparisons)&&v.comparisons.length<=6,'Invalid comparison result.');
+  const comparisons=v.comparisons.filter(c=>c&&typeof c==='object'&&strings(c.claimIds,4,120)&&new Set(c.claimIds).size>=2&&c.claimIds.every(id=>claims.some(x=>x.id===id))&&string(c.reason,1,450)).map(c=>({claimIds:c.claimIds,reason:c.reason}));
+  return {comparisons,omitted:v.comparisons.length-comparisons.length};
+}
 function site(value:string){try{return new URL(value).hostname.toLowerCase().replace(/^www\./,'');}catch{return '';}}
 export function duplicateCandidates(p:AgentPacket){const h=site(p.company.website);return p.peers.filter(c=>c.id!==p.company.id&&h&&site(c.website)===h).map(c=>({companyId:c.id,reason:'Same website host. Could be a duplicate listing, a branch, or a shared brand; confirm the legal entity before merging.'}));}
 export function researchUnknowns(claims:AgentClaim[]){return [...agentTopics.filter(t=>!claims.some(c=>c.topic===t)).map(t=>'No supported proposal for '+t.replaceAll('_',' ')+'.'),'Current ownership requires verification; founding history alone does not establish it.','Owner willingness to sell is unknown.','Revenue, earnings, customer concentration and recurring revenue require separate evidence.'];}

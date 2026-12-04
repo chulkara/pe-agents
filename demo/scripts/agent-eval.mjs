@@ -12,7 +12,7 @@ import {readdir,readFile,mkdir,mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
-import {runLocalResearch,localRequest,trialRequest} from './local-agent-runner.mjs';
+import {runLocalResearch,evalRequest} from './local-agent-runner.mjs';
 import {runLocalDraft} from './local-drafting.mjs';
 import {localModels,trialModels} from '../lib/agentProtocol.ts';
 import * as E from '../lib/agentEval.ts';
@@ -26,7 +26,7 @@ export async function loadCases(dir=root){
 /** Runs one model over the chosen cases and returns per-case scores and totals. */
 // The test sets may also run the trial models; every case is fictional, so nothing real reaches a model under test.
 const evalModels=[...localModels,...trialModels];
-export async function evaluate({model,set='all',only='',request=trialModels.includes(model)?trialRequest:localRequest,cases,onCase=()=>{}}){
+export async function evaluate({model,set='all',only='',request=evalRequest,cases,onCase=()=>{}}){
   const {research,recast}=cases||await loadCases();
   const pick=list=>list.filter(c=>!only||c.id.startsWith(only)||c.id.includes(only));
   const out={model,date:new Date().toISOString(),research:[],recast:[]};

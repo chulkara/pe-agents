@@ -1,7 +1,7 @@
 import {mkdir,readFile,writeFile,rename,open,unlink,stat} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {homedir} from 'node:os';
-import {agentVersion,validatePacket,validateExtraction,validatePassageSelection,passageSelectionSchema,sourcePassages,validateComparisons,validateResult,comparisonSchema,duplicateCandidates,researchUnknowns,localModels,trialModels} from '../lib/agentProtocol.ts';
+import {agentVersion,validatePacket,validateExtraction,validatePassageSelection,passageSelectionSchema,sourcePassages,selectComparisons,validateResult,comparisonSchema,duplicateCandidates,researchUnknowns,localModels,trialModels} from '../lib/agentProtocol.ts';
 
 import {outreachVersion,validateOutreachPacket,validateOutreachContent,validateOutreachResult,outreachSchema,outreachSystem} from '../lib/outreachProtocol.ts';
 const endpoint='http://127.0.0.1:11434';
@@ -9,14 +9,15 @@ export const localRunnerVersion='local-playbooks-v2';
 export const localSafetyPolicy='local-only-required-v2';
 const maxReplyBytes=100000;
 const allowedRoutes=new Set(['/api/status','/api/tags','/api/show','/api/chat']);
-export async function localRequest(path,body,signal,transport=fetch,models=localModels){
+export const chatTimeoutMs=180000,evalChatTimeoutMs=600000;
+export async function localRequest(path,body,signal,transport=fetch,models=localModels,chatTimeout=chatTimeoutMs){
   if(!allowedRoutes.has(path))throw Error('This worker only permits local status, model metadata and chat endpoints.');
   if((path==='/api/show'||path==='/api/chat')&&(!models.includes(body?.model)||body.tools||body.remote_host||body.remote_model))throw Error('Only an approved local model without remote routes or tools may be requested.');
   // Check the running daemon, not just a settings file that might not have been applied.
   // This guard also protects direct callers of the transport, outside the job runner.
   if(path==='/api/show'||path==='/api/chat')await assertLocalOnly(signal,(route,payload,sig)=>localRequest(route,payload,sig,transport));
   const controller=new AbortController(),cancel=()=>controller.abort();signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel();
-  const timeout=setTimeout(cancel,path==='/api/chat'?180000:10000);
+  const timeout=setTimeout(cancel,path==='/api/chat'?chatTimeout:10000);
   try{
     const r=await transport(endpoint+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined,redirect:'error',signal:controller.signal});
     if(!r.ok)throw Error(`Local Ollama returned ${r.status}. No cloud fallback is configured.`);
@@ -32,7 +33,9 @@ export async function assertLocalOnly(signal,request=localRequest){
   return {disabled:true,source:typeof status.cloud.source==='string'?status.cloud.source:'server'};
 }
 /** The same local-only transport, also accepting the trial models. Only the test-set runner uses it, on fictional cases. */
-export const trialRequest=(path,body,signal)=>localRequest(path,body,signal,fetch,[...localModels,...trialModels]);
+// Test sets only: the trial models are allowed, and a call may take 10 minutes so a slower model is scored on quality
+// with its speed reported apart. Real jobs keep the approved models and the 3-minute limit.
+export const evalRequest=(path,body,signal)=>localRequest(path,body,signal,fetch,[...localModels,...trialModels],evalChatTimeoutMs);
 export async function localModel(model,signal,request=localRequest,models=localModels){
   if(!models.includes(model))throw Error('Only the pinned local qwen3:4b, qwen3:8b and qwen3:14b model names are allowed.');
   await assertLocalOnly(signal,request);
@@ -107,7 +110,9 @@ export function runLocalResearch(packet,options={}){
       claims.push(...out.claims);questions.push(...out.questions);rejections.push(...out.rejections);
       if(out.rejections.length)onProgress({step:legacyKey,status:`Omitted ${out.rejections.length} invalid selections; ${out.claims.length} cited proposals retained for human review`});
     }
-    const comparisons=claims.length>1?await step('compare',comparisonSchema,[{role:'system',content:comparisonSystem},{role:'user',content:JSON.stringify({company:p.company,claims})}],value=>validateComparisons(value,claims)):[];
+    const compared=claims.length>1?await step('compare',comparisonSchema,[{role:'system',content:comparisonSystem},{role:'user',content:JSON.stringify({company:p.company,claims})}],value=>selectComparisons(value,claims)):{comparisons:[],omitted:0};
+    if(compared.omitted)onProgress({step:'compare',status:`Omitted ${compared.omitted} comparison${compared.omitted===1?'':'s'} that cited unknown claims; ${claims.length} cited proposals retained for human review`});
+    const comparisons=compared.comparisons;
     return {claims,rejections,comparisons,unknowns:researchUnknowns(claims),questions:[...new Set(questions)].slice(0,18),duplicateCandidates:duplicateCandidates(p)};
  }},options);
 }

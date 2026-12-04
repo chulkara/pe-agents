@@ -66,7 +66,8 @@ The newer open-weight models (`trialModels` in `lib/agentProtocol.ts`: Qwen3.5 9
 `ollama pull <name>` first. A model moves to the worker's list only after it scores well and Karan approves.
 
 Each case runs through the same playbooks the product uses: the prompts, the schemas, the citation checks and the
-retries. Results are saved to `evals/results/<date>-<model>-<set>.json`. Commit the baseline so later runs can be
+retries. One difference: a model call may take up to 10 minutes here, against 3 minutes for real jobs, so a
+slower model is scored on quality and its time is reported apart. Results are saved to `evals/results/<date>-<model>-<set>.json`. Commit the baseline so later runs can be
 compared against it.
 
 ## Baseline: qwen3:4b, Dec 1, 2026
