@@ -104,7 +104,7 @@
 .kb3-note-icon{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--k-indigo);color:#fff}
 .kb3-note-price{margin-left:auto;flex:none;font:600 14px/1 var(--k-font-ui)}
 .kb3-note-back{z-index:0;margin:-6px 20px 0;padding-top:20px;opacity:.75;box-shadow:0 0 0 1px rgba(20,22,43,.07),0 12px 24px -12px rgba(20,22,43,.25)}
-.kb3-kind{min-height:250px}
+.kb3-kind{min-height:200px}
 .kb3-kind .ks-link{margin-top:auto;display:inline-flex;align-items:center;gap:6px}
 
 /* What it takes to buy one: the calculator on a deep stage */

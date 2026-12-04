@@ -17,6 +17,8 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
    const p=await open('#/');const t=await p.evaluate(()=>{const c=getComputedStyle(document.documentElement);return ['porcelain','navy','indigo','wine','golden-olive','olive-light'].map(n=>c.getPropertyValue('--k-'+n).trim().toUpperCase());});
    assert.deepEqual(t,['#F7F3ED','#3E4B8D','#39449D','#651C39','#898642','#898642'],'the brand colours');
    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.ks')).backgroundColor).then(hex),'#F7F3ED','the page is Porcelain');
+   // On desktop the header already offers "Value my company", so the floating pill never appears over the page
+   await p.evaluate(()=>scrollTo(0,2600));await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-pill')).display),'none','no floating pill on desktop');await p.evaluate(()=>scrollTo(0,0));
    // The old plum, sand and periwinkle are gone from what renders
    const old=await p.evaluate(()=>{const bad=['rgb(61, 21, 52)','rgb(255, 244, 235)','rgb(246, 224, 182)','rgb(62, 75, 142)'];return [...document.querySelectorAll('body *')].filter(e=>{const c=getComputedStyle(e);return bad.includes(c.backgroundColor)||bad.includes(c.color);}).map(e=>e.className).slice(0,5);});
    assert.deepEqual(old,[],'no old plum, peach, sand or french blue on the home page');
@@ -84,13 +86,14 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-actions .ks-btn-primary')).transform),'none','no press animation with reduced motion');
    await p.mouse.up();await p.context().close();}
 
-  {// Phones: touch pressing returns to dark, the floating pill is compact and clear of the screen edge
+  {// Phones: touch pressing returns to dark, and the valuation pill sits in the header row, between the logo and Menu
    const ctx=await b.newContext({...devices['iPhone 13']});await ctx.addInitScript(init);const p=await ctx.newPage();await p.goto(BASE+'#/');await p.waitForTimeout(800);
    await p.tap('.kh-actions .ks-btn-primary').catch(()=>{});await p.goBack().catch(()=>{});await p.waitForTimeout(600);
    if(await p.$('.kh-actions .ks-btn-primary'))assert.equal(await bg(p,'.kh-actions .ks-btn-primary'),'#39449D','after a tap the button is dark again');
    await p.evaluate(()=>scrollTo(0,2600));await p.waitForFunction(()=>document.querySelector('.kh-pill')?.classList.contains('on'));await p.waitForTimeout(500);
-   const pill=await p.evaluate(()=>{const r=document.querySelector('.kh-pill').getBoundingClientRect();return {w:r.width,right:innerWidth-r.right,bottom:innerHeight-r.bottom,h:r.height};});
-   assert.ok(pill.w<=200&&pill.h<=48,`the phone pill is compact (${pill.w}x${pill.h})`);assert.ok(pill.right>=12&&pill.bottom>=12,'and sits clear of the edges');
+   const pill=await p.evaluate(()=>{const r=document.querySelector('.kh-pill a').getBoundingClientRect(),h=document.querySelector('.ks-header').getBoundingClientRect(),l=document.querySelector('.ks-logo svg').getBoundingClientRect(),m=document.querySelector('.ks-menu').getBoundingClientRect();return {w:r.width,h:r.height,top:r.top,bottom:r.bottom,head:h.bottom,gapLogo:r.left-l.right,gapMenu:m.left-r.right};});
+   assert.ok(pill.w<=200&&pill.h<=48,`the phone pill is compact (${pill.w}x${pill.h})`);
+   assert.ok(pill.top>=0&&pill.bottom<=pill.head,'it sits inside the header, so it never covers the page');assert.ok(pill.gapLogo>=8&&pill.gapMenu>=8,'clear of the logo and of Menu');
    assert.equal(await p.locator('.kh-pill a').innerText(),'Free valuation','its words still say what it does');
    await ctx.close();}
 

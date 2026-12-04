@@ -416,3 +416,21 @@ html:root .ks-header{border-bottom-color:transparent}
 .kh-pill-short{display:none}
 @media (max-width:760px){.kh-pill-short{display:inline}html:has(.kh-pill.on){scroll-padding-bottom:88px}}
 .kh:has(:is(input,select,textarea):focus) .kh-pill{opacity:0;pointer-events:none}
+
+/* The valuation pill (Karan, Dec 4) never covers the page.
+   On desktop the header already offers "Value my company", so the pill stays hidden there. On tablets and phones it joins
+   the header row, just left of Menu, once the hero's own button has scrolled away. */
+@media (min-width:901px){.kh-pill{display:none}}
+@media (max-width:900px){
+  .kh-pill,.kh-pill.on{left:auto;right:103px;top:16px;bottom:auto;z-index:31;padding:0;gap:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:14px}
+  .kh-pill{transform:translateY(-6px)}
+  .kh-pill.on{transform:none}
+  .kh-pill-text,.kh-pill-long{display:none}
+  .kh-pill-short{display:inline}
+  .kh-pill a{min-height:40px;padding:0 16px;background:var(--k-indigo)}
+  html:has(.kh-pill.on){scroll-padding-bottom:0}
+  html:has(.ks-header.open) .kh-pill{opacity:0;pointer-events:none}
+}
+@media (max-width:760px){.kh-pill,.kh-pill.on{right:87px}}
+.kh-pill-tiny{display:none}
+@media (max-width:359px){.kh-pill .kh-pill-short{display:none}.kh-pill .kh-pill-tiny{display:inline}.kh-pill a{padding:0 14px}}

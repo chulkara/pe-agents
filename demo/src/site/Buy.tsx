@@ -260,7 +260,7 @@ const kindText:Record<BuyerType,string>={
 };
 function Kinds(){
   return <section className="kh-wrap kh-sec kb3-kinds" aria-labelledby="kb3-kinds-h">
-    <div className="kb2-head"><div><h2 id="kb3-kinds-h">Whoever is buying</h2><p>Every kind of buyer uses the same listings, the same agreement and the same review.</p></div></div>
-    <ul className="kb3-cards kb3-cards-4">{buyerTypes.map(t=><li key={t} className="kb3-card kb3-kind"><h3>{t}</h3><p>{kindText[t]}</p><a className="ks-link" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a></li>)}</ul>
+    <div className="kb2-head"><div><h2 id="kb3-kinds-h">Whoever is buying</h2><p>Every kind of buyer uses the same listings, the same agreement and the same review.</p></div><a className="ks-link" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a></div>
+    <ul className="kb3-cards kb3-cards-4">{buyerTypes.map(t=><li key={t} className="kb3-card kb3-kind"><h3>{t}</h3><p>{kindText[t]}</p></li>)}</ul>
   </section>;
 }
