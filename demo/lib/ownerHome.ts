@@ -39,8 +39,10 @@ export function nextAction(b:PortalBundle,txs:Tx[]=[]):NextAction{
     return {title:'Nothing needed from you right now',why:first+' is preparing your engagement letter. It will appear here to read and sign.',button:'Message '+first,target:'portal-messages',yours:false};
   const stage=saleStage(b,txs),n=unread(b);
   const messages={title:'Read '+(n===1?'a new message':n+' new messages')+' from '+first,why:'Reply here, or call if it is easier.',button:'Open messages',target:'portal-messages',yours:true};
-  if(b.reviews.some(r=>r.status==='Waiting for owner'))
-    return {title:'Review your memorandum',why:'This is how buyers will first see the business. Approve it or say what to change.',button:'Review it',target:'portal-memo',yours:true};
+  if(b.reviews.some(r=>r.kind==='teaser'&&r.status==='Waiting for owner'))
+    return {title:'Approve your public listing',why:'This is the anonymous listing anyone can read. Check that nothing in it could identify your company.',button:'Review it',target:'portal-teaser',yours:true};
+  if(b.reviews.some(r=>r.kind!=='teaser'&&r.status==='Waiting for owner'))
+    return {title:'Review your memorandum',why:'This is what approved buyers read after signing a confidentiality agreement. Approve it or say what to change.',button:'Review it',target:'portal-memo',yours:true};
   const reqs=[...b.requests].sort((x,y)=>requestOrder(x)-requestOrder(y));
   const fix=reqs.find(r=>r.status==='Needs changes');
   if(fix)return {title:'Update '+lower(fix.title),why:fix.reviewNote||first+' asked for a change before this can be used.',button:'See what to change',target:'req-'+fix.id,yours:true};

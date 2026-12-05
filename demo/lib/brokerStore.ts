@@ -5,6 +5,8 @@ import {localLenderStore,type LenderStore} from './lenderStore.ts';
 import * as B from './brokerage.ts';
 import {sampleListings} from './brokerageSamples.ts';
 import {sha256Hex} from './portal.ts';
+import {teaserGate} from './teaserReview.ts';
+import {LOCAL_PORTAL_KEY} from './portalStore.ts';
 import {localVerificationStore,type VerificationStore} from './verificationStore.ts';
 import type {BrokerDb,Viewer,Listing,Lead,Buyer,BuyerCheck,FundsCheck,AccessRequest,Offer,Question,ListingStatus,LeadStatus} from './brokerage.ts';
 
@@ -66,7 +68,9 @@ export function localBrokerStore(viewer:Viewer,kv:KV=localStorage):BrokerStore{
     async leads(){adv();return read().leads;},
     async updateLead(id,patch){await apply(db=>B.updateLead(db,viewer,id,patch));},
     async saveListing(input){const out=B.saveListing(read(),viewer,input);write(out.db);return out.id;},
-    async setStatus(id,status){await apply(db=>B.setListingStatus(db,viewer,id,status));},
+    async setStatus(id,status){
+      if(status==='Live'){const l=find(read(),id);let pdb:{portals?:never[];reviews?:never[]}={};try{pdb=JSON.parse(kv.getItem(LOCAL_PORTAL_KEY)||'{}')||{};}catch{/* none */}const why=teaserGate(l,pdb.portals||[],pdb.reviews||[]);if(why)throw Error(why);}
+      await apply(db=>B.setListingStatus(db,viewer,id,status));},
     async buyers(){adv();return read().buyers;},
     async vet(id,status,note){await apply(db=>B.vetBuyer(db,viewer,id,status,note));},
     async checks(){adv();return read().checks||[];},

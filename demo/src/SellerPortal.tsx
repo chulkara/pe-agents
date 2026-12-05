@@ -15,7 +15,7 @@ import type {PortalStore} from '../lib/portalStore';
 import './portal.css';
 import {ProgressBar} from './design/ui';
 import OwnerLetter,{SignedLetterLink} from './LetterView';
-import {AboutBusiness,MemorandumReview} from './OwnerReview';
+import {AboutBusiness,MemorandumReview,TeaserReview} from './OwnerReview';
 import OwnerDataRoom from './OwnerDataRoom';
 import {OwnerOfferComparison} from './buyer/Offers';
 import {VerificationPill} from './buyer/Verification';
@@ -82,6 +82,7 @@ export default function SellerPortal({store,portalId,preview=false,top,room,pros
           <div className="portal-requests">{[...b.requests].sort((x,y)=>requestOrder(x)-requestOrder(y)).map(r=><RequestCard key={r.id} r={r} b={b} store={store} readOnly={readOnly} refresh={refresh} open={openId===r.id} setOpen={o=>setOpenId(o?r.id:'')}/>)}</div>
           {!b.requests.length&&<p className="portal-empty">No documents requested yet.</p>}
         </section>}
+        {!gated&&<TeaserReview b={b} store={store} readOnly={readOnly} refresh={refresh}/>}
         {!gated&&<MemorandumReview b={b} store={store} readOnly={readOnly} refresh={refresh}/>}
         {!gated&&<OwnerDataRoom room={room} portalId={portalId} readOnly={readOnly} firm={p.firmName}/>}
         {!gated&&<OwnerOfferComparison store={store} portalId={portalId} readOnly={readOnly} txs={txs}/>}

@@ -34,7 +34,7 @@ export const answerQuestions:[keyof Omit<OwnerAnswers,'portalId'|'updatedAt'>,st
 ];
 export const reviewStatuses=['Waiting for owner','Changes requested','Approved'] as const;
 /** A document the owner reviews before anything is shared with buyers, such as the memorandum. */
-export type OwnerReview={id:string;portalId:string;kind:'cim';version:number;title:string;sections:{key:string;title:string;text:string}[];status:typeof reviewStatuses[number];comments:{section:string;text:string;at:string}[];createdAt:string;decidedAt?:string};
+export type OwnerReview={id:string;portalId:string;kind:'cim'|'teaser';version:number;title:string;sections:{key:string;title:string;text:string;values?:{askingPrice:number;revenue:number;sde:number}}[];status:typeof reviewStatuses[number];comments:{section:string;text:string;at:string}[];createdAt:string;decidedAt?:string};
 /** A sale-ready snapshot the advisor prepared and shared. The report is recomputed from `input` with saleReady.ts, so the owner sees exactly what the advisor reviewed. */
 /** The owner's own mark on one sale-ready fix ("what is holding the price back"). The advisor confirms a Done mark.
  *  A mark never changes a figure: numbers change only when the advisor updates the recast and shares a new page. */
@@ -243,9 +243,9 @@ export function saveAnswers(db:PortalDb,a:Actor,portalId:string,ans:Partial<Omit
   const v:OwnerAnswers={portalId,history:clean(ans.history??old?.history,3000),services:clean(ans.services??old?.services,3000),strengths:clean(ans.strengths??old?.strengths,3000),team:clean(ans.team??old?.team,3000),afterSale:clean(ans.afterSale??old?.afterSale,3000),updatedAt:now()};
   return {...db,answers:[...(db.answers||[]).filter(x=>x.portalId!==portalId),v]};
 }
-export function publishReview(db:PortalDb,a:Actor,portalId:string,r:{kind:'cim';version:number;title:string;sections:{key:string;title:string;text:string}[]}):{db:PortalDb;id:string}{
+export function publishReview(db:PortalDb,a:Actor,portalId:string,r:{kind:'cim'|'teaser';version:number;title:string;sections:{key:string;title:string;text:string;values?:{askingPrice:number;revenue:number;sde:number}}[]}):{db:PortalDb;id:string}{
   firmWriter(a);portalOf(db,portalId);require_(r.sections.length>=1,'Nothing to review.');
-  const v:OwnerReview={id:uid(),portalId,kind:r.kind,version:r.version,title:clean(r.title,160),sections:r.sections.map(x=>({key:clean(x.key,40),title:clean(x.title,120),text:clean(x.text,20000)})),status:'Waiting for owner',comments:[],createdAt:now()};
+  const v:OwnerReview={id:uid(),portalId,kind:r.kind,version:r.version,title:clean(r.title,160),sections:r.sections.map(x=>({key:clean(x.key,40),title:clean(x.title,120),text:clean(x.text,20000),...(x.values?{values:{askingPrice:Number(x.values.askingPrice),revenue:Number(x.values.revenue),sde:Number(x.values.sde)}}:{})})),status:'Waiting for owner',comments:[],createdAt:now()};
   return {db:{...db,reviews:[...(db.reviews||[]).filter(x=>!(x.portalId===portalId&&x.kind===r.kind&&x.status==='Waiting for owner')),v]},id:v.id};
 }
 export function decideReview(db:PortalDb,a:Actor,id:string,decision:'Approved'|'Changes requested',comments:{section:string;text:string}[]):PortalDb{
