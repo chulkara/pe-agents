@@ -373,7 +373,7 @@ const step=async(name,fn)=>{
     if(await saveBtn.count()){
       const fill=async(n,v)=>{const el=buy.locator(`input[name=${n}]`);if(await el.count())await el.fill(v);};
       await fill('name','Alex Morgan (fictional)');await fill('maxPrice','4,000,000');
-      const funds=buy.locator('select[name=funds]');if(await funds.count())await funds.selectOption({index:1});
+      const funds=buy.locator('select[name=funds]');if(await funds.count())await funds.selectOption({index:1});const when=buy.locator('select[name=timeline]');if(await when.count())await when.selectOption('Ready now');
       const exp=buy.locator('textarea[name=experience]');if(await exp.count())await exp.fill('Ten fictional years running field operations for a mechanical contractor.');
       for(const v of ['SBA 7(a) loan','Central Jersey']){const b=buy.locator(`input[value="${v}"]`);if(await b.count())await b.check();}
       await saveBtn.click();await buy.waitForTimeout(800);
