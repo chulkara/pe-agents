@@ -337,3 +337,8 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-price-compare strong{color:var(--ink);font-weight:500}
 .ks-price-compare .ks-fine{display:block;margin-top:6px}
 .ks-price-compare a{color:inherit}
+/* Deal-term filters and the matching tags on listing cards. */
+.ks-filter-terms{border:0;padding:0;margin:0;display:grid;gap:10px}.ks-filter-terms legend{font-size:14px;margin-bottom:8px;padding:0}
+.ks-plate-tags{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.ks-plate-tags li{font-size:12px;line-height:1.3;padding:3px 10px;border-radius:999px;border:1px solid rgba(0,0,0,.2);background:rgba(255,255,255,.55);color:var(--ink)}
+@media (max-width:900px){.ks-filters .ks-filter-terms{grid-column:1/-1}}

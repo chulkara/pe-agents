@@ -63,10 +63,12 @@ export function listingFor(db:BrokerDb,v:Viewer,l:Listing):Listing&{access:Acces
   return {...l,companyId:undefined,portalId:undefined,confidential:open?l.confidential:{businessName:'',city:'',website:'',details:''},access:req?.status||'None'};
 }
 export function publicListings(db:BrokerDb,v:Viewer){return db.listings.filter(l=>v.kind==='advisor'||publicStatuses.includes(l.status)).map(l=>listingFor(db,v,l)).sort((a,b)=>(a.status==='Sold'?1:0)-(b.status==='Sold'?1:0)||(b.publishedAt||b.createdAt).localeCompare(a.publishedAt||a.createdAt));}
-export type ListingFilter={q?:string;state?:'NJ'|'NY'|'';region?:Region|'';focus?:Focus|'';maxPrice?:number;minSde?:number;recurringOnly?:boolean;sort?:'newest'|'price-asc'|'price-desc'|'sde-desc'};
+export type ListingFilter={q?:string;state?:'NJ'|'NY'|'';region?:Region|'';focus?:Focus|'';maxPrice?:number;minSde?:number;recurringOnly?:boolean;sellerFinancing?:boolean;realEstate?:boolean;sort?:'newest'|'price-asc'|'price-desc'|'sde-desc'};
+/** Deal terms a buyer filters on, as the tags on a listing card. Both come from the advisor's listing, never a model. */
+export function listingTags(l:Pick<Listing,'sellerFinancing'|'realEstate'>):string[]{return [...(l.sellerFinancing?['Seller financing']:[]),...(l.realEstate==='Real estate available'?['Real estate available']:[])];}
 export function filterListings<T extends Listing>(list:T[],f:ListingFilter){
   const q=(f.q||'').toLowerCase();
-  const out=list.filter(l=>(!q||[l.headline,l.summary,l.region,l.focus,l.number].join(' ').toLowerCase().includes(q))&&(!f.state||regionState(l.region)===f.state)&&(!f.region||l.region===f.region)&&(!f.focus||l.focus===f.focus)&&(!f.maxPrice||l.askingPrice<=f.maxPrice)&&(!f.minSde||l.sde>=f.minSde)&&(!f.recurringOnly||l.recurringPct>=50));
+  const out=list.filter(l=>(!q||[l.headline,l.summary,l.region,l.focus,l.number,...listingTags(l)].join(' ').toLowerCase().includes(q))&&(!f.sellerFinancing||l.sellerFinancing)&&(!f.realEstate||l.realEstate==='Real estate available')&&(!f.state||regionState(l.region)===f.state)&&(!f.region||l.region===f.region)&&(!f.focus||l.focus===f.focus)&&(!f.maxPrice||l.askingPrice<=f.maxPrice)&&(!f.minSde||l.sde>=f.minSde)&&(!f.recurringOnly||l.recurringPct>=50));
   const s=f.sort||'newest';
   return s==='newest'?out:[...out].sort((a,b)=>s==='price-asc'?a.askingPrice-b.askingPrice:s==='price-desc'?b.askingPrice-a.askingPrice:b.sde-a.sde);
 }

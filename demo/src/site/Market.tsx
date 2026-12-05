@@ -4,7 +4,7 @@ import {ExecutionWorkspace} from '../execution/ExecutionWorkspace';
 import {useEffect,useState,type FormEvent} from 'react';
 import {money,valuationSources} from '../../lib/hvacValuation';
 import {fitsTypicalSba,comparePrice} from '../../lib/listingSignals';
-import {ndaText,regions,focuses,buyerTypes,fundBands,filterListings,regionState,type ListingFilter,type Region,type Focus,type BuyerType,type Funds,type Buyer} from '../../lib/brokerage';
+import {ndaText,regions,focuses,buyerTypes,fundBands,filterListings,listingTags,regionState,type ListingFilter,type Region,type Focus,type BuyerType,type Funds,type Buyer} from '../../lib/brokerage';
 import type {ViewListing} from '../../lib/brokerStore';
 import {href,go,useAsync,useSession,Arrow,type Route} from './BrokerSite';
 import {BuyerDataRoom,OpenedHistory} from './DataRoom';
@@ -40,6 +40,7 @@ export function Nameplate({l}:{l:ViewListing}){
     <div className="ks-plate-top"><span>{l.region}, {regionState(l.region)}</span>{l.sample&&<span className="ks-tag">Sample</span>}{l.status!=='Live'&&<span className="ks-tag ks-tag-dark">{l.status}</span>}</div>
     <h3>{l.headline}</h3>
     <p className="ks-plate-price"><span>Asking price</span>{money(l.askingPrice)}</p>
+    {listingTags(l).length>0&&<ul className="ks-plate-tags" aria-label="Deal terms">{listingTags(l).map(t=><li key={t}>{t}</li>)}</ul>}
     {l.status!=='Sold'&&fitsTypicalSba(l)&&<p className="ks-plate-badge" title="With 10% of the price in cash, the earnings cover typical SBA loan payments. The lender decides.">Fits a typical SBA loan</p>}
     <dl className="ks-plate-data">
       <div><dt>Revenue</dt><dd>{money(l.revenue)}</dd></div>
@@ -52,8 +53,8 @@ export function Nameplate({l}:{l:ViewListing}){
 
 export function ListingsPage({route}:{route:Route}){
   const {store}=useSession();const res=useAsync(()=>store.listings(),[store]);
-  const q=route.query;const [f,setF]=useState<ListingFilter>({q:q.get('q')||'',state:(q.get('state') as 'NJ'|'NY')||'',region:(q.get('region') as Region)||'',focus:(q.get('focus') as Focus)||'',maxPrice:Number(q.get('max'))||0,recurringOnly:q.get('recurring')==='1',sort:(q.get('sort') as ListingFilter['sort'])||'newest'});
-  useEffect(()=>{const p=new URLSearchParams();if(f.q)p.set('q',f.q);if(f.state)p.set('state',f.state);if(f.region)p.set('region',f.region);if(f.focus)p.set('focus',f.focus);if(f.maxPrice)p.set('max',String(f.maxPrice));if(f.recurringOnly)p.set('recurring','1');if(f.sort&&f.sort!=='newest')p.set('sort',f.sort);history.replaceState(null,'','#/listings'+(p.size?'?'+p:''));},[f]);
+  const q=route.query;const [f,setF]=useState<ListingFilter>({q:q.get('q')||'',state:(q.get('state') as 'NJ'|'NY')||'',region:(q.get('region') as Region)||'',focus:(q.get('focus') as Focus)||'',maxPrice:Number(q.get('max'))||0,recurringOnly:q.get('recurring')==='1',sellerFinancing:q.get('financing')==='1',realEstate:q.get('realestate')==='1',sort:(q.get('sort') as ListingFilter['sort'])||'newest'});
+  useEffect(()=>{const p=new URLSearchParams();if(f.q)p.set('q',f.q);if(f.state)p.set('state',f.state);if(f.region)p.set('region',f.region);if(f.focus)p.set('focus',f.focus);if(f.maxPrice)p.set('max',String(f.maxPrice));if(f.recurringOnly)p.set('recurring','1');if(f.sellerFinancing)p.set('financing','1');if(f.realEstate)p.set('realestate','1');if(f.sort&&f.sort!=='newest')p.set('sort',f.sort);history.replaceState(null,'','#/listings'+(p.size?'?'+p:''));},[f]);
   const list=filterListings(res.data||[],f),open=list.filter(l=>l.status!=='Sold'),sold=list.filter(l=>l.status==='Sold'&&!l.sample);
   return <>
     <section className="ks-wrap ks-page-head"><p className="kh-label">Every listing is anonymous</p><h1 className="ks-display ks-display-s">HVAC companies for sale</h1><p>Every listing is anonymous. Create a buyer profile and sign a listing’s confidentiality agreement to request the company name, financials and documents.</p></section>
@@ -65,6 +66,10 @@ export function ListingsPage({route}:{route:Route}){
         <label className="ks-field"><span>Kind of work</span><select value={f.focus} onChange={e=>setF({...f,focus:e.target.value as Focus})}><option value="">Any</option>{focuses.map(x=><option key={x}>{x}</option>)}</select></label>
         <label className="ks-field"><span>Asking price up to</span><select value={f.maxPrice} onChange={e=>setF({...f,maxPrice:+e.target.value})}><option value={0}>Any price</option>{[750000,1500000,3000000,5000000].map(n=><option key={n} value={n}>{money(n)}</option>)}</select></label>
         <label className="ks-check"><input type="checkbox" checked={!!f.recurringOnly} onChange={e=>setF({...f,recurringOnly:e.target.checked})}/>Half or more from service and maintenance</label>
+        <fieldset className="ks-filter-terms"><legend>Deal terms</legend>
+          <label className="ks-check"><input type="checkbox" checked={!!f.sellerFinancing} onChange={e=>setF({...f,sellerFinancing:e.target.checked})}/>Seller financing</label>
+          <label className="ks-check"><input type="checkbox" checked={!!f.realEstate} onChange={e=>setF({...f,realEstate:e.target.checked})}/>Real estate available</label>
+        </fieldset>
         <label className="ks-field"><span>Sort</span><select value={f.sort} onChange={e=>setF({...f,sort:e.target.value as ListingFilter['sort']})}><option value="newest">Newest</option><option value="price-asc">Price, low to high</option><option value="price-desc">Price, high to low</option><option value="sde-desc">Earnings, high to low</option></select></label>
       </form>
       <div>
