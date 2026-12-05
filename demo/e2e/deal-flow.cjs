@@ -46,8 +46,17 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
   assert.match(await adv.locator('#anon-check').innerText(),/“Edison” in headline/);assert.ok(await adv.locator('.adv-listing-form').getByRole('button',{name:'Publish listing'}).isDisabled(),'publish waits for the check');
   assert.equal(await adv.inputValue('.deal-stage select'),'Preparing');await shot(adv,'deal-listing-blocked-1440');
   await adv.getByLabel('Headline').fill('Central Jersey residential HVAC company with 850 maintenance agreements');
-  await adv.locator('.adv-listing-form').getByRole('button',{name:'Publish listing'}).click();await adv.waitForSelector('text=The deal is now Listed');
-  assert.equal(await adv.inputValue('.deal-stage select'),'Listed');step(5,'listing blocked, fixed and published');
+  // The owner approves the public text before it goes live.
+  const pub=()=>adv.locator('.adv-listing-form').getByRole('button',{name:'Publish listing'});
+  assert.ok(await pub().isDisabled(),'publish waits for the owner');assert.match(await adv.locator('#owner-approval').innerText(),/approves it before it goes live/);
+  await adv.getByRole('button',{name:'Send to owner for approval'}).click();await adv.waitForSelector('text=Sent to the owner');
+  assert.match(await adv.locator('#owner-approval').innerText(),/Waiting for Pat Russo to approve version 1/);assert.ok(await pub().isDisabled(),'still waits while the owner reviews');
+  await signer.reload();await signer.waitForSelector('#portal-teaser');const teaser=await signer.locator('#portal-teaser').innerText();
+  assert.match(teaser,/Central Jersey residential HVAC company with 850 maintenance agreements/);assert.match(teaser,/Asking price \$1,950,000/);assert.match(teaser,/Business name: Russo Heating & Air/);
+  await shot(signer,'owner-teaser-review-1440');await signer.getByRole('button',{name:'Approve the public listing'}).click();await signer.waitForSelector('#portal-teaser >> text=You approved version 1');
+  await adv.reload();await adv.waitForSelector('.deal-head h1');await tab('Listing');await adv.waitForSelector('text=You can publish.');
+  await pub().click();await adv.waitForSelector('text=The deal is now Listed');
+  assert.equal(await adv.inputValue('.deal-stage select'),'Listed');step(5,'listing blocked, fixed, approved by the owner and published');
 
   // 6. A buyer signs the NDA on the public site.
   await site.goto(U+'#/listings');await site.waitForTimeout(600);await site.getByText('Central Jersey residential HVAC company with 850').click();await site.waitForTimeout(500);
@@ -124,7 +133,7 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
     await owner.locator('.portal-request-head').first().click().catch(()=>{});await owner.waitForTimeout(300);await shot(owner,'owner-request-open-1440');
     const m=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});const state=await adv.evaluate(()=>({...localStorage}));
     const mp=await m.newPage();watch(mp,'mobile');await mp.addInitScript(s=>{for(const [k,v] of Object.entries(s))localStorage.setItem(k,v);sessionStorage.setItem('kalling-portal-local-owner','pat@russohvac.test');},state);
-    const pages=[['today','#advisor/today'],['deals','#advisor/deals'],['deal-overview','#advisor/deal/'+id+'/Overview'],['deal-recast','#advisor/deal/'+id+'/Valuation%20and%20recast'],['deal-offers','#advisor/deal/'+id+'/Offers'],['owner-home','#owner']];
+    const pages=[['today','#advisor/today'],['deals','#advisor/deals'],['deal-overview','#advisor/deal/'+id+'/Overview'],['deal-recast','#advisor/deal/'+id+'/Valuation%20and%20recast'],['deal-offers','#advisor/deal/'+id+'/Offers'],['deal-listing','#advisor/deal/'+id+'/Listing'],['owner-home','#owner']];
     for(const [name,h] of pages){await mp.goto(U+h);await mp.waitForTimeout(900);const over=await mp.evaluate(()=>document.documentElement.scrollWidth>innerWidth);assert.equal(over,false,'Page-wide overflow on '+name+' at 390px');await shot(mp,name+'-390');}
   }
   console.log('errors:',errs.join(' | ')||'none');await b.close();if(errs.length)process.exitCode=1;

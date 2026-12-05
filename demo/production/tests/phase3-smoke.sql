@@ -7,7 +7,7 @@ do $audit$
 declare
  advisor uuid=gen_random_uuid(); seller uuid=gen_random_uuid(); buyer uuid=gen_random_uuid(); outsider uuid=gen_random_uuid();
  suffix text=replace(gen_random_uuid()::text,'-',''); advisor_mail text; seller_mail text; buyer_mail text;
- firm uuid; portal uuid; request uuid; letter uuid; file_id uuid; listing uuid; buyer_id uuid; access_id uuid; item uuid; review_id uuid; job_id uuid;
+ firm uuid; portal uuid; request uuid; letter uuid; file_id uuid; listing uuid; buyer_id uuid; access_id uuid; item uuid; review_id uuid; secs jsonb; job_id uuid;
  invite text; code text; path text; old_path text; revised uuid; f jsonb; paired jsonb; claimed jsonb; opened jsonb; n integer; body text; nda_hash text;
 begin
  if exists(select 1 from kalling_private.brokerage_settings) then raise exception 'Run this isolated smoke test before configuring the production house firm.'; end if;
@@ -65,6 +65,19 @@ begin
   if n<>0 then raise exception 'Seller can read private extracted source text.'; end if;
   perform set_config('request.jwt.claim.sub',advisor::text,true);
   listing=public.kalling_listing_save(jsonb_build_object('companyId','phase3-smoke','headline','Fictional residential HVAC service company','region','Central Jersey','summary',repeat('Fictional sample for isolated database validation. ',4),'askingPrice',1500000,'revenue',2000000,'sde',300000,'highlights',jsonb_build_array('Service agreements','Residential work','Experienced technicians'),'confidential',jsonb_build_object('businessName','Confidential Test HVAC','city','Edison')));
+  -- The owner has joined, so the listing waits for their approval of the exact public text (migration 20261205110000).
+  begin
+   perform public.kalling_listing_set_status(listing,'Live');
+   raise exception using errcode='PZ021',message='A listing went live before the owner approved its public text.';
+  exception when raise_exception then null; end;
+  select jsonb_build_array(jsonb_build_object('key','headline','title','Headline','text',l.headline),jsonb_build_object('key','summary','title','Summary','text',l.summary),jsonb_build_object('key','reason','title','Reason for sale','text',l.reason),
+   jsonb_build_object('key','highlights','title','Highlights','text',array_to_string(coalesce(l.highlights,'{}'),E'\n')),jsonb_build_object('key','growth','title','Room to grow','text',array_to_string(coalesce(l.growth,'{}'),E'\n')),
+   jsonb_build_object('key','figures','title','Figures buyers see','text','Fictional figures.','values',jsonb_build_object('askingPrice',l.asking_price,'revenue',l.revenue,'sde',l.sde)))
+   into secs from public.kalling_listings l where l.id=listing;
+  review_id=public.kalling_portal_publish_review(portal,jsonb_build_object('kind','teaser','version',1,'title','Your public listing','sections',secs));
+  perform set_config('request.jwt.claim.sub',seller::text,true);
+  perform public.kalling_portal_decide_review(review_id,'Approved','[]'::jsonb);
+  perform set_config('request.jwt.claim.sub',advisor::text,true);
   perform public.kalling_listing_set_status(listing,'Live');
   item=public.kalling_dataroom_save_item(jsonb_build_object('listingId',listing,'portalId',portal,'fileId',file_id,'displayName','Fictional annual statement','folder','Financials','tier','After NDA','allowDownload',false));
   perform public.kalling_dataroom_set_status(listing,'Proposed');
@@ -154,4 +167,4 @@ begin
  exception when sqlstate 'PZ001' then null;
  end;
 end $audit$;
-select jsonb_build_object('status','passed','fixtures_retained',false,'checks',jsonb_build_array('seller engagement gate','unsigned known-ID upload denial','file reservation and RLS upload','signed seller authenticated metadata read','seller signed URL denial','document acceptance and private source text','owner memorandum approval','anonymous listing','NDA approval','logged authenticated download','replacement file reapproval and old-ticket refusal','signed URL denial','buyer and owner revocation','unrelated account isolation','worker version gate','interrupted lease recovery','local-only result contract')) as phase3_validation;
+select jsonb_build_object('status','passed','fixtures_retained',false,'checks',jsonb_build_array('seller engagement gate','unsigned known-ID upload denial','file reservation and RLS upload','signed seller authenticated metadata read','seller signed URL denial','document acceptance and private source text','owner memorandum approval','owner approves public listing text','anonymous listing','NDA approval','logged authenticated download','replacement file reapproval and old-ticket refusal','signed URL denial','buyer and owner revocation','unrelated account isolation','worker version gate','interrupted lease recovery','local-only result contract')) as phase3_validation;
