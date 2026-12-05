@@ -26,7 +26,7 @@
 @page cover{margin:0;@top-left{content:none}@bottom-left{content:none}@bottom-right{content:none}}
 @media print{
   .ks-header,.ks-footer,.buyer-demo,.ks-skip,.ks-guide-actions,.ks-guide-toc,.ks-guide-head{display:none!important}
-  .ks,.ks main{background:#fff!important}
+  html,body,.ks,.ks main{background:#fff!important}
   .ks-guide{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ks-guide-body{display:block;width:auto;padding:0}.ks-guide-main{max-width:none;display:block}
   .ks-guide-page{display:block;break-before:page}

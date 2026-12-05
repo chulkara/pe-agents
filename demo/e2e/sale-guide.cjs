@@ -23,6 +23,7 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
   let printed=false;await p.exposeFunction('__printed',()=>{printed=true;});await p.evaluate(()=>{window.print=()=>window.__printed();});
   await p.getByRole('button',{name:'Download as PDF'}).click();await p.waitForTimeout(200);assert.ok(printed,'the button opens the print window');
   await p.emulateMedia({media:'print'});
+  assert.deepEqual(await p.evaluate(()=>[document.documentElement,document.body].map(e=>getComputedStyle(e).backgroundColor)),['rgb(255, 255, 255)','rgb(255, 255, 255)'],'no page tint prints behind the text');
   for(const sel of ['.ks-header','.ks-footer','.ks-guide-actions','.ks-guide-toc'])assert.ok(!(await p.locator(sel).first().isVisible()),`${sel} is hidden when printed`);
   for(const sel of ['.ks-guide-cover','.ks-guide-contents'])assert.ok(await p.locator(sel).isVisible(),`${sel} prints`);
   assert.ok(await p.$eval('.ks-guide-cover-photo',i=>i.complete&&i.naturalWidth>0),'the title page photo has loaded before printing');
