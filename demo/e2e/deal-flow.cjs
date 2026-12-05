@@ -48,6 +48,12 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
   await adv.getByLabel('Headline').fill('Central Jersey residential HVAC company with 850 maintenance agreements');
   await adv.locator('.adv-listing-form').getByRole('button',{name:'Publish listing'}).click();await adv.waitForSelector('text=The deal is now Listed');
   assert.equal(await adv.inputValue('.deal-stage select'),'Listed');step(5,'listing blocked, fixed and published');
+  // 5b. Once live, an edit that names the town can't be saved either (security audit, Dec 4).
+  await adv.getByLabel('Headline').fill('Edison residential HVAC company with 850 maintenance agreements');
+  const saveLive=adv.locator('.adv-listing-form').getByRole('button',{name:'Save changes'});
+  assert.ok(await saveLive.isDisabled(),'a live listing cannot be saved with identifying text');
+  await adv.getByLabel('Headline').fill('Central Jersey residential HVAC company with 850 maintenance agreements');
+  assert.ok(!(await saveLive.isDisabled()),'clean text can be saved');step('5b','live teaser edits keep the anonymity check');
 
   // 6. A buyer signs the NDA on the public site.
   await site.goto(U+'#/listings');await site.waitForTimeout(600);await site.getByText('Central Jersey residential HVAC company with 850').click();await site.waitForTimeout(500);
