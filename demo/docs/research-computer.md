@@ -25,7 +25,7 @@ The browser submits an approved input snapshot to the Supabase queue. The paired
 
 The [18-check real Mac worker acceptance](mac-worker-validation.md) passed as reported by Karan and corroborated by hosted state. The subsequent [persistent startup/reboot acceptance](persistent-worker.md) also passed its five explicit post-reboot checks and proposal export. Its separate worker completed one local Qwen call in about nine seconds at $0 model API cost. Karan then ran cleanup: that pilot login item was removed and its hosted credential revoked. The original configuration and private checkpoints remain. The pilot is currently stopped, and the proposal still needs human review. See [the current acceptance record](../production/activation/2026-11-16-persistent-worker.json).
 
-Prerequisites are Node 22.13+ and Ollama in local-only mode with `qwen3:4b`. The existing `scripts/local-research.mjs configure-local-only` and `doctor` commands check these.
+Prerequisites are Node 22.13+ and Ollama in local-only mode with `gemma4:12b` (run `ollama pull gemma4:12b` once). Until it is installed, the worker uses `qwen3:4b` and says so in `status`. The existing `scripts/local-research.mjs configure-local-only` and `doctor` commands check these.
 
 Use the [persistent worker acceptance](persistent-worker.md) for the current fictional pilot. It installs `--profile pilot` under `~/Library/Application Support/Kalling/worker-pilot`, registers `com.kalling.worker.pilot`, pairs it separately and tests a process restart. It leaves the pilot online. A second command after a real reboot and sign-in verifies startup at login. The original `~/.kalling-agent/worker.json`, default login item and local-demo port are preserved.
 
@@ -46,7 +46,7 @@ The default profile remains available for a new local-demo installation. An exis
 
 The current worker is `kalling-worker-3`. It supports the existing research, introduction and sale-material drafts, plus optional execution proposals. The database refuses execution work from older workers. Update a managed pilot only while idle, using a complete checked source snapshot and `install --profile pilot`. The installer verifies its existing registration, stages and imports the new runtime before replacement, and restores the prior registration if bootstrap fails. Follow the pilot acceptance instructions before changing its checked model configuration.
 
-`status` lists the model used for each kind. The default is the install model. A larger model can be set per kind in the selected profile's `worker.json`, for example `{"models":{"cim":"qwen3:14b"}}`; allowed models are `qwen3:4b`, `qwen3:8b` and `qwen3:14b`. Pull the model with `ollama pull qwen3:14b` first. See `docs/ai-drafting.md` for what each kind does.
+`status` lists the model used for each kind. The default is the install model. A larger model can be set per kind in the selected profile's `worker.json`, for example `{"models":{"cim":"qwen3:14b"}}`; allowed models are `gemma4:12b`, `qwen3:4b`, `qwen3:8b` and `qwen3:14b`. Pull the model with `ollama pull qwen3:14b` first. See `docs/ai-drafting.md` for what each kind does.
 
 The M1 pilot can retain `qwen3:4b`; the larger model is optional. Execution proposals use reviewed cited passages, not whole original files or restricted lender material. A changed transaction cancels stale work. The model cannot sign, send, change permissions, clear a condition or record completion. Coordination still works while the Mac is offline. See [deal execution](deal-execution.md).
 

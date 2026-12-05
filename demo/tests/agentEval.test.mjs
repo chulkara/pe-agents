@@ -86,7 +86,7 @@ test('a careless agent that reads the budget column and the planted number score
 });
 
 test('trial models run on the test sets only: the worker and its transport still refuse them', async()=>{
-  assert.deepEqual(trialModels,['qwen3.5:9b','gemma4:e4b','gemma4:12b','granite4.2:8b']);
+  assert.deepEqual(trialModels,['qwen3.5:9b','gemma4:e4b','granite4.2:8b']);
   for(const m of trialModels){assert.ok(!localModels.includes(m));
     await assert.rejects(localRequest('/api/chat',{model:m,messages:[]},undefined,async()=>{throw Error('no network in tests');}),/Only an approved local model/);}
   const c=cases.research[0];
@@ -94,8 +94,8 @@ test('trial models run on the test sets only: the worker and its transport still
   const o=await evaluate({model:'qwen3.5:9b',set:'research',only:'r01',cases,request:E.oracleRequest(cases.research,cases.recast)});
   assert.deepEqual([o.research[0].error,o.researchTotal.recall],[undefined,1],'the test-set runner accepts a trial model');
 });
-test('real jobs keep the 3-minute limit; the test sets allow 10 minutes so slower models are scored on quality', async()=>{
-  assert.deepEqual([chatTimeoutMs,evalChatTimeoutMs],[180000,600000]);
+test('real jobs allow 5 minutes per call; the test sets allow 10 minutes so slower models are scored on quality', async()=>{
+  assert.deepEqual([chatTimeoutMs,evalChatTimeoutMs],[300000,600000]);
   const reply=obj=>({ok:true,body:{getReader(){let sent=false;return {read:async()=>sent?{done:true}:(sent=true,{done:false,value:new TextEncoder().encode(JSON.stringify(obj))}),cancel:async()=>{}};}}});
   const slow=async(url,{signal})=>url.endsWith('/api/status')?reply({cloud:{disabled:true}}):new Promise((_,fail)=>signal.addEventListener('abort',()=>fail(Error('aborted'))));
   const started=Date.now();

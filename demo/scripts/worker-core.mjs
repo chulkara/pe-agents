@@ -1,13 +1,13 @@
 import {runLocalExecution} from './local-execution.mjs';
-// Kalling research computer: claims connected assignments, runs them with local Qwen,
+// Kalling research computer: claims connected assignments, runs them with a local model,
 // reports progress, retries safely and serves the local demo on 127.0.0.1 only.
 import {createServer} from 'node:http';
 import {mkdir,readFile,writeFile,rename,readdir,stat,rm,rmdir} from 'node:fs/promises';
 import {join,resolve,dirname,sep} from 'node:path';
-import {runLocalResearch,runLocalOutreach,localModel,localRequest,localRunnerVersion,localSafetyPolicy} from './local-agent-runner.mjs';
+import {runLocalResearch,runLocalOutreach,chooseModel,localRequest,localRunnerVersion,localSafetyPolicy} from './local-agent-runner.mjs';
 import {deployedCloudProject} from '../lib/cloudProject.ts';
 import {runLocalDraft} from './local-drafting.mjs';
-import {localModels} from '../lib/agentProtocol.ts';
+import {localModels,defaultModel,fallbackModel} from '../lib/agentProtocol.ts';
 
 export const workerVersion='kalling-worker-3';
 export const localApiPort=47311;
@@ -64,14 +64,16 @@ export function describeProgress(kind,packet,event,counter){
   return {stage:'running',label,done:counter.done,total,calls:counter.calls,maxCalls:kind==='research'?14:2};
 }
 
-export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),model='qwen3:4b',request=localRequest,cloudFactory=cloudClient,runners={research:runLocalResearch,outreach:runLocalOutreach,recast:runLocalDraft,teaser:runLocalDraft,cim:runLocalDraft,comps:runLocalDraft,execution:runLocalExecution},log=()=>{},timing={}}={}){
+export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),model=defaultModel,fallback=fallbackModel,request=localRequest,cloudFactory=cloudClient,runners={research:runLocalResearch,outreach:runLocalOutreach,recast:runLocalDraft,teaser:runLocalDraft,cim:runLocalDraft,comps:runLocalDraft,execution:runLocalExecution},log=()=>{},timing={}}={}){
   if(localSafetyPolicy!=='local-only-required-v2'||localRunnerVersion!=='local-playbooks-v2')throw Error('Worker safety versions do not match. Update the repository before starting.');
   const t={idle:5000,heartbeat:20000,renew:45000,modelOk:60000,modelRetry:15000,...timing};
   const localDir=join(stateDir,'local-jobs');
-  const state={config:{},configMtime:0,model:{ready:false,detail:'Checking local Qwen…',checkedAt:0,digest:''},cloud:{status:'not-connected',detail:'',lastContact:0,waiting:0},active:null,local:new Map(),started:Date.now(),beat:0,stopped:false};
+  const state={config:{},configMtime:0,model:{ready:false,detail:'Checking the local model…',checkedAt:0,digest:''},cloud:{status:'not-connected',detail:'',lastContact:0,waiting:0},active:null,local:new Map(),started:Date.now(),beat:0,stopped:false};
   let timer=null,loop=Promise.resolve(),cloud=null;
   /** A larger local model can be set per kind in worker.json, for example {"models":{"cim":"qwen3:14b"}}. */
-  const modelFor=(kind)=>{const m=state.config?.models?.[kind];return typeof m==='string'&&localModels.includes(m)?m:model;};
+  // The model in use: the chosen one, or the fallback while the chosen one is not installed. Checked only between jobs.
+  let active=model;
+  const modelFor=(kind)=>{const m=state.config?.models?.[kind];return typeof m==='string'&&localModels.includes(m)?m:active;};
 
   async function loadConfig(force=false){
     let s;try{s=await stat(configPath);}catch(e){if(e.code!=='ENOENT')throw e;state.config={};cloud=null;return;}
@@ -93,9 +95,15 @@ export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),m
   function saveLocal(j){j.updatedAt=new Date().toISOString();state.local.set(j.id,j);const snapshot=JSON.parse(JSON.stringify(j));writes=writes.catch(()=>{}).then(()=>atomic(join(localDir,encodeURIComponent(j.id)+'.json'),snapshot));return writes;}
 
   async function checkModel(){
-    try{const digest=await localModel(model,AbortSignal.timeout(15000),request);if(!state.model.ready)log('Local Qwen ready ('+model+').');state.model={ready:true,detail:'Local '+model+' ready · cloud features disabled',checkedAt:Date.now(),digest};}
-    catch(e){if(state.model.ready||state.model.detail!==e.message)log('Local Qwen unavailable: '+e.message);state.model={ready:false,detail:String(e.message||e).slice(0,280),checkedAt:Date.now(),digest:''};}
+    try{
+      const c=await chooseModel(model,fallback,AbortSignal.timeout(15000),request),note=c.note?' ('+c.note+')':'';
+      if(!state.model.ready||active!==c.model)log('Local model ready ('+c.model+')'+note+'.');
+      active=c.model;state.model={ready:true,detail:'Local '+c.model+' ready · cloud features disabled'+note,checkedAt:Date.now(),digest:c.digest};
+    }
+    catch(e){if(state.model.ready||state.model.detail!==e.message)log('Local model unavailable: '+e.message);state.model={ready:false,detail:String(e.message||e).slice(0,280),checkedAt:Date.now(),digest:''};}
   }
+
+
   function workerState(){return state.active?'busy':state.model.ready?'ready':'model-unavailable';}
   function cloudFailure(e){
     if(e.denied){state.cloud={status:'revoked',detail:'This computer was disconnected from Kalling. Connect it again from Settings.',lastContact:state.cloud.lastContact,waiting:0};log('Cloud access revoked: '+e.message);}
@@ -103,7 +111,7 @@ export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),m
   }
   async function heartbeat(){
     if(!cloud||state.cloud.status==='revoked')return;
-    try{const r=await cloud.heartbeat(state.config.cloud.token,workerState(),state.active?state.active.progress?.label:state.model.detail,model);state.cloud={status:'online',detail:'',lastContact:Date.now(),waiting:Number(r?.waiting)||0,firmName:r?.firm_name,name:r?.name};state.beat=Date.now();}
+    try{const r=await cloud.heartbeat(state.config.cloud.token,workerState(),state.active?state.active.progress?.label:state.model.detail,active);state.cloud={status:'online',detail:'',lastContact:Date.now(),waiting:Number(r?.waiting)||0,firmName:r?.firm_name,name:r?.name};state.beat=Date.now();}
     catch(e){cloudFailure(e);}
   }
 
@@ -142,7 +150,7 @@ export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),m
       }else{const j=state.local.get(job.id);
         if(j.status==='cancelled'){}
         else if(state.stopped){j.status='queued';j.progress={stage:'waiting',label:'Paused while the research computer restarts'};}
-        else if(c.retryable&&(j.attempts||0)<4){j.status='queued';j.availableAt=Date.now()+30000*2**((j.attempts||1)-1);j.error=message;j.progress={stage:'waiting',label:c.model?'Waiting for local Qwen to be ready':'Retrying shortly after an interruption',reason:message};}
+        else if(c.retryable&&(j.attempts||0)<4){j.status='queued';j.availableAt=Date.now()+30000*2**((j.attempts||1)-1);j.error=message;j.progress={stage:'waiting',label:c.model?'Waiting for the local model to be ready':'Retrying shortly after an interruption',reason:message};}
         else{j.status='failed';j.error=message;j.progress={stage:'failed',label:'Could not finish',reason:message};}
         await saveLocal(j);log(`Local ${kind} for ${active.company}: ${j.status} (${message}).`);}
     }finally{clearInterval(renew);state.active=null;void heartbeat();}
@@ -173,7 +181,7 @@ export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),m
     status(){
       const queued=[...state.local.values()].filter(j=>j.status==='queued').length;
       return {app:'kalling-worker',version:workerVersion,startedAt:new Date(state.started).toISOString(),
-        model:{ready:state.model.ready,name:model,detail:state.model.detail,models:Object.fromEntries(['recast','teaser','cim','comps','execution'].map(k=>[k,modelFor(k)]))},kinds:Object.values(playbooks),
+        model:{ready:state.model.ready,name:active,detail:state.model.detail,models:Object.fromEntries(['recast','teaser','cim','comps','execution'].map(k=>[k,modelFor(k)]))},kinds:Object.values(playbooks),
         cloud:{status:state.cloud.status,firmName:state.config.cloud?.firmName||state.cloud.firmName||'',name:state.config.cloud?.name||'',waiting:state.cloud.waiting,detail:state.cloud.detail,lastContact:state.cloud.lastContact?new Date(state.cloud.lastContact).toISOString():null},
         active:state.active?{source:state.active.source,kind:state.active.kind,company:state.active.company,progress:state.active.progress,startedAt:new Date(state.active.startedAt).toISOString()}:null,
         local:{queued}};

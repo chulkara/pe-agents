@@ -87,14 +87,14 @@ export function ConnectComputer({open=false}:{open?:boolean}){
   const load=useCallback(async()=>{if(rt.cloud)setComputers(await rt.cloud.listComputers().catch(()=>[]));},[rt.cloud]);
   useEffect(()=>{void load();},[load]);
   if(rt.local&&!rt.cloud)return <details className="agent-connect" open={open}><summary><Laptop size={15}/>Set up the research computer for this demo</summary>
-    <p>This demo keeps records in this browser and sends research to the Kalling research computer running on this Mac. It runs Qwen locally through Ollama; nothing is sent to a hosted model.</p>
+    <p>This demo keeps records in this browser and sends research to the Kalling research computer running on this Mac. It runs an open model locally through Ollama; nothing is sent to a hosted model.</p>
     <p>One-time setup by the pilot administrator, from the repository’s <strong>demo</strong> folder:</p><code>node --experimental-strip-types scripts/kalling-worker.mjs install</code>
     <p>After that it starts automatically at login. If your browser asks to let this site access apps on this device, allow it. Safari may block this connection; use Chrome, or sign in to a cloud workspace.</p></details>;
   if(!rt.cloud)return null;
   async function connect(){setWorking(true);setError('');setMessage('');try{
     const c=await rt.cloud!.createPairing(name);setCode(c);
     try{const s=await localAgentBackend().pair(c);setMessage(`Connected ${s.cloud.name||'this Mac'} to ${s.cloud.firmName}. It will pick up waiting work within a few seconds.`);setCode('');}
-    catch{setMessage('This browser could not reach a research computer on this Mac. On the computer that runs Qwen, finish setup with the code below (valid 15 minutes).');}
+    catch{setMessage('This browser could not reach a research computer on this Mac. On the computer that runs the local model, finish setup with the code below (valid 15 minutes).');}
     await load();}catch(e){setError(e instanceof Error?e.message:'Could not create a connection code.');}finally{setWorking(false);}}
   return <details className="agent-connect" open={open||!computers.length}><summary><PlugZap size={15}/>Research computers for this firm{computers.length?` · ${computers.length} connected`:''}</summary>
     {computers.map(c=><div className="agent-connect-row" key={c.id}><span><strong>{c.name}</strong><small>{c.last_seen_at?'Last seen '+new Date(c.last_seen_at).toLocaleString():'Not seen yet'}{c.model?' · '+c.model:''}</small></span>{admin&&<button className="text-link" disabled={working} onClick={()=>void (async()=>{setWorking(true);try{await rt.cloud!.revoke(c.id);await load();}catch(e){setError((e as Error).message);}finally{setWorking(false);}})()}>Disconnect</button>}</div>)}
@@ -102,6 +102,6 @@ export function ConnectComputer({open=false}:{open?:boolean}){
     :<p>Ask a firm owner or administrator to connect the research computer.</p>}
     {message&&<p className="studio-notice" role="status">{message}</p>}{error&&<p className="error-banner" role="alert">{error}</p>}
     {code&&<div className="agent-connect-code"><p>Connection code</p><strong>{code}</strong><code>node --experimental-strip-types scripts/kalling-worker.mjs pair {code}</code></div>}
-    <p className="agent-connect-note">The computer receives only assignments for this firm, through a revocable credential. It runs Qwen locally; there is no hosted model or API charge. Install it once with <code>scripts/kalling-worker.mjs install</code>.</p>
+    <p className="agent-connect-note">The computer receives only assignments for this firm, through a revocable credential. It runs an open model locally; there is no hosted model or API charge. Install it once with <code>scripts/kalling-worker.mjs install</code>.</p>
   </details>;
 }

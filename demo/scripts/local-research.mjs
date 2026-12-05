@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import {readPacket,runLocalResearch,runLocalOutreach,localModel,localSafetyPolicy,localRunnerVersion} from './local-agent-runner.mjs';
-import {localModels} from '../lib/agentProtocol.ts';
+import {readPacket,runLocalResearch,runLocalOutreach,chooseModel,localSafetyPolicy,localRunnerVersion} from './local-agent-runner.mjs';
+import {localModels,defaultModel,fallbackModel} from '../lib/agentProtocol.ts';
 import {mkdir,readFile,writeFile,rename} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
@@ -20,10 +20,11 @@ try{
   }else if(command==='doctor'){
     if(args.length)throw Error('doctor takes no arguments.');
     console.log('Checking local Ollama at 127.0.0.1:11434; no hosted provider is contacted.');
-    const digest=await localModel('qwen3:4b',controller.signal);console.log('Verified running Ollama: cloud features disabled.');console.log('Local qwen3:4b available. Digest: '+digest);console.log('Ready. No inference request was made.');
+    const c=await chooseModel(defaultModel,fallbackModel,controller.signal);console.log('Verified running Ollama: cloud features disabled.');if(c.note)console.log(c.note+'.');console.log('Local '+c.model+' available. Digest: '+c.digest);console.log('Ready. No inference request was made.');
   }else if(command==='run'){
-    const file=args.shift();if(!file)throw Error('Supply the exported assignment JSON path.');let model='qwen3:4b';
-    if(args.length){if(args.length!==2||args[0]!=='--model'||!localModels.includes(args[1]))throw Error('Only --model qwen3:4b or --model qwen3:8b is supported.');model=args[1];}
+    const file=args.shift();if(!file)throw Error('Supply the exported assignment JSON path.');let model='';
+    if(args.length){if(args.length!==2||args[0]!=='--model'||!localModels.includes(args[1]))throw Error('Use --model with one of: '+localModels.join(', ')+'.');model=args[1];}
+    if(!model){const c=await chooseModel(defaultModel,fallbackModel,controller.signal);model=c.model;if(c.note)console.log(c.note+'.');}
     const packet=await readPacket(file),run=packet.playbook==='local-outreach-v1'?runLocalOutreach:runLocalResearch,out=await run(packet,{model,signal:controller.signal,onProgress:p=>console.log(p.step?`${p.step} · ${p.status}`:p.status)});
     console.log('Import this result into Kalling:\n'+out.path);console.log('Model API charge: $0. Hardware, electricity and internet are excluded.');
   }else throw Error('Unknown command.\n'+help);

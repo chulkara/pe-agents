@@ -28,7 +28,7 @@ export function summarizeComputers(list:Computer[],now=Date.now()):ComputerView{
   const pick=live.find(c=>c.state==='ready')||live.find(c=>c.state==='busy')||live[0];
   if(!pick){const last=list.map(c=>c.last_seen_at).filter(Boolean).sort().at(-1)||undefined;return {state:'offline',name:list[0].name,detail:'Your research computer is offline or asleep. Work waits and starts automatically when it reconnects.',lastSeen:last,count:list.length};}
   const state:ComputerState=pick.state==='busy'?'busy':pick.state==='model-unavailable'?'model-unavailable':pick.state==='ready'?'online':'online';
-  return {state,name:pick.name,version:pick.version||undefined,detail:state==='model-unavailable'?'Online, but local Qwen is not ready on this computer. Work waits until it is.':state==='busy'?'Working on an assignment now.':'Ready.',lastSeen:pick.last_seen_at||undefined,count:list.length};
+  return {state,name:pick.name,version:pick.version||undefined,detail:state==='model-unavailable'?'Online, but the local model is not ready on this computer. Work waits until it is.':state==='busy'?'Working on an assignment now.':'Ready.',lastSeen:pick.last_seen_at||undefined,count:list.length};
 }
 
 type Row={id:string;assignment_id:string;kind:AgentKind;status:JobStatus;progress:JobProgress|null;attempts:number;max_attempts:number;last_error:string|null;created_at:string;updated_at:string;result:string|null};
@@ -68,7 +68,7 @@ export function localAgentBackend(base=localWorkerUrl,fetchImpl:typeof fetch=(..
     async status(){return request<LocalStatus>('/v1/status',undefined,2500);},
     async computer():Promise<ComputerView>{
       try{const s=await backend.status();if(s.app!=='kalling-worker')throw Error();const name='This Mac';
-        if(!s.model.ready)return {state:'model-unavailable',name,version:s.version,detail:'The research computer is running, but local Qwen is not ready: '+s.model.detail,count:1};
+        if(!s.model.ready)return {state:'model-unavailable',name,version:s.version,detail:'The research computer is running, but the local model is not ready: '+s.model.detail,count:1};
         return {state:s.active?'busy':'online',name,version:s.version,detail:s.active?'Working on '+s.active.company+'.':'Ready · '+s.model.name+' on this Mac',count:1};}
       catch{return {state:'unreachable',name:'',detail:'The Kalling research computer is not reachable from this browser.',count:0};}
     },
@@ -87,7 +87,7 @@ export function describeJob(job:JobView|undefined,computer:ComputerView,kind:Age
   if(!job)return {tone:'neutral',title:'Not started',detail:''};
   const away=['offline','not-connected','unreachable'].includes(computer.state),noModel=computer.state==='model-unavailable';
   switch(job.status){
-    case 'queued':return away||noModel?{tone:'waiting',title:'Waiting for the research computer',detail:(noModel?'The computer is online but local Qwen is not ready. ':computer.state==='not-connected'?'No research computer is connected yet. ':'The research computer is offline. ')+'This starts automatically once it is available. You can close this page.'}:{tone:'progress',title:'Starting',detail:'The research computer will pick this up in a few seconds.'};
+    case 'queued':return away||noModel?{tone:'waiting',title:'Waiting for the research computer',detail:(noModel?'The computer is online but the local model is not ready. ':computer.state==='not-connected'?'No research computer is connected yet. ':'The research computer is offline. ')+'This starts automatically once it is available. You can close this page.'}:{tone:'progress',title:'Starting',detail:'The research computer will pick this up in a few seconds.'};
     case 'running':{const p=job.progress,stale=away;return {tone:stale?'waiting':'progress',title:stale?'Paused — the research computer went offline':p.label||'Working',detail:stale?'It resumes from its last saved step when the computer reconnects.':[p.total?`Step ${Math.min((p.done||0)+1,p.total)} of ${p.total}`:'',job.attempts>1?`attempt ${job.attempts} of ${job.maxAttempts}`:''].filter(Boolean).join(' · ')};}
     case 'retry':return {tone:'waiting',title:'Interrupted — retrying automatically',detail:(job.progress.reason||job.error||'The last attempt did not finish.')+' Saved steps are kept.'};
     case 'succeeded':return {tone:'done',title:kind==='research'?'Research returned for your review':'Draft returned for your review',detail:'Nothing has been accepted or sent. Check it below.'};
