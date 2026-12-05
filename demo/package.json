@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "guide:pdf": "node scripts/guide-pdf.mjs",
     "build": "node scripts/copy-worker.mjs && tsc --noEmit && vite build",
     "test": "node --experimental-strip-types --test --test-concurrency=2 tests/*.test.mjs production/tests/*.test.mjs",
     "preview": "vite preview",
@@ -28,7 +29,8 @@
     "eval:agents": "node --experimental-strip-types scripts/agent-eval.mjs",
     "e2e:signals": "node e2e/listing-signals.cjs",
     "e2e:fixes": "node e2e/fix-marks.cjs",
-    "e2e:review": "node e2e/review-form.cjs"
+    "e2e:review": "node e2e/review-form.cjs",
+    "e2e:guide": "node e2e/sale-guide.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",

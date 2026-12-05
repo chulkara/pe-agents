@@ -32,6 +32,8 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 26 | Listing signals: SBA fit badge on cards, price check on the listing page | Claude | `claude/listing-badges-20261205` | Done | #66 (merged) | Codex | Karan, Dec 5: ideas from BizBuySell; computed in code from the listing's own figures |
 | 28 | Owner marks sale-ready fixes started or done; advisor confirms | Claude | `claude/owner-fix-marks-20261205` | Done | #68 (merged; database update waiting for Karan) | Codex | Karan, Dec 5: from Shopify's setup checklist; database update `20261205090000` for Karan to apply |
 | 32 | Review form: call or email, a time to call, and amounts like "$2.5 million" | Claude | `claude/review-form-contact-20261205` | In review | #72 | Codex | Karan, Dec 5: idea 3 of 6, from Iconic and Baton; database update `20261205130000` |
+| 35 | Downloadable guide to selling an HVAC company in NJ and NY, sourced | Claude | `claude/sale-guide-20261205` | In review | #75 | Codex | Karan, Dec 5: idea 6 of 6, from Nexus Bridge and Baton; no database change |
+| 36 | Sale guide where owners wait (thank-you message, owner portal) and a print-ready PDF for letters | Claude | `claude/guide-links-20261205` | In review | #76 | Codex | Karan, Dec 5; stacked on #75; no database change |
 
 Shipped from this board: Monday polish (#29), Polish sprint: one owner path, flawless on a phone (#36, #39, #40, #41; database updates applied Nov 28), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, database update confirmed Nov 28). Next for sourcing: real license data. See the master document.
 

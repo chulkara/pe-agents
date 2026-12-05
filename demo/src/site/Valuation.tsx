@@ -87,12 +87,12 @@ export function ValuePage(){
           <AddBackFinder inputs={inputs} onApply={t=>setInputs(x=>({...x,addBacks:(x.addBacks||0)+t}))}/>
           <h2>What would raise it</h2>
           <ul className="ks-ready">{v.readiness.map(r=><li key={r.label}><span>{r.label}</span><span className="ks-meter" aria-label={`${r.score} of 5`}>{[1,2,3,4,5].map(n=><i key={n} className={n<=r.score?'on':''}/>)}</span>{r.score<4&&<small>{r.tip}</small>}</li>)}</ul>
-          <p className="ks-fine">This estimate uses public industry ranges. It is not an appraisal or an offer. Sources: {valuationSources.map((s,i)=><a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.title}{i<valuationSources.length-1?'; ':''}</a>)}.</p>
+          <p className="ks-fine">This estimate uses Kalling’s starting ranges for HVAC companies, adjusted for your answers. It is not an appraisal or an offer. License rules: {valuationSources.map((s,i)=><a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.title}{i<valuationSources.length-1?'; ':''}</a>)}.</p>
         </>}
       </aside>
     </div>
     <section className="ks-wrap ks-review" id="review">
-      {sent?<div className="ks-thanks" role="status"><h2>Thank you, {sent}.</h2><p>{thanksLine(sentPref)} The conversation is confidential, and there’s no obligation.</p></div>
+      {sent?<div className="ks-thanks" role="status"><h2>Thank you, {sent}.</h2><div><p>{thanksLine(sentPref)} The conversation is confidential, and there’s no obligation.</p><p>While you wait, our free guide covers what to gather, how licenses and state tax filings work in a sale, and how buyers pay.</p><div className="ks-actions"><a className="ks-btn" href={href('/guide')}>Read the guide to selling in NJ and NY<Arrow/></a></div></div></div>
       :<form onSubmit={submit} className="ks-review-form"><div><h2>Get a confidential review</h2><p>An advisor checks your numbers against recent HVAC sales and tells you what buyers will ask about and whether now is a good time to sell. There’s no fee or obligation, and your employees, customers and competitors won’t hear about it.</p></div>
         <div className="ks-review-fields">
           <label className="ks-field"><span>Your name</span><input name="name" required autoComplete="name"/></label>

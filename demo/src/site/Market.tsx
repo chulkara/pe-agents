@@ -4,7 +4,7 @@ import {parseAmount} from '../../lib/amounts';
 import {OfferBuilder} from '../buyer/OfferBuilder';
 import {ExecutionWorkspace} from '../execution/ExecutionWorkspace';
 import {useEffect,useState,type FormEvent} from 'react';
-import {money,valuationSources} from '../../lib/hvacValuation';
+import {money} from '../../lib/hvacValuation';
 import {fitsTypicalSba,comparePrice} from '../../lib/listingSignals';
 import {ndaText,regions,focuses,buyerTypes,fundBands,filterListings,regionState,type ListingFilter,type Region,type Focus,type BuyerType,type Funds,type Buyer} from '../../lib/brokerage';
 import type {ViewListing} from '../../lib/brokerStore';
@@ -34,7 +34,7 @@ function Matches({buyer,listings,exclude}:{buyer:Buyer;listings:ViewListing[];ex
 function PriceCompare({l}:{l:ViewListing}){
   const c=comparePrice(l);if(!c||c.position==='above')return null;
   const where=c.position==='below'?'below that range':'within that range';
-  return <p className="ks-price-compare"><strong>How this price compares.</strong> The asking price is {c.multiple}× earnings. Kalling’s starting range for HVAC companies this size ({c.band.replace(' (',', ').replace(')','')}) is {c.low}× to {c.high}×, before adjusting for recurring revenue, the team and the owner’s role. This price is {where}. <span className="ks-fine">Ranges follow public HVAC valuation guides: {valuationSources.filter(x=>x.url.includes('valuation')).map(x=><a key={x.url} href={x.url} target="_blank" rel="noreferrer">{x.title}</a>)}.</span></p>;
+  return <p className="ks-price-compare"><strong>How this price compares.</strong> The asking price is {c.multiple}× earnings. Kalling’s starting range for HVAC companies this size ({c.band.replace(' (',', ').replace(')','')}) is {c.low}× to {c.high}×, before adjusting for recurring revenue, the team and the owner’s role. This price is {where}.</p>;
 }
 
 export function Nameplate({l}:{l:ViewListing}){
