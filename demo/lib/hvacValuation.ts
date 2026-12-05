@@ -28,6 +28,9 @@ export const money=(n:number)=>n>=1e6?'$'+(n/1e6).toFixed(n>=1e7?1:2).replace(/\
 
 export function sellerDiscretionaryEarnings(i:Pick<HvacInputs,'ownerPay'|'netProfit'|'addBacks'>){return Math.max(0,(i.ownerPay||0)+(i.netProfit||0)+(i.addBacks||0));}
 
+/** Starting SDE multiple range by size, before adjustments. Shared by the estimate and the listing price check. */
+export function sizeBand(sde:number){return sde<250000?{label:'Owner-operated (SDE under $250K)',lo:2.2,hi:3.0}:sde<750000?{label:'Established (SDE $250K to $750K)',lo:2.8,hi:3.6}:sde<2000000?{label:'Scaled (SDE $750K to $2M)',lo:3.4,hi:4.4}:{label:'Platform-ready (SDE over $2M)',lo:4.0,hi:5.2};}
+
 export function estimateHvacValue(i:HvacInputs):Valuation{
   const sde=sellerDiscretionaryEarnings(i),warnings:string[]=[];
   if(!(i.revenue>0))throw Error('Enter last year’s revenue.');
@@ -36,7 +39,7 @@ export function estimateHvacValue(i:HvacInputs):Valuation{
   if(margin>0.45)warnings.push('Earnings above 45% of revenue are unusual for HVAC. Buyers will ask to see how add-backs were calculated.');
   if(margin<0.06)warnings.push('Earnings below 6% of revenue usually mean value is driven by assets and the customer list rather than profit.');
   // Size band: small owner-operated shops trade at lower multiples than companies with management.
-  const band=sde<250000?{label:'Owner-operated (SDE under $250K)',lo:2.2,hi:3.0}:sde<750000?{label:'Established (SDE $250K to $750K)',lo:2.8,hi:3.6}:sde<2000000?{label:'Scaled (SDE $750K to $2M)',lo:3.4,hi:4.4}:{label:'Platform-ready (SDE over $2M)',lo:4.0,hi:5.2};
+  const band=sizeBand(sde);
   const adj:Adjustment[]=[];
   const add=(label:string,effect:number,why:string)=>{if(Math.abs(effect)>=0.05)adj.push({label,effect:Math.round(effect*100)/100,why});};
   add('Recurring service revenue',clamp((i.maintenancePct-40)/100*1.6,-0.5,0.8),`${Math.round(i.maintenancePct)}% of revenue from service and maintenance. Buyers pay more for predictable, repeat revenue than for one-off installs.`);
