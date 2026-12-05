@@ -35,4 +35,10 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
   await p.emulateMedia({media:'screen'});for(const sel of ['.ks-guide-cover','.ks-guide-contents'])assert.ok(!(await p.locator(sel).isVisible()),`${sel} is for the printed copy only`);
   const m=await b.newPage({...devices['iPhone 13']});m.on('pageerror',e=>errs.push(e.message));await m.goto(U+'#/guide');await m.waitForSelector('.ks-guide-table');
   assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth),390,'the guide fits a phone');if(OUT)await m.screenshot({path:OUT+'/sale-guide-390.png',fullPage:true});
+  // Owners find it where they wait: after asking for a review, and on the first screen of their portal.
+  const site=await ctx.newPage();site.on('pageerror',e=>errs.push(e.message));await require('./helpers.cjs').submitLead(site,U);
+  await site.locator('.ks-thanks').getByRole('link',{name:'Read the guide to selling in NJ and NY'}).click();await site.waitForSelector('.ks-guide');
+  const portal=await b.newPage({...devices['iPhone 13']});portal.on('pageerror',e=>errs.push(e.message));await portal.goto(U+'#sample');await portal.waitForSelector('.oh');
+  const g=portal.locator('.oh-guide a');assert.equal(await g.getAttribute('href'),'#/guide');assert.equal(await g.getAttribute('target'),'_blank');
+  assert.equal(await portal.evaluate(()=>document.documentElement.scrollWidth),390,'the portal still fits a phone');
   assert.deepEqual(errs,[]);console.log('sale guide: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});
