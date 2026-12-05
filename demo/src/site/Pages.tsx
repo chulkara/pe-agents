@@ -214,7 +214,7 @@ export function SellPage(){
     <section className="kh-wrap kh-sec kh-widewrap" aria-label="The owner portal"><OwnerStage/>
       <div className="kh-center-foot"><p>Once you sign, everything about your sale lives in one private portal: interested buyers, the records still needed and why, and your next step.</p></div></section>
     <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>Five steps</h2><p>Usually six to nine months. You decide at every step.</p></div><div><Steps long/></div></section>
-    <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>What to gather</h2><p>You don’t need all of it on day one. Your owner portal asks for each item, explains why, and saves as you go.</p></div>
+    <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>What to gather</h2><p>You don’t need all of it on day one. Your owner portal asks for each item, explains why, and saves as you go.</p><p><a className="ks-link" href={href('/guide')}>Read the guide to selling in New Jersey and New York</a>, with licenses, state tax filings and financing.</p></div>
       <ul className="kh-bento-tiles kh-gather" aria-label="Records buyers ask for">
         {['Three years of profit and loss statements and business tax returns','This year’s statements to date','Maintenance agreements, with renewal dates','Your ten largest customers by revenue (names can be hidden)','Licenses, EPA certifications and insurance certificates','Vehicles and major equipment, owned or leased','Your lease, or deed if you own the building','A team list with roles and tenure, no Social Security numbers'].map(t=><li key={t}><FileCheck size={16} strokeWidth={2} aria-hidden="true"/><b>{t}</b></li>)}
       </ul></section>
