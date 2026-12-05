@@ -1,5 +1,7 @@
 // Marketplace pieces used on the Buyers, Listings and Offers pages and inside the Deal Room.
-import {useEffect,useMemo,useState,type FormEvent} from 'react';
+import {useContext,useEffect,useMemo,useState,type FormEvent} from 'react';
+import {teaserSections,teaserState,teaserGate} from '../../lib/teaserReview';
+import {PortalContextRef} from '../OwnerPortalAdmin';
 import {checkTeaser,blocking,applySuggestion,type Finding} from '../../lib/anonymity';
 import {regions,focuses,fundsChecks,publishProblems,regionState,type Listing,type Buyer,type Offer,type Region,type Focus,type FundsCheck,type ListingStatus} from '../../lib/brokerage';
 import {money} from '../../lib/hvacValuation';
@@ -102,7 +104,7 @@ function draftFor(l:Listing|undefined,c?:Company):Draft{
 }
 /** Listing builder with a live preview and the anonymity check inline. Publishing waits for the check. */
 export function ListingEditor({listing,company,companies,onSaved,onPublished,onCancel,incoming,onChange}:{listing?:Listing;company?:Company;companies?:Company[];onSaved?:(id:string)=>void;onPublished?:(l:Listing)=>void;onCancel?:()=>void;incoming?:{fields:Partial<Draft>;all:boolean;nonce:number};onChange?:(x:Draft)=>void}){
-  const {act,busy,canWrite,store}=useAdvisor();
+  const {act,busy,canWrite,store,portals,reloadPortals}=useAdvisor(),pctx=useContext(PortalContextRef);
   const [x,setX]=useState<Draft>(()=>draftFor(listing,company)),[saved,setSaved]=useState('');
   const set=<K extends keyof Draft>(k:K,v:Draft[K])=>{setX(p=>({...p,[k]:v}));setSaved('');};
   const conf=(k:keyof Listing['confidential'],v:string)=>{setX(p=>({...p,confidential:{...p.confidential,[k]:v}}));setSaved('');};
@@ -115,6 +117,10 @@ export function ListingEditor({listing,company,companies,onSaved,onPublished,onC
   const findings=useMemo(()=>checkTeaser({headline:x.headline,summary:x.summary,reason:x.reason,highlights:x.highlights,growth:x.growth},{businessName:x.confidential.businessName,ownerName:x.confidential.ownerName||company?.owner,city:x.confidential.city,website:x.confidential.website,region:x.region,...(company?anonExtra(company):{})}),[x,company]);
   const blocks=blocking(findings),warns=findings.filter(f=>f.severity==='warn'),unchecked=warns.filter(f=>(checked[f.kind+f.text]||'').trim().length<3);
   const problems=[...publishProblems(full).filter(p=>!/^The public text mentions/.test(p)),...blocks.map(f=>`“${f.text}” in ${f.field}: ${f.why}`),...unchecked.map(f=>`Check “${f.text}” in ${f.field} and add a note.`)],live=listing?.status==='Live'||listing?.status==='Under LOI';
+  const pe=x.companyId?portals[x.companyId]:undefined,reviews=pe?.bundle?.reviews||[];
+  const ownerGate=teaserGate(full,pe?[pe.portal]:[],reviews),ownerState=pe?.portal.status==='Active'&&pe.portal.acceptedAt?teaserState(reviews,full):null;
+  const [sending,setSending]=useState(false),[sendErr,setSendErr]=useState('');
+  async function sendToOwner(){if(!pe||!pctx.store)return;setSending(true);setSendErr('');try{const next=Math.max(0,...reviews.filter(r=>r.kind==='teaser').map(r=>r.version))+1;if(listing)await store.saveListing({...x,id:listing.id});await pctx.store.publishReview(pe.portal.id,{kind:'teaser',version:next,title:'Your public listing',sections:teaserSections(full)});await reloadPortals();setSaved('Sent to the owner. You can publish once they approve.');}catch(e){setSendErr((e as Error).message);}finally{setSending(false);}}
   const fixField=(f:Finding)=>{const k=f.field as 'headline'|'summary'|'reason'|'highlights'|'growth';const v=x[k];set(k,(Array.isArray(v)?v.map(t=>applySuggestion(t,f,x.region)):applySuggestion(v as string,f,x.region)) as never);};
   async function save(){let id='';const ok=await act(async()=>{id=await store.saveListing({...x,id:listing?.id});});if(ok){setSaved('Saved as a draft.');onSaved?.(id);}return ok?id:'';}
   async function publish(){const id=listing?.id||await save();if(!id)return;const ok=await act(async()=>{if(listing)await store.saveListing({...x,id});await store.setStatus(id,'Live');});if(ok){setSaved('Published. The listing is live on the public site.');onPublished?.({...full,id,status:'Live'});}}
@@ -135,7 +141,7 @@ export function ListingEditor({listing,company,companies,onSaved,onPublished,onC
         <div className="adv-grid3"><Field label="Business name"><input value={x.confidential.businessName} onChange={e=>conf('businessName',e.target.value)}/></Field><Field label="Owner’s name"><input value={x.confidential.ownerName||''} onChange={e=>conf('ownerName',e.target.value)}/></Field><Field label="City"><input value={x.confidential.city} onChange={e=>conf('city',e.target.value)}/></Field><Field label="Website"><input value={x.confidential.website} onChange={e=>conf('website',e.target.value)}/></Field></div>
         <Field label="Details for approved buyers"><textarea rows={3} value={x.confidential.details} onChange={e=>conf('details',e.target.value)} maxLength={5000} placeholder="Address, owner background, data room link, what the memorandum covers"/></Field>
       </fieldset>
-      {canWrite&&<div className="adv-buttons"><Button disabled={busy}>Save draft</Button>{!live&&<Button type="button" tone="primary" disabled={busy||problems.length>0} onClick={()=>void publish()} aria-describedby="anon-check">Publish listing</Button>}{live&&<StatusPill tone="green">{listing?.status}</StatusPill>}{onCancel&&<Button type="button" tone="quiet" onClick={onCancel}>Close</Button>}</div>}
+      {canWrite&&<div className="adv-buttons"><Button disabled={busy}>Save draft</Button>{!live&&<Button type="button" tone="primary" disabled={busy||problems.length>0||!!ownerGate} onClick={()=>void publish()} aria-describedby="anon-check owner-approval">Publish listing</Button>}{live&&<StatusPill tone="green">{listing?.status}</StatusPill>}{onCancel&&<Button type="button" tone="quiet" onClick={onCancel}>Close</Button>}</div>}
       <p className="adv-muted" aria-live="polite">{saved}</p>
     </form>
     <aside className="adv-listing-side">
@@ -143,6 +149,14 @@ export function ListingEditor({listing,company,companies,onSaved,onPublished,onC
         {problems.length?<ul>{publishProblems(full).filter(p=>!/^The public text mentions/.test(p)).map(p=><li key={p}>{p}</li>)}</ul>:<p>The teaser has the essentials and nothing in it identifies the business: no name, owner, town, address, phone, email, website or license number.</p>}
         {blocks.length>0&&<ul className="anon-findings">{blocks.map((f,i)=><li key={i}><strong>“{f.text}”</strong> in {f.field}. {f.why} {f.suggestion}{canWrite&&['town','business','owner'].includes(f.kind)&&<> <button type="button" className="text-link" onClick={()=>fixField(f)}>Use suggestion</button></>}</li>)}</ul>}
         {warns.length>0&&<div className="anon-warns"><p><strong>Check these</strong></p>{warns.map((f,i)=><label key={i} className="anon-warn"><span>“{f.text}” in {f.field}. {f.why} {f.suggestion}</span><input aria-label={'I checked “'+f.text+'”: note'} placeholder="I checked this: note" value={checked[f.kind+f.text]||''} onChange={e=>setChecked(c=>({...c,[f.kind+f.text]:e.target.value}))}/></label>)}</div>}</section>
+      {ownerState&&<section id="owner-approval" className={'adv-check-panel '+(ownerGate?'bad':'ok')} aria-live="polite"><h3>Owner approval</h3>
+        {ownerState.kind==='none'&&<p>{pe!.portal.ownerName||'The owner'} sees the public text in their portal and approves it before it goes live.{problems.length>0&&' Fix the items above first.'}</p>}
+        {ownerState.kind==='waiting'&&<p>Waiting for {pe!.portal.ownerName||'the owner'} to approve version {ownerState.version}. If you change the text, send it again.</p>}
+        {ownerState.kind==='changes'&&<><p>{pe!.portal.ownerName||'The owner'} asked for changes to version {ownerState.version}:</p><ul>{ownerState.comments.map((c,i)=><li key={i}><strong>{c.section}</strong>: {c.text}</li>)}</ul><p>Make the changes, then send the updated text.</p></>}
+        {ownerState.kind==='approved'&&(ownerState.current?<p>{pe!.portal.ownerName||'The owner'} approved this text (version {ownerState.version}). You can publish.</p>:<p>The text or figures changed after {pe!.portal.ownerName||'the owner'} approved version {ownerState.version}. Send the new text for approval.</p>)}
+        {canWrite&&ownerGate&&ownerState.kind!=='waiting'&&<Button type="button" disabled={busy||sending||problems.length>0||!pctx.store} onClick={()=>void sendToOwner()}>{ownerState.kind==='none'?'Send to owner for approval':'Send the updated text'}</Button>}
+        {canWrite&&ownerState.kind==='waiting'&&<Button type="button" tone="quiet" disabled={busy||sending||problems.length>0||!pctx.store} onClick={()=>void sendToOwner()}>Send the latest text</Button>}
+        {sendErr&&<p className="error-banner" role="alert">{sendErr}</p>}</section>}
       <div className="ks adv-preview" onClickCapture={e=>e.preventDefault()}><p className="adv-muted">Public card</p><PreviewCard l={full}/>
         <p className="adv-muted">Listing page</p><div className="adv-preview-page"><p className="adv-preview-meta">{full.region}, {regionState(full.region)}. {full.focus}.</p><h3>{full.headline||'Your headline'}</h3><p>{full.summary||'The summary appears here.'}</p>{full.highlights.length>0&&<ul>{full.highlights.map(h=><li key={h}>{h}</li>)}</ul>}<p className="adv-muted">The business name, city and documents stay hidden until you approve a buyer.</p></div></div>
     </aside>
