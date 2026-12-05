@@ -63,6 +63,9 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   assert.match(await p.locator('.kb3-compare').innerText(),/your own lawyer and accountant/);
   // Whoever is buying: the four kinds of buyer the profile asks about.
   assert.deepEqual(await p.locator('.kb3-kinds h3').allInnerTexts(),['Owner-operator','Search fund','Strategic HVAC operator','Private equity / family office']);
+  // One way to start, not one per card (Karan, Dec 4)
+  assert.equal(await p.locator('.kb3-kinds .kb3-card a').count(),0,'the buyer-type cards carry no repeated link');
+  assert.equal(await p.locator('.kb3-kinds .kb2-head a').innerText(),'Create a buyer profile','one link in the section head');
   // The paperwork, in order (after a shredder animation): scrolling pulls the crowd of papers into the Kalling machine
   // and a signed closing summary comes out underneath; scrolling back puts the papers back.
   const at=async t=>{await p.evaluate(t=>{const tr=document.querySelector('.kp-track'),st=document.querySelector('.kp');const r=tr.getBoundingClientRect();

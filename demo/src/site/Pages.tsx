@@ -177,7 +177,7 @@ export function HomePage(){
       <EndCall title="Here to help you find your Kalling." text="Selling the company you built, or buying your next one. Start with a free estimate in about two minutes. Nobody sees your numbers unless you ask."/>
     </section>
 
-    <div className={'kh-pill'+(pill?' on':'')} aria-hidden={!pill}><span className="kh-pill-text">Free valuation in about two minutes</span><a href={href('/value')} tabIndex={pill?0:-1}><span className="kh-pill-long">Start</span><span className="kh-pill-short">Free valuation</span></a></div>
+    <div className={'kh-pill'+(pill?' on':'')} aria-hidden={!pill}><span className="kh-pill-text">Free valuation in about two minutes</span><a href={href('/value')} tabIndex={pill?0:-1}><span className="kh-pill-long">Start</span><span className="kh-pill-short">Free valuation</span><span className="kh-pill-tiny">Valuation</span></a></div>
   </div>;
 }
 
