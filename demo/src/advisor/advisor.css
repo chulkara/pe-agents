@@ -236,3 +236,4 @@
 .src-letter textarea{font:15px/1.55 var(--k-font);width:100%}
 @media (max-width:760px){.src-bar{grid-template-columns:1fr}}
 .adv-card-none{font:500 14px var(--k-ui);color:var(--k-grey-1)}
+.bm-who small.bm-when.now{color:var(--k-green,#2f6b4f);font-weight:500}

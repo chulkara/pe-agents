@@ -1,7 +1,7 @@
 // Two-way matching between buyer profiles and listings. Code ranks every pair from what the buyer
 // told us and what the listing says, and writes a one-line reason from the same facts, so every
 // ranking can be explained and checked. Nothing here contacts anyone or changes a record.
-import {regionState,type Buyer,type BuyerCheck,type Listing,type Funds,type AccessRequest} from './brokerage.ts';
+import {regionState,type Buyer,type BuyerCheck,type BuyerTimeline,type Listing,type Funds,type AccessRequest} from './brokerage.ts';
 
 export type Tier='Strong fit'|'Good fit'|'Possible fit'|'Not a fit';
 export type Factor={key:string;points:number;max:number;seller:string;buyer:string;concern?:boolean};
@@ -67,11 +67,16 @@ function line(pros:string[],con?:string){
 
 const rank:Record<Tier,number>={'Strong fit':0,'Good fit':1,'Possible fit':2,'Not a fit':3};
 export const byFit=(x:{fit:Fit},y:{fit:Fit})=>rank[x.fit.tier]-rank[y.fit.tier]||y.fit.score-x.fit.score;
+const soon:Record<BuyerTimeline,number>={'Ready now':0,'Within 6 months':1,'6 to 12 months':2,'Just looking':4};
+/** Sooner buyers first; a buyer who has not said sits between 6 to 12 months and just looking. */
+export const timelineRank=(b:Pick<Buyer,'timeline'>)=>b.timeline?soon[b.timeline]:3;
+/** How an advisor reads a buyer's timeline. */
+export const timelineLabel=(b:Pick<Buyer,'timeline'>)=>b.timeline==='Ready now'?'Ready to buy now':b.timeline==='Within 6 months'?'Buying within 6 months':b.timeline==='6 to 12 months'?'Buying in 6 to 12 months':b.timeline==='Just looking'?'Just looking':'Timeline not given';
 export type BuyerMatch={buyer:Buyer;fit:Fit;access?:AccessRequest['status'];saved:boolean};
-/** Best buyers for one listing, strongest first. Restricted buyers never appear. */
+/** Best buyers for one listing: strongest tier first, then those ready soonest. Restricted buyers never appear. */
 export function matchBuyers(db:{buyers:Buyer[];checks?:BuyerCheck[];access:AccessRequest[]},l:Listing,limit=10):BuyerMatch[]{
   return db.buyers.filter(b=>b.status!=='Restricted').map(b=>({buyer:b,fit:fit(b,l,db.checks?.find(c=>c.buyerId===b.id)),access:db.access.find(a=>a.listingId===l.id&&a.buyerId===b.id)?.status,saved:b.saved.includes(l.id)}))
-    .filter(m=>m.fit.tier!=='Not a fit').sort((x,y)=>byFit(x,y)||x.buyer.createdAt.localeCompare(y.buyer.createdAt)).slice(0,limit);
+    .filter(m=>m.fit.tier!=='Not a fit').sort((x,y)=>rank[x.fit.tier]-rank[y.fit.tier]||timelineRank(x.buyer)-timelineRank(y.buyer)||y.fit.score-x.fit.score||x.buyer.createdAt.localeCompare(y.buyer.createdAt)).slice(0,limit);
 }
 /** Best live listings for one buyer, strongest first, leaving out ones they already asked about. */
 export function matchListings<L extends Listing>(b:Buyer,listings:L[],opts:{check?:BuyerCheck;exclude?:string[];limit?:number}={}):{listing:L;fit:Fit}[]{
