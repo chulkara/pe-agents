@@ -337,3 +337,4 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-price-compare strong{color:var(--ink);font-weight:500}
 .ks-price-compare .ks-fine{display:block;margin-top:6px}
 .ks-price-compare a{color:inherit}
+.ks-thanks>div{display:grid;gap:14px;align-content:start}.ks-thanks>div>p{margin:0}

@@ -64,8 +64,8 @@ export function estimateHvacValue(i:HvacInputs):Valuation{
   ];
   return {sde,low,mid,high,multipleLow,multipleHigh,band:band.label,adjustments:adj,readiness,warnings};
 }
+/** Rules the estimate's questions rest on. The value ranges themselves are Kalling's own; no other firm is cited. */
 export const valuationSources=[
-  {title:'OffDeal: practical valuation guide for an HVAC business',url:'https://offdeal.io/blog/practical-valuation-guide-for-an-hvac-business'},
   {title:'NJ Board of Examiners of HVACR Contractors: FAQ',url:'https://njconsumeraffairs.gov/hvacr/Pages/FAQ.aspx'},
 ];
 
