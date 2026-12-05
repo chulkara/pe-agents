@@ -18,3 +18,4 @@ People in these photographs are not Kalling clients, buyers or staff, and the si
 
 ## Product screenshot (not a photograph)
 - `showcase-portal-1200.webp`, `showcase-portal-1920.webp`: a screenshot of Kalling's own fictional sample owner portal (`#sample`, Pat Russo and Russo Heating & Air are invented). No outside licence. Regenerate after portal changes: run `node scripts/capture-showcase.cjs <dir>` with the dev server up, then convert the PNGs to WebP at quality 78 (1920 and 1200 wide).
+| guide-cover.webp | Rooftop condensers and ducting in motion blur, deep indigo (title page of the printed NJ and NY sale guide). Darkened to half opacity over navy #0A0E2C | Supplied by Karan (Dec 5); Karan holds the rights (confirmed Dec 5) |
