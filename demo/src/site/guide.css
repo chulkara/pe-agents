@@ -40,14 +40,17 @@
   .ks-guide-confirm{font-size:9.5pt;margin:3.5mm 0 0!important;padding:2.5mm 4mm;border-radius:2mm}
   .ks-guide-sources h2{margin-bottom:2mm!important}.ks-guide-sources ol{font-size:9pt;gap:2mm;padding-left:6mm}.ks-guide-sources .ks-fine{font-size:8.5pt;margin:0 0 4mm!important}
   /* Title page */
-  .ks-guide-cover{display:flex;flex-direction:column;page:cover;height:100vh;box-sizing:border-box;break-after:page;padding:22mm 20mm 0}
-  .ks-guide-cover-top{display:flex;align-items:center;gap:5mm;font-size:10pt;color:#323C8A}.ks-guide-cover-top .k-logo{display:inline-flex;height:9mm}.ks-guide-cover-top .k-logo svg{height:100%;width:auto}
-  .ks-guide-cover-top>span:last-child{padding-left:5mm;border-left:.5pt solid #323C8A}
-  .ks-guide-cover-title{margin:auto 0 0!important;font-size:54pt!important;line-height:1!important;letter-spacing:-.05em!important;font-weight:500!important;color:#000!important;max-width:none!important}
+  .ks-guide-cover{display:flex;flex-direction:column;page:cover;height:100vh;box-sizing:border-box;break-after:page;padding:22mm 20mm 0;position:relative;overflow:hidden;background:#0A0E2C;color:#fff}
+  .ks-guide-cover-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 60%;z-index:0}
+  .ks-guide-cover::after{content:'';position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(10,14,44,.55) 0%,rgba(10,14,44,.15) 35%,rgba(10,14,44,.35) 60%,rgba(10,14,44,.88) 100%)}
+  .ks-guide-cover>*:not(.ks-guide-cover-photo){position:relative;z-index:1}
+  .ks-guide-cover-top{display:flex;align-items:center;gap:5mm;font-size:10pt;color:#fff}.ks-guide-cover-top .k-logo{display:inline-flex;height:9mm}.ks-guide-cover-top .k-logo svg{height:100%;width:auto}
+  .ks-guide-cover-top>span:last-child{padding-left:5mm;border-left:.5pt solid rgba(255,255,255,.7)}
+  .ks-guide-cover-title{margin:auto 0 0!important;font-size:54pt!important;line-height:1!important;letter-spacing:-.05em!important;font-weight:500!important;color:#fff!important;max-width:none!important}
   .ks-guide-cover-title span{display:block;color:inherit!important}
-  .ks-guide-cover-sub{margin:10mm 0 0!important;padding-top:6mm;border-top:.5pt solid #000;font-size:13pt;line-height:1.4;max-width:120mm;color:#000}
-  .ks-guide-cover-date{margin:5mm 0 18mm!important;font:400 20pt 'Instrument Serif',Georgia,serif;color:#39449D}
-  .ks-guide-cover-band{margin:0 -20mm;padding:9mm 20mm;background:#323C8A;color:#fff;display:flex;justify-content:space-between;gap:8mm;font-size:9.5pt}
+  .ks-guide-cover-sub{margin:10mm 0 0!important;padding-top:6mm;border-top:.5pt solid rgba(255,255,255,.8);font-size:13pt;line-height:1.4;max-width:120mm;color:#fff}
+  .ks-guide-cover-date{margin:5mm 0 18mm!important;font:400 20pt 'Instrument Serif',Georgia,serif;color:#c9d4f5}
+  .ks-guide-cover-band{margin:0 -20mm;padding:9mm 20mm;border-top:.5pt solid rgba(255,255,255,.35);background:rgba(10,14,44,.55);color:#fff;display:flex;justify-content:space-between;gap:8mm;font-size:9.5pt}
   .ks-guide-cover-band span:first-child{font-weight:600}
   /* Contents page */
   .ks-guide-contents{display:block;break-after:page}

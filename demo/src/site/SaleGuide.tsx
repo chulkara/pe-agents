@@ -1,5 +1,6 @@
 import {guideSections,guideSources,valueRows,recordsToGather,guideContents,guideEdition,guideSubtitle,guidePages} from '../../lib/saleGuide';
 import {Logo} from '../design/Logo';
+import coverPhoto from './photos/guide-cover.webp';
 import {href,Arrow} from './BrokerSite';
 import './guide.css';
 
@@ -10,6 +11,7 @@ export function SaleGuide(){
   return <article className="ks-guide">
     {/* Printed copy only: a title page and a contents page, as in a professional report. */}
     <section className="ks-guide-cover" aria-hidden="true">
+      <img className="ks-guide-cover-photo" src={coverPhoto} alt=""/>
       <div className="ks-guide-cover-top"><Logo label=""/><span>Guide for owners</span></div>
       <h1 className="ks-guide-cover-title"><span>Selling an</span> <span>HVAC company</span> <span>in New Jersey</span> <span>and New York</span></h1>
       <p className="ks-guide-cover-sub">{guideSubtitle}</p>

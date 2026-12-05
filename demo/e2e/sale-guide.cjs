@@ -25,6 +25,7 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
   await p.emulateMedia({media:'print'});
   for(const sel of ['.ks-header','.ks-footer','.ks-guide-actions','.ks-guide-toc'])assert.ok(!(await p.locator(sel).first().isVisible()),`${sel} is hidden when printed`);
   for(const sel of ['.ks-guide-cover','.ks-guide-contents'])assert.ok(await p.locator(sel).isVisible(),`${sel} prints`);
+  assert.ok(await p.$eval('.ks-guide-cover-photo',i=>i.complete&&i.naturalWidth>0),'the title page photo has loaded before printing');
   assert.match(await p.innerText('.ks-guide-cover'),/Selling an\s+HVAC company\s+in New Jersey\s+and New York/);
   const contents=await p.locator('.ks-guide-contents li').allInnerTexts();assert.equal(contents.length,8);assert.match(contents[0],/^3\s+What your company is worth/);assert.match(contents[7],/^6\s+Sources/);assert.match(contents[6],/^5\s+How Kalling runs the sale/);
   // Title page, contents, three pages of sections, then sources: the contents page numbers hold on Letter and A4.
