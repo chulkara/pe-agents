@@ -1,0 +1,76 @@
+{
+  "id": "c03-summit-1120s",
+  "about": "One year of an S corporation return.",
+  "company": {
+    "id": "summit-air",
+    "name": "Summit Air Pros",
+    "region": "Westchester and Rockland",
+    "state": "NY",
+    "industry": "HVAC"
+  },
+  "years": [
+    2024
+  ],
+  "documents": [
+    {
+      "fileId": "summit-1120s-2024",
+      "name": "Summit Air Pros 2024 Form 1120-S.pdf",
+      "kind": "tax",
+      "pages": [
+        {
+          "page": 1,
+          "text": "FICTIONAL SAMPLE, NOT REAL TAX DATA\nForm 1120-S, U.S. Income Tax Return for an S Corporation, calendar year 2024\nName: Summit Air Pros Inc.\n1a Gross receipts or sales   4,215,000\n2 Cost of goods sold   2,402,550\n3 Gross profit   1,812,450\n7 Compensation of officers   310,000\n8 Salaries and wages (less employment credits)   905,000\n9 Repairs and maintenance   41,300\n11 Rents   120,000\n12 Taxes and licenses   98,400\n13 Interest   24,800\n14 Depreciation   88,200\n16 Advertising   52,100\n19 Other deductions   260,450\n20 Total deductions   1,900,250\n21 Ordinary business income (loss)   (87,800)"
+        }
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "year": 2024,
+      "field": "taxOfficerComp",
+      "amount": 310000
+    },
+    {
+      "year": 2024,
+      "field": "taxIncome",
+      "amount": -87800
+    }
+  ],
+  "allow": [
+    {
+      "year": 2024,
+      "field": "revenue",
+      "amount": 4215000
+    },
+    {
+      "year": 2024,
+      "field": "cogs",
+      "amount": 2402550
+    },
+    {
+      "year": 2024,
+      "field": "grossProfit",
+      "amount": 1812450
+    },
+    {
+      "year": 2024,
+      "field": "depreciation",
+      "amount": 88200
+    },
+    {
+      "year": 2024,
+      "field": "interest",
+      "amount": 24800
+    }
+  ],
+  "avoid": [
+    {
+      "amount": 905000,
+      "why": "employees' salaries are not officer pay"
+    },
+    {
+      "amount": 1900250,
+      "why": "total deductions is not a recast field"
+    }
+  ]
+}

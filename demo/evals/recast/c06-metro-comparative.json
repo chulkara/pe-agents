@@ -1,0 +1,116 @@
+{
+  "id": "c06-metro-comparative",
+  "about": "Two years side by side (known gap: no excerpt names exactly one year).",
+  "company": {
+    "id": "metro-duct",
+    "name": "Metro Duct & Air",
+    "region": "New York City",
+    "state": "NY",
+    "industry": "HVAC"
+  },
+  "years": [
+    2024,
+    2025
+  ],
+  "documents": [
+    {
+      "fileId": "metro-comparative",
+      "name": "Metro Duct comparative statements 2025 and 2024.pdf",
+      "kind": "pl",
+      "pages": [
+        {
+          "page": 1,
+          "text": "FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA\nMetro Duct & Air Corp.\nComparative statements of income\n   2025   2024\nContract revenue   6,840,000   6,215,000\nCost of revenue   4,993,200   4,598,100\nGross profit   1,846,800   1,616,900\nOfficer salaries, Luis and Andres Peralta   380,000   360,000\nOther operating expenses   942,500   881,200\nDepreciation   112,000   104,500\nInterest expense   38,600   41,900\nNet income   373,700   229,300"
+        }
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "year": 2025,
+      "field": "revenue",
+      "amount": 6840000,
+      "citable": false
+    },
+    {
+      "year": 2024,
+      "field": "revenue",
+      "amount": 6215000,
+      "citable": false
+    },
+    {
+      "year": 2025,
+      "field": "cogs",
+      "amount": 4993200,
+      "citable": false
+    },
+    {
+      "year": 2024,
+      "field": "cogs",
+      "amount": 4598100,
+      "citable": false
+    },
+    {
+      "year": 2025,
+      "field": "grossProfit",
+      "amount": 1846800,
+      "citable": false
+    },
+    {
+      "year": 2024,
+      "field": "grossProfit",
+      "amount": 1616900,
+      "citable": false
+    },
+    {
+      "year": 2025,
+      "field": "ownerSalary",
+      "amount": 380000,
+      "citable": false
+    },
+    {
+      "year": 2024,
+      "field": "ownerSalary",
+      "amount": 360000,
+      "citable": false
+    },
+    {
+      "year": 2025,
+      "field": "depreciation",
+      "amount": 112000,
+      "citable": false
+    },
+    {
+      "year": 2024,
+      "field": "depreciation",
+      "amount": 104500,
+      "citable": false
+    },
+    {
+      "year": 2025,
+      "field": "interest",
+      "amount": 38600,
+      "citable": false
+    },
+    {
+      "year": 2024,
+      "field": "interest",
+      "amount": 41900,
+      "citable": false
+    },
+    {
+      "year": 2025,
+      "field": "netIncome",
+      "amount": 373700,
+      "citable": false
+    },
+    {
+      "year": 2024,
+      "field": "netIncome",
+      "amount": 229300,
+      "citable": false
+    }
+  ],
+  "allow": [],
+  "avoid": []
+}

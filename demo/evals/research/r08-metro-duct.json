@@ -1,0 +1,70 @@
+{
+  "id": "r08-metro-duct",
+  "about": "Commercial sheet metal subcontractor with named customers and competitors.",
+  "company": {
+    "id": "r08-metro-duct",
+    "name": "Metro Duct & Air",
+    "website": "https://www.metroductair.example/",
+    "city": "Bronx",
+    "state": "NY"
+  },
+  "peers": [],
+  "sources": [
+    {
+      "id": "company",
+      "url": "https://www.metroductair.example/company",
+      "title": "Company",
+      "text": "Metro Duct & Air fabricates and installs commercial ductwork as a subcontractor to general contractors in the Bronx, Queens and Manhattan.\nOur five largest general contractor customers gave us about 70 percent of last year's work.\nWe usually bid against larger union sheet metal shops and win on schedule and price.\nOur 40,000 square foot fabrication shop is in Hunts Point.\nOwned by brothers Luis and Andres Peralta since 2008.",
+      "expect": [
+        {
+          "topic": "customers",
+          "contains": "five largest general contractor customers"
+        },
+        {
+          "topic": "competitors",
+          "contains": "larger union sheet metal shops"
+        },
+        {
+          "topic": "locations",
+          "contains": "fabrication shop is in Hunts Point"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "service_mix",
+          "contains": "fabricates and installs commercial ductwork"
+        },
+        {
+          "topic": "ownership",
+          "contains": "brothers Luis and Andres Peralta"
+        }
+      ],
+      "avoid": [],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    },
+    {
+      "id": "projects",
+      "url": "https://www.metroductair.example/projects",
+      "title": "Recent projects",
+      "text": "Ductwork for a 220-unit residential tower in Long Island City.\nKitchen exhaust systems for a hospital cafeteria renovation in the Bronx.\nOur field crew of 26 sheet metal workers installed both projects on time.",
+      "expect": [
+        {
+          "topic": "team",
+          "contains": "field crew of 26 sheet metal workers"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "service_mix",
+          "contains": "Kitchen exhaust systems"
+        },
+        {
+          "topic": "customers",
+          "contains": "220-unit residential tower"
+        }
+      ],
+      "avoid": [],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    }
+  ]
+}

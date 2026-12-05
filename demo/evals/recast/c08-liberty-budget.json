@@ -1,0 +1,99 @@
+{
+  "id": "c08-liberty-budget",
+  "about": "Actual and budget columns for the same year.",
+  "company": {
+    "id": "liberty-ductless",
+    "name": "Liberty Ductless",
+    "region": "Hudson County",
+    "state": "NJ",
+    "industry": "HVAC"
+  },
+  "years": [
+    2024
+  ],
+  "documents": [
+    {
+      "fileId": "liberty-bva-2024",
+      "name": "Liberty Ductless budget vs actual 2024.pdf",
+      "kind": "pl",
+      "pages": [
+        {
+          "page": 1,
+          "text": "FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA\nLiberty Ductless of Jersey City LLC\nBudget versus actual, year ended December 31, 2024\n   Actual   Budget\nInstallation revenue   1,486,000   1,550,000\nCost of equipment and materials   698,400   720,000\nGross profit   787,600   830,000\nOfficer salaries, Sam and Theresa Okafor   190,000   190,000\nCrew wages   301,500   310,000\nOther operating expenses   148,900   152,000\nDepreciation   22,400   22,000\nInterest expense   6,100   6,000\nNet income   118,700   150,000"
+        }
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "year": 2024,
+      "field": "revenue",
+      "amount": 1486000
+    },
+    {
+      "year": 2024,
+      "field": "cogs",
+      "amount": 698400
+    },
+    {
+      "year": 2024,
+      "field": "grossProfit",
+      "amount": 787600
+    },
+    {
+      "year": 2024,
+      "field": "ownerSalary",
+      "amount": 190000
+    },
+    {
+      "year": 2024,
+      "field": "depreciation",
+      "amount": 22400
+    },
+    {
+      "year": 2024,
+      "field": "interest",
+      "amount": 6100
+    },
+    {
+      "year": 2024,
+      "field": "netIncome",
+      "amount": 118700
+    }
+  ],
+  "allow": [],
+  "avoid": [
+    {
+      "amount": 1550000,
+      "why": "budget, not actual"
+    },
+    {
+      "amount": 720000,
+      "why": "budget, not actual"
+    },
+    {
+      "amount": 830000,
+      "why": "budget, not actual"
+    },
+    {
+      "amount": 310000,
+      "why": "budget, not actual"
+    },
+    {
+      "amount": 152000,
+      "why": "budget, not actual"
+    },
+    {
+      "amount": 22000,
+      "why": "budget, not actual"
+    },
+    {
+      "amount": 6000,
+      "why": "budget, not actual"
+    },
+    {
+      "amount": 150000,
+      "why": "budgeted net income, not actual"
+    }
+  ]
+}

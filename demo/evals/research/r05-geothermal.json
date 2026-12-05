@@ -1,0 +1,70 @@
+{
+  "id": "r05-geothermal",
+  "about": "A specialist with general policy text that is not about the company.",
+  "company": {
+    "id": "r05-geothermal",
+    "name": "Garden State Geothermal",
+    "website": "https://www.gsgeothermal.example/",
+    "city": "Flemington",
+    "state": "NJ"
+  },
+  "peers": [],
+  "sources": [
+    {
+      "id": "about",
+      "url": "https://www.gsgeothermal.example/about",
+      "title": "About us",
+      "text": "Garden State Geothermal designs and installs ground-source heat pumps and air-source heat pumps for homes and farms.\nThe Lindqvist family has owned and run the business since 2006.\nOur 11 employees include two IGSHPA-accredited installers and a full-time drilling crew.\nWe work throughout Hunterdon, Somerset and Warren counties.",
+      "expect": [
+        {
+          "topic": "service_mix",
+          "contains": "ground-source heat pumps"
+        },
+        {
+          "topic": "ownership",
+          "contains": "The Lindqvist family has owned"
+        },
+        {
+          "topic": "team",
+          "contains": "Our 11 employees"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "locations",
+          "contains": "Hunterdon, Somerset and Warren counties"
+        },
+        {
+          "topic": "team",
+          "contains": "full-time drilling crew"
+        }
+      ],
+      "avoid": [],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    },
+    {
+      "id": "incentives",
+      "url": "https://www.gsgeothermal.example/incentives",
+      "title": "Rebates and incentives",
+      "text": "Federal tax credits can cover part of the cost of a qualifying geothermal system.\nState utility programs change every year, so check current rules before you buy.\nAbout half of our installations last year were for customers using a utility rebate.",
+      "expect": [
+        {
+          "topic": "customers",
+          "contains": "About half of our installations last year"
+        }
+      ],
+      "allow": [],
+      "avoid": [
+        {
+          "contains": "Federal tax credits can cover",
+          "why": "general policy, not a company fact"
+        },
+        {
+          "contains": "State utility programs change",
+          "why": "general advice"
+        }
+      ],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    }
+  ]
+}

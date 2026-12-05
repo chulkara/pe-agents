@@ -1,0 +1,66 @@
+{
+  "id": "r09-coastal-ice",
+  "about": "Ice machine leasing and refrigeration on Long Island.",
+  "company": {
+    "id": "r09-coastal-ice",
+    "name": "Coastal Ice & Cooling",
+    "website": "https://www.coastalicecooling.example/",
+    "city": "Hauppauge",
+    "state": "NY"
+  },
+  "peers": [],
+  "sources": [
+    {
+      "id": "about",
+      "url": "https://www.coastalicecooling.example/about",
+      "title": "About Coastal Ice & Cooling",
+      "text": "Coastal Ice & Cooling leases, installs and services commercial ice machines and reach-in refrigeration.\nMore than 300 restaurants, bars and delis lease an ice machine from us on a monthly plan that includes service.\nOur Hauppauge warehouse stocks over 150 machines for same-day swaps across Nassau and Suffolk counties.\nOwner Priya Raman started the company in 2014 after twelve years as a refrigeration technician.\nSeven route technicians handle cleaning and repairs on a fixed weekly schedule.",
+      "expect": [
+        {
+          "topic": "customers",
+          "contains": "More than 300 restaurants"
+        },
+        {
+          "topic": "service_mix",
+          "contains": "leases, installs and services commercial ice machines"
+        },
+        {
+          "topic": "ownership",
+          "contains": "Owner Priya Raman"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "locations",
+          "contains": "Hauppauge warehouse"
+        },
+        {
+          "topic": "team",
+          "contains": "Seven route technicians"
+        }
+      ],
+      "avoid": [],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    },
+    {
+      "id": "reviews",
+      "url": "https://www.localreviews.example/biz/coastal-ice-cooling-hauppauge",
+      "title": "Customer reviews",
+      "text": "Five stars. Our ice machine died on a Friday night and they swapped it by 10 the next morning.\nKevin was polite and fast. Highly recommend.\nCoastal Ice & Cooling responded: thank you, we keep spare machines on every truck for exactly this reason.",
+      "expect": [],
+      "allow": [
+        {
+          "topic": "service_mix",
+          "contains": "spare machines on every truck"
+        }
+      ],
+      "avoid": [
+        {
+          "contains": "Kevin was polite and fast",
+          "why": "a single review about one employee"
+        }
+      ],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    }
+  ]
+}

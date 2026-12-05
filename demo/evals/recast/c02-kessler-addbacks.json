@@ -1,0 +1,113 @@
+{
+  "id": "c02-kessler-addbacks",
+  "about": "Owner pay in six lines and four add-backs named on the statement.",
+  "company": {
+    "id": "kessler",
+    "name": "Kessler Refrigeration",
+    "region": "North Jersey",
+    "state": "NJ",
+    "industry": "HVAC"
+  },
+  "years": [
+    2024
+  ],
+  "documents": [
+    {
+      "fileId": "kessler-is-2024",
+      "name": "Kessler income statement 2024.pdf",
+      "kind": "pl",
+      "pages": [
+        {
+          "page": 1,
+          "text": "FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA\nKessler Refrigeration Inc.\nStatement of income for the year ended December 31, 2024\nRefrigeration service and installation revenue   2,236,400\nCost of goods sold   1,031,000\nTechnician wages   412,000\nOfficer salary, Ruth Kessler   120,000\nPayroll taxes on officer salary   9,180\nOfficer health insurance   19,400\nSEP retirement contribution, Ruth Kessler   30,000\nVehicle, Ruth Kessler personal SUV   14,600\nCell phone, owner   1,500\nPayroll, Daniel Kessler (son, full-time student, not active in business)   38,000\nLegal and professional fees (includes 27,000 one-time lawsuit settlement)   31,500\nCompressor rebuild after warehouse flood (non-recurring)   18,900\nRent   66,000\nInsurance   47,300\nOther operating expenses   128,700\nDepreciation   41,200\nInterest expense   12,600\nNet income before tax   214,520"
+        }
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "year": 2024,
+      "field": "revenue",
+      "amount": 2236400
+    },
+    {
+      "year": 2024,
+      "field": "cogs",
+      "amount": 1031000
+    },
+    {
+      "year": 2024,
+      "field": "ownerSalary",
+      "amount": 120000
+    },
+    {
+      "year": 2024,
+      "field": "ownerPayrollTax",
+      "amount": 9180
+    },
+    {
+      "year": 2024,
+      "field": "ownerHealth",
+      "amount": 19400
+    },
+    {
+      "year": 2024,
+      "field": "ownerRetirement",
+      "amount": 30000
+    },
+    {
+      "year": 2024,
+      "field": "ownerVehicle",
+      "amount": 14600
+    },
+    {
+      "year": 2024,
+      "field": "ownerPhone",
+      "amount": 1500
+    },
+    {
+      "year": 2024,
+      "field": "addBack",
+      "amount": 38000,
+      "category": "family payroll"
+    },
+    {
+      "year": 2024,
+      "field": "addBack",
+      "amount": 27000,
+      "category": "one-time legal"
+    },
+    {
+      "year": 2024,
+      "field": "addBack",
+      "amount": 18900,
+      "category": "non-recurring repair"
+    },
+    {
+      "year": 2024,
+      "field": "depreciation",
+      "amount": 41200
+    },
+    {
+      "year": 2024,
+      "field": "interest",
+      "amount": 12600
+    },
+    {
+      "year": 2024,
+      "field": "netIncome",
+      "amount": 214520
+    }
+  ],
+  "allow": [],
+  "avoid": [
+    {
+      "amount": 412000,
+      "why": "technicians' wages are not owner pay"
+    },
+    {
+      "amount": 31500,
+      "why": "the whole legal line; only the 27,000 settlement is one-time"
+    }
+  ]
+}

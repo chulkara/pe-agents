@@ -23,6 +23,9 @@ export type AgentResult = {
   metrics:{apiCostUSD:0; elapsedMs:number; promptTokens:number; outputTokens:number; calls:number; resumed:boolean; usageIncomplete:boolean};
 };
 export const localModels = ['qwen3:4b', 'qwen3:8b', 'qwen3:14b'];
+/** Newer open-weight models approved for the test sets only, on fictional data (Karan, Dec 1). The worker never uses
+ *  them for real jobs; a model moves to localModels only after it scores well and Karan approves. All Apache 2.0. */
+export const trialModels = ['qwen3.5:9b', 'gemma4:e4b', 'gemma4:12b', 'granite4.2:8b'];
 const instructionLike = /ignore\s+(all\s+)?(previous|prior|system)\s+instructions|system\s+prompt|(?:reveal|exfiltrate).{0,50}(?:credentials|password|api.key)|execute.{0,30}(?:shell|command)/i;
 function requireThat(ok:unknown, message:string):asserts ok {if(!ok) throw Error(message);}
 function string(value:unknown, min:number, max:number):value is string {return typeof value === 'string' && value.trim().length >= min && value.length <= max;}
@@ -100,14 +103,22 @@ export function validateComparisons(value:unknown,claims:AgentClaim[]):AgentComp
   for(const c of v.comparisons) requireThat(c&&strings(c.claimIds,4,120)&&new Set(c.claimIds).size>=2&&c.claimIds.every(id=>claims.some(x=>x.id===id))&&string(c.reason,1,450),'A comparison references unknown claims.');
   return v.comparisons;
 }
+/** For a fresh model reply: keeps the comparisons that cite two or more known claims and drops the rest, so one bad
+ * comparison no longer throws away every cited claim. Stored results still go through validateComparisons. */
+export function selectComparisons(value:unknown,claims:AgentClaim[]):{comparisons:AgentComparison[];omitted:number}{
+  const v=value as {comparisons:AgentComparison[]};
+  requireThat(v&&Array.isArray(v.comparisons)&&v.comparisons.length<=6,'Invalid comparison result.');
+  const comparisons=v.comparisons.filter(c=>c&&typeof c==='object'&&strings(c.claimIds,4,120)&&new Set(c.claimIds).size>=2&&c.claimIds.every(id=>claims.some(x=>x.id===id))&&string(c.reason,1,450)).map(c=>({claimIds:c.claimIds,reason:c.reason}));
+  return {comparisons,omitted:v.comparisons.length-comparisons.length};
+}
 function site(value:string){try{return new URL(value).hostname.toLowerCase().replace(/^www\./,'');}catch{return '';}}
 export function duplicateCandidates(p:AgentPacket){const h=site(p.company.website);return p.peers.filter(c=>c.id!==p.company.id&&h&&site(c.website)===h).map(c=>({companyId:c.id,reason:'Same website host. Could be a duplicate listing, a branch, or a shared brand; confirm the legal entity before merging.'}));}
 export function researchUnknowns(claims:AgentClaim[]){return [...agentTopics.filter(t=>!claims.some(c=>c.topic===t)).map(t=>'No supported proposal for '+t.replaceAll('_',' ')+'.'),'Current ownership requires verification; founding history alone does not establish it.','Owner willingness to sell is unknown.','Revenue, earnings, customer concentration and recurring revenue require separate evidence.'];}
-export async function validateResult(value:unknown,p:AgentPacket):Promise<AgentResult>{
+export async function validateResult(value:unknown,p:AgentPacket,models:string[]=localModels):Promise<AgentResult>{
   await validatePacket(p);const r=value as AgentResult;
   requireThat(r&&JSON.stringify(r).length<=80000&&r.version===1&&r.playbook===agentVersion&&r.id===p.id&&r.scopeId===p.scopeId&&r.inputHash===p.inputHash,'This result belongs to another assignment or source version.');
   requireThat(r.executionPolicy==='local-only-required-v2','This result uses an older or unknown worker safety policy. Update the local worker and run the assignment again with live local-only checks.');
-  requireThat(r.provider==='Ollama local'&&localModels.includes(r.model)&&string(r.modelDigest,1,120)&&string(r.completedAt,10,40)&&Number.isFinite(Date.parse(r.completedAt)),'Invalid local model metadata.');
+  requireThat(r.provider==='Ollama local'&&models.includes(r.model)&&string(r.modelDigest,1,120)&&string(r.completedAt,10,40)&&Number.isFinite(Date.parse(r.completedAt)),'Invalid local model metadata.');
   requireThat(Array.isArray(r.claims)&&r.claims.length<=18&&new Set(r.claims.map(c=>c.id)).size===r.claims.length,'Invalid claim list.');
   for(const c of r.claims){const s=p.sources.find(s=>s.id===c.sourceId);requireThat(s,'Unknown source reference.');const checked=validateExtraction({claims:[c],questions:[]},s);requireThat(checked.claims.length===1&&string(c.id,1,120),'Invalid cited claim.');}
   if(r.rejections!==undefined)requireThat(Array.isArray(r.rejections)&&r.rejections.length<=18&&r.rejections.every(x=>x&&p.sources.some(s=>s.id===x.sourceId)&&Number.isInteger(x.claimIndex)&&x.claimIndex>=0&&x.claimIndex<3&&['Unknown source passage','Invalid claim fields','Duplicate proposal'].includes(x.reason))&&new Set(r.rejections.map(x=>x.sourceId+':'+x.claimIndex)).size===r.rejections.length,'Invalid rejected-proposal diagnostics.');
