@@ -11,7 +11,7 @@ export const regionState=(r:Region)=>(['North Jersey','Central Jersey','South Je
 export type Focus='Residential service & replacement'|'Commercial HVAC/R'|'Residential & commercial'|'Refrigeration & controls';
 export const focuses:Focus[]=['Residential service & replacement','Commercial HVAC/R','Residential & commercial','Refrigeration & controls'];
 export type ListingStatus='Draft'|'Live'|'Under LOI'|'Sold'|'Withdrawn';
-export type Listing={id:string;number:string;status:ListingStatus;sample:boolean;headline:string;region:Region;focus:Focus;askingPrice:number;revenue:number;sde:number;established:number;employees:number;technicians:number;agreements:number;recurringPct:number;residentialPct:number;vehicles:number;realEstate:'Leased facility'|'Real estate available'|'Home-based';sellerFinancing:boolean;reason:string;summary:string;highlights:string[];growth:string[];
+export type Listing={id:string;number:string;status:ListingStatus;sample:boolean;headline:string;region:Region;focus:Focus;askingPrice:number;revenue:number;sde:number;established:number;employees:number;technicians:number;agreements:number;recurringPct:number;residentialPct:number;vehicles:number;realEstate:'Leased facility'|'Real estate available'|'Home-based';sellerFinancing:boolean;reason:string;summary:string;highlights:string[];growth:string[];visibility?:Visibility;
   confidential:{businessName:string;city:string;website:string;details:string;ownerName?:string};companyId?:string;portalId?:string;createdAt:string;publishedAt?:string;updatedAt:string};
 export type BuyerType='Owner-operator'|'Search fund'|'Strategic HVAC operator'|'Private equity / family office';
 export const buyerTypes:BuyerType[]=['Owner-operator','Search fund','Strategic HVAC operator','Private equity / family office'];
@@ -27,7 +27,10 @@ export const fundsChecks=['Not checked','Requested','Proof of funds received','L
 export type FundsCheck=typeof fundsChecks[number];
 /** Advisor-only record of whether a buyer showed they can pay. Buyers never see it. */
 export type BuyerCheck={buyerId:string;funds:FundsCheck;note:string;checkedAt:string;checkedBy:string};
-export type BrokerDb={listings:Listing[];buyers:Buyer[];access:AccessRequest[];offers:Offer[];questions:Question[];leads:Lead[];checks?:BuyerCheck[]}&import('./buyerVerification.ts').VerificationData&import('./listingAlerts.ts').AlertData&import('./offerVersions.ts').OfferVersionData&import('./lenderPreparation.ts').LenderData&import('./transactions.ts').ExecutionData;
+/** Private listings are shown only to buyers Kalling invites, never in the public list, search or alerts. */
+export type Visibility='Public'|'Private';
+export type ListingInvite={listingId:string;buyerId:string;invitedAt:string;invitedBy:string};
+export type BrokerDb={invites?:ListingInvite[];listings:Listing[];buyers:Buyer[];access:AccessRequest[];offers:Offer[];questions:Question[];leads:Lead[];checks?:BuyerCheck[]}&import('./buyerVerification.ts').VerificationData&import('./listingAlerts.ts').AlertData&import('./offerVersions.ts').OfferVersionData&import('./lenderPreparation.ts').LenderData&import('./transactions.ts').ExecutionData;
 export type Viewer={kind:'public'}|{kind:'buyer';email:string}|{kind:'advisor';name:string;canWrite:boolean};
 
 export const ndaVersion='kalling-listing-nda-2026-11';
@@ -54,15 +57,19 @@ export const emptyBrokerDb=():BrokerDb=>({listings:[],buyers:[],access:[],offers
 export const publicStatuses:ListingStatus[]=['Live','Under LOI','Sold'];
 
 /** What a viewer may see of a listing. Confidential fields only after an approved NDA. */
+export const isPrivate=(l:Pick<Listing,'visibility'>)=>l.visibility==='Private';
+/** A private listing is visible to a buyer Kalling invited, or one who already asked for its details. */
+export function sharedWith(db:BrokerDb,buyerId:string|undefined,l:Pick<Listing,'id'|'visibility'>){return !isPrivate(l)||!!buyerId&&((db.invites||[]).some(i=>i.listingId===l.id&&i.buyerId===buyerId)||db.access.some(a=>a.listingId===l.id&&a.buyerId===buyerId));}
+const canSee=(db:BrokerDb,v:Viewer,l:Listing)=>v.kind==='advisor'||publicStatuses.includes(l.status)&&sharedWith(db,v.kind==='buyer'?db.buyers.find(b=>b.email===v.email)?.id:undefined,l);
 export function listingFor(db:BrokerDb,v:Viewer,l:Listing):Listing&{access:AccessRequest['status']|'None'|'Advisor'}{
   if(v.kind==='advisor')return {...l,access:'Advisor'};
-  need(publicStatuses.includes(l.status),'This listing is not available.');
+  need(canSee(db,v,l),'This listing is not available.');
   const buyer=v.kind==='buyer'?db.buyers.find(b=>b.email===v.email):undefined;
   const req=buyer?db.access.filter(a=>a.listingId===l.id&&a.buyerId===buyer.id).at(-1):undefined;
   const open=['Live','Under LOI'].includes(l.status)&&req?.status==='Approved'&&buyer?.status!=='Restricted';
   return {...l,companyId:undefined,portalId:undefined,confidential:open?l.confidential:{businessName:'',city:'',website:'',details:''},access:req?.status||'None'};
 }
-export function publicListings(db:BrokerDb,v:Viewer){return db.listings.filter(l=>v.kind==='advisor'||publicStatuses.includes(l.status)).map(l=>listingFor(db,v,l)).sort((a,b)=>(a.status==='Sold'?1:0)-(b.status==='Sold'?1:0)||(b.publishedAt||b.createdAt).localeCompare(a.publishedAt||a.createdAt));}
+export function publicListings(db:BrokerDb,v:Viewer){return db.listings.filter(l=>canSee(db,v,l)).map(l=>listingFor(db,v,l)).sort((a,b)=>(a.status==='Sold'?1:0)-(b.status==='Sold'?1:0)||(b.publishedAt||b.createdAt).localeCompare(a.publishedAt||a.createdAt));}
 export type ListingFilter={q?:string;state?:'NJ'|'NY'|'';region?:Region|'';focus?:Focus|'';maxPrice?:number;minSde?:number;recurringOnly?:boolean;sort?:'newest'|'price-asc'|'price-desc'|'sde-desc'};
 export function filterListings<T extends Listing>(list:T[],f:ListingFilter){
   const q=(f.q||'').toLowerCase();
@@ -108,6 +115,25 @@ export function setListingStatus(db:BrokerDb,v:Viewer,id:string,status:ListingSt
   if(status==='Live'){const p=publishProblems(l);need(!p.length,p.join(' '));}
   return {...db,listings:db.listings.map(x=>x===l?{...l,status,publishedAt:status==='Live'&&!l.publishedAt?now():l.publishedAt,updatedAt:now()}:x)};
 }
+/** Private is chosen before the listing has ever been public. Going public later is always allowed. */
+export function setListingVisibility(db:BrokerDb,v:Viewer,id:string,visibility:Visibility):BrokerDb{
+  advisor(v);const l=db.listings.find(x=>x.id===id);need(l,'Listing not found.');need(visibility==='Public'||visibility==='Private','Choose public or private.');
+  if((l.visibility||'Public')===visibility)return db;
+  need(!l.sample,'Sample listings stay public.');need(l.status!=='Sold','This completed acquisition is an archive.');
+  if(visibility==='Private')need(!l.publishedAt,'This listing has already been public, so it cannot be made private. Withdraw it instead.');
+  return {...db,listings:db.listings.map(x=>x===l?{...l,visibility,updatedAt:now()}:x)};
+}
+export function inviteBuyer(db:BrokerDb,v:Viewer,listingId:string,buyerId:string):BrokerDb{
+  advisor(v);const l=db.listings.find(x=>x.id===listingId);need(l,'Listing not found.');need(isPrivate(l),'Only private listings need invitations. Anyone can see a public listing.');
+  need(['Draft','Live','Under LOI'].includes(l.status),'This listing is not open to new buyers.');
+  const b=db.buyers.find(x=>x.id===buyerId);need(b,'Buyer not found.');need(b.status!=='Restricted','This buyer is restricted and cannot be invited.');
+  if((db.invites||[]).some(i=>i.listingId===listingId&&i.buyerId===buyerId))return db;
+  return {...db,invites:[...(db.invites||[]),{listingId,buyerId,invitedAt:now(),invitedBy:v.kind==='advisor'?v.name:''}]};
+}
+export function removeInvite(db:BrokerDb,v:Viewer,listingId:string,buyerId:string):BrokerDb{
+  advisor(v);need(!db.access.some(a=>a.listingId===listingId&&a.buyerId===buyerId),'This buyer has already asked for details. Decline their request instead.');
+  return {...db,invites:(db.invites||[]).filter(i=>!(i.listingId===listingId&&i.buyerId===buyerId))};
+}
 
 export function registerBuyer(db:BrokerDb,email:string,input:Omit<Buyer,'id'|'email'|'status'|'advisorNote'|'saved'|'alerts'|'createdAt'>&{alerts?:boolean}):BrokerDb{
   const e=clean(email,254).toLowerCase();need(emailOk(e),'Sign in first.');
@@ -126,6 +152,7 @@ export function vetBuyer(db:BrokerDb,v:Viewer,id:string,status:Buyer['status'],n
 export function requestAccess(db:BrokerDb,v:Viewer,listingId:string,signedName:string,agreed:boolean,message:string,textHash:string):BrokerDb{
   const b=buyerOf(db,v);need(b,'Create a buyer profile before requesting details.');need(b.status!=='Restricted','Your account cannot request new listings. Contact Kalling.');
   const l=db.listings.find(x=>x.id===listingId);need(l&&['Live','Under LOI'].includes(l.status),'This listing is not accepting new requests.');
+  need(sharedWith(db,b.id,l),'This listing is not available.');
   need(agreed,'Agree to the confidentiality terms to continue.');
   need(clean(signedName,120).toLowerCase()===b.name.toLowerCase(),'Type your full name exactly as it appears on your profile: '+b.name+'.');
   need(/^[0-9a-f]{64}$/.test(textHash),'Agreement text missing.');
@@ -160,4 +187,4 @@ export function updateOffer(db:BrokerDb,v:Viewer,id:string,status:Offer['status'
 export function buyerActivity(db:BrokerDb,v:Viewer){const b=buyerOf(db,v);if(!b)return null;return {buyer:b,access:db.access.filter(a=>a.buyerId===b.id),offers:db.offers.filter(o=>o.buyerId===b.id).map(o=>({...o,advisorNote:''})),questions:db.questions.filter(q=>q.buyerId===b.id)};}
 /** Anonymous label used when an approved buyer appears in the owner's portal. */
 export const anonymousBuyerLabel=(db:BrokerDb,b:Buyer,listingId:string)=>{const n=stableBuyerLabels(db).access.find(a=>a.listingId===listingId&&a.buyerId===b.id&&a.labelNo)?.labelNo;return `Buyer ${n||"?"}, ${b.type.toLowerCase()}`;};
-export function matchesBuyBox(b:Buyer,l:Listing){return b.regions.length>0&&b.regions.includes(l.region)&&b.maxPrice>0&&l.askingPrice>0&&l.askingPrice<=b.maxPrice&&l.status==='Live';}
+export function matchesBuyBox(b:Buyer,l:Listing){return !isPrivate(l)&&b.regions.length>0&&b.regions.includes(l.region)&&b.maxPrice>0&&l.askingPrice>0&&l.askingPrice<=b.maxPrice&&l.status==='Live';}

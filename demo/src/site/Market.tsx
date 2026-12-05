@@ -37,7 +37,7 @@ function PriceCompare({l}:{l:ViewListing}){
 
 export function Nameplate({l}:{l:ViewListing}){
   return <a className={'ks-plate'+(l.status==='Sold'?' sold':'')} href={href('/listings/'+l.number)}>
-    <div className="ks-plate-top"><span>{l.region}, {regionState(l.region)}</span>{l.sample&&<span className="ks-tag">Sample</span>}{l.status!=='Live'&&<span className="ks-tag ks-tag-dark">{l.status}</span>}</div>
+    <div className="ks-plate-top"><span>{l.region}, {regionState(l.region)}</span>{l.sample&&<span className="ks-tag">Sample</span>}{l.visibility==='Private'&&<span className="ks-tag" title="Not on the public site. Kalling shared it with you.">Private</span>}{l.status!=='Live'&&<span className="ks-tag ks-tag-dark">{l.status}</span>}</div>
     <h3>{l.headline}</h3>
     <p className="ks-plate-price"><span>Asking price</span>{money(l.askingPrice)}</p>
     {l.status!=='Sold'&&fitsTypicalSba(l)&&<p className="ks-plate-badge" title="With 10% of the price in cash, the earnings cover typical SBA loan payments. The lender decides.">Fits a typical SBA loan</p>}
@@ -81,7 +81,7 @@ export function ListingsPage({route}:{route:Route}){
 export function ListingPage({id}:{id:string}){
   const s=useSession();const res=useAsync(()=>Promise.all([s.store.listing(id),s.store.me().catch(()=>null),s.store.questions(undefined).catch(()=>[])]),[s.store,id]);const stories=useAsync(()=>s.store.execution.publicCases(),[s.store]);
   const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[showNda,setShowNda]=useState(false);
-  if(res.error)return <section className="ks-wrap ks-page-head"><h1>Listing not available</h1><p>{/not available|withdrawn|sold/i.test(res.error)?res.error:'This listing can\u2019t be shown right now. It may have been withdrawn, or something went wrong on our side. Try again in a moment.'}</p><a className="ks-btn" href={href('/listings')}>Browse listings</a></section>;
+  if(res.error)return <section className="ks-wrap ks-page-head"><h1>Listing not available</h1><p>{/not available|withdrawn|sold/i.test(res.error)?res.error:'This listing can\u2019t be shown right now. It may have been withdrawn, or something went wrong on our side. Try again in a moment.'}</p>{!s.buyerEmail&&/not available/i.test(res.error)&&<p>If Kalling shared a private listing with you, sign in with the email we wrote to.</p>}<div className="ks-actions">{!s.buyerEmail&&/not available/i.test(res.error)&&<a className="ks-btn ks-btn-primary" href={href('/account?next='+encodeURIComponent('/listings/'+id))}>Sign in</a>}<a className="ks-btn" href={href('/listings')}>Browse listings</a></div></section>;
   if(!res.data)return <section className="ks-wrap ks-page-head"><p>Loading…</p></section>;
   const [l,me,qs]=res.data,saved=me?.buyer.saved.includes(l.id),approved=l.access==='Approved'&&!!l.confidential.businessName,mult=(l.askingPrice/l.sde).toFixed(1);
   const offers=me?.offers.filter(o=>o.listingId===l.id)||[],questions=qs.filter(q=>q.listingId===l.id);
@@ -89,7 +89,7 @@ export function ListingPage({id}:{id:string}){
   return <article className="ks-listing">
     <section className="ks-wrap ks-listing-head">
       <a className="ks-back" href={href('/listings')}>All listings</a>
-      <div className="ks-listing-title"><p>Listing {l.number} · {l.region}, {regionState(l.region)}{l.sample?' · Sample listing (fictional)':''}</p><h1>{l.headline}</h1><p className="ks-listing-sub">{l.focus} · established {l.established} · {l.reason}</p></div>
+      <div className="ks-listing-title"><p>Listing {l.number} · {l.region}, {regionState(l.region)}{l.sample?' · Sample listing (fictional)':''}</p><h1>{l.headline}</h1>{l.visibility==='Private'&&<p className="ks-private-note">Shared with you privately. This listing is not on the public site, so please keep it to yourself.</p>}<p className="ks-listing-sub">{l.focus} · established {l.established} · {l.reason}</p></div>
       <dl className="ks-listing-numbers"><div><dt>Asking price</dt><dd>{money(l.askingPrice)}</dd></div><div><dt>Revenue</dt><dd>{money(l.revenue)}</dd></div><div><dt>Seller’s discretionary earnings</dt><dd>{money(l.sde)}</dd></div><div><dt>Price to earnings</dt><dd>{mult}×</dd></div></dl>
       {l.status!=='Sold'&&<PriceCompare l={l}/>}
     </section>
