@@ -17,8 +17,9 @@ The product record (strategy, ideas by priority, shipped updates) is the Google 
    the firm is a draft that a named person approves.
 3. Fictional data only. No real owners, buyers, emails, phone numbers or financials in code,
    fixtures, tests or screenshots.
-4. Models stay local (Ollama, `qwen3:4b|8b|14b` for real jobs; `qwen3.5:9b`, `gemma4:e4b`, `gemma4:12b`,
-   `granite4.2:8b` on the test sets in `demo/evals/` only, with fictional data; see `demo/lib/agentProtocol.ts`). No paid APIs,
+4. Models stay local (Ollama: `gemma4:12b` by default for real jobs, `qwen3:4b` as the fallback while it is not
+   installed, `qwen3:8b|14b` optional; `qwen3.5:9b`, `gemma4:e4b`, `granite4.2:8b` on the test sets in `demo/evals/`
+   only, with fictional data; see `demo/lib/agentProtocol.ts`). No paid APIs,
    no cloud model calls, no new third-party services.
 5. No service-role keys or secrets in the browser or the repo. Database access goes through
    row-level security and `security definer` functions with explicit permission checks.

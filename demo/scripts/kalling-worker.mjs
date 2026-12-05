@@ -2,7 +2,7 @@
 // One-time setup by the pilot administrator. Sellers never install or operate this service.
 import {createWorker,createLocalApi,localApiPort,workerVersion} from './worker-core.mjs';
 import {localRequest} from './local-agent-runner.mjs';
-import {localModels} from '../lib/agentProtocol.ts';
+import {localModels,defaultModel,fallbackModel} from '../lib/agentProtocol.ts';
 import {mkdir,stat,appendFile,rename} from 'node:fs/promises';
 import {join,dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -10,9 +10,9 @@ import {servicePaths,installService,inspectService,restartService,uninstallServi
 
 const args=process.argv.slice(2),command=args.shift()||'help';
 function option(name,fallback){const i=args.indexOf(name);if(i<0)return fallback;const v=args[i+1];if(!v||v.startsWith('--'))throw Error('Missing '+name+' value.');args.splice(i,2);return v;}
-const profile=option('--profile','default'),model=option('--model','qwen3:4b');
+const profile=option('--profile','default'),model=option('--model',defaultModel);
 const paths=servicePaths({profile,stateDir:process.env.KALLING_AGENT_HOME}),logFile=join(paths.logDir,'worker.log');
-const help=`Kalling research computer (${workerVersion}), local Qwen only
+const help=`Kalling research computer (${workerVersion}), local models only
 
   install --profile pilot   Install a separate persistent pilot, start now and at login
   pair CODE --profile pilot  Save the firm connection without claiming a job in this Terminal
@@ -24,7 +24,8 @@ const help=`Kalling research computer (${workerVersion}), local Qwen only
 Prefix these commands with: node --experimental-strip-types scripts/kalling-worker.mjs
 The default profile retains ~/.kalling-agent. The pilot uses separate private state and logs.
 Install copies its runtime outside Downloads. Reinstall after moving or replacing Node itself.
---model qwen3:4b is the default; qwen3:8b and qwen3:14b are optional local models.`;
+--model ${defaultModel} is the default. While it is not installed, ${fallbackModel} is used.
+Allowed local models: ${localModels.join(', ')}.`;
 
 async function log(line){const text=new Date().toISOString()+' '+line+'\n';process.stdout.write(text);
   try{await mkdir(paths.logDir,{recursive:true,mode:0o700});try{if((await stat(logFile)).size>2_000_000)await rename(logFile,logFile+'.1');}catch{}await appendFile(logFile,text,{mode:0o600});}catch{}}
@@ -51,7 +52,7 @@ async function start(){
 }
 
 try{
-  if(!localModels.includes(model))throw Error('Use a supported local Qwen model.');
+  if(!localModels.includes(model))throw Error('Use a supported local model: '+localModels.join(', ')+'.');
   if(command==='help'||command==='--help')console.log(help);
   else if(command==='start')await start();
   else if(command==='pair'){

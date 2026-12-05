@@ -30,11 +30,11 @@ async function rest(url,init){
 }
 const cloudFactory=project=>cloudClient({...project,fetchImpl:rest});
 function setup(){let w=hydrate(sample());w.companies=[{...w.companies[0],id:'real-company',name:'Test Company',website:'https://company.co/',sample:false,evidence:[],documents:[],conversations:[]}];return manualResearch(w,w.companies[0],{url:'https://company.co/',title:'Services',excerpt:'Our locksmith technicians install access control systems for commercial customers in New Jersey.'});}
-function ollama({ready=true,delay}={}){const state={ready,chats:0,delay};return {state,request:async(path,body,signal)=>{
+function ollama({ready=true,delay,installed=['qwen3:4b']}={}){const state={ready,chats:0,delay,installed,used:[]};return {state,request:async(path,body,signal)=>{
   if(path==='/api/status')return {cloud:{disabled:state.ready}};
-  if(path==='/api/tags')return {models:[{name:'qwen3:4b',size:2500000000,digest:'a'.repeat(64)}]};
+  if(path==='/api/tags')return {models:state.installed.map(name=>({name,size:2500000000,digest:'a'.repeat(64)}))};
   if(path==='/api/show')return {modelfile:'FROM /local/weights'};
-  state.chats++;if(state.delay)await Promise.race([state.delay(),new Promise((_,no)=>{if(signal?.aborted)no(Error('Stopped. Completed checkpoints are retained.'));signal?.addEventListener('abort',()=>no(Error('Stopped. Completed checkpoints are retained.')),{once:true});})]);const input=JSON.parse(body.messages[1].content);
+  state.chats++;state.used.push(body.model);if(state.delay)await Promise.race([state.delay(),new Promise((_,no)=>{if(signal?.aborted)no(Error('Stopped. Completed checkpoints are retained.'));signal?.addEventListener('abort',()=>no(Error('Stopped. Completed checkpoints are retained.')),{once:true});})]);const input=JSON.parse(body.messages[1].content);
   if(input.passages)return {done:true,done_reason:'stop',prompt_eval_count:200,eval_count:100,message:{content:JSON.stringify({claims:[{topic:'service_mix',value:'Source reports commercial services.',passageId:input.passages[0].id}],questions:['Which services are recurring?']})}};
   return {done:true,done_reason:'stop',prompt_eval_count:1,eval_count:1,message:{content:JSON.stringify({comparisons:[]})}};}};}
 async function until(check,ms=5000){const end=Date.now()+ms;for(;;){const v=await check();if(v)return v;if(Date.now()>end)throw Error('Timed out waiting for condition');await new Promise(r=>setTimeout(r,15));}}
@@ -81,7 +81,7 @@ test('a queued assignment is claimed, run locally, reported and imported as prop
   await w.stop();
 });
 
-test('work waits while local Qwen is unavailable and starts once it is ready',async()=>{
+test('work waits while the local model is unavailable and starts once it is ready',async()=>{
   await raw("update public.kalling_agent_workers set revoked_at=now() where revoked_at is null");
   const model=ollama({ready:false}),w=await worker({request:model.request});await w.pair(await pairCode());
   const {id}=await enqueue();
@@ -91,6 +91,33 @@ test('work waits while local Qwen is unavailable and starts once it is ready',as
   model.state.ready=true;
   await until(async()=>(await jobRow(id)).status==='succeeded');
   await w.stop();
+});
+
+test('gemma4:12b runs real jobs when installed; qwen3:4b is used only while gemma4:12b is missing',async()=>{
+  await raw("update public.kalling_agent_workers set revoked_at=now() where revoked_at is null");
+  const model=ollama(),w=await worker({request:model.request});await w.pair(await pairCode());
+  await until(()=>w.status().model.ready);
+  assert.equal(w.status().model.name,'qwen3:4b');assert.match(w.status().model.detail,/gemma4:12b is not installed, so qwen3:4b is used/);
+  const first=await enqueue();await until(async()=>(await jobRow(first.id)).status==='succeeded');
+  assert.ok(model.state.used.length>0&&model.state.used.every(m=>m==='qwen3:4b'),'the fallback runs the job');
+  assert.equal((await raw("select model from public.kalling_agent_workers where revoked_at is null"))[0].model,'qwen3:4b','Kalling sees the model actually in use');
+  await w.stop();
+  await raw("update public.kalling_agent_workers set revoked_at=now() where revoked_at is null");
+  const both=ollama({installed:['gemma4:12b','qwen3:4b']}),g=await worker({request:both.request});await g.pair(await pairCode());
+  await until(()=>g.status().model.ready);
+  assert.equal(g.status().model.name,'gemma4:12b');assert.doesNotMatch(g.status().model.detail,/not installed/);
+  const second=await enqueue();await until(async()=>(await jobRow(second.id)).status==='succeeded');
+  assert.ok(both.state.used.length>0&&both.state.used.every(m=>m==='gemma4:12b'),'gemma4:12b runs the job');
+  await g.stop();
+});
+
+test('the fallback never hides a cloud-enabled Ollama or a missing fallback',async()=>{
+  const cloudOn=ollama({ready:false,installed:['gemma4:12b','qwen3:4b']}),w=await worker({request:cloudOn.request});
+  await until(()=>w.state.model.checkedAt);
+  assert.equal(w.status().model.ready,false);assert.match(w.status().model.detail,/cloud features/);await w.stop();
+  const none=ollama({installed:[]}),n=await worker({request:none.request});
+  await until(()=>n.state.model.checkedAt);
+  assert.equal(n.status().model.ready,false);assert.match(n.status().model.detail,/ollama pull qwen3:4b/);assert.equal(none.state.chats,0);await n.stop();
 });
 
 test('cancelling in Kalling stops the computer and its result is never stored',async()=>{

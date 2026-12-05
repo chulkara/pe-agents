@@ -52,7 +52,7 @@ export function DraftStatus({d,job,stale,onUseAnyway,onRetry}:{d?:DraftRecord;jo
   return <div className="drf-status" aria-live="polite">
     {d.status==='queued'&&<p className="adv-note"><span className="drf-spinner" aria-hidden="true"/>{job?.progress?.label||(job?.status==='queued'?'Waiting for the research computer':'Starting the draft')}. Requested {dt(d.requestedAt)}.</p>}
     {d.status==='failed'&&<p className="error-banner" role="alert">The draft did not finish: {d.error} {onRetry&&<Button tone="quiet" onClick={onRetry}>Try again</Button>}</p>}
-    {d.status!=='queued'&&d.status!=='failed'&&<p className="adv-muted">Drafted {dt(d.requestedAt)} by {d.model||'local Qwen'} on your research computer. {d.status==='applied'?`Applied by ${d.decidedBy} ${dt(d.decidedAt)}.`:d.status==='dismissed'?'Dismissed.':'Waiting for your review.'}</p>}
+    {d.status!=='queued'&&d.status!=='failed'&&<p className="adv-muted">Drafted {dt(d.requestedAt)} by {d.model||'a local model'} on your research computer. {d.status==='applied'?`Applied by ${d.decidedBy} ${dt(d.decidedAt)}.`:d.status==='dismissed'?'Dismissed.':'Waiting for your review.'}</p>}
     {stale&&d.status!=='queued'&&<div className="drf-stale" role="status"><strong>Inputs changed since this draft.</strong> Run a fresh draft, or use this one anyway with a note.
       {onUseAnyway&&<div className="adv-buttons"><input aria-label="Why this draft is still right" placeholder="Why it is still right to use" value={note} onChange={e=>setNote(e.target.value)}/><Button disabled={note.trim().length<5} onClick={()=>onUseAnyway(note)}>Use anyway</Button></div>}</div>}
     {d.usedAnyway&&<p className="adv-muted">Used anyway by {d.usedAnyway.by}: {d.usedAnyway.note}</p>}

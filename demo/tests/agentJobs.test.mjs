@@ -20,7 +20,7 @@ test('waiting work says plainly why it is waiting and that the page can close',(
   const offline={state:'offline',name:'Mac',detail:'',count:1},online={state:'online',name:'Mac',detail:'',count:1};
   const w=describeJob(job(),offline,'research');assert.equal(w.tone,'waiting');assert.match(w.detail,/offline/);assert.match(w.detail,/close this page/);
   assert.equal(describeJob(job(),online,'research').tone,'progress');
-  assert.match(describeJob(job(),{state:'model-unavailable',name:'',detail:'',count:1},'research').detail,/Qwen is not ready/);
+  assert.match(describeJob(job(),{state:'model-unavailable',name:'',detail:'',count:1},'research').detail,/local model is not ready/);
   const r=describeJob(job({status:'running',attempts:2,progress:{label:'Reading source 1 of 2',done:0,total:3}}),online,'research');
   assert.equal(r.title,'Reading source 1 of 2');assert.match(r.detail,/Step 1 of 3 · attempt 2 of 4/);
   assert.match(describeJob(job({status:'running'}),offline,'research').title,/went offline/);

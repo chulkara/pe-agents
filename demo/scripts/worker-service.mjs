@@ -5,6 +5,7 @@ import {mkdir,readFile,writeFile,rename,rm,readdir,lstat,chmod,open,rmdir} from 
 import {homedir,userInfo} from 'node:os';
 import {join,dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {defaultModel} from '../lib/agentProtocol.ts';
 
 export const serviceSchema=1;
 const ok=(v,m)=>{if(!v)throw Error(m);};
@@ -74,7 +75,7 @@ export async function inspectService(paths,{run=command,uid=userInfo().uid,now=D
   return {installed:!!m,managed,registered:r.code===0,programMatches,pid,fresh,receipt:fresh?s:null,runtime:m?.runtime,model:m?.model,installationId:m?.installationId};
 }
 
-export async function installService(paths,{sourceRoot,model='qwen3:4b',run=command,node=process.execPath,uid=userInfo().uid,installationId}={}){
+export async function installService(paths,{sourceRoot,model=defaultModel,run=command,node=process.execPath,uid=userInfo().uid,installationId}={}){
   if(installationId)ok(/^[a-f0-9-]{36}$/.test(installationId),'Use a unique installation identity.');
   // Never replace a legacy or another tool's launch agent and never interrupt a running assignment.
   const hadPlist=await exists(paths.plist),hadManifest=await exists(paths.manifest);let previous=null,oldPlist=null;

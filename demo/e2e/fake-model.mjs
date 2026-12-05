@@ -1,4 +1,4 @@
-// A scripted stand-in for local Qwen used by tests. It answers each drafting playbook with JSON
+// A scripted stand-in for the local model used by tests. It answers each drafting playbook with JSON
 // built from the text it is given, so citations point at real excerpts, plus a few deliberate
 // mistakes the application must catch: one figure with a wrong amount, a city name in the teaser,
 // and one memorandum paragraph with no source.

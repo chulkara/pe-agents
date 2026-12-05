@@ -22,7 +22,7 @@ When an advisor accepts a document request, the browser reads each file page by 
 * Output must match a JSON schema. Invalid output is sent back to the model with the error, up to two retries.
 * Each call has an 8,000-token budget.
 * Progress reads like "Reading pl-2024.pdf, page 1...".
-* A larger model can be set per kind in `~/.kalling-agent/worker.json`, for example `{"models":{"cim":"qwen3:14b"}}`. Allowed models are `qwen3:4b`, `qwen3:8b` and `qwen3:14b`.
+* A larger model can be set per kind in `~/.kalling-agent/worker.json`, for example `{"models":{"cim":"qwen3:14b"}}`. Allowed models are `gemma4:12b` (the default), `qwen3:4b` (the fallback while `gemma4:12b` is not installed), `qwen3:8b` and `qwen3:14b`.
 
 ## Earnings recast
 

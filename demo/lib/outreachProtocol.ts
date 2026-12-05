@@ -45,7 +45,7 @@ export function validateOutreachContent(value:unknown,p:OutreachAssignmentPacket
 }
 export async function validateOutreachResult(value:unknown,p:OutreachAssignmentPacket):Promise<OutreachResult>{
  await validateOutreachPacket(p);const r=value as OutreachResult;ok(r&&r.version===1&&r.playbook===outreachVersion&&r.id===p.id&&r.scopeId===p.scopeId&&r.inputHash===p.inputHash,'The result belongs to a different outreach assignment or workspace.');
- ok(r.executionPolicy==='local-only-required-v2'&&r.provider==='Ollama local'&&localModels.includes(r.model)&&str(r.modelDigest,10,160)&&str(r.completedAt,10,40)&&Number.isFinite(Date.parse(r.completedAt)),'Use a result from the current local-only Qwen worker.');
+ ok(r.executionPolicy==='local-only-required-v2'&&r.provider==='Ollama local'&&localModels.includes(r.model)&&str(r.modelDigest,10,160)&&str(r.completedAt,10,40)&&Number.isFinite(Date.parse(r.completedAt)),'Use a result from the current local-only worker.');
  const m=r.metrics;ok(m&&m.apiCostUSD===0&&[m.elapsedMs,m.promptTokens,m.outputTokens,m.calls].every(n=>Number.isFinite(n)&&n>=0)&&Number.isInteger(m.calls)&&m.calls>=1&&m.calls<=2&&typeof m.resumed==='boolean'&&typeof m.usageIncomplete==='boolean','Invalid local inference accounting.');validateOutreachContent(r.content,p);return r;
 }
 export function outreachBody(p:OutreachAssignmentPacket,content:OutreachContent){const v=validateOutreachContent(content,p);return `${p.recipientName?'Dear '+p.recipientName+',':'[Recipient name required]'}\n\n${v.paragraphs.map(q=>q.text).join('\n\n')}\n\nSincerely,\n${p.buyer.senderName}\n${p.buyer.firmName}`;}

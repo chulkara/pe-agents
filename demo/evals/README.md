@@ -118,6 +118,9 @@ bad comparison.
 
 `results/2026-12-04-granite4.2-8b-all.json` is the rerun with the 10-minute limit. Its first run hit the 3-minute limit.
 
+Decision, Dec 4: gemma4:12b became the default model for real jobs, with qwen3:4b as the fallback while it is not
+installed. Real jobs now allow 5 minutes a call, because one gemma4:12b recast took 223 seconds.
+
 ## Adding cases
 
 - Edit `generate/research_cases.py` or `generate/recast_cases.py` and run it with `python3`. It rewrites the folder.

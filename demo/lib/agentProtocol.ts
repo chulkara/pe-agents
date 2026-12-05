@@ -22,10 +22,13 @@ export type AgentResult = {
   duplicateCandidates:{companyId:string; reason:string}[];
   metrics:{apiCostUSD:0; elapsedMs:number; promptTokens:number; outputTokens:number; calls:number; resumed:boolean; usageIncomplete:boolean};
 };
-export const localModels = ['qwen3:4b', 'qwen3:8b', 'qwen3:14b'];
+/** Models allowed for real jobs. gemma4:12b scored best on the test sets (demo/evals/README.md) and became the
+ *  default with Karan's approval on Dec 4; qwen3:4b stays as the fallback when gemma4:12b is not installed. */
+export const localModels = ['gemma4:12b', 'qwen3:4b', 'qwen3:8b', 'qwen3:14b'];
+export const defaultModel = 'gemma4:12b', fallbackModel = 'qwen3:4b';
 /** Newer open-weight models approved for the test sets only, on fictional data (Karan, Dec 1). The worker never uses
  *  them for real jobs; a model moves to localModels only after it scores well and Karan approves. All Apache 2.0. */
-export const trialModels = ['qwen3.5:9b', 'gemma4:e4b', 'gemma4:12b', 'granite4.2:8b'];
+export const trialModels = ['qwen3.5:9b', 'gemma4:e4b', 'granite4.2:8b'];
 const instructionLike = /ignore\s+(all\s+)?(previous|prior|system)\s+instructions|system\s+prompt|(?:reveal|exfiltrate).{0,50}(?:credentials|password|api.key)|execute.{0,30}(?:shell|command)/i;
 function requireThat(ok:unknown, message:string):asserts ok {if(!ok) throw Error(message);}
 function string(value:unknown, min:number, max:number):value is string {return typeof value === 'string' && value.trim().length >= min && value.length <= max;}
