@@ -19,5 +19,6 @@ export default function OwnerHome({b,txs,go}:{b:PortalBundle;txs:Pick<Transactio
       <p>{next.why}</p>
       <button type="button" className={next.yours?'btn primary':'btn'} onClick={()=>go(next.target)}>{next.button}<ArrowRight size={16}/></button>
     </div>
+    {at<2&&<p className="oh-guide">New to selling? <a href="#/guide" target="_blank" rel="noreferrer">Read Kalling’s guide to selling an HVAC company in New Jersey and New York</a>: what it’s worth, licenses, state filings and how buyers pay. It opens in a new tab.</p>}
   </section>;
 }
