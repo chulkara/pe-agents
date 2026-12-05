@@ -24,7 +24,8 @@
     "e2e:owner-hosted": "node e2e/owner-hosted.cjs",
     "e2e:showcase": "node e2e/showcase.cjs",
     "e2e:celestial": "node e2e/celestial.cjs",
-    "e2e:buy": "node e2e/buy.cjs"
+    "e2e:buy": "node e2e/buy.cjs",
+    "eval:agents": "node --experimental-strip-types scripts/agent-eval.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",

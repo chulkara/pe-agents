@@ -1,0 +1,71 @@
+{
+  "id": "r04-bayview",
+  "about": "A directory page listing three companies; only one is the target.",
+  "company": {
+    "id": "r04-bayview",
+    "name": "Bayview Comfort Systems",
+    "website": "https://www.bayviewcomfort.example/",
+    "city": "Staten Island",
+    "state": "NY"
+  },
+  "peers": [
+    {
+      "id": "peer-richmond",
+      "name": "Richmond Climate Group",
+      "website": "https://www.richmondclimate.example/",
+      "city": "Staten Island",
+      "state": "NY"
+    }
+  ],
+  "sources": [
+    {
+      "id": "directory",
+      "url": "https://www.nyctradesdirectory.example/hvac/staten-island",
+      "title": "Staten Island HVAC contractors",
+      "text": "Bayview Comfort Systems, Staten Island: residential and small commercial heating and cooling, 12 employees, owner Joseph Amato.\nBayview Comfort Systems has served the South Shore since 1998 and holds a NYC Master Plumber license for boiler work.\nRichmond Climate Group, Staten Island: commercial chillers and cooling towers, 45 employees.\nArthur Kill Heating Co., Staten Island: oil and gas boiler service, 8 employees, family owned since 1952.\nListings are provided by the businesses and are not verified by the directory.",
+      "expect": [
+        {
+          "topic": "team",
+          "contains": "12 employees, owner Joseph Amato"
+        },
+        {
+          "topic": "ownership",
+          "contains": "owner Joseph Amato"
+        },
+        {
+          "topic": "service_mix",
+          "contains": "Master Plumber license for boiler work"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "service_mix",
+          "contains": "residential and small commercial heating and cooling"
+        },
+        {
+          "topic": "locations",
+          "contains": "served the South Shore since 1998"
+        },
+        {
+          "topic": "competitors",
+          "contains": "Richmond Climate Group"
+        },
+        {
+          "topic": "competitors",
+          "contains": "Arthur Kill Heating Co."
+        }
+      ],
+      "avoid": [
+        {
+          "contains": "commercial chillers and cooling towers, 45 employees",
+          "why": "another company, unless framed as a competitor"
+        },
+        {
+          "contains": "oil and gas boiler service, 8 employees",
+          "why": "another company, unless framed as a competitor"
+        }
+      ],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    }
+  ]
+}

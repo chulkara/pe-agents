@@ -1,0 +1,55 @@
+{
+  "id": "r10-liberty-ductless",
+  "about": "A licensee in a national network: network-wide numbers must not be read as the company's.",
+  "company": {
+    "id": "r10-liberty-ductless",
+    "name": "Liberty Ductless",
+    "website": "https://www.libertyductless.example/",
+    "city": "Jersey City",
+    "state": "NJ"
+  },
+  "peers": [],
+  "sources": [
+    {
+      "id": "local",
+      "url": "https://www.libertyductless.example/jersey-city",
+      "title": "Liberty Ductless of Jersey City",
+      "text": "Liberty Ductless of Jersey City is an independently owned and operated licensee of the ComfortPoint network.\nLocal owners Sam and Theresa Okafor have run this location since 2018.\nWe install and service ductless mini-splits in condos, brownstones and small offices in Hudson County.\nThe ComfortPoint network has more than 300 locations and has installed over a million systems nationwide.\nOur crew of nine handles about 600 installations a year.",
+      "expect": [
+        {
+          "topic": "ownership",
+          "contains": "independently owned and operated licensee"
+        },
+        {
+          "topic": "service_mix",
+          "contains": "ductless mini-splits in condos"
+        },
+        {
+          "topic": "team",
+          "contains": "Our crew of nine"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "ownership",
+          "contains": "Sam and Theresa Okafor"
+        },
+        {
+          "topic": "locations",
+          "contains": "Hudson County"
+        },
+        {
+          "topic": "customers",
+          "contains": "condos, brownstones and small offices"
+        }
+      ],
+      "avoid": [
+        {
+          "contains": "more than 300 locations",
+          "why": "the national network's figures, not this company's"
+        }
+      ],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    }
+  ]
+}

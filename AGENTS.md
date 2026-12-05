@@ -17,7 +17,8 @@ The product record (strategy, ideas by priority, shipped updates) is the Google 
    the firm is a draft that a named person approves.
 3. Fictional data only. No real owners, buyers, emails, phone numbers or financials in code,
    fixtures, tests or screenshots.
-4. Models stay local (Ollama, `qwen3:4b|8b|14b`, see `demo/lib/agentProtocol.ts`). No paid APIs,
+4. Models stay local (Ollama, `qwen3:4b|8b|14b` for real jobs; `qwen3.5:9b`, `gemma4:e4b`, `gemma4:12b`,
+   `granite4.2:8b` on the test sets in `demo/evals/` only, with fictional data; see `demo/lib/agentProtocol.ts`). No paid APIs,
    no cloud model calls, no new third-party services.
 5. No service-role keys or secrets in the browser or the repo. Database access goes through
    row-level security and `security definer` functions with explicit permission checks.
@@ -25,6 +26,19 @@ The product record (strategy, ideas by priority, shipped updates) is the Google 
    must trace to a source (document and page, or a named input).
 7. Write `-`, never `--`, in any user-facing text.
 8. Plain words for owners: sentence case, no jargon, say what happens next.
+
+## Before the first real owner (Karan, Dec 1)
+Everything below costs money or adds a service, so it waits for Karan's go-ahead. It is tracked in the "Kalling
+Growth Plan" Google Doc under "Before the first real owner". Whenever Karan mentions SOC 2, security reviews, a real
+owner who wants to sell, a real buyer, or real documents, remind him of this list before doing the work:
+- Supabase Pro (about $25 a month) in a separate production project in a US region: no pausing, daily backups.
+- A dedicated Mac mini (32 to 64 GB) for the agents, always on, with FileVault on.
+- An attorney: NJ and NY licensing, fees from both sides, outreach rules, how long owner files are kept.
+- Later: a cloud model only under a no-retention, no-training agreement; SOC 2 (Supabase Team plan) when buyers or
+  lenders ask; point-in-time recovery and an off-site backup copy.
+Free, and done or to keep doing: two-step sign-in on Supabase, GitHub and Google; real owner files only in the
+portal's private storage, never email or Drive; the worker clears a job's working copy once Kalling has the result;
+new models tried on fictional test sets only; FileVault on the Mac.
 
 ## Lanes: who works where
 - Claude Code works on branches named `claude/<feature>-<yyyymmdd>`.

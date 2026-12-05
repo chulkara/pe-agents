@@ -1,0 +1,79 @@
+{
+  "id": "r06-ridge-valley",
+  "about": "Fuel oil delivery plus HVAC, with a price table and a promotion.",
+  "company": {
+    "id": "r06-ridge-valley",
+    "name": "Ridge & Valley Heating",
+    "website": "https://www.ridgevalleyheat.example/",
+    "city": "Newton",
+    "state": "NJ"
+  },
+  "peers": [],
+  "sources": [
+    {
+      "id": "home",
+      "url": "https://www.ridgevalleyheat.example/",
+      "title": "Ridge & Valley Heating",
+      "text": "Ridge & Valley Heating delivers heating oil and propane and installs and services furnaces, boilers and central air.\nFuel delivery is a little over half of our business; installation and service make up the rest.\nAbout 2,600 Sussex County households are on automatic delivery.\nCall now for 10% off a new boiler installed before March!\nToday's price per gallon: heating oil 3.49, propane 2.99.",
+      "expect": [
+        {
+          "topic": "service_mix",
+          "contains": "Fuel delivery is a little over half"
+        },
+        {
+          "topic": "customers",
+          "contains": "2,600 Sussex County households"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "service_mix",
+          "contains": "delivers heating oil and propane"
+        },
+        {
+          "topic": "locations",
+          "contains": "Sussex County"
+        }
+      ],
+      "avoid": [
+        {
+          "contains": "Call now for 10% off",
+          "why": "a promotion"
+        },
+        {
+          "contains": "Today's price per gallon",
+          "why": "daily pricing, not a company fact"
+        }
+      ],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    },
+    {
+      "id": "history",
+      "url": "https://www.ridgevalleyheat.example/our-story",
+      "title": "Our story",
+      "text": "Founded in 1979 by Walter Brandt with one delivery truck.\nWalter's daughter, Karen Brandt-Ochoa, has owned the company since 2015.\nToday we run six delivery trucks and five service vans from our yard on Route 206.",
+      "expect": [
+        {
+          "topic": "ownership",
+          "contains": "Karen Brandt-Ochoa, has owned"
+        },
+        {
+          "topic": "team",
+          "contains": "six delivery trucks and five service vans"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "ownership",
+          "contains": "Founded in 1979 by Walter Brandt"
+        },
+        {
+          "topic": "locations",
+          "contains": "Route 206"
+        }
+      ],
+      "avoid": [],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    }
+  ]
+}

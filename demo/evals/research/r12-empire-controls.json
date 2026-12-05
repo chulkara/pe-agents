@@ -1,0 +1,71 @@
+{
+  "id": "r12-empire-controls",
+  "about": "Controls contractor acquired by a holding company; boilerplate about the parent must stay out.",
+  "company": {
+    "id": "r12-empire-controls",
+    "name": "Empire Controls Group",
+    "website": "https://www.empirecontrols.example/",
+    "city": "Albany",
+    "state": "NY"
+  },
+  "peers": [],
+  "sources": [
+    {
+      "id": "about",
+      "url": "https://www.empirecontrols.example/about",
+      "title": "About Empire Controls Group",
+      "text": "Empire Controls Group installs and services building automation and HVAC controls for schools and hospitals in the Capital Region.\nOur seven controls technicians are certified on the major building automation platforms.\nSchool districts make up most of our service contracts.",
+      "expect": [
+        {
+          "topic": "service_mix",
+          "contains": "building automation and HVAC controls"
+        },
+        {
+          "topic": "team",
+          "contains": "seven controls technicians"
+        },
+        {
+          "topic": "customers",
+          "contains": "School districts make up most"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "locations",
+          "contains": "Capital Region"
+        }
+      ],
+      "avoid": [],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    },
+    {
+      "id": "press",
+      "url": "https://www.northlinebuilding.example/news/empire-controls",
+      "title": "Northline Building Services acquires Empire Controls Group",
+      "text": "Northline Building Services has acquired Empire Controls Group of Albany, New York, effective March 1, 2023.\nFounder Grace Whitfield will stay on as general manager.\nNorthline Building Services owns 14 mechanical contractors across the Northeast with more than 1,200 employees.\nNorthline is backed by Granite Ledge Partners, a private equity firm.",
+      "expect": [
+        {
+          "topic": "ownership",
+          "contains": "Northline Building Services has acquired Empire Controls Group"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "ownership",
+          "contains": "Grace Whitfield will stay on"
+        },
+        {
+          "topic": "ownership",
+          "contains": "backed by Granite Ledge Partners"
+        }
+      ],
+      "avoid": [
+        {
+          "contains": "owns 14 mechanical contractors",
+          "why": "the parent's figures, not this company's"
+        }
+      ],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    }
+  ]
+}

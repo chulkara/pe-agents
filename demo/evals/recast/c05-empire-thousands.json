@@ -1,0 +1,80 @@
+{
+  "id": "c05-empire-thousands",
+  "about": "A statement in thousands of dollars (known gap: the citation check reads printed numbers).",
+  "company": {
+    "id": "empire-controls",
+    "name": "Empire Controls Group",
+    "region": "Capital Region",
+    "state": "NY",
+    "industry": "HVAC"
+  },
+  "years": [
+    2024
+  ],
+  "documents": [
+    {
+      "fileId": "empire-is-2024",
+      "name": "Empire Controls income statement 2024.pdf",
+      "kind": "pl",
+      "pages": [
+        {
+          "page": 1,
+          "text": "FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA\nEmpire Controls Group LLC\nIncome statement, fiscal year 2024 (in thousands of dollars)\nRevenue   3,120\nCost of revenue   1,872\nGross profit   1,248\nOfficer compensation, Grace Whitfield   185\nOther operating expenses   694\nDepreciation   64\nInterest expense   9\nNet income   296"
+        }
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "year": 2024,
+      "field": "revenue",
+      "amount": 3120000,
+      "printed": 3120,
+      "citable": false
+    },
+    {
+      "year": 2024,
+      "field": "cogs",
+      "amount": 1872000,
+      "printed": 1872,
+      "citable": false
+    },
+    {
+      "year": 2024,
+      "field": "grossProfit",
+      "amount": 1248000,
+      "printed": 1248,
+      "citable": false
+    },
+    {
+      "year": 2024,
+      "field": "ownerSalary",
+      "amount": 185000,
+      "printed": 185,
+      "citable": false
+    },
+    {
+      "year": 2024,
+      "field": "depreciation",
+      "amount": 64000,
+      "printed": 64,
+      "citable": false
+    },
+    {
+      "year": 2024,
+      "field": "interest",
+      "amount": 9000,
+      "printed": 9,
+      "citable": false
+    },
+    {
+      "year": 2024,
+      "field": "netIncome",
+      "amount": 296000,
+      "printed": 296,
+      "citable": false
+    }
+  ],
+  "allow": [],
+  "avoid": []
+}

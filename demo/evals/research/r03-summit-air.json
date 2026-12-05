@@ -1,0 +1,75 @@
+{
+  "id": "r03-summit-air",
+  "about": "Website plus a news article that also mentions an unrelated company with a similar name.",
+  "company": {
+    "id": "r03-summit-air",
+    "name": "Summit Air Pros",
+    "website": "https://www.summitairpros.example/",
+    "city": "White Plains",
+    "state": "NY"
+  },
+  "peers": [],
+  "sources": [
+    {
+      "id": "site",
+      "url": "https://www.summitairpros.example/about-us",
+      "title": "About Summit Air Pros",
+      "text": "Summit Air Pros provides heating, cooling and indoor air quality service across Westchester and Putnam counties.\nHeadquarters: White Plains. Second shop: Brewster, opened in 2019.\nMost of our work is replacing aging systems in older homes, along with ductless mini-split installations.",
+      "expect": [
+        {
+          "topic": "locations",
+          "contains": "Second shop: Brewster"
+        },
+        {
+          "topic": "service_mix",
+          "contains": "replacing aging systems in older homes"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "locations",
+          "contains": "across Westchester and Putnam counties"
+        },
+        {
+          "topic": "service_mix",
+          "contains": "heating, cooling and indoor air quality service"
+        }
+      ],
+      "avoid": [],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    },
+    {
+      "id": "news",
+      "url": "https://www.lohudnewsdesk.example/business/summit-air-pros-second-generation",
+      "title": "Local firm passes to second generation",
+      "text": "Siblings Marco and Elena Ferraro took over Summit Air Pros from their father, Vincent, in 2022.\nThe company now employs 31 people, up from 18 when the siblings joined.\nElena Ferraro said the company has turned down two buyout offers from regional consolidators.\nSummit Air Solutions, a Pennsylvania contractor with a similar name, is not related to the White Plains company.\nSummit Air Solutions was sold to a private equity group last year.",
+      "expect": [
+        {
+          "topic": "ownership",
+          "contains": "Siblings Marco and Elena Ferraro took over"
+        },
+        {
+          "topic": "team",
+          "contains": "employs 31 people"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "ownership",
+          "contains": "turned down two buyout offers"
+        },
+        {
+          "topic": "competitors",
+          "contains": "regional consolidators"
+        }
+      ],
+      "avoid": [
+        {
+          "contains": "Summit Air Solutions was sold",
+          "why": "a different company with a similar name"
+        }
+      ],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    }
+  ]
+}

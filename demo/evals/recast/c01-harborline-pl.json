@@ -1,0 +1,88 @@
+{
+  "id": "c01-harborline-pl",
+  "about": "One year, clean layout, totals and subtotals.",
+  "company": {
+    "id": "harborline",
+    "name": "Harborline Mechanical",
+    "region": "Jersey Shore",
+    "state": "NJ",
+    "industry": "HVAC"
+  },
+  "years": [
+    2024
+  ],
+  "documents": [
+    {
+      "fileId": "harborline-pl-2024",
+      "name": "Harborline profit and loss 2024.pdf",
+      "kind": "pl",
+      "pages": [
+        {
+          "page": 1,
+          "text": "FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA\nHarborline Mechanical LLC\nProfit and Loss, January 1 to December 31, 2024\nIncome\nService and repair revenue   1,684,200\nInstallation revenue   1,215,800\nTotal revenue   2,900,000\nCost of goods sold\nEquipment and materials   1,247,000\nSubcontractors   92,800\nTotal cost of goods sold   1,339,800\nGross profit   1,560,200\nOperating expenses\nTechnician wages   498,000\nOffice wages   121,500\nOfficer salary, Dana Whitlock   160,000\nPayroll taxes   58,900\nOfficer health insurance   21,600\nRent   84,000\nVehicle fuel and repairs   61,300\nInsurance   52,400\nAdvertising   38,700\nDepreciation   57,500\nTotal operating expenses   1,153,900\nOperating income   406,300\nInterest expense   18,200\nNet income   388,100"
+        }
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "year": 2024,
+      "field": "revenue",
+      "amount": 2900000
+    },
+    {
+      "year": 2024,
+      "field": "cogs",
+      "amount": 1339800
+    },
+    {
+      "year": 2024,
+      "field": "grossProfit",
+      "amount": 1560200
+    },
+    {
+      "year": 2024,
+      "field": "ownerSalary",
+      "amount": 160000
+    },
+    {
+      "year": 2024,
+      "field": "ownerHealth",
+      "amount": 21600
+    },
+    {
+      "year": 2024,
+      "field": "depreciation",
+      "amount": 57500
+    },
+    {
+      "year": 2024,
+      "field": "interest",
+      "amount": 18200
+    },
+    {
+      "year": 2024,
+      "field": "netIncome",
+      "amount": 388100
+    }
+  ],
+  "allow": [],
+  "avoid": [
+    {
+      "amount": 1153900,
+      "why": "total operating expenses is not a recast field"
+    },
+    {
+      "amount": 406300,
+      "why": "operating income is not net income"
+    },
+    {
+      "amount": 58900,
+      "why": "payroll taxes for all staff, not only the owner"
+    },
+    {
+      "amount": 1684200,
+      "why": "one revenue line, not total revenue"
+    }
+  ]
+}

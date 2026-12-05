@@ -1,0 +1,79 @@
+{
+  "id": "c04-ridge-valley-3yr",
+  "about": "Three tax years on one page.",
+  "company": {
+    "id": "ridge-valley",
+    "name": "Ridge & Valley Heating",
+    "region": "Northwest Jersey",
+    "state": "NJ",
+    "industry": "HVAC"
+  },
+  "years": [
+    2022,
+    2023,
+    2024
+  ],
+  "documents": [
+    {
+      "fileId": "ridge-valley-tax-summary",
+      "name": "Ridge and Valley tax summary 2022-2024.pdf",
+      "kind": "tax",
+      "pages": [
+        {
+          "page": 1,
+          "text": "FICTIONAL SAMPLE, NOT REAL TAX DATA\nRidge & Valley Heating Inc., Form 1120-S summary, tax years 2022 to 2024\nTax year 2022\nGross receipts   2,780,000\nCompensation of officers   168,000\nOrdinary business income   214,600\nTax year 2023\nGross receipts   2,955,000\nCompensation of officers   175,000\nOrdinary business income   241,300\nTax year 2024\nGross receipts   3,102,000\nCompensation of officers   182,000\nOrdinary business income   228,900"
+        }
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "year": 2022,
+      "field": "taxOfficerComp",
+      "amount": 168000
+    },
+    {
+      "year": 2022,
+      "field": "taxIncome",
+      "amount": 214600
+    },
+    {
+      "year": 2023,
+      "field": "taxOfficerComp",
+      "amount": 175000
+    },
+    {
+      "year": 2023,
+      "field": "taxIncome",
+      "amount": 241300
+    },
+    {
+      "year": 2024,
+      "field": "taxOfficerComp",
+      "amount": 182000
+    },
+    {
+      "year": 2024,
+      "field": "taxIncome",
+      "amount": 228900
+    }
+  ],
+  "allow": [
+    {
+      "year": 2022,
+      "field": "revenue",
+      "amount": 2780000
+    },
+    {
+      "year": 2023,
+      "field": "revenue",
+      "amount": 2955000
+    },
+    {
+      "year": 2024,
+      "field": "revenue",
+      "amount": 3102000
+    }
+  ],
+  "avoid": []
+}

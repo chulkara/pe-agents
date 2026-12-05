@@ -1,0 +1,67 @@
+{
+  "id": "r02-kessler",
+  "about": "Commercial refrigeration with customer concentration, plus a job posting.",
+  "company": {
+    "id": "r02-kessler",
+    "name": "Kessler Refrigeration",
+    "website": "https://www.kesslerrefrigeration.example/",
+    "city": "Paterson",
+    "state": "NJ"
+  },
+  "peers": [],
+  "sources": [
+    {
+      "id": "home",
+      "url": "https://www.kesslerrefrigeration.example/",
+      "title": "Kessler Refrigeration",
+      "text": "Kessler Refrigeration installs and services walk-in coolers, freezers and display cases for supermarkets and restaurants.\nThree regional grocery chains account for about 40 percent of our annual service work.\nWe compete with national facility service providers by answering emergency calls within two hours, day or night.\nFamily owned and operated by Ruth and Aaron Kessler.",
+      "expect": [
+        {
+          "topic": "service_mix",
+          "contains": "walk-in coolers, freezers and display cases"
+        },
+        {
+          "topic": "customers",
+          "contains": "Three regional grocery chains"
+        },
+        {
+          "topic": "competitors",
+          "contains": "national facility service providers"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "ownership",
+          "contains": "Family owned and operated by Ruth and Aaron Kessler"
+        }
+      ],
+      "avoid": [],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    },
+    {
+      "id": "jobs",
+      "url": "https://www.kesslerrefrigeration.example/careers",
+      "title": "Careers",
+      "text": "Now hiring: refrigeration service technician, Paterson shop.\nYou will join our nine EPA-certified refrigeration technicians on a rotating on-call schedule.\nWe offer health insurance, a 401(k) match and a company van.\nApply with your resume and EPA 608 card.",
+      "expect": [
+        {
+          "topic": "team",
+          "contains": "nine EPA-certified refrigeration technicians"
+        }
+      ],
+      "allow": [
+        {
+          "topic": "locations",
+          "contains": "Paterson shop"
+        }
+      ],
+      "avoid": [
+        {
+          "contains": "health insurance, a 401(k) match",
+          "why": "employee benefits, not a material fact"
+        }
+      ],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    }
+  ]
+}
