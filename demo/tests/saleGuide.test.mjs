@@ -24,7 +24,8 @@ test('the value table and the records list come from the same code the site uses
 });
 test('the printed contents: title page, contents, then a page per section and the sources last',()=>{
   const c=guideContents(),s=guideSections();
-  assert.deepEqual(c.map(x=>x.page),[3,4,5,6,7,8,9,10]);assert.deepEqual(c.slice(0,-1).map(x=>x.title),s.map(x=>x.title));
+  assert.deepEqual(c.map(x=>x.page),[3,3,4,4,5,5,5,6]);
+  assert.ok(!/offdeal/i.test(JSON.stringify({guideSources,s})),'no competitor named or cited');assert.deepEqual(c.slice(0,-1).map(x=>x.title),s.map(x=>x.title));
   assert.equal(c.at(-1).title,'Sources');assert.ok(c.every(x=>x.summary.length>10&&!x.summary.includes('--')));
   assert.equal(guideEdition(),'December 2026');
 });

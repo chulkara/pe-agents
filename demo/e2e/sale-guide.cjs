@@ -1,4 +1,4 @@
-// The NJ and NY sale guide (Dec 5, from Nexus Bridge and Baton): a page owners can read, and save as a PDF from the
+// The NJ and NY sale guide (Dec 5): a page owners can read, and save as a PDF from the
 // browser's print window. Every reference mark lands on a listed source, the printed copy drops the site's header and
 // footer, and the page fits a phone.
 const {chromium,devices}=require('playwright');const assert=require('node:assert/strict');
@@ -17,7 +17,7 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
   for(const r of new Set(refs))assert.equal(await p.locator(r).count(),1,`${r} is a listed source`);
   const links=await p.$$eval('.ks-guide-sources li a',as=>as.map(a=>a.href));assert.ok(links.every(h=>h.startsWith('https://')));
   assert.equal(new Set(links).size,links.length,'each source listed once');
-  const text=await p.innerText('.ks-guide');assert.ok(!text.includes('--'));
+  const text=await p.innerText('.ks-guide');assert.ok(!text.includes('--'));assert.ok(!/offdeal/i.test(text+links.join(' ')),'no competitor named or linked');
   assert.match(text,/at least 10 business days before closing/);assert.match(text,/Form AU-196\.10 at least 10 days before paying/);
   // The download: the browser's print window. Printed, the site's header, footer and buttons drop away.
   let printed=false;await p.exposeFunction('__printed',()=>{printed=true;});await p.evaluate(()=>{window.print=()=>window.__printed();});
@@ -26,10 +26,10 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
   for(const sel of ['.ks-header','.ks-footer','.ks-guide-actions','.ks-guide-toc'])assert.ok(!(await p.locator(sel).first().isVisible()),`${sel} is hidden when printed`);
   for(const sel of ['.ks-guide-cover','.ks-guide-contents'])assert.ok(await p.locator(sel).isVisible(),`${sel} prints`);
   assert.match(await p.innerText('.ks-guide-cover'),/Selling an\s+HVAC company\s+in New Jersey\s+and New York/);
-  const contents=await p.locator('.ks-guide-contents li').allInnerTexts();assert.equal(contents.length,8);assert.match(contents[0],/^3\s+What your company is worth/);assert.match(contents[7],/^10\s+Sources/);
-  // Title page, contents, then one page per section: the page numbers on the contents page hold on Letter and A4.
+  const contents=await p.locator('.ks-guide-contents li').allInnerTexts();assert.equal(contents.length,8);assert.match(contents[0],/^3\s+What your company is worth/);assert.match(contents[7],/^6\s+Sources/);assert.match(contents[6],/^5\s+How Kalling runs the sale/);
+  // Title page, contents, three pages of sections, then sources: the contents page numbers hold on Letter and A4.
   const pages=buf=>(buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)||[]).length;
-  for(const format of ['Letter','A4']){const pdf=await p.pdf({format});assert.equal(pages(pdf),10,`${format}: 10 pages, as the contents say`);if(OUT&&format==='Letter')require('fs').writeFileSync(OUT+'/sale-guide.pdf',pdf);}
+  for(const format of ['Letter','A4']){const pdf=await p.pdf({format});assert.equal(pages(pdf),6,`${format}: 6 pages, as the contents say`);if(OUT&&format==='Letter')require('fs').writeFileSync(OUT+'/sale-guide.pdf',pdf);}
   await p.emulateMedia({media:'screen'});for(const sel of ['.ks-guide-cover','.ks-guide-contents'])assert.ok(!(await p.locator(sel).isVisible()),`${sel} is for the printed copy only`);
   const m=await b.newPage({...devices['iPhone 13']});m.on('pageerror',e=>errs.push(e.message));await m.goto(U+'#/guide');await m.waitForSelector('.ks-guide-table');
   assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth),390,'the guide fits a phone');if(OUT)await m.screenshot({path:OUT+'/sale-guide-390.png',fullPage:true});

@@ -1,7 +1,7 @@
 // The NJ and NY HVAC sale guide: plain steps for an owner, with every rule, deadline and figure tied to a source.
 // Figures Kalling computes (value ranges, the records list) come from the same code the site uses, never typed here.
 // Not legal or tax advice: each section says who confirms it.
-import {sizeBand,valuationSources} from './hvacValuation.ts';
+import {sizeBand} from './hvacValuation.ts';
 import {hvacRequestTemplates} from './engagement.ts';
 import {SBA_MIN_EQUITY_PCT,SBA_MIN_COVERAGE} from './sba.ts';
 
@@ -10,7 +10,6 @@ export type GuideSection={id:string;title:string;summary:string;lede:string;poin
 
 const checked='2026-12-05';
 export const guideSources:GuideSource[]=[
-  ...valuationSources.map((s,i)=>({id:'value-'+i,title:s.title,url:s.url,checkedOn:checked})),
   {id:'nj-bfr-law',title:'NJ Division of Consumer Affairs: HVACR rule proposal citing N.J.S.A. 45:16A-2',url:'https://njconsumeraffairs.gov/Proposals/Pages/HVACR-06172019-proposal.aspx',checkedOn:checked},
   {id:'nj-bfr-def',title:'N.J.S.A. 45:16A-2, definitions (Justia)',url:'https://law.justia.com/codes/new-jersey/title-45/section-45-16a-2/',checkedOn:checked},
   {id:'nj-bfr-60',title:'N.J.A.C. 13:32A-5.2, bona fide representative reporting (Cornell LII)',url:'https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-13-32A-5-2',checkedOn:checked},
@@ -34,7 +33,7 @@ export function recordsToGather(today:Date|string=new Date()){return hvacRequest
 
 export function guideSections():GuideSection[]{return [
   {id:'value',title:'What your company is worth',summary:'Kalling’s starting ranges, and what moves them',lede:'Buyers price an HVAC company as a multiple of its earnings: what the owner takes home plus pre-tax profit, with one-time costs added back.',
-    points:[{text:'Kalling starts from the ranges in this table and moves them for service mix, maintenance agreements, how much depends on you, customer concentration and the trend in revenue.',sources:['value-0']},
+    points:[{text:'Kalling starts from the ranges in this table and moves them for service mix, maintenance agreements, how much depends on you, customer concentration and the trend in revenue.',sources:[]},
       {text:'The free valuation page gives your own estimate from your numbers, and shows what would raise it.',sources:[]}],
     confirm:'An advisor checks your estimate against your records before anything is shared.'},
   {id:'records',title:'What to gather first',summary:'Six sets of records that answer most of a buyer’s questions',lede:'Most of a buyer’s questions are answered by six sets of records. You can start with whatever is easiest.',
@@ -73,9 +72,11 @@ export const guideTitle='Selling an HVAC company in New Jersey and New York';
 export const guideSubtitle='A guide for owners: what the company is worth, what to gather, licenses, state filings and how buyers pay';
 /** The month the sources were last checked, for the cover. */
 export const guideEdition=()=>new Date(guideSources[0].checkedOn+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
-/** Contents for the printed guide. The cover is page 1 and the contents page 2; every section then starts on its own
- *  page and fits on one, so section i is on page 3+i and the sources follow. The browser test checks this. */
+/** How the printed guide is laid out: the title page, the contents page, these pages of sections, then the sources
+ *  on a page of their own. Each group fits on one Letter or A4 page; the browser test checks the page count. */
+export const guidePages:string[][]=[['value','records'],['nj-license','ny-license'],['tax','financing','kalling']];
+/** Contents for the printed guide, with the page each section starts on. */
 export function guideContents(){
-  const s=guideSections();
-  return [...s.map((x,i)=>({id:x.id,page:3+i,title:x.title,summary:x.summary})),{id:'sources',page:3+s.length,title:'Sources',summary:'Where every rule and figure comes from'}];
+  const s=guideSections(),pageOf=(id:string)=>3+guidePages.findIndex(g=>g.includes(id));
+  return [...s.map(x=>({id:x.id,page:pageOf(x.id),title:x.title,summary:x.summary})),{id:'sources',page:3+guidePages.length,title:'Sources',summary:'Where every rule and figure comes from'}];
 }
