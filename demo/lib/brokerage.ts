@@ -88,8 +88,12 @@ export function saveListing(db:BrokerDb,v:Viewer,input:Partial<Listing>&{id?:str
   const n=(x:unknown,d:number)=>Number.isFinite(Number(x))&&Number(x)>=0?Number(x):d;
   const next:Listing={...base,headline:clean(input.headline??base.headline,120),region:input.region??base.region,focus:input.focus??base.focus,askingPrice:n(input.askingPrice,base.askingPrice),revenue:n(input.revenue,base.revenue),sde:n(input.sde,base.sde),established:n(input.established,base.established),employees:n(input.employees,base.employees),technicians:n(input.technicians,base.technicians),agreements:n(input.agreements,base.agreements),recurringPct:Math.min(100,n(input.recurringPct,base.recurringPct)),residentialPct:Math.min(100,n(input.residentialPct,base.residentialPct)),vehicles:n(input.vehicles,base.vehicles),realEstate:input.realEstate??base.realEstate,sellerFinancing:input.sellerFinancing??base.sellerFinancing,reason:clean(input.reason??base.reason,300),summary:clean(input.summary??base.summary,2500),highlights:(input.highlights??base.highlights).map(h=>clean(h,200)).filter(Boolean).slice(0,8),growth:(input.growth??base.growth).map(h=>clean(h,200)).filter(Boolean).slice(0,6),confidential:{businessName:clean(input.confidential?.businessName??base.confidential.businessName,160),city:clean(input.confidential?.city??base.confidential.city,120),website:clean(input.confidential?.website??base.confidential.website,200),details:clean(input.confidential?.details??base.confidential.details,5000)},companyId:input.companyId??base.companyId,portalId:input.portalId??base.portalId,updatedAt:now()};
   need(regions.includes(next.region)&&focuses.includes(next.focus),'Choose a region and focus.');
+  if(!next.sample&&publicStatuses.includes(next.status)){const leak=identifying(next);need(!leak,leak);}
   return {db:{...db,listings:old?db.listings.map(l=>l===old?next:l):[next,...db.listings]},id:next.id};
 }
+/** The anonymity rules hold for every save while a listing is in a public status, not only when
+ *  it is published (security audit, Dec 4; the database enforces the same in migration 20261205100000). */
+function identifying(l:Listing):string{const f=blocking(checkTeaser({headline:l.headline,summary:l.summary,reason:l.reason,highlights:l.highlights,growth:l.growth},{businessName:l.confidential.businessName,city:l.confidential.city,website:l.confidential.website,ownerName:l.confidential.ownerName,region:l.region}))[0];return f?`The public text mentions “${f.text.toLowerCase()}”. Remove it so the business stays anonymous.`:'';}
 /** Publishing checks that the teaser cannot identify the business and has the essentials. */
 export function publishProblems(l:Listing):string[]{
   const p:string[]=[];
@@ -106,6 +110,8 @@ export function setListingStatus(db:BrokerDb,v:Viewer,id:string,status:ListingSt
   if(status==='Sold'&&l.status!=='Sold')throw Error('Use the reviewed completion record to mark this listing sold.');
   if(l.status==='Sold'&&status!=='Sold')throw Error('This completed acquisition is an archive.');
   if(status==='Live'){const p=publishProblems(l);need(!p.length,p.join(' '));}
+  if(!l.sample&&l.status==='Draft'&&!['Draft','Live','Withdrawn'].includes(status))throw Error(`Publish the listing before moving it to ${status}.`);
+  if(!l.sample&&publicStatuses.includes(status)){const leak=identifying(l);need(!leak,leak);}
   return {...db,listings:db.listings.map(x=>x===l?{...l,status,publishedAt:status==='Live'&&!l.publishedAt?now():l.publishedAt,updatedAt:now()}:x)};
 }
 
