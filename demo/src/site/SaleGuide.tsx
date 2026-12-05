@@ -1,4 +1,5 @@
-import {guideSections,guideSources,valueRows,recordsToGather} from '../../lib/saleGuide';
+import {guideSections,guideSources,valueRows,recordsToGather,guideContents,guideEdition,guideSubtitle} from '../../lib/saleGuide';
+import {Logo} from '../design/Logo';
 import {href,Arrow} from './BrokerSite';
 import './guide.css';
 
@@ -7,7 +8,19 @@ const checkedOn=new Date(guideSources[0].checkedOn+'T12:00:00').toLocaleDateStri
 export function SaleGuide(){
   const sections=guideSections(),cited=guideSources.filter(s=>sections.some(x=>x.points.some(p=>p.sources.includes(s.id)))),n=(id:string)=>cited.findIndex(s=>s.id===id)+1;
   return <article className="ks-guide">
-    <header className="ks-wrap ks-page-head ks-guide-head"><p className="ks-guide-print-brand">Kalling · kalling.co · HVAC business brokerage for New Jersey and New York</p><p className="kh-label">Free guide for owners</p><h1 className="ks-display ks-display-s">Selling an HVAC company in New Jersey and New York</h1>
+    {/* Printed copy only: a title page and a contents page, as in a professional report. */}
+    <section className="ks-guide-cover" aria-hidden="true">
+      <div className="ks-guide-cover-top"><Logo label=""/><span>Guide for owners</span></div>
+      <h1 className="ks-guide-cover-title"><span>Selling an</span> <span>HVAC company</span> <span>in New Jersey</span> <span>and New York</span></h1>
+      <p className="ks-guide-cover-sub">{guideSubtitle}</p>
+      <p className="ks-guide-cover-date">{guideEdition()}</p>
+      <div className="ks-guide-cover-band"><span>Kalling</span><span>HVAC business brokerage for New Jersey and New York</span><span>kalling.co</span></div>
+    </section>
+    <section className="ks-guide-contents" aria-hidden="true"><h2>Contents</h2>
+      <ol>{guideContents().map(c=><li key={c.id}><span className="ks-guide-contents-page">{c.page}</span><span><b>{c.title}</b> {c.summary}</span></li>)}</ol>
+      <p className="ks-guide-contents-note">Every rule and figure in this guide carries a numbered reference to the sources on page {guideContents().at(-1)!.page}. This guide is general information, not legal, tax or financial advice.</p>
+    </section>
+    <header className="ks-wrap ks-page-head ks-guide-head"><p className="kh-label">Free guide for owners</p><h1 className="ks-display ks-display-s">Selling an HVAC company in New Jersey and New York</h1>
       <p>What your company is worth, what to gather, how licenses and state tax filings work in a sale, and how buyers pay. Every rule and figure links to its source.</p>
       <div className="ks-actions ks-guide-actions"><button type="button" className="ks-btn ks-btn-primary" onClick={()=>window.print()}>Download as PDF</button><a className="ks-btn" href={href('/value')}>Get your free valuation<Arrow/></a></div>
       <p className="ks-fine ks-guide-actions">The print window opens. Choose “Save as PDF” as the destination.</p></header>

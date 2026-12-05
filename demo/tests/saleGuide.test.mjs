@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {guideSections,guideSources,valueRows,recordsToGather} from '../lib/saleGuide.ts';
+import {guideSections,guideSources,valueRows,recordsToGather,guideContents,guideEdition} from '../lib/saleGuide.ts';
 import {sizeBand} from '../lib/hvacValuation.ts';
 import {hvacRequestTemplates} from '../lib/engagement.ts';
 
@@ -21,4 +21,10 @@ test('the value table and the records list come from the same code the site uses
   const today=new Date('2026-12-05');
   assert.deepEqual(recordsToGather(today),hvacRequestTemplates({today}).filter(t=>t.round==='First round').map(t=>t.title));
   assert.equal(recordsToGather(today).length,6);
+});
+test('the printed contents: title page, contents, then a page per section and the sources last',()=>{
+  const c=guideContents(),s=guideSections();
+  assert.deepEqual(c.map(x=>x.page),[3,4,5,6,7,8,9,10]);assert.deepEqual(c.slice(0,-1).map(x=>x.title),s.map(x=>x.title));
+  assert.equal(c.at(-1).title,'Sources');assert.ok(c.every(x=>x.summary.length>10&&!x.summary.includes('--')));
+  assert.equal(guideEdition(),'December 2026');
 });

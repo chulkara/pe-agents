@@ -24,8 +24,13 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
   await p.getByRole('button',{name:'Download as PDF'}).click();await p.waitForTimeout(200);assert.ok(printed,'the button opens the print window');
   await p.emulateMedia({media:'print'});
   for(const sel of ['.ks-header','.ks-footer','.ks-guide-actions','.ks-guide-toc'])assert.ok(!(await p.locator(sel).first().isVisible()),`${sel} is hidden when printed`);
-  const pdf=await p.pdf({format:'Letter'});assert.ok(pdf.length>20000,'a real PDF comes out');if(OUT)require('fs').writeFileSync(OUT+'/sale-guide.pdf',pdf);
-  await p.emulateMedia({media:'screen'});
+  for(const sel of ['.ks-guide-cover','.ks-guide-contents'])assert.ok(await p.locator(sel).isVisible(),`${sel} prints`);
+  assert.match(await p.innerText('.ks-guide-cover'),/Selling an\s+HVAC company\s+in New Jersey\s+and New York/);
+  const contents=await p.locator('.ks-guide-contents li').allInnerTexts();assert.equal(contents.length,8);assert.match(contents[0],/^3\s+What your company is worth/);assert.match(contents[7],/^10\s+Sources/);
+  // Title page, contents, then one page per section: the page numbers on the contents page hold on Letter and A4.
+  const pages=buf=>(buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)||[]).length;
+  for(const format of ['Letter','A4']){const pdf=await p.pdf({format});assert.equal(pages(pdf),10,`${format}: 10 pages, as the contents say`);if(OUT&&format==='Letter')require('fs').writeFileSync(OUT+'/sale-guide.pdf',pdf);}
+  await p.emulateMedia({media:'screen'});for(const sel of ['.ks-guide-cover','.ks-guide-contents'])assert.ok(!(await p.locator(sel).isVisible()),`${sel} is for the printed copy only`);
   const m=await b.newPage({...devices['iPhone 13']});m.on('pageerror',e=>errs.push(e.message));await m.goto(U+'#/guide');await m.waitForSelector('.ks-guide-table');
   assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth),390,'the guide fits a phone');if(OUT)await m.screenshot({path:OUT+'/sale-guide-390.png',fullPage:true});
   assert.deepEqual(errs,[]);console.log('sale guide: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

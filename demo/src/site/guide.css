@@ -11,15 +11,46 @@
 .ks-guide-table th,.ks-guide-table td{text-align:left;padding:10px 8px;border-bottom:1px solid rgba(0,0,0,.12);vertical-align:top}.ks-guide-table thead th{font-weight:500;font-size:14px}
 .ks-guide-table tbody th{font-weight:400}
 .ks-guide-records{margin:0 0 16px;padding-left:22px;display:grid;gap:6px}
-.ks-guide-print-brand{display:none}
 .ks-guide-sources ol{padding-left:22px;display:grid;gap:8px;font-size:14px;line-height:1.5}.ks-guide-url{display:none}
 @media (max-width:900px){.ks-guide-body{grid-template-columns:1fr;gap:24px}.ks-guide-toc{position:static}.ks-guide-table{font-size:14px}.ks-guide-table th,.ks-guide-table td{padding:8px 4px}}
 @media (max-width:600px){.ks-guide-table thead{display:none}.ks-guide-table tr{display:grid;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.12)}.ks-guide-table th,.ks-guide-table td{border:0;padding:2px 0}}
+.ks-guide-cover,.ks-guide-contents{display:none}
+/* Printed copy: a title page, a contents page, then one page per section, with the report title and page number
+   in the margins, number on the outside edge, as in a bound report. */
+@page{margin:20mm 18mm 20mm;
+  @top-left{content:"Selling an HVAC company in New Jersey and New York";font:400 8.5pt 'Manrope Variable',Manrope,'Helvetica Neue',Arial,sans-serif;color:#666c73;vertical-align:bottom;padding-bottom:4mm}
+  @top-right{content:"Kalling";font:500 8.5pt 'Manrope Variable',Manrope,'Helvetica Neue',Arial,sans-serif;color:#39449D;vertical-align:bottom;padding-bottom:4mm}}
+@page :right{@bottom-right{content:counter(page);font:400 11pt 'Instrument Serif',Georgia,serif;color:#000}}
+@page :left{@bottom-left{content:counter(page);font:400 11pt 'Instrument Serif',Georgia,serif;color:#000}}
+@page cover{margin:0;@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
 @media print{
-  .ks-header,.ks-footer,.buyer-demo,.ks-skip,.ks-guide-actions,.ks-guide-toc{display:none!important}
-  .ks-guide-body{display:block}.ks-guide-main{max-width:none;gap:24px}
-  .ks-guide section{break-inside:avoid-page}.ks-guide-head{padding-top:0}
+  .ks-header,.ks-footer,.buyer-demo,.ks-skip,.ks-guide-actions,.ks-guide-toc,.ks-guide-head{display:none!important}
+  .ks,.ks main{background:#fff!important}
+  .ks-guide{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ks-guide-body{display:block;width:auto;padding:0}.ks-guide-main{max-width:none;display:block}
+  .ks-guide-main>section{break-before:page;break-inside:avoid-page}
+  .ks-guide-main h2{font-size:24pt;letter-spacing:-.035em;margin:0 0 4mm}
+  .ks-guide-lede{font-size:13pt;line-height:1.45;max-width:150mm;color:#000;padding-bottom:5mm;border-bottom:.5pt solid #39449D;margin-bottom:6mm}
+  .ks-guide-points,.ks-guide-records,.ks-guide-table{font-size:10.5pt}
+  .ks-guide-confirm{font-size:10pt}
+  /* Title page */
+  .ks-guide-cover{display:flex;flex-direction:column;page:cover;height:100vh;box-sizing:border-box;break-after:page;padding:22mm 20mm 0}
+  .ks-guide-cover-top{display:flex;align-items:center;gap:5mm;font-size:10pt;color:#323C8A}.ks-guide-cover-top .k-logo{display:inline-flex;height:9mm}.ks-guide-cover-top .k-logo svg{height:100%;width:auto}
+  .ks-guide-cover-top>span:last-child{padding-left:5mm;border-left:.5pt solid #323C8A}
+  .ks-guide-cover-title{margin:auto 0 0!important;font-size:54pt!important;line-height:1!important;letter-spacing:-.05em!important;font-weight:500!important;color:#000!important;max-width:none!important}
+  .ks-guide-cover-title span{display:block;color:inherit!important}
+  .ks-guide-cover-sub{margin:10mm 0 0!important;padding-top:6mm;border-top:.5pt solid #000;font-size:13pt;line-height:1.4;max-width:120mm;color:#000}
+  .ks-guide-cover-date{margin:5mm 0 18mm!important;font:400 20pt 'Instrument Serif',Georgia,serif;color:#39449D}
+  .ks-guide-cover-band{margin:0 -20mm;padding:9mm 20mm;background:#323C8A;color:#fff;display:flex;justify-content:space-between;gap:8mm;font-size:9.5pt}
+  .ks-guide-cover-band span:first-child{font-weight:600}
+  /* Contents page */
+  .ks-guide-contents{display:block;break-after:page}
+  .ks-guide-contents h2{font-size:30pt;letter-spacing:-.04em;margin:0 0 10mm}
+  .ks-guide-contents ol{list-style:none;margin:0;padding:0;border-top:.5pt solid #000}
+  .ks-guide-contents li{display:grid;grid-template-columns:16mm 1fr;align-items:baseline;padding:4.2mm 0;border-bottom:.5pt solid #c9d2d8;font-size:11pt;line-height:1.4}
+  .ks-guide-contents-page{font:400 20pt 'Instrument Serif',Georgia,serif;color:#39449D}
+  .ks-guide-contents li b{font-weight:600;margin-right:1.5mm}
+  .ks-guide-contents-note{margin:10mm 0 0!important;font-size:9pt;color:#666c73;max-width:130mm}
   .ks-guide-url{display:block;font-size:11px;color:#444;word-break:break-all}
   .ks-guide a{color:#000}
-  .ks-guide-print-brand{display:block;font-size:12px;margin:0 0 12px}
 }
