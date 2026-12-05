@@ -1,5 +1,7 @@
 import {useMemo,useState,type FormEvent} from 'react';
 import {AddBackFinder} from './AddBackFinder';
+import {AmountInput} from './AmountInput';
+import {callTimes,contactProblem,thanksLine,type ContactMethod,type ContactPreference} from '../../lib/contactPreference';
 import {carriedValueInputs,estimateHvacValue,money,valuationSources,type HvacInputs,type Valuation} from '../../lib/hvacValuation';
 import {regions,type Region} from '../../lib/brokerage';
 import {useSession,href,Arrow} from './BrokerSite';
@@ -41,11 +43,14 @@ export function ValuePage(){
   // Answers carried over from the quick estimate are the owner's own, not examples.
   const carried=['revenue','earnings','ownerPay','netProfit','service'].some(k=>q.has(k));
   const [error,setError]=useState(''),[sent,setSent]=useState(''),[busy,setBusy]=useState(false);
+  const [how,setHow]=useState<ContactMethod>('Email'),[sentPref,setSentPref]=useState<ContactPreference>({});
   const calc=useMemo(()=>{try{return {v:estimateHvacValue(inputs),err:''};}catch(e){return {v:null,err:(e as Error).message};}},[inputs]);const v=calc.v;
   const set=(k:keyof HvacInputs)=>(e:{target:{value:string}})=>setInputs(x=>({...x,[k]:typeof quickDefaults[k]==='number'?num(e.target.value):e.target.value}));
-  const field=(k:keyof HvacInputs,label:string,hint?:string,suffix='')=><label className="ks-field"><span>{label}</span>{suffix?<span className="ks-affix"><input inputMode="numeric" value={String(inputs[k])} onChange={set(k)}/><em>{suffix}</em></span>:<span className="ks-affix"><em>$</em><input inputMode="numeric" value={Number(inputs[k]).toLocaleString()} onChange={set(k)}/></span>}{hint&&<small>{hint}</small>}</label>;
+  const field=(k:keyof HvacInputs,label:string,hint?:string,suffix='')=><label className="ks-field"><span>{label}</span>{suffix?<span className="ks-affix"><input inputMode="numeric" value={String(inputs[k])} onChange={set(k)}/><em>{suffix}</em></span>:<AmountInput value={Number(inputs[k])} onValue={n=>setInputs(x=>({...x,[k]:n}))}/>}{hint&&<small>{hint}</small>}</label>;
   async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();const d=new FormData(e.currentTarget);setBusy(true);setError('');
-    try{await store.submitLead({name:String(d.get('name')),email:String(d.get('email')),phone:String(d.get('phone')),businessName:String(d.get('businessName')),region:String(d.get('region')) as Region,timing:String(d.get('timing')),message:String(d.get('message')),source:'valuation',consent:d.get('consent')==='on',valuation:v?{sde:v.sde,low:v.low,mid:v.mid,high:v.high,revenue:inputs.revenue}:undefined});setSent(String(d.get('name')).split(' ')[0]);}
+    const pref:ContactPreference={contactBy:how,bestTime:how==='Call'?String(d.get('bestTime')||'') as ContactPreference['bestTime']:''};
+    const why=contactProblem(pref,String(d.get('phone')||''));if(why){setError(why);setBusy(false);return;}
+    try{await store.submitLead({...pref,name:String(d.get('name')),email:String(d.get('email')),phone:String(d.get('phone')),businessName:String(d.get('businessName')),region:String(d.get('region')) as Region,timing:String(d.get('timing')),message:String(d.get('message')),source:'valuation',consent:d.get('consent')==='on',valuation:v?{sde:v.sde,low:v.low,mid:v.mid,high:v.high,revenue:inputs.revenue}:undefined});setSentPref(pref);setSent(String(d.get('name')).split(' ')[0]);}
     catch(err){setError((err as Error).message);}finally{setBusy(false);}}
   return <div className="ks-value">
     <section className="ks-wrap ks-page-head"><p className="kh-label">Free and confidential</p><h1 className="ks-display ks-display-s">What is your HVAC company worth?</h1><p>{carried?'Your three answers are carried over. The other numbers are a typical company, to start you off; replace them with yours. The estimate updates':'The numbers below are a typical company, to start you off. Replace them with yours; the estimate updates'} as you type and explains each adjustment. Nobody sees your numbers unless you ask for a review.</p></section>
@@ -87,12 +92,14 @@ export function ValuePage(){
       </aside>
     </div>
     <section className="ks-wrap ks-review" id="review">
-      {sent?<div className="ks-thanks" role="status"><h2>Thank you, {sent}.</h2><p>An advisor will call or email within one business day to talk through your numbers. The conversation is confidential, and there’s no obligation.</p></div>
+      {sent?<div className="ks-thanks" role="status"><h2>Thank you, {sent}.</h2><p>{thanksLine(sentPref)} The conversation is confidential, and there’s no obligation.</p></div>
       :<form onSubmit={submit} className="ks-review-form"><div><h2>Get a confidential review</h2><p>An advisor checks your numbers against recent HVAC sales and tells you what buyers will ask about and whether now is a good time to sell. There’s no fee or obligation, and your employees, customers and competitors won’t hear about it.</p></div>
         <div className="ks-review-fields">
           <label className="ks-field"><span>Your name</span><input name="name" required autoComplete="name"/></label>
           <label className="ks-field"><span>Email</span><input name="email" type="email" required autoComplete="email"/></label>
-          <label className="ks-field"><span>Phone · optional</span><input name="phone" type="tel" autoComplete="tel"/></label>
+          <fieldset className="ks-seg ks-wide"><legend>How should we reach you?</legend>{([['Email','Email me'],['Call','Call me']] as const).map(([v,t])=><label key={v}><input type="radio" name="contactBy" value={v} checked={how===v} onChange={()=>{setHow(v);setError('');}}/>{t}</label>)}</fieldset>
+          <label className="ks-field"><span>{how==='Call'?'Phone':'Phone · optional'}</span><input name="phone" type="tel" autoComplete="tel" required={how==='Call'}/></label>
+          {how==='Call'&&<label className="ks-field"><span>Best time to call</span><select name="bestTime" defaultValue="Weekday mornings">{callTimes.map(t=><option key={t}>{t}</option>)}</select></label>}
           <label className="ks-field"><span>Company name · optional</span><input name="businessName"/></label>
           <label className="ks-field"><span>Where you operate</span><select name="region" required defaultValue="">{<option value="" disabled>Choose a region</option>}{regions.map(r=><option key={r}>{r}</option>)}</select></label>
           <label className="ks-field"><span>When might you sell?</span><select name="timing"><option>Just exploring</option><option>Within a year</option><option>In 1 to 3 years</option><option>As soon as possible</option></select></label>
