@@ -130,3 +130,17 @@ test('after signing, only the signing sentences leave the welcome; anything an a
   const own='Welcome, Pat. Upload what you have and I will take it from there.';
   assert.equal(welcomeToShow(own,true),own);assert.equal(welcomeToShow('',true),'');
 });
+
+test('the owner marks sale-ready fixes; only the firm confirms a done mark, and marking again clears it',async()=>{
+  const s=await opened();
+  await assert.rejects(()=>s.firm.markFix(s.id,'license','Done'),/not available to this account/);
+  await assert.rejects(()=>s.stranger.markFix(s.id,'license','Done'));
+  await assert.rejects(()=>s.seller.markFix(s.id,'price','Done'),/not on your sale-ready page/);
+  await s.seller.markFix(s.id,'license','Started','Talking to Sam');await s.seller.markFix(s.id,'owner','Done');
+  assert.deepEqual((await s.firm.load(s.id)).fixMarks.map(m=>[m.key,m.status]),[['license','Started'],['owner','Done']]);
+  await assert.rejects(()=>s.seller.confirmFix(s.id,'owner'),/firm/);
+  await assert.rejects(()=>s.firm.confirmFix(s.id,'license'),/not marked this done/);
+  await s.firm.confirmFix(s.id,'owner');assert.equal((await s.seller.load(s.id)).fixMarks.find(m=>m.key==='owner').confirmedBy,'Karan');
+  await s.seller.markFix(s.id,'owner','Started');assert.equal((await s.seller.load(s.id)).fixMarks.find(m=>m.key==='owner').confirmedAt,undefined);
+  await s.seller.markFix(s.id,'owner','Clear');assert.deepEqual((await s.seller.load(s.id)).fixMarks.map(m=>m.key),['license']);
+});

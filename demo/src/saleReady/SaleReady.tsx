@@ -3,7 +3,7 @@ import {useMemo,useState} from 'react';
 import {Check,Share2} from 'lucide-react';
 import type {Company} from '../../lib/domain';
 import type {DealCompany} from '../../lib/deals';
-import type {PortalBundle,SaleReadySnapshot} from '../../lib/portal';
+import type {PortalBundle,SaleReadySnapshot,FixMark} from '../../lib/portal';
 import type {PortalStore} from '../../lib/portalStore';
 import {saleReadyReport,draftNote,type SaleReadyInput,type SaleReadyReport} from '../../lib/saleReady';
 import {buyerFitFor,describeTypes} from '../../lib/matching';
@@ -16,8 +16,35 @@ const day=(iso:string)=>new Date(iso).toLocaleDateString('en-US',{month:'short',
 const cleanFit=(f:SaleReadyInput['buyerFit'])=>{if(!f||typeof f!=='object')return null;const n=(x:unknown)=>Number.isFinite(Number(x))&&Number(x)>0?Math.floor(Number(x)):0;const byType:Record<string,number>={};for(const [k,v] of Object.entries(f.byType||{}))if(n(v))byType[k]=n(v);return {total:n(f.total),strong:Math.min(n(f.strong),n(f.total)),byType,basis:f.basis==='listing'?'listing' as const:'estimate' as const};};
 const safeReport=(i:SaleReadyInput):SaleReadyReport|null=>{try{return saleReadyReport(i);}catch{return null;}};
 
+/** The owner's mark on one fix, and the advisor's confirmation. A mark never changes a figure: the estimate moves
+ *  only when the advisor updates the recast and shares a new page. Without a handler the status is shown read-only. */
+function FixStatus({mark,side,by,onMark,onConfirm}:{mark?:FixMark;side:'owner'|'advisor';by?:string;onMark?:(status:FixMark['status']|'Clear')=>Promise<void>;onConfirm?:()=>Promise<void>}){
+  const [busy,setBusy]=useState(false),[err,setErr]=useState('');
+  const act=(f?:()=>Promise<void>)=>f&&(async()=>{setBusy(true);setErr('');try{await f();}catch(e){setErr((e as Error).message);}finally{setBusy(false);}});
+  const btn=(label:string,f?:()=>Promise<void>,primary=false)=>f&&<button type="button" className={'sr-mark-btn'+(primary?' primary':'')} disabled={busy} onClick={()=>void act(f)?.()}>{label}</button>;
+  const who=(by||'your advisor').split(' ')[0],note=mark?.note?<> “{mark.note}”</>:null;
+  let line:React.ReactNode,buttons:React.ReactNode=null;
+  if(side==='owner'){
+    if(!mark){line=null;buttons=<>{btn('I’m working on this',onMark&&(()=>onMark('Started')))}{btn('It’s done',onMark&&(()=>onMark('Done')))}</>;}
+    else if(mark.status==='Started'){line=<>You’re working on this.</>;buttons=<>{btn('It’s done',onMark&&(()=>onMark('Done')),true)}{btn('Undo',onMark&&(()=>onMark('Clear')))}</>;}
+    else if(!mark.confirmedAt){line=<>You marked this done. {who} will confirm it and update your estimate.</>;buttons=btn('Undo',onMark&&(()=>onMark('Clear')));}
+    else line=<><Check size={14} aria-hidden="true"/> Done. Confirmed by {mark.confirmedBy} on {day(mark.confirmedAt)}. Your next update shows the new estimate.</>;
+  }else{
+    if(!mark)return null;
+    if(mark.status==='Started')line=<>The owner is working on this.{note}</>;
+    else if(!mark.confirmedAt){line=<>The owner says this is done.{note} Check it, update the recast, then share a new page.</>;buttons=btn('Confirm',onConfirm,true);}
+    else line=<><Check size={14} aria-hidden="true"/> Confirmed by {mark.confirmedBy} on {day(mark.confirmedAt)}.</>;
+  }
+  if(!line&&!buttons)return null;
+  return <div className={'sr-mark'+(mark?.confirmedAt?' confirmed':mark?' marked':'')}>
+    {line&&<p className="sr-mark-line" role="status">{line}</p>}
+    {buttons&&<div className="sr-mark-actions">{buttons}</div>}
+    {err&&<p className="sr-mark-err" role="alert">{err}</p>}
+  </div>;
+}
+
 /** What the owner sees. `snap` is a shared version; `previous` is the one before it, for the change line. */
-export function SaleReadyView({snap,previous,by,preview=false}:{snap:{input:SaleReadyInput;note:string;sharedAt?:string};previous?:SaleReadyInput;by?:string;preview?:boolean}){
+export function SaleReadyView({snap,previous,by,preview=false,marks,onMark,onConfirm}:{snap:{input:SaleReadyInput;note:string;sharedAt?:string};previous?:SaleReadyInput;by?:string;preview?:boolean;marks?:FixMark[];onMark?:(key:string,status:FixMark['status']|'Clear')=>Promise<void>;onConfirm?:(key:string)=>Promise<void>}){
   const r=useMemo(()=>safeReport(snap.input),[snap.input]),before=useMemo(()=>previous?safeReport(previous):null,[previous]);
   if(!r)return null;
   const v=r.valuation,change=before?v.mid-before.valuation.mid:0,fit=cleanFit(snap.input.buyerFit);
@@ -34,6 +61,7 @@ export function SaleReadyView({snap,previous,by,preview=false}:{snap:{input:Sale
         <p>{d.why}</p>
         <p className="sr-fix"><Check size={15} aria-hidden="true"/>{d.fix}</p>
         <p className="sr-assume">{d.assumption}, by the same estimate.</p>
+        {marks&&<FixStatus mark={marks.find(m=>m.key===d.key)} side={preview?'advisor':'owner'} by={by} onMark={onMark&&(st=>onMark(d.key,st))} onConfirm={onConfirm&&(()=>onConfirm(d.key))}/>}
       </li>)}</ol></div>}
 
     {fit&&fit.total>0&&<div className="sr-block sr-fit"><h3>Buyers who fit</h3>
@@ -73,7 +101,7 @@ export function SaleReadyAdmin({company,b,store,refresh,canWrite}:{company:Compa
   return <section className="panel sr-admin">
     <h2>Sale-ready page</h2>
     <p className="muted">Built from your saved recast and the owner’s document requests. Review it, edit the note, then share. The owner sees nothing until you do.</p>
-    <SaleReadyView snap={{input,note}} previous={last?.input} preview/>
+    <SaleReadyView snap={{input,note}} previous={last?.input} preview marks={b.fixMarks||[]} onConfirm={canWrite?async key=>{await store.confirmFix(b.portal.id,key);await refresh();}:undefined}/>
     <label className="field sr-note-field"><span>Note to {firstName}</span><textarea rows={5} value={note} onChange={e=>setNote(e.target.value)} disabled={!canWrite||busy} maxLength={2000}/></label>
     {err&&<p role="alert" className="error-banner">{err}</p>}{msg&&<p role="status" className="sr-ok">{msg}</p>}
     {canWrite&&<div className="button-row"><button className="btn primary" disabled={busy||note.trim().length<20} onClick={()=>void share()}><Share2 size={15}/>Share with {firstName}</button></div>}

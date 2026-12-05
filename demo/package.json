@@ -26,7 +26,8 @@
     "e2e:celestial": "node e2e/celestial.cjs",
     "e2e:buy": "node e2e/buy.cjs",
     "eval:agents": "node --experimental-strip-types scripts/agent-eval.mjs",
-    "e2e:signals": "node e2e/listing-signals.cjs"
+    "e2e:signals": "node e2e/listing-signals.cjs",
+    "e2e:fixes": "node e2e/fix-marks.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",

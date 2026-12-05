@@ -37,3 +37,13 @@
 .sr-history{margin-top:10px}
 @media (max-width:520px){.sr{padding:22px 16px;border-radius:14px}.sr-how td.sr-src{display:none}.sr-drags li{padding:14px}}
 .sr-fit-line{margin:0;font-size:16px;line-height:1.55}.sr-fit-line strong{font:400 30px/1 var(--k-figure);color:var(--k-purple);margin-right:2px;vertical-align:-3px}
+/* The owner's mark on a fix, and the advisor's confirmation */
+.sr-mark{margin-top:10px;padding-top:10px;border-top:1px dashed var(--k-line);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.sr-mark-line{margin:0;font-size:14px;display:inline-flex;gap:6px;align-items:center;flex:1 1 220px}
+.sr-mark.confirmed .sr-mark-line{color:var(--k-green)}
+.sr-mark-actions{display:flex;flex-wrap:wrap;gap:8px}
+.sr-mark-btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.sr-mark-btn.primary{background:var(--k-purple);border-color:var(--k-purple);color:#fff}
+.sr-mark-btn:disabled{opacity:.55;cursor:default}
+.sr-mark-btn:focus-visible{outline:2px solid var(--k-purple);outline-offset:2px}
+.sr-mark-err{margin:0;flex-basis:100%;color:#a3261d;font-size:13px}

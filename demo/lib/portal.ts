@@ -36,9 +36,13 @@ export const reviewStatuses=['Waiting for owner','Changes requested','Approved']
 /** A document the owner reviews before anything is shared with buyers, such as the memorandum. */
 export type OwnerReview={id:string;portalId:string;kind:'cim';version:number;title:string;sections:{key:string;title:string;text:string}[];status:typeof reviewStatuses[number];comments:{section:string;text:string;at:string}[];createdAt:string;decidedAt?:string};
 /** A sale-ready snapshot the advisor prepared and shared. The report is recomputed from `input` with saleReady.ts, so the owner sees exactly what the advisor reviewed. */
+/** The owner's own mark on one sale-ready fix ("what is holding the price back"). The advisor confirms a Done mark.
+ *  A mark never changes a figure: numbers change only when the advisor updates the recast and shares a new page. */
+export type FixMark={portalId:string;key:string;status:'Started'|'Done';note:string;markedAt:string;confirmedBy?:string;confirmedAt?:string};
+export const fixKeys=['license','owner','customer','recurring','agreements','builders','technicians','addbacks'] as const;
 export type SaleReadySnapshot={id:string;portalId:string;version:number;input:import('./saleReady.ts').SaleReadyInput;note:string;by:string;sharedAt:string};
-export type PortalBundle={saleReady?:SaleReadySnapshot[];answers?:OwnerAnswers;reviews:OwnerReview[];letters:Letter[];portal:Portal;buyers:Buyer[];requests:DocRequest[];files:PortalFile[];messages:Message[];steps:NextStep[];access:{team:string[];seller:string[]};side:Side;canEdit:boolean};
-export type PortalDb={portals:Portal[];buyers:Buyer[];requests:DocRequest[];files:PortalFile[];messages:Message[];steps:NextStep[];letters?:Letter[];answers?:OwnerAnswers[];reviews?:OwnerReview[];saleReady?:SaleReadySnapshot[];invites:{token:string;portalId:string;email:string;expiresAt:string;usedAt?:string}[]};
+export type PortalBundle={fixMarks?:FixMark[];saleReady?:SaleReadySnapshot[];answers?:OwnerAnswers;reviews:OwnerReview[];letters:Letter[];portal:Portal;buyers:Buyer[];requests:DocRequest[];files:PortalFile[];messages:Message[];steps:NextStep[];access:{team:string[];seller:string[]};side:Side;canEdit:boolean};
+export type PortalDb={fixMarks?:FixMark[];portals:Portal[];buyers:Buyer[];requests:DocRequest[];files:PortalFile[];messages:Message[];steps:NextStep[];letters?:Letter[];answers?:OwnerAnswers[];reviews?:OwnerReview[];saleReady?:SaleReadySnapshot[];invites:{token:string;portalId:string;email:string;expiresAt:string;usedAt?:string}[]};
 export type Actor={side:Side;name:string;email:string;canWrite?:boolean};
 
 export const fileLimits={maxBytes:10*1024*1024,maxFiles:100,maxPortalBytes:200*1024*1024,types:['application/pdf','image/png','image/jpeg','text/plain','text/csv','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/msword']};
@@ -181,7 +185,8 @@ export function bundle(db:PortalDb,a:Actor,portalId:string,team:string[]):Portal
   const letters=(db.letters||[]).filter(l=>l.portalId===portalId&&(!seller||l.status!=='Draft')).sort((x,y)=>y.version-x.version);
   const reviews=(db.reviews||[]).filter(r=>r.portalId===portalId).sort((x,y)=>y.version-x.version),answers=(db.answers||[]).find(x=>x.portalId===portalId);
   const saleReady=(db.saleReady||[]).filter(x=>x.portalId===portalId).sort((x,y)=>y.version-x.version).slice(0,seller?2:12);
-  return {saleReady,answers,reviews,letters,portal,buyers:db.buyers.filter(b=>b.portalId===portalId),requests,files:seller&&portal.requestsHidden?[]:db.files.filter(f=>f.portalId===portalId&&f.status==='stored'),messages:db.messages.filter(m=>m.portalId===portalId),steps:db.steps.filter(s=>s.portalId===portalId),access:{team,seller:portal.status==='Active'?[portal.ownerEmail]:[]},side:a.side,canEdit:a.side==='firm'?a.canWrite!==false:portal.status==='Active'};
+  const fixMarks=(db.fixMarks||[]).filter(x=>x.portalId===portalId);
+  return {fixMarks,saleReady,answers,reviews,letters,portal,buyers:db.buyers.filter(b=>b.portalId===portalId),requests,files:seller&&portal.requestsHidden?[]:db.files.filter(f=>f.portalId===portalId&&f.status==='stored'),messages:db.messages.filter(m=>m.portalId===portalId),steps:db.steps.filter(s=>s.portalId===portalId),access:{team,seller:portal.status==='Active'?[portal.ownerEmail]:[]},side:a.side,canEdit:a.side==='firm'?a.canWrite!==false:portal.status==='Active'};
 }
 
 /** Progress the owner sees at the top of their portal. */
@@ -255,6 +260,21 @@ export function addFirmFile(db:PortalDb,a:Actor,portalId:string,f:{id?:string;na
   const dup=findDuplicate(db,portalId,f.sha256);if(dup)return {db,file:dup};checkUpload(db,portalId,f);
   const file:PortalFile={id:f.id||uid(),portalId,name:clean(f.name,200),mime:f.mime,size:f.size,sha256:f.sha256,status:'stored',uploadedBy:a.name,side:'firm',createdAt:now()};
   return {db:{...db,files:[...db.files,file]},file};
+}
+
+/** The owner marks a sale-ready fix as started or done, or clears the mark. Marking again resets any confirmation. */
+export function markFix(db:PortalDb,a:Actor,portalId:string,key:string,status:FixMark['status']|'Clear',note=''):PortalDb{
+  const p=portalOf(db,portalId);sellerOf(a,p);require_((fixKeys as readonly string[]).includes(key),'That item is not on your sale-ready page.');
+  require_(['Started','Done','Clear'].includes(status),'Choose started or done.');
+  const rest=(db.fixMarks||[]).filter(x=>!(x.portalId===portalId&&x.key===key));
+  if(status==='Clear')return {...db,fixMarks:rest};
+  return {...db,fixMarks:[...rest,{portalId,key,status,note:clean(note,500),markedAt:now()}]};
+}
+/** The advisor confirms a fix the owner marked done. */
+export function confirmFix(db:PortalDb,a:Actor,portalId:string,key:string):PortalDb{
+  firmWriter(a);portalOf(db,portalId);const m=(db.fixMarks||[]).find(x=>x.portalId===portalId&&x.key===key);
+  require_(!!m&&m.status==='Done','The owner has not marked this done.');
+  return {...db,fixMarks:(db.fixMarks||[]).map(x=>x===m?{...x,confirmedBy:a.name,confirmedAt:now()}:x)};
 }
 
 /** The advisor shares a reviewed sale-ready page with the owner. Shared versions are kept; the newest is shown. */

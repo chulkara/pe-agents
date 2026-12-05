@@ -51,6 +51,9 @@ export interface PortalStore{
   /** Share a reviewed sale-ready page with the owner. Local demo only until the hosted migration lands. */
   shareSaleReady(portalId:string,input:import('./saleReady.ts').SaleReadyInput,note:string):Promise<string>;
   decideReview(id:string,decision:'Approved'|'Changes requested',comments:{section:string;text:string}[]):Promise<void>;
+  /** The owner marks a sale-ready fix started or done (or clears it); the advisor confirms a done mark. */
+  markFix(portalId:string,key:string,status:'Started'|'Done'|'Clear',note?:string):Promise<void>;
+  confirmFix(portalId:string,key:string):Promise<void>;
   uploadFirmFile(portalId:string,file:File):Promise<PortalFile>;
   extracts(portalId:string):Promise<Extract[]>;
 }
@@ -119,6 +122,8 @@ export function localPortalStore(o:{actor:Actor;firmId:string;firmName:string;te
     async publishReview(portalId:string,r:Parameters<PortalStore['publishReview']>[1]){const out=P.publishReview(read(),a,portalId,r);write(out.db);return out.id;},
     async shareSaleReady(portalId:string,input:Parameters<PortalStore['shareSaleReady']>[1],note:string){const out=P.shareSaleReady(read(),a,portalId,input,note);write(out.db);return out.id;},
     async decideReview(id:string,d:'Approved'|'Changes requested',c:{section:string;text:string}[]){await apply(db=>P.decideReview(db,a,id,d,c));},
+    async markFix(portalId:string,key:string,status:'Started'|'Done'|'Clear',note=''){await apply(db=>P.markFix(db,a,portalId,key,status,note));},
+    async confirmFix(portalId:string,key:string){await apply(db=>P.confirmFix(db,a,portalId,key));},
     async uploadFirmFile(portalId:string,file:File){const buf=await file.arrayBuffer(),sha256=await P.sha256Hex(buf),id=crypto.randomUUID();const db=read();if(!P.findDuplicate(db,portalId,sha256))await bytes.put(id,new Blob([buf],{type:file.type}));const out=P.addFirmFile(read(),a,portalId,{id,name:file.name,mime:file.type,size:file.size,sha256});write(out.db);return out.file;},
     async saveExtract(portalId:string,ex:Extract){if(a.side!=='firm'||a.canWrite===false)throw Error('Only the firm’s team can change this.');const all=readExtracts();all[portalId]={...(all[portalId]||{}),[ex.fileId]:ex};kv.setItem(LOCAL_EXTRACT_KEY,JSON.stringify(all));},
     async extracts(portalId:string){if(a.side!=='firm')return [];return Object.values(readExtracts()[portalId]||{});},
