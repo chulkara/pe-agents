@@ -330,3 +330,17 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-match-why{margin:0;font-size:14.5px;line-height:1.5;color:var(--ink2)}.ks-match-why b{color:var(--ink);font-weight:600}
 @media (max-width:640px){.ks-match-list{grid-template-columns:1fr}.ks-matches h2{font-size:24px}}
 .ks-stories{padding:56px 0 96px}.ks-stories h1{margin:0 0 16px}.ks-stories p{max-width:64ch}
+/* What we've improved */
+.ki{padding-bottom:96px}
+.ki-month+.ki-month{margin-top:56px}
+.ki-month>h2{font-size:15px;font-weight:500;color:var(--ink2);margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid var(--ink)}
+.ki-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ki-card{border:1px solid var(--line);border-radius:20px;padding:24px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.ki-card h3{margin:0;font-size:20px;line-height:1.25}
+.ki-card p{margin:0;line-height:1.55}
+.ki-meta{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink2)}
+.ki-for{padding:2px 10px;border-radius:999px;border:1px solid var(--line)}
+.ki-result{margin-top:4px!important;padding-top:10px;border-top:1px solid var(--line);font-size:15px}
+.ki-result strong{font-weight:500}
+.ki-foot{margin-top:48px;color:var(--ink2)}
+@media (max-width:760px){.ki-list{grid-template-columns:1fr}.ki-card{padding:20px}}

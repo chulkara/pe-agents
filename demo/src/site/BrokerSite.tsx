@@ -14,6 +14,7 @@ import {HomePage,SellPage} from './Pages';
 import {ValuePage} from './Valuation';
 import {ListingsPage,ListingPage,AccountPage} from './Market';
 import {BuyPage} from './Buy';
+import {ImprovementsPage} from './Improvements';
 import {Logo} from '../design/Logo';
 
 export type Route={path:string;parts:string[];query:URLSearchParams};
@@ -49,11 +50,12 @@ export default function BrokerSite(){
   else if(a==='listings')page=<ListingsPage route={route}/>;
   else if(a==='buy')page=<BuyPage/>;
   else if(a==='stories')page=<PublicStories id={b}/>;
+  else if(a==='improvements')page=<ImprovementsPage/>;
   else if(a==='deal-invite'||a==='deal-room')page=<SpecialistPortal token={route.query.get('token')||''}/>;
   else if(a==='professional')page=<ProfessionalPage token={route.query.get('token')||''}/>;
   else if(a==='account')page=<AccountPage route={route}/>;
   else page=<section className="ks-wrap ks-notfound"><h1>That page isn’t here.</h1><p><a href={href('/')}>Go to the home page</a> or <a href={href('/listings')}>browse listings</a>.</p></section>;
-  useEffect(()=>{document.title=({'':'Kalling: sell or buy an HVAC company in New Jersey and New York',sell:'Sell your HVAC company | Kalling',value:'What is my HVAC company worth? | Kalling',listings:'HVAC companies for sale in NJ and NY | Kalling',buy:'Buy an HVAC company | Kalling',account:'Your buyer account | Kalling'} as Record<string,string>)[a||'']||'Kalling';},[a]);
+  useEffect(()=>{document.title=({'':'Kalling: sell or buy an HVAC company in New Jersey and New York',sell:'Sell your HVAC company | Kalling',value:'What is my HVAC company worth? | Kalling',listings:'HVAC companies for sale in NJ and NY | Kalling',buy:'Buy an HVAC company | Kalling',improvements:'What we’ve improved | Kalling',account:'Your buyer account | Kalling'} as Record<string,string>)[a||'']||'Kalling';},[a]);
   if(checked&&connectionError&&['account','listings','value','unsubscribe','deal-invite','deal-room','stories','professional'].includes(a))page=<section className="ks-wrap ks-page-head"><h1>Online marketplace unavailable</h1><p role="alert">{connectionError} Contact Kalling before submitting real information.</p><button className="ks-btn ks-btn-primary" onClick={chooseDemo}>Explore fictional demo</button></section>;
   return <Ctx.Provider value={session}><div className="ks">
     <a className="ks-skip" href="#ks-main" onClick={e=>{e.preventDefault();document.getElementById('ks-main')?.focus();}}>Skip to content</a>
@@ -132,7 +134,7 @@ function Footer(){
       <p className="ks-footer-lede">A brokerage for heating, cooling and refrigeration companies in New Jersey and New York.</p>
       <div><h2>Owners</h2><a href={href('/sell')}>How selling works</a><a href={href('/value')}>Valuation</a><a href="#owner">Owner portal</a></div>
       <div><h2>Buyers</h2><a href={href('/listings')}>Listings</a><a href={href('/buy')}>How buying works</a><a href={href('/account')}>Buyer account</a></div>
-      <div><h2>Kalling</h2><a href="#advisor">Advisor workspace</a></div>
+      <div><h2>Kalling</h2><a href={href('/improvements')}>What we’ve improved</a><a href="#advisor">Advisor workspace</a></div>
     </div>
     <p className="ks-wordmark"><Logo/></p>
     <div className="ks-legal"><p>Listings marked “Sample” are fictional and shown to demonstrate the marketplace. Valuation estimates are not appraisals. Kalling does not provide legal, tax or lending advice.</p><p>© {new Date().getFullYear()} Kalling</p></div>
