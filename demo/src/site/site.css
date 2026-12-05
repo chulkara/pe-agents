@@ -330,3 +330,10 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-match-why{margin:0;font-size:14.5px;line-height:1.5;color:var(--ink2)}.ks-match-why b{color:var(--ink);font-weight:600}
 @media (max-width:640px){.ks-match-list{grid-template-columns:1fr}.ks-matches h2{font-size:24px}}
 .ks-stories{padding:56px 0 96px}.ks-stories h1{margin:0 0 16px}.ks-stories p{max-width:64ch}
+/* Listing signals: SBA fit on the card, price check on the listing page */
+.ks-plate-badge{margin:10px 0 0;font-size:13px;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.ks-plate-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--purple);flex:none}
+.ks-price-compare{margin:-40px 0 56px;max-width:72ch;font-size:15px;line-height:1.55;color:var(--ink2)}
+.ks-price-compare strong{color:var(--ink);font-weight:500}
+.ks-price-compare .ks-fine{display:block;margin-top:6px}
+.ks-price-compare a{color:inherit}
