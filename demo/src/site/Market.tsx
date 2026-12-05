@@ -2,7 +2,8 @@ import {matchListings} from '../../lib/matching';
 import {OfferBuilder} from '../buyer/OfferBuilder';
 import {ExecutionWorkspace} from '../execution/ExecutionWorkspace';
 import {useEffect,useState,type FormEvent} from 'react';
-import {money} from '../../lib/hvacValuation';
+import {money,valuationSources} from '../../lib/hvacValuation';
+import {fitsTypicalSba,comparePrice} from '../../lib/listingSignals';
 import {ndaText,regions,focuses,buyerTypes,fundBands,filterListings,regionState,type ListingFilter,type Region,type Focus,type BuyerType,type Funds,type Buyer} from '../../lib/brokerage';
 import type {ViewListing} from '../../lib/brokerStore';
 import {href,go,useAsync,useSession,Arrow,type Route} from './BrokerSite';
@@ -25,11 +26,21 @@ function Matches({buyer,listings,exclude}:{buyer:Buyer;listings:ViewListing[];ex
   </section>;
 }
 
+/** How the asking price compares with Kalling's starting range for a company this size. Kalling works for the
+ *  seller, so the line is shown only when the price is within or below the range (Karan, Dec 5): an above-range
+ *  price is the advisor's to explain in person, not a public talking point against our own client. */
+function PriceCompare({l}:{l:ViewListing}){
+  const c=comparePrice(l);if(!c||c.position==='above')return null;
+  const where=c.position==='below'?'below that range':'within that range';
+  return <p className="ks-price-compare"><strong>How this price compares.</strong> The asking price is {c.multiple}× earnings. Kalling’s starting range for HVAC companies this size ({c.band.replace(' (',', ').replace(')','')}) is {c.low}× to {c.high}×, before adjusting for recurring revenue, the team and the owner’s role. This price is {where}. <span className="ks-fine">Ranges follow public HVAC valuation guides: {valuationSources.filter(x=>x.url.includes('valuation')).map(x=><a key={x.url} href={x.url} target="_blank" rel="noreferrer">{x.title}</a>)}.</span></p>;
+}
+
 export function Nameplate({l}:{l:ViewListing}){
   return <a className={'ks-plate'+(l.status==='Sold'?' sold':'')} href={href('/listings/'+l.number)}>
     <div className="ks-plate-top"><span>{l.region}, {regionState(l.region)}</span>{l.sample&&<span className="ks-tag">Sample</span>}{l.status!=='Live'&&<span className="ks-tag ks-tag-dark">{l.status}</span>}</div>
     <h3>{l.headline}</h3>
     <p className="ks-plate-price"><span>Asking price</span>{money(l.askingPrice)}</p>
+    {l.status!=='Sold'&&fitsTypicalSba(l)&&<p className="ks-plate-badge" title="With 10% of the price in cash, the earnings cover typical SBA loan payments. The lender decides.">Fits a typical SBA loan</p>}
     <dl className="ks-plate-data">
       <div><dt>Revenue</dt><dd>{money(l.revenue)}</dd></div>
       <div><dt>Earnings</dt><dd>{money(l.sde)}</dd></div>
@@ -80,6 +91,7 @@ export function ListingPage({id}:{id:string}){
       <a className="ks-back" href={href('/listings')}>All listings</a>
       <div className="ks-listing-title"><p>Listing {l.number} · {l.region}, {regionState(l.region)}{l.sample?' · Sample listing (fictional)':''}</p><h1>{l.headline}</h1><p className="ks-listing-sub">{l.focus} · established {l.established} · {l.reason}</p></div>
       <dl className="ks-listing-numbers"><div><dt>Asking price</dt><dd>{money(l.askingPrice)}</dd></div><div><dt>Revenue</dt><dd>{money(l.revenue)}</dd></div><div><dt>Seller’s discretionary earnings</dt><dd>{money(l.sde)}</dd></div><div><dt>Price to earnings</dt><dd>{mult}×</dd></div></dl>
+      {l.status!=='Sold'&&<PriceCompare l={l}/>}
     </section>
     <div className="ks-wrap ks-listing-grid">
       <div className="ks-listing-main">

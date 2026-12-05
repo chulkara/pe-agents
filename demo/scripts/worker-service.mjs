@@ -75,7 +75,25 @@ export async function inspectService(paths,{run=command,uid=userInfo().uid,now=D
   return {installed:!!m,managed,registered:r.code===0,programMatches,pid,fresh,receipt:fresh?s:null,runtime:m?.runtime,model:m?.model,installationId:m?.installationId};
 }
 
-export async function installService(paths,{sourceRoot,model=defaultModel,run=command,node=process.execPath,uid=userInfo().uid,installationId}={}){
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+/** launchd stops a job in the background after bootout. Wait until it is gone before registering a replacement:
+ *  registering too early is refused (Dec 4: both the new worker and the rollback failed this way). */
+async function waitGone(run,target,sleep,tries=30){for(let i=0;i<tries;i++){if((await run('launchctl',['print',target])).code!==0)return true;await sleep(500);}return false;}
+/** Register the job and confirm a process is running. macOS can refuse a registration while the old job is still
+ *  exiting, and can load a job without starting it, so retry the registration and start it once if needed. */
+async function startJob(run,uid,target,plist,sleep){
+  for(let i=0;i<3;i++){
+    if((await run('launchctl',['bootstrap',`gui/${uid}`,plist])).code===0||(await run('launchctl',['print',target])).code===0)break;
+    if(i===2)return false;await sleep(1000*(i+1));
+  }
+  for(let i=0;i<20;i++){
+    const p=await run('launchctl',['print',target]);if(p.code===0&&/^\s*pid = \d+\s*$/m.test(p.out))return true;
+    if(i===2)await run('launchctl',['kickstart',target]);await sleep(500);
+  }
+  return false;
+}
+
+export async function installService(paths,{sourceRoot,model=defaultModel,run=command,node=process.execPath,uid=userInfo().uid,installationId,sleep=pause}={}){
   if(installationId)ok(/^[a-f0-9-]{36}$/.test(installationId),'Use a unique installation identity.');
   // Never replace a legacy or another tool's launch agent and never interrupt a running assignment.
   const hadPlist=await exists(paths.plist),hadManifest=await exists(paths.manifest);let previous=null,oldPlist=null;
@@ -86,14 +104,14 @@ export async function installService(paths,{sourceRoot,model=defaultModel,run=co
   for(const p of [paths.root,paths.stateDir,paths.logDir,dirname(paths.plist)])await mkdir(p,{recursive:true,mode:0o700});
   for(const name of ['worker.log','worker-errors.log']){const p=join(paths.logDir,name);const f=await open(p,'a',0o600);await f.close();await chmod(p,0o600);}
   const target=`gui/${uid}/${paths.label}`;
-  if(previous){const stopped=await run('launchctl',['bootout',target]);if(stopped.code&& (await run('launchctl',['print',target])).code===0)throw Error('The previous worker could not stop; no replacement was made.');}
+  if(previous){await run('launchctl',['bootout',target]);ok(await waitGone(run,target,sleep),'The previous worker could not stop; no replacement was made.');}
   let changed=false;
   try{
     await writeFile(paths.plist,launchPlist(paths,runtime,model),{mode:0o600});changed=true;
-    const r=await run('launchctl',['bootstrap',`gui/${uid}`,paths.plist]);ok(r.code===0,'macOS could not register the worker. Check Login Items settings; no credentials were changed.');
+    ok(await startJob(run,uid,target,paths.plist,sleep),'macOS could not register and start the worker. Check Login Items settings; no credentials were changed.');
     await privateJson(paths.manifest,manifest);return manifest;
   }catch(e){
-    if(changed){await run('launchctl',['bootout',target]);if(previous){await writeFile(paths.plist,oldPlist,{mode:0o600});await privateJson(paths.manifest,previous);const rollback=await run('launchctl',['bootstrap',`gui/${uid}`,paths.plist]);if(rollback.code)e.message+=' The previous login item could not restart; its files and credentials are preserved.';}
+    if(changed){await run('launchctl',['bootout',target]);await waitGone(run,target,sleep);if(previous){await writeFile(paths.plist,oldPlist,{mode:0o600});await privateJson(paths.manifest,previous);if(!(await startJob(run,uid,target,paths.plist,sleep)))e.message+=' The previous login item could not restart; its files and credentials are preserved.';}
       else{await rm(paths.plist,{force:true});await rm(paths.manifest,{force:true});}}
     throw e;
   }
