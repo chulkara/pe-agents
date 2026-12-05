@@ -26,10 +26,12 @@ function Matches({buyer,listings,exclude}:{buyer:Buyer;listings:ViewListing[];ex
   </section>;
 }
 
-/** How the asking price compares with Kalling's starting range for a company this size. */
+/** How the asking price compares with Kalling's starting range for a company this size. Kalling works for the
+ *  seller, so the line is shown only when the price is within or below the range (Karan, Dec 5): an above-range
+ *  price is the advisor's to explain in person, not a public talking point against our own client. */
 function PriceCompare({l}:{l:ViewListing}){
-  const c=comparePrice(l);if(!c)return null;
-  const where={below:'below that range',within:'within that range',above:'above that range. Ask the advisor what supports it'}[c.position];
+  const c=comparePrice(l);if(!c||c.position==='above')return null;
+  const where=c.position==='below'?'below that range':'within that range';
   return <p className="ks-price-compare"><strong>How this price compares.</strong> The asking price is {c.multiple}× earnings. Kalling’s starting range for HVAC companies this size ({c.band.replace(' (',', ').replace(')','')}) is {c.low}× to {c.high}×, before adjusting for recurring revenue, the team and the owner’s role. This price is {where}. <span className="ks-fine">Ranges follow public HVAC valuation guides: {valuationSources.filter(x=>x.url.includes('valuation')).map(x=><a key={x.url} href={x.url} target="_blank" rel="noreferrer">{x.title}</a>)}.</span></p>;
 }
 
