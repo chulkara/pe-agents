@@ -1,0 +1,31 @@
+// The NJ and NY sale guide (Dec 5, from Nexus Bridge and Baton): a page owners can read, and save as a PDF from the
+// browser's print window. Every reference mark lands on a listed source, the printed copy drops the site's header and
+// footer, and the page fits a phone.
+const {chromium,devices}=require('playwright');const assert=require('node:assert/strict');
+const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
+(async()=>{const b=await chromium.launch(),errs=[];
+  const ctx=await b.newContext({viewport:{width:1440,height:900}});
+  await ctx.addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});
+  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(U+'#/sell');await p.getByRole('link',{name:'Read the guide to selling in New Jersey and New York'}).click();
+  await p.waitForSelector('.ks-guide');assert.match(p.url(),/#\/guide$/);
+  assert.equal(await p.title(),'Selling an HVAC company in NJ and NY: the guide | Kalling');
+  const heads=await p.locator('.ks-guide-main h2').allInnerTexts();
+  assert.deepEqual(heads,['What your company is worth','What to gather first','Your license, in New Jersey','Licenses in New York','State tax filings before closing','How buyers pay','How Kalling runs the sale','Sources']);
+  assert.equal(await p.locator('.ks-guide-table tbody tr').count(),4);assert.equal(await p.locator('.ks-guide-records li').count(),6);
+  const refs=await p.$$eval('.ks-guide-ref',as=>as.map(a=>a.getAttribute('href')));assert.ok(refs.length>=10,'the rules carry reference marks');
+  for(const r of new Set(refs))assert.equal(await p.locator(r).count(),1,`${r} is a listed source`);
+  const links=await p.$$eval('.ks-guide-sources li a',as=>as.map(a=>a.href));assert.ok(links.every(h=>h.startsWith('https://')));
+  assert.equal(new Set(links).size,links.length,'each source listed once');
+  const text=await p.innerText('.ks-guide');assert.ok(!text.includes('--'));
+  assert.match(text,/at least 10 business days before closing/);assert.match(text,/Form AU-196\.10 at least 10 days before paying/);
+  // The download: the browser's print window. Printed, the site's header, footer and buttons drop away.
+  let printed=false;await p.exposeFunction('__printed',()=>{printed=true;});await p.evaluate(()=>{window.print=()=>window.__printed();});
+  await p.getByRole('button',{name:'Download as PDF'}).click();await p.waitForTimeout(200);assert.ok(printed,'the button opens the print window');
+  await p.emulateMedia({media:'print'});
+  for(const sel of ['.ks-header','.ks-footer','.ks-guide-actions','.ks-guide-toc'])assert.ok(!(await p.locator(sel).first().isVisible()),`${sel} is hidden when printed`);
+  const pdf=await p.pdf({format:'Letter'});assert.ok(pdf.length>20000,'a real PDF comes out');if(OUT)require('fs').writeFileSync(OUT+'/sale-guide.pdf',pdf);
+  await p.emulateMedia({media:'screen'});
+  const m=await b.newPage({...devices['iPhone 13']});m.on('pageerror',e=>errs.push(e.message));await m.goto(U+'#/guide');await m.waitForSelector('.ks-guide-table');
+  assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth),390,'the guide fits a phone');if(OUT)await m.screenshot({path:OUT+'/sale-guide-390.png',fullPage:true});
+  assert.deepEqual(errs,[]);console.log('sale guide: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});
