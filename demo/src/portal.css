@@ -188,3 +188,6 @@
 .pro-panel>h2{margin:0}
 .oh-fit .text-link{color:var(--k-french-blue);text-decoration:underline;text-underline-offset:3px;font-weight:600}
 .sr-how>summary{list-style:none;gap:8px;color:var(--k-french-blue);font-weight:600}.sr-how>summary::-webkit-details-marker{display:none}.sr-how>summary::before{content:'+';font:500 18px/1 var(--k-ui)}.sr-how[open]>summary::before{content:'\2212'}
+
+/* A link to the public sale guide while the owner is getting ready. */
+.oh-guide{margin:0;font-size:15px;line-height:1.5;color:var(--k-grey-1)}.oh-guide a{color:var(--k-purple);font-weight:500}
