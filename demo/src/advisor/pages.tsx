@@ -1,4 +1,5 @@
 // Advisor pages: Today, Deals, Sellers, Buyers, Listings and Offers.
+import {contactLine} from '../../lib/contactPreference';
 import {useState} from 'react';
 import type {Company,Workspace} from '../../lib/domain';
 import {money} from '../../lib/hvacValuation';
@@ -126,7 +127,7 @@ export function SellersPage(p:AdvisorProps&{sourcing?:{hostedStore?:SourcingDeci
     {(err||x.error)&&<p className="error-banner" role="alert">{err||x.error}</p>}
     <Panel title="Inquiries">{!x.d?.leads.length?<EmptyState title="No inquiries yet">They arrive from the public valuation form and the contact form.</EmptyState>:
       <div className="adv-rows">{x.d.leads.map(l=>{const c=linked(l),est=l.valuation;return <article key={l.id} className={'adv-row'+(l.status==='New'?' adv-row-new':'')}>
-        <header><div><h3>{l.name}{l.businessName?', '+l.businessName:''}</h3><p>{l.region}. {l.timing}. Asked {dt(l.createdAt)}. <a href={'mailto:'+l.email}>{l.email}</a>{l.phone?<>, <a href={'tel:'+l.phone}>{l.phone}</a></>:null}</p></div>
+        <header><div><h3>{l.name}{l.businessName?', '+l.businessName:''}</h3><p>{l.region}. {l.timing}. Asked {dt(l.createdAt)}. <a href={'mailto:'+l.email}>{l.email}</a>{l.phone?<>, <a href={'tel:'+l.phone}>{l.phone}</a></>:null}</p>{l.contactBy&&<p className="adv-lead-contact"><StatusPill tone={l.contactBy==='Call'?'peri':'plain'}>{l.contactBy==='Call'?'Call':'Email'}</StatusPill> {contactLine(l,l.phone)}</p>}</div>
           <select aria-label={'Status for '+l.name} value={l.status} disabled={!!busy||p.readOnly} onChange={e=>void x.act(()=>x.store.updateLead(l.id,{status:e.target.value as LeadStatus}))}>{['New','Contacted','Qualified','Engaged','Not a fit'].map(s=><option key={s}>{s}</option>)}</select></header>
         {est&&<p className="adv-est"><span className="k-figure">{money(est.low)} to {money(est.high)}</span> estimated on {money(est.revenue)} revenue and {money(est.sde)} earnings</p>}
         {l.message&&<p className="adv-quote">“{l.message}”</p>}

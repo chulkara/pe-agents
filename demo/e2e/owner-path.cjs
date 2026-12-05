@@ -49,7 +49,7 @@ async function phoneCheck(page,where,{shot}={}){
     await site.goto(U+'#/value');await site.waitForSelector('.ks-page-head');
     assert.equal(await site.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'valuation scrolls sideways');
     if(OUT)await site.screenshot({path:OUT+'/1-valuation-390.png',fullPage:true});
-    await H.submitLead(site,U);assert.match(await site.locator('body').innerText(),/An advisor will call or email within one business day/);step(1,'free valuation on a phone, with what happens next');
+    await H.submitLead(site,U);assert.match(await site.locator('body').innerText(),/An advisor will email you within one business day to talk through your numbers/);step(1,'free valuation on a phone, with what happens next');
 
     // 2. The advisor qualifies the lead and readies the letter (desktop).
     const adv=await ctx.newPage();watch(adv,'advisor');await adv.goto(U+'#advisor/today');await adv.waitForSelector('text=Needs you');
