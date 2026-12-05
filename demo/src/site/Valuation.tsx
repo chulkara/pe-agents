@@ -87,7 +87,7 @@ export function ValuePage(){
       </aside>
     </div>
     <section className="ks-wrap ks-review" id="review">
-      {sent?<div className="ks-thanks" role="status"><h2>Thank you, {sent}.</h2><p>An advisor will call or email within one business day to talk through your numbers. The conversation is confidential, and there’s no obligation.</p></div>
+      {sent?<div className="ks-thanks" role="status"><h2>Thank you, {sent}.</h2><div><p>An advisor will call or email within one business day to talk through your numbers. The conversation is confidential, and there’s no obligation.</p><p>While you wait, our free guide covers what to gather, how licenses and state tax filings work in a sale, and how buyers pay.</p><div className="ks-actions"><a className="ks-btn" href={href('/guide')}>Read the guide to selling in NJ and NY<Arrow/></a></div></div></div>
       :<form onSubmit={submit} className="ks-review-form"><div><h2>Get a confidential review</h2><p>An advisor checks your numbers against recent HVAC sales and tells you what buyers will ask about and whether now is a good time to sell. There’s no fee or obligation, and your employees, customers and competitors won’t hear about it.</p></div>
         <div className="ks-review-fields">
           <label className="ks-field"><span>Your name</span><input name="name" required autoComplete="name"/></label>
