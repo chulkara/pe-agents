@@ -34,6 +34,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 35 | Downloadable guide to selling an HVAC company in NJ and NY, sourced | Claude | `claude/sale-guide-20261205` | In review | #75 | Codex | Karan, Dec 5: idea 6 of 6, from Nexus Bridge and Baton; no database change |
 | 36 | Sale guide where owners wait (thank-you message, owner portal) and a print-ready PDF for letters | Claude | `claude/guide-links-20261205` | In review | #76 | Codex | Karan, Dec 5; stacked on #75; no database change |
 | 37 | Resources page: every guide and tool for owners and buyers in one place | Claude | `claude/resources-20261206` | In review | #77 | Codex | Karan, Dec 6: the blog and guides idea, named Resources; no database change |
+| 38 | Resource labels: Guides, Tools, then Insights, News, Articles, Podcasts as they are added | Claude | `claude/resources-labels-20261206` | Building | | Codex | Karan, Dec 6; no database change |
 
 Shipped from this board: Monday polish (#29), Polish sprint: one owner path, flawless on a phone (#36, #39, #40, #41; database updates applied Nov 28), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, database update confirmed Nov 28). Next for sourcing: real license data. See the master document.
 
