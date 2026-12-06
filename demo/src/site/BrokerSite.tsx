@@ -12,6 +12,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {UnsubscribeAlerts} from '../buyer/Alerts';
 import {HomePage,SellPage} from './Pages';
 import {SaleGuide} from './SaleGuide';
+import {ResourcesPage} from './Resources';
 import {ValuePage} from './Valuation';
 import {ListingsPage,ListingPage,AccountPage} from './Market';
 import {BuyPage} from './Buy';
@@ -45,6 +46,7 @@ export default function BrokerSite(){
   else if(a==='unsubscribe')page=<UnsubscribeAlerts store={store.alerts} token={route.query.get('token')||''}/>;
   else if(a==='sell')page=<SellPage/>;
   else if(a==='guide')page=<SaleGuide/>;
+  else if(a==='resources')page=<ResourcesPage/>;
   // A new link (new carried-over answers) starts a fresh page, so the inputs always match what it says.
   else if(a==='value')page=<ValuePage key={route.query.toString()}/>;
   else if(a==='listings'&&b)page=<ListingPage id={b}/>;
@@ -55,7 +57,7 @@ export default function BrokerSite(){
   else if(a==='professional')page=<ProfessionalPage token={route.query.get('token')||''}/>;
   else if(a==='account')page=<AccountPage route={route}/>;
   else page=<section className="ks-wrap ks-notfound"><h1>That page isn’t here.</h1><p><a href={href('/')}>Go to the home page</a> or <a href={href('/listings')}>browse listings</a>.</p></section>;
-  useEffect(()=>{document.title=({'':'Kalling: sell or buy an HVAC company in New Jersey and New York',sell:'Sell your HVAC company | Kalling',guide:'Selling an HVAC company in NJ and NY: the guide | Kalling',value:'What is my HVAC company worth? | Kalling',listings:'HVAC companies for sale in NJ and NY | Kalling',buy:'Buy an HVAC company | Kalling',account:'Your buyer account | Kalling'} as Record<string,string>)[a||'']||'Kalling';},[a]);
+  useEffect(()=>{document.title=({'':'Kalling: sell or buy an HVAC company in New Jersey and New York',sell:'Sell your HVAC company | Kalling',guide:'Selling an HVAC company in NJ and NY: the guide | Kalling',resources:'Resources for HVAC owners and buyers | Kalling',value:'What is my HVAC company worth? | Kalling',listings:'HVAC companies for sale in NJ and NY | Kalling',buy:'Buy an HVAC company | Kalling',account:'Your buyer account | Kalling'} as Record<string,string>)[a||'']||'Kalling';},[a]);
   if(checked&&connectionError&&['account','listings','value','unsubscribe','deal-invite','deal-room','stories','professional'].includes(a))page=<section className="ks-wrap ks-page-head"><h1>Online marketplace unavailable</h1><p role="alert">{connectionError} Contact Kalling before submitting real information.</p><button className="ks-btn ks-btn-primary" onClick={chooseDemo}>Explore fictional demo</button></section>;
   return <Ctx.Provider value={session}><div className="ks">
     <a className="ks-skip" href="#ks-main" onClick={e=>{e.preventDefault();document.getElementById('ks-main')?.focus();}}>Skip to content</a>
@@ -67,8 +69,8 @@ export default function BrokerSite(){
 
 // The main navigation, after Sana: logo left, two audiences in the middle with a small menu each, actions right.
 const navGroups:{key:string;label:string;pages:string[];items:[string,string,string][]}[]=[
-  {key:'sellers',label:'For sellers',pages:['sell','value','guide'],items:[['/sell','How selling works','Five steps, what to gather and how your name stays private'],['/guide','Guide to selling in NJ and NY','Licenses, state filings and financing, with sources'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['#sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
-  {key:'buyers',label:'For buyers',pages:['buy','listings','account'],items:[['/buy','How buying works','Profiles, confidentiality agreements and approval'],['/listings','Companies for sale','Anonymous HVAC listings in New Jersey and New York']]},
+  {key:'sellers',label:'For sellers',pages:['sell','value','guide','resources'],items:[['/sell','How selling works','Five steps, what to gather and how your name stays private'],['/guide','Guide to selling in NJ and NY','Licenses, state filings and financing, with sources'],['/resources','Resources','Every guide and tool for owners and buyers'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['#sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
+  {key:'buyers',label:'For buyers',pages:['buy','listings','account'],items:[['/buy','How buying works','Profiles, confidentiality agreements and approval'],['/listings','Companies for sale','Anonymous HVAC listings in New Jersey and New York'],['/resources','Resources','Every guide and tool for owners and buyers']]},
 ];
 const itemHref=(to:string)=>to.startsWith('#')?to:href(to);
 // Sign in serves both sides: owners go to their private sale portal (#owner), buyers to their account.
@@ -134,7 +136,7 @@ function Footer(){
       <p className="ks-footer-lede">A brokerage for heating, cooling and refrigeration companies in New Jersey and New York.</p>
       <div><h2>Owners</h2><a href={href('/sell')}>How selling works</a><a href={href('/guide')}>Guide to selling in NJ and NY</a><a href={href('/value')}>Valuation</a><a href="#owner">Owner portal</a></div>
       <div><h2>Buyers</h2><a href={href('/listings')}>Listings</a><a href={href('/buy')}>How buying works</a><a href={href('/account')}>Buyer account</a></div>
-      <div><h2>Kalling</h2><a href="#advisor">Advisor workspace</a></div>
+      <div><h2>Kalling</h2><a href={href('/resources')}>Resources</a><a href="#advisor">Advisor workspace</a></div>
     </div>
     <p className="ks-wordmark"><Logo/></p>
     <div className="ks-legal"><p>Listings marked “Sample” are fictional and shown to demonstrate the marketplace. Valuation estimates are not appraisals. Kalling does not provide legal, tax or lending advice.</p><p>© {new Date().getFullYear()} Kalling</p></div>

@@ -1,0 +1,17 @@
+import {audiences,resourcesFor} from '../../lib/resources';
+import {href,Arrow} from './BrokerSite';
+
+const date=(d:string)=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+/** Guides, tools and articles for owners and buyers, in one place. */
+export function ResourcesPage(){
+  return <article className="ks-resources">
+    <header className="ks-wrap ks-page-head"><h1 className="ks-display ks-display-s">Resources</h1>
+      <p>Guides and tools for selling or buying an HVAC company in New Jersey and New York. Free, and no sign-up.</p></header>
+    <div className="ks-wrap ks-resources-body">{audiences.map(a=><section key={a} aria-labelledby={'res-'+a}>
+      <h2 id={'res-'+a}>For {a.toLowerCase()}</h2>
+      <ul>{resourcesFor(a).map(r=><li key={r.id}><a href={href(r.href)}>
+        <span className="ks-resource-kind">{r.kind}{r.published?' · '+date(r.published):''}{r.download?' · PDF':''}</span>
+        <strong>{r.title}</strong><span className="ks-resource-sum">{r.summary}</span><span className="ks-resource-go">Open<Arrow/></span></a></li>)}</ul>
+    </section>)}</div>
+  </article>;
+}
