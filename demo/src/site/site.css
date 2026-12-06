@@ -349,3 +349,8 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-resource-sum{grid-column:2;font-size:15.5px;line-height:1.5;color:var(--ink2);max-width:64ch}
 .ks-resource-go{grid-column:3;grid-row:1/span 2;align-self:center;display:inline-flex;gap:6px;align-items:center;font-size:15px}
 @media (max-width:760px){.ks-resources-body li a{grid-template-columns:1fr;gap:6px}.ks-resource-kind{grid-row:auto}.ks-resource-sum,.ks-resource-go{grid-column:1;grid-row:auto}}
+/* Resource labels: Guides, Tools, and later Insights, News, Articles, Podcasts. Only labels in use show. */
+.ks-resource-labels{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:-24px}
+.ks-resource-labels button{font:inherit;font-size:15px;padding:8px 16px;border-radius:999px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.ks-resource-labels button[aria-pressed=true]{background:var(--ink);color:#fff}
+.ks-resource-labels button:focus-visible{outline:2px solid var(--purple);outline-offset:2px}

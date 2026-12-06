@@ -1,6 +1,9 @@
-// Resources: Kalling's guides, tools and, later, articles, for owners and buyers. Each entry points to a page that
+// Resources: Kalling's guides and tools, and later insights, news, articles and podcasts, for owners and buyers. Each entry points to a page that
 // already exists on the site; nothing here is a figure, so nothing here needs a source of its own.
-export type ResourceKind='Guide'|'Tool'|'Article';
+export type ResourceKind='Guide'|'Tool'|'Insight'|'News'|'Article'|'Podcast';
+/** The labels a reader filters by, in this order. A label shows only once something carries it. */
+export const resourceLabels:{kind:ResourceKind;label:string}[]=[{kind:'Guide',label:'Guides'},{kind:'Tool',label:'Tools'},{kind:'Insight',label:'Insights'},{kind:'News',label:'News'},{kind:'Article',label:'Articles'},{kind:'Podcast',label:'Podcasts'}];
+export const labelsInUse=(list:Resource[]=resources)=>resourceLabels.filter(l=>list.some(r=>r.kind===l.kind));
 export type Audience='Owners'|'Buyers';
 export type Resource={id:string;kind:ResourceKind;audience:Audience;title:string;summary:string;href:string;published?:string;download?:boolean};
 
@@ -13,4 +16,4 @@ export const resources:Resource[]=[
 ];
 export const audiences:Audience[]=['Owners','Buyers'];
 /** Newest dated items first, then the rest in the order above. */
-export const resourcesFor=(a:Audience)=>resources.filter(r=>r.audience===a).map((r,i)=>({r,i})).sort((x,y)=>(y.r.published||'').localeCompare(x.r.published||'')||x.i-y.i).map(x=>x.r);
+export const resourcesFor=(a:Audience,kind?:ResourceKind|'')=>resources.filter(r=>r.audience===a&&(!kind||r.kind===kind)).map((r,i)=>({r,i})).sort((x,y)=>(y.r.published||'').localeCompare(x.r.published||'')||x.i-y.i).map(x=>x.r);
