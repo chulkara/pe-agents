@@ -1,0 +1,16 @@
+// Resources: Kalling's guides, tools and, later, articles, for owners and buyers. Each entry points to a page that
+// already exists on the site; nothing here is a figure, so nothing here needs a source of its own.
+export type ResourceKind='Guide'|'Tool'|'Article';
+export type Audience='Owners'|'Buyers';
+export type Resource={id:string;kind:ResourceKind;audience:Audience;title:string;summary:string;href:string;published?:string;download?:boolean};
+
+export const resources:Resource[]=[
+  {id:'sale-guide',kind:'Guide',audience:'Owners',title:'Selling an HVAC company in New Jersey and New York',summary:'What your company is worth, what to gather, licenses, state tax filings and how buyers pay. Every rule links to its source.',href:'/guide',published:'2026-12-05',download:true},
+  {id:'valuation',kind:'Tool',audience:'Owners',title:'Free valuation',summary:'An estimate from your own numbers, with every adjustment shown and what would raise it.',href:'/value'},
+  {id:'how-selling-works',kind:'Guide',audience:'Owners',title:'How selling works',summary:'The five steps from first call to closing, and how your name stays private.',href:'/sell'},
+  {id:'how-buying-works',kind:'Guide',audience:'Buyers',title:'How buying works',summary:'Your profile, confidentiality agreements, approval and what you see at each step.',href:'/buy'},
+  {id:'sba-check',kind:'Tool',audience:'Buyers',title:'SBA check on every listing',summary:'Loan payments and coverage at the asking price, on each live listing.',href:'/listings'},
+];
+export const audiences:Audience[]=['Owners','Buyers'];
+/** Newest dated items first, then the rest in the order above. */
+export const resourcesFor=(a:Audience)=>resources.filter(r=>r.audience===a).map((r,i)=>({r,i})).sort((x,y)=>(y.r.published||'').localeCompare(x.r.published||'')||x.i-y.i).map(x=>x.r);
