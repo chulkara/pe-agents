@@ -13,7 +13,7 @@ import {useSession,href,Arrow} from './BrokerSite';
 export function Gauge({v,caption,steady=false,empty}:{v:Valuation|null;caption?:string;steady?:boolean;empty?:string}){
   const max=v?Math.max(1e6,Math.ceil(v.high*1.3/500000)*500000):4e6,pct=(x:number)=>Math.min(100,Math.max(0,x/max*100));
   return <figure className={'ks-gauge'+(steady?' ks-gauge-steady':'')} aria-label={v?`Estimated value ${money(v.low)} to ${money(v.high)}`:'Enter your numbers to see an estimate'}>
-    <figcaption><span className="ks-gauge-label">Estimated value</span><strong>{v?(steady?<><span>{money(v.low)} to</span> <span>{money(v.high)}</span></>:`${money(v.low)} to ${money(v.high)}`):'Enter your numbers'}</strong><span className="ks-gauge-sub">{v?(caption||`${v.multipleLow}× to ${v.multipleHigh}× earnings of ${money(v.sde)}`):(empty||'Your estimate appears here.')}</span></figcaption>
+    <figcaption><span className="ks-gauge-label">Estimated value</span><strong className={v?undefined:'ks-gauge-empty'}>{v?(steady?<><span>{money(v.low)} to</span> <span>{money(v.high)}</span></>:`${money(v.low)} to ${money(v.high)}`):'Enter your numbers'}</strong><span className="ks-gauge-sub">{v?(caption||`${v.multipleLow}× to ${v.multipleHigh}× earnings of ${money(v.sde)}`):(empty||'Your estimate appears here.')}</span></figcaption>
     <div className="ks-scale" aria-hidden="true">
       <div className="ks-scale-track">{v&&<span className="ks-scale-pill" style={{left:pct(v.low)+'%',width:Math.max(4,pct(v.high)-pct(v.low))+'%'}}/>}{v&&<span className="ks-scale-mid" style={{left:pct(v.mid)+'%'}}/>}</div>
       <div className="ks-scale-ticks"><span>$0</span><span>{money(max/2)}</span><span>{money(max)}</span></div>
@@ -74,9 +74,9 @@ export function ValuePage(){
     <div className="ks-wrap ks-value-grid">
       <form className="ks-value-form" ref={formRef} onSubmit={e=>e.preventDefault()}>
         <fieldset><legend>Last year’s numbers</legend>
-          {amount('revenue','Revenue last year',undefined,'2,000,000')}
-          {amount('ownerPay','What you pay yourself','Salary, benefits, vehicle and personal costs the business pays for.','150,000')}
-          {amount('netProfit','Pre-tax profit','From your tax return or profit and loss statement. Enter 0 if there was none.','220,000')}
+          {amount('revenue','Revenue last year',undefined,'For example, $2.5 million')}
+          {amount('ownerPay','What you pay yourself','Salary, benefits, vehicle and personal costs the business pays for.')}
+          {amount('netProfit','Pre-tax profit','From your tax return or profit and loss statement. Enter 0 if there was none.')}
         </fieldset>
         <details className="ks-refine" open={calc.unanswered.length<optionalCount||undefined}>
           <summary><span>Refine your estimate</span><small>Optional. Questions you skip don’t count for or against you.</small></summary>

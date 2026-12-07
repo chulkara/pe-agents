@@ -36,9 +36,11 @@ async function phoneCheck(page,where,{shot}={}){
     const site=await ctx.newPage();watch(site,'site');await site.setViewportSize(PHONE);
     await site.context().addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});
     await site.goto(U+'#/value');await site.waitForSelector('.ks-page-head');
-    assert.match(await site.locator('.ks-page-head').innerText(),/typical company, to start you off\. Replace them with yours/);
+    assert.match(await site.locator('.ks-page-head').innerText(),/Start with three numbers from last year/);
+    assert.doesNotMatch(await site.locator('.ks-page-head').innerText(),/typical company/,'no typical-company figures stand in for the owner');
+    assert.match(await site.locator('.ks-value-result').innerText(),/Enter your numbers[\s\S]*Add revenue last year, what you pay yourself and pre-tax profit to see it/);
     await site.goto(U+'#/value?revenue=3000000&earnings=600000&service=40');await site.waitForSelector('.ks-page-head');
-    assert.match(await site.locator('.ks-page-head').innerText(),/Your three answers are carried over\. The other numbers are a typical company/,'carried-over answers are not called examples');
+    assert.match(await site.locator('.ks-page-head').innerText(),/Your answers from the home page are filled in/,'carried-over answers are the owner\'s');
     // Opened while the valuation page was already showing the typical company: the inputs follow the link (Codex review 5).
     {const v0=(await site.locator('.ks-field input').evaluateAll(xs=>xs.slice(0,3).map(x=>Number(x.value.replace(/,/g,'')))));
      assert.equal(v0[0],3000000,'revenue follows the earnings-only link');assert.equal(v0[1]+v0[2],600000,'owner pay plus profit equals the linked earnings');}

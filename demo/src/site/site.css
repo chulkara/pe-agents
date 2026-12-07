@@ -275,6 +275,8 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 /* Tertiary face: large figures and the wordmark */
 .ks-big,.ks-plate-price,.ks-gauge strong,.ks-listing-numbers dd{font-family:var(--f3);font-weight:400}
 .ks-big,.ks-plate-price,.ks-gauge strong,.ks-listing-numbers dd{letter-spacing:-.02em}
+/* No figure yet: the words are a prompt, set in the display face, not the money face. */
+.ks .ks-gauge strong.ks-gauge-empty,.ks .ks-value-result .ks-gauge strong.ks-gauge-empty{font-family:var(--f1);font-weight:500;letter-spacing:-.04em;font-size:36px}
 .ks-wordmark{letter-spacing:-.03em;line-height:.82}
 .ks-acc-n{font-size:20px}
 
