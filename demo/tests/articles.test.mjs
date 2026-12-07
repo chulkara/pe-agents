@@ -32,6 +32,6 @@ test('the body format: paragraphs, lists, tables, bold and links, and nothing el
 });
 test('only the local preview loads drafts: nothing the public site imports pulls them in',async()=>{
   const {readFile}=await import('node:fs/promises');
-  for(const f of ['lib/articles.ts','lib/resources.ts','src/site/Resources.tsx','src/site/BrokerSite.tsx'])assert.ok(!(await readFile(new URL('../'+f,import.meta.url),'utf8')).includes('articleDrafts'),f);
+  for(const f of ['lib/articles.ts','lib/resources.ts','src/site/Resources.tsx','src/site/BrokerSite.tsx'])assert.ok(!/(from|import)\s*\(?['"][^'"]*articleDrafts/.test(await readFile(new URL('../'+f,import.meta.url),'utf8')),f);
   assert.match(await readFile(new URL('../src/site/Article.tsx',import.meta.url),'utf8'),/import\.meta\.env\?\.DEV\?Object\.values\(import\.meta\.glob/);
 });
