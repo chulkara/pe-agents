@@ -22,8 +22,8 @@ export default function OwnerLetter({b,store,readOnly,refresh}:{b:PortalBundle;s
   const sign=async()=>{setBusy(true);setErr('');try{await store.signLetter(l.id,name,ok);await refresh();}catch(e){setErr(e instanceof Error?e.message:'Could not sign.');}finally{setBusy(false);}};
   return <section id="portal-letter" className="portal-section portal-letter" aria-labelledby="letter-h">
     <h2 id="letter-h">Your engagement letter</h2>
-    {signed?<p className="portal-sent" role="status"><Check size={15}/>You signed on {when(l.ownerSignature?.at)}. {b.portal.firmName} will countersign, and then your document requests open here.</p>
-    :<p className="portal-lede">This letter says what we will do for you, what it costs, and how either of us can end it. Read it, then sign by typing your name. Your document requests open once both of us have signed.</p>}
+    {signed?<p className="portal-sent" role="status"><Check size={15}/>You signed on {when(l.ownerSignature?.at)}. {b.portal.requestsHidden?`${b.portal.firmName} will countersign, and then your document requests open here.`:`Your document requests are open below. ${b.portal.firmName} will countersign, and the signed copy will be kept on this page.`}</p>
+    :<p className="portal-lede">This letter says what we will do for you, what it costs, and how either of us can end it. Read it, then sign by typing your name. Your document requests open as soon as you sign.</p>}
     {/* Once signed, the confirmation comes first and the letter folds away; it is one tap to read again. */}
     {signed?<details className="portal-letter-fold"><summary>Read your signed letter</summary>{text}</details>:text}
     {signed?null

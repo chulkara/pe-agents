@@ -52,7 +52,7 @@ test('prefilled requests: last full years, ten business days, region wording',()
   const all=E.hvacRequestTemplates({today:'2026-11-12'});assert.ok(['customers','equipment','lease','payroll','lossruns','vendors','warranty'].every(k=>all.find(t=>t.key===k)?.round==='Second round'));
 });
 
-test('local store: draft, ready, viewed, signed, countersigned opens the requests',async()=>{
+test('local store: draft, ready, viewed; the owner signing opens the requests; countersigned',async()=>{
   const k=kv(),bytes=memoryBytes();
   const firm=localPortalStore({actor:{side:'firm',name:'Karan C',email:'a@kalling.test'},firmId:'f',firmName:'Kalling',team:['a@kalling.test'],kv:k,bytes});
   const p=await firm.create({companyId:'c1',businessName:'Russo Heating & Air',ownerName:'Pat Russo',ownerEmail:'pat@russohvac.test',help:{name:'Karan C',email:'a@kalling.test'}});
@@ -65,7 +65,10 @@ test('local store: draft, ready, viewed, signed, countersigned opens the request
   await seller.letterViewed(l);b=await seller.load(p);assert.equal(b.letters[0].status,'Viewed by owner');assert.equal(b.letters[0].textHash,createHash('sha256').update(text).digest('hex'));
   const rid=(await firm.load(p)).requests[0].id;await assert.rejects(()=>seller.sellerNote(rid,'hi'),/open after the engagement letter/);
   await assert.rejects(()=>seller.signLetter(l,'Pat R',true),/exactly/);await assert.rejects(()=>seller.signLetter(l,'Pat Russo',false),/Agree/);
-  await seller.signLetter(l,'pat russo',true);await assert.rejects(()=>seller.countersignLetter(l,'Karan C',true),/firm/);
+  await assert.rejects(()=>firm.setRequestsHidden(p,false),/owner signs/,'an advisor cannot open them before the owner signs');
+  await seller.signLetter(l,'pat russo',true);b=await seller.load(p);assert.equal(b.requests.length,6,'signing opens the requests (Dec 8)');
+  await seller.sellerNote(rid,'Our accountant sends these in January.');
+  await assert.rejects(()=>seller.countersignLetter(l,'Karan C',true),/firm/);
   await assert.rejects(()=>firm.countersignLetter(l,'Pat Russo',true),/advisor/);await firm.countersignLetter(l,'Karan C',true);
   b=await seller.load(p);assert.equal(b.letters[0].status,'Countersigned');assert.equal(b.requests.length,6);assert.deepEqual(b.letters[0].events.map(e=>e.status),['Draft','Ready to sign','Viewed by owner','Signed by owner','Countersigned']);
   await assert.rejects(()=>firm.voidLetter(l,'changed my mind'),/cannot be voided/);

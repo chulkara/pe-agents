@@ -60,14 +60,14 @@ async function phoneCheck(page,where,{shot}={}){
     // 3. The owner signs on a phone; the home then says what happens next, not that the letter is being prepared.
     const owner=await ctx.newPage();watch(owner,'owner');await owner.setViewportSize(PHONE);
     await H.ownerSigns(owner,link);
-    const home=owner.locator('.oh');assert.match(await home.innerText(),/You signed your engagement letter[\s\S]*Karan will countersign it next/);assert.doesNotMatch(await home.innerText(),/get a message/);
+    const home=owner.locator('.oh');assert.match(await home.innerText(),/Your next step[\s\S]*Send your profit and loss statements/,'signing opens the records list at once');assert.doesNotMatch(await home.innerText(),/get a message/);
+    assert.match(await owner.locator('#portal-letter').innerText(),/Your document requests are open below\. Kalling will countersign/);
     assert.doesNotMatch(await home.innerText(),/is preparing your engagement letter/);
     assert.doesNotMatch(await owner.locator('body').innerText(),/Start by reading and signing/,'the signing sentences leave the welcome once signed');
-    assert.equal(await owner.locator('.portal-mobilebar button').count(),0,'no Upload button before requests open');
     assert.equal(await owner.locator('.portal-help').isVisible(),false,'one way to reach the advisor on a phone, not three');
-    await phoneCheck(owner,'signed, waiting for countersignature',{shot:'2-signed-390'});step(2,'owner signed on a phone; next step says Karan countersigns next');
+    await phoneCheck(owner,'signed, requests open before the countersignature',{shot:'2-signed-390'});step(2,'owner signed on a phone; the records list opened at once');
 
-    // 4. Countersigned: requests open. Only sections with something in them show.
+    // 4. Countersigned: requests stay open. Only sections with something in them show.
     await H.countersign(adv);await owner.reload();await owner.waitForSelector('.portal-request');
     assert.match(await home.innerText(),/Your next step[\s\S]*Send your profit and loss statements/);
     assert.equal(await owner.locator('#portal-buyers').count(),0,'no empty buyers section');

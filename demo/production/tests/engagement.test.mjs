@@ -23,14 +23,14 @@ async function gatedPortal(){
 
 before(async()=>{
   db=new PGlite();await db.exec(await readFile(new URL('./bootstrap.sql',import.meta.url),'utf8'));
-  for(const f of ['001_foundation.sql','20261108215809_kalling_invitation_rls.sql','003_agent_workers.sql','004_owner_portal.sql','010_engagement_letters.sql'])await db.exec(await readFile(new URL('../migrations/'+f,import.meta.url),'utf8'));
+  for(const f of ['001_foundation.sql','20261108215809_kalling_invitation_rls.sql','003_agent_workers.sql','004_owner_portal.sql','010_engagement_letters.sql','20261208090000_kalling_requests_open_on_sign.sql'])await db.exec(await readFile(new URL('../migrations/'+f,import.meta.url),'utf8'));
   for(const [id,email] of [[owner,'o@kalling.test'],[analyst,'a@kalling.test'],[viewer,'v@kalling.test'],[seller,'pat@russohvac.test'],[stranger,'x@else.test']])await db.query('insert into auth.users values($1,$2,now())',[id,email]);
   firm=await one(owner,'select public.kalling_create_firm($1,$2)',['Kalling',{firm:{name:'Kalling'},companies:[1,2,3,4].map(i=>({id:'co-'+i,name:'Co '+i})),deals:[],events:[]}]);
   for(const [u,e,r] of [[analyst,'a@kalling.test','analyst'],[viewer,'v@kalling.test','viewer']]){const t=await one(owner,'select public.kalling_invite_member($1,$2,$3)',[firm,e,r]);await one(u,'select public.kalling_accept_invite($1)',[t]);}
 });
 after(async()=>db?.close());
 
-test('requests stay hidden from the owner until the letter is countersigned',async()=>{
+test('requests stay hidden from the owner until they sign the letter',async()=>{
   const p=await gatedPortal();
   assert.equal((await as(seller,'select * from public.kalling_portal_requests where portal_id=$1',[p])).length,0,'hidden from the owner');
   assert.equal((await as(analyst,'select * from public.kalling_portal_requests where portal_id=$1',[p])).length,1,'the firm still sees drafts');
@@ -39,7 +39,7 @@ test('requests stay hidden from the owner until the letter is countersigned',asy
   const l=await one(analyst,'select public.kalling_letter_save($1,$2)',[p,{templateVersion:'test-v1',input,text:body}]);
   assert.equal((await as(seller,'select * from public.kalling_portal_letters where portal_id=$1',[p])).length,0,'drafts are private');
   await assert.rejects(one(viewer,'select public.kalling_letter_ready($1)',[l]),/access denied/);
-  await assert.rejects(one(analyst,'select public.kalling_portal_set_gate($1,$2)',[p,false]),/countersigned/);
+  await assert.rejects(one(analyst,'select public.kalling_portal_set_gate($1,$2)',[p,false]),/owner signs/);
   await one(analyst,'select public.kalling_letter_ready($1)',[l]);
   await assert.rejects(one(analyst,'select public.kalling_letter_save($1,$2)',[p,{id:l,templateVersion:'test-v1',input,text:body+' changed'}]),/Only a draft/);
   await one(seller,'select public.kalling_letter_viewed($1)',[l]);
@@ -49,14 +49,19 @@ test('requests stay hidden from the owner until the letter is countersigned',asy
   await assert.rejects(one(seller,'select public.kalling_letter_sign($1,$2,$3)',[l,'Pat',true]),/exactly as it appears/);
   await assert.rejects(one(stranger,'select public.kalling_letter_sign($1,$2,$3)',[l,'Pat Russo',true]),/access denied/);
   await assert.rejects(one(analyst,'select public.kalling_letter_countersign($1,$2,$3)',[l,'Karan C',true]),/not signed yet/);
+  assert.equal((await as(seller,'select * from public.kalling_portal_requests where portal_id=$1',[p])).length,0,'still hidden before the owner signs');
   await one(seller,'select public.kalling_letter_sign($1,$2,$3)',[l,'  pat   RUSSO ',true]);
+  // Dec 8: the owner's signature opens their requests; they can answer one before Kalling countersigns.
+  assert.equal((await as(seller,'select * from public.kalling_portal_requests where portal_id=$1',[p])).length,1,'requests open when the owner signs');
+  await one(seller,'select public.kalling_portal_seller_note($1,$2)',[r,'Our accountant sends these in January.']);
+  assert.equal((await as(stranger,'select * from public.kalling_portal_requests where portal_id=$1',[p])).length,0,'still nobody else');
   await assert.rejects(one(analyst,'select public.kalling_letter_countersign($1,$2,$3)',[l,'Someone Else',true]),/advisor/);
   await one(analyst,'select public.kalling_letter_countersign($1,$2,$3)',[l,'Karan C',true]);
   const [done]=await as(seller,'select status,owner_signature,firm_signature,events from public.kalling_portal_letters where id=$1',[l]);
   assert.equal(done.status,'Countersigned');assert.equal(done.owner_signature.name,'pat RUSSO');assert.equal(done.owner_signature.email,'pat@russohvac.test');assert.equal(done.firm_signature.email,'a@kalling.test');
   assert.deepEqual(done.events.map(e=>e.status),['Draft','Ready to sign','Viewed by owner','Signed by owner','Countersigned']);
   assert.ok(!('ip' in done.owner_signature),'no IP stored');
-  assert.equal((await as(seller,'select * from public.kalling_portal_requests where portal_id=$1',[p])).length,1,'requests open after countersigning');
+  assert.equal((await as(seller,'select * from public.kalling_portal_requests where portal_id=$1',[p])).length,1,'requests stay open after countersigning');
   await assert.rejects(one(analyst,'select public.kalling_letter_void($1,$2)',[l,'Changed terms']),/cannot be voided/);
 });
 
@@ -71,4 +76,21 @@ test('voiding allows a new version; only one open letter at a time',async()=>{
   await assert.rejects(as(stranger,'select public.kalling_letter_save($1,$2)',[p,{templateVersion:'test-v1',input,text:body}]),/access denied/);
   assert.equal((await as(stranger,'select * from public.kalling_portal_letters')).length,0);
   await db.exec('begin;set local role anon;');await assert.rejects(db.query('select * from public.kalling_portal_letters'),/permission denied/);await db.exec('rollback;');
+});
+
+test('an advisor can open requests by hand once the owner signed, not before; voiding a signed letter keeps them open',async()=>{
+  const p=await gatedPortal();
+  const l=await one(analyst,'select public.kalling_letter_save($1,$2)',[p,{templateVersion:'test-v1',input,text:body}]);
+  await one(analyst,'select public.kalling_letter_ready($1)',[l]);
+  await assert.rejects(one(analyst,'select public.kalling_portal_set_gate($1,$2)',[p,false]),/owner signs/);
+  await assert.rejects(one(seller,'select public.kalling_portal_set_gate($1,$2)',[p,false]),/access denied/,'the owner cannot open their own requests early');
+  await one(seller,'select public.kalling_letter_sign($1,$2,$3)',[l,'Pat Russo',true]);
+  assert.equal((await as(seller,'select * from public.kalling_portal_requests where portal_id=$1',[p])).length,1);
+  await one(analyst,'select public.kalling_portal_set_gate($1,$2)',[p,true]);
+  assert.equal((await as(seller,'select * from public.kalling_portal_requests where portal_id=$1',[p])).length,0,'an advisor can still hide them');
+  await one(analyst,'select public.kalling_portal_set_gate($1,$2)',[p,false]);
+  await assert.rejects(one(viewer,'select public.kalling_portal_set_gate($1,$2)',[p,true]),/access denied/);
+  await one(analyst,'select public.kalling_letter_void($1,$2)',[l,'Fee terms changed']);
+  assert.equal((await as(seller,'select * from public.kalling_portal_requests where portal_id=$1',[p])).length,1,'voiding leaves the owner\'s requests open');
+  await db.exec('begin;set local role anon;');await assert.rejects(db.query('select public.kalling_letter_sign($1,$2,$3)',[l,'Pat Russo',true]),/permission denied/);await db.exec('rollback;');
 });
