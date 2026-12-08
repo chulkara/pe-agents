@@ -31,7 +31,8 @@
     "e2e:fixes": "node e2e/fix-marks.cjs",
     "e2e:review": "node e2e/review-form.cjs",
     "e2e:guide": "node e2e/sale-guide.cjs",
-    "e2e:first": "node e2e/first-ten-minutes.cjs"
+    "e2e:first": "node e2e/first-ten-minutes.cjs",
+    "e2e:power": "node e2e/buying-power.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",

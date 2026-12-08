@@ -15,6 +15,7 @@ import {verificationBadge} from '../../lib/buyerVerification';
 import {BuyerLenderPreparation} from '../buyer/LenderPreparation';
 import {BuyerAlerts} from '../buyer/Alerts';
 import {SbaCheck} from './SbaCheck';
+import {BuyingPowerBar,ListingReach,reachText,useBuyingPower} from './BuyingPower';
 import {BuyerProfessionals} from '../pro/Professionals';
 import {BuyerVerification} from '../buyer/Verification';
 
@@ -38,11 +39,12 @@ function PriceCompare({l}:{l:ViewListing}){
 }
 
 export function Nameplate({l}:{l:ViewListing}){
+  const [cash]=useBuyingPower(),power=l.status!=='Sold'?reachText(cash,l):null;
   return <a className={'ks-plate'+(l.status==='Sold'?' sold':'')} href={href('/listings/'+l.number)}>
     <div className="ks-plate-top"><span>{l.region}, {regionState(l.region)}</span>{l.sample&&<span className="ks-tag">Sample</span>}{l.status!=='Live'&&<span className="ks-tag ks-tag-dark">{l.status}</span>}</div>
     <h3>{l.headline}</h3>
     <p className="ks-plate-price"><span>Asking price</span>{money(l.askingPrice)}</p>
-    {l.status!=='Sold'&&fitsTypicalSba(l)&&<p className="ks-plate-badge" title="With 10% of the price in cash, the earnings cover typical SBA loan payments. The lender decides.">Fits a typical SBA loan</p>}
+    {power?<p className={'ks-plate-badge power '+power.tone}>{power.text}</p>:l.status!=='Sold'&&fitsTypicalSba(l)&&<p className="ks-plate-badge" title="With 10% of the price in cash, the earnings cover typical SBA loan payments. The lender decides.">Fits a typical SBA loan</p>}
     <dl className="ks-plate-data">
       <div><dt>Revenue</dt><dd>{money(l.revenue)}</dd></div>
       <div><dt>Earnings</dt><dd>{money(l.sde)}</dd></div>
@@ -70,6 +72,7 @@ export function ListingsPage({route}:{route:Route}){
         <label className="ks-field"><span>Sort</span><select value={f.sort} onChange={e=>setF({...f,sort:e.target.value as ListingFilter['sort']})}><option value="newest">Newest</option><option value="price-asc">Price, low to high</option><option value="price-desc">Price, high to low</option><option value="sde-desc">Earnings, high to low</option></select></label>
       </form>
       <div>
+        <BuyingPowerBar/>
         <p className="ks-count" aria-live="polite">{res.loading?'Loading listings…':`${open.length} ${open.length===1?'company':'companies'} for sale`}</p>
         {res.error&&<p className="ks-error">{res.error}</p>}
         <div className="ks-plates">{open.map(l=><Nameplate key={l.id} l={l}/>)}</div>
@@ -103,6 +106,7 @@ export function ListingPage({id}:{id:string}){
         {l.growth.length>0&&<><h2>Room to grow</h2><ul className="ks-checklist">{l.growth.map(h=><li key={h}>{h}</li>)}</ul></>}
         <h2>Operations</h2>
         <dl className="ks-specs"><div><dt>Employees</dt><dd>{l.employees}</dd></div><div><dt>Field technicians</dt><dd>{l.technicians}</dd></div><div><dt>Maintenance agreements</dt><dd>{l.agreements.toLocaleString()}</dd></div><div><dt>Service and maintenance revenue</dt><dd>{l.recurringPct}%</dd></div><div><dt>Residential share</dt><dd>{l.residentialPct}%</dd></div><div><dt>Service vehicles</dt><dd>{l.vehicles}</dd></div><div><dt>Facility</dt><dd>{l.realEstate}</dd></div><div><dt>Seller financing</dt><dd>{l.sellerFinancing?'Considered for qualified buyers':'Not offered'}</dd></div></dl>
+        {['Live','Under LOI'].includes(l.status)&&<ListingReach l={l}/>}
         {['Live','Under LOI'].includes(l.status)&&<SbaCheck key={l.id} price={l.askingPrice} sde={l.sde} sellerFinancing={l.sellerFinancing}/>}
         {approved&&<section className="ks-confidential"><h2>Confidential details</h2><p className="ks-fine">Shared under your signed NDA. Don’t contact the business, its staff or customers directly.</p><dl className="ks-specs"><div><dt>Business</dt><dd>{l.confidential.businessName}</dd></div><div><dt>Location</dt><dd>{l.confidential.city}</dd></div>{l.confidential.website&&<div><dt>Website</dt><dd>{l.confidential.website}</dd></div>}</dl><p className="ks-prose">{l.confidential.details}</p></section>}
         {approved&&<BuyerDataRoom key={`${l.id}:${s.buyerEmail}:${s.room.mode}`} room={s.room} listingId={l.id} questions={questions} onAsked={res.reload} askAdvisor={question=>s.store.ask(l.id,question)}/>}
