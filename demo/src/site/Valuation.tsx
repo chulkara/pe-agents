@@ -4,6 +4,8 @@ import {AmountInput} from './AmountInput';
 import {callTimes,contactProblem,thanksLine,type ContactMethod,type ContactPreference} from '../../lib/contactPreference';
 import {answeredEstimate,carriedAnswerKeys,carriedValueInputs,estimateHvacValue,joinAnd,money,valuationSources,type HvacInputs,type Valuation} from '../../lib/hvacValuation';
 import {quickEstimateLink} from '../../lib/valueAnswers';
+import {TrackValue,useValueHistory} from './TrackValue';
+import {lastAnswers} from '../../lib/valueHistory';
 import {regions,type Region} from '../../lib/brokerage';
 import {useSession,href,Arrow} from './BrokerSite';
 
@@ -43,10 +45,13 @@ const choose=<option value="">Choose one</option>;
 export function ValuePage(){
   const {store}=useSession();
   const q=new URLSearchParams(location.hash.split('?')[1]||'');
-  const [inputs,setInputs]=useState<HvacInputs>(()=>carriedValueInputs(q,quickDefaults));
-  // Only the owner's own answers count: typed here or carried over from the home page's sliders they moved.
-  const [answered,setAnswered]=useState<ReadonlySet<Key>>(()=>new Set(carriedAnswerKeys(q)));
-  const carried=answered.size>0;
+  // A link from the home page carries the sliders the owner moved. Without one, a returning owner gets the answers
+  // they saved in this browser last time (Track your value).
+  const history=useValueHistory(),[restored]=useState(()=>{const r=carriedAnswerKeys(q).length?null:lastAnswers(history.list);return r&&{...r,at:history.list[0].at};});
+  const [inputs,setInputs]=useState<HvacInputs>(()=>restored?{...quickDefaults,...restored.inputs} as HvacInputs:carriedValueInputs(q,quickDefaults));
+  // Only the owner's own answers count: typed here, carried over from the home page, or saved by them earlier.
+  const [answered,setAnswered]=useState<ReadonlySet<Key>>(()=>new Set(restored?restored.keys:carriedAnswerKeys(q)));
+  const carried=!restored&&answered.size>0;
   const [error,setError]=useState(''),[sent,setSent]=useState(''),[busy,setBusy]=useState(false);
   const [how,setHow]=useState<ContactMethod>('Email'),[sentPref,setSentPref]=useState<ContactPreference>({});
   const calc=useMemo(()=>answeredEstimate(inputs,answered),[inputs,answered]);const v=calc.v;
@@ -70,7 +75,7 @@ export function ValuePage(){
     catch(err){setError((err as Error).message);}finally{setBusy(false);}}
   const empty=calc.missing.length?'Add '+joinAnd(calc.missing)+' to see it.':undefined;
   return <div className="ks-value">
-    <section className="ks-wrap ks-page-head"><p className="kh-label">Free and confidential</p><h1 className="ks-display ks-display-s">What is your HVAC company worth?</h1><p>{carried?'Your answers from the home page are filled in. ':''}Start with three numbers from last year. Your estimate appears as soon as they’re in, and a few more answers refine it. Nobody sees your numbers unless you ask for a review.</p></section>
+    <section className="ks-wrap ks-page-head"><p className="kh-label">Free and confidential</p><h1 className="ks-display ks-display-s">What is your HVAC company worth?</h1><p>{restored?`Welcome back. Your numbers from ${new Date(restored.at).toLocaleDateString('en-US',{month:'long',year:'numeric'})} are filled in. Change anything that’s different, then save again to see how your value moved.`:`${carried?'Your answers from the home page are filled in. ':''}Start with three numbers from last year. Your estimate appears as soon as they’re in, and a few more answers refine it.`} Nobody sees your numbers unless you ask for a review.</p></section>
     <div className="ks-wrap ks-value-grid">
       <form className="ks-value-form" ref={formRef} onSubmit={e=>e.preventDefault()}>
         <fieldset><legend>Last year’s numbers</legend>
@@ -107,6 +112,7 @@ export function ValuePage(){
           {v.adjustments.length>0&&<ul className="ks-adjust">{v.adjustments.map(a=><li key={a.label} className={a.effect>0?'up':'down'}><span>{a.label}</span><b>{a.effect>0?'+':'−'}{Math.abs(a.effect).toFixed(2)}×</b><small>{a.why}</small></li>)}</ul>}
           {skipped>0&&<p className="ks-fine">{skipped===optionalCount-1?'Answer the questions under Refine your estimate to move the range up or down.':`${skipped} question${skipped===1?'':'s'} left unanswered under Refine your estimate.`}</p>}
           {v.warnings.map(w=><p key={w} className="ks-warn">{w}</p>)}
+          <TrackValue history={history} v={v} inputs={inputs} answered={answered}/>
           <AddBackFinder inputs={inputs} unanswered={calc.unanswered} onApply={t=>put('addBacks',(answered.has('addBacks')?inputs.addBacks||0:0)+t)}/>
           <h2>What would raise it</h2>
           <ul className="ks-ready">{v.readiness.map(r=><li key={r.label}><span>{r.label}</span><span className="ks-meter" aria-label={`${r.score} of 5`}>{[1,2,3,4,5].map(n=><i key={n} className={n<=r.score?'on':''}/>)}</span>{r.score<4&&<small>{r.tip}</small>}</li>)}</ul>
