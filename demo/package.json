@@ -31,7 +31,8 @@
     "e2e:fixes": "node e2e/fix-marks.cjs",
     "e2e:guide": "node e2e/sale-guide.cjs",
     "e2e:resources": "node e2e/resources.cjs",
-    "e2e:advisor-lock": "node e2e/advisor-lock.cjs"
+    "e2e:advisor-lock": "node e2e/advisor-lock.cjs",
+    "e2e:press": "node e2e/press.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",
