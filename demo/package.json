@@ -39,7 +39,8 @@
     "e2e:first": "node e2e/first-ten-minutes.cjs",
     "e2e:power": "node e2e/buying-power.cjs",
     "e2e:track": "node e2e/track-value.cjs",
-    "e2e:advisor-lock": "node e2e/advisor-lock.cjs"
+    "e2e:advisor-lock": "node e2e/advisor-lock.cjs",
+    "e2e:press": "node e2e/press.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",

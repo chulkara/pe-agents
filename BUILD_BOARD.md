@@ -47,6 +47,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 45 | Buying power on every listing (after Zillow BuyAbility) | Claude | `claude/buying-power-20261208` | In review | #85 | Codex | Karan, Dec 8; stacked on #80; touches Market.tsx, also changed by #73 |
 | 46 | Track your company's value (after Zillow's Zestimate) | Claude | `claude/value-tracking-20261208` | In review | #86 | Codex | Karan, Dec 8; stacked on #80 |
 | 41 | Advisor workspace locked on kalling.co: sign-in only, no public demo, no footer link | Claude | `claude/advisor-lock-20261208` | In review | #81 | Codex | Karan, Dec 8: nobody but him sees the advisor workspace for now; no database change |
+| 44 | Footer and press and brand kit (after Plasma): Company column, description, logo files, colours, type | Claude | `claude/footer-press-20261208` | In review | #84 | Codex | Karan, Dec 8; stacked on #81 |
 
 Shipped from this board: Monday polish (#29), Polish sprint: one owner path, flawless on a phone (#36, #39, #40, #41; database updates applied Nov 28), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, database update confirmed Nov 28). Next for sourcing: real license data. See the master document.
 

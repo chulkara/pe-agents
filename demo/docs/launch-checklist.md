@@ -15,6 +15,8 @@ Kalling has been validated end to end with fictional data only: the hosted sale 
 
 - **Email delivery.** Supabase's default email service only reaches project team addresses, so outside owners and buyers cannot confirm new accounts. Set up an email provider for account confirmations before inviting anyone ([owner portal](owner-portal.md)). Kalling itself sends no other email; advisors send portal links themselves.
 - **Contact details.** Add a real contact email or phone number to the public site.
+- **Press contact.** Set `pressEmail` in `lib/brand.ts`; until then the press and brand kit page says a contact is coming.
+- **Sign in without a password (on hold, Karan Dec 8).** Owners now create a password and confirm their email. Sign-in with a one-time emailed code needs the same email provider as above; decide and build it before launch.
 - **Search visibility.** Remove `noindex` from `index.html` when the public site should appear in search.
 
 ## Migrations
