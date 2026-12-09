@@ -77,7 +77,7 @@ export default function SellerPortal({store,portalId,preview=false,top,room,pros
         {b.steps.length>0&&<section id="portal-steps" className="portal-section"><h2>Next steps</h2>
           <ol className="portal-steps">{b.steps.map(s=><li key={s.id} className={s.done?'done':''}><span className="portal-step-mark">{s.done?<Check size={14}/>:null}</span><div><strong>{s.text}</strong><small>{s.owner==='You'?'You':p.firmName}{s.due?', by '+fmtDate(s.due):''}{s.done?', done':''}</small></div></li>)}</ol>
         </section>}
-        {gated?<section id="portal-requests" className="portal-section"><h2>Document requests</h2><p className="portal-empty">Your document requests open here once the engagement letter is signed by both of us.</p></section>:<section id="portal-requests" className="portal-section"><h2>Document requests</h2>
+        {gated?<section id="portal-requests" className="portal-section"><h2>Document requests</h2><p className="portal-empty">Your document requests open here as soon as you sign the engagement letter.</p></section>:<section id="portal-requests" className="portal-section"><h2>Document requests</h2>
           <p className="portal-lede">Each request explains what is needed, why, and who can see it. Your work saves as you go, so you can leave and come back. Send each request when you’re ready for it to be reviewed.</p>
           <div className="portal-requests">{[...b.requests].sort((x,y)=>requestOrder(x)-requestOrder(y)).map(r=><RequestCard key={r.id} r={r} b={b} store={store} readOnly={readOnly} refresh={refresh} open={openId===r.id} setOpen={o=>setOpenId(o?r.id:'')}/>)}</div>
           {!b.requests.length&&<p className="portal-empty">No documents requested yet.</p>}
