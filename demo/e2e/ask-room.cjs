@@ -188,6 +188,7 @@ async function testHostedBuyer(browser, data) {
     '/rest/v1/kalling_listing_questions': [],
     '/rest/v1/rpc/kalling_public_cases': [],
     '/rest/v1/rpc/kalling_offer_rows': [],
+    '/rest/v1/rpc/kalling_offer_round': null,
     '/rest/v1/rpc/kalling_dataroom_buyer': {tier: 1, items: [approvedItem]},
     '/rest/v1/rpc/kalling_dataroom_open': {
       ticket: 'fictional-view-ticket', path: 'fixtures/renewal-schedule.pdf', name: approvedItem.display_name,

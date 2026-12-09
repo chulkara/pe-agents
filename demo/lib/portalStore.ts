@@ -1,5 +1,6 @@
 import {localExecutionStore,type ExecutionStore} from './executionStore.ts';
 import {sharedOffers,ownerOfferAction,type SharedOffer,type OwnerOfferAction} from './offerVersions.ts';
+import {ownerRounds,type OwnerRound} from './offerRounds.ts';
 import * as P from './portal.ts';
 import {anonymousBuyerLabel,type BrokerDb} from './brokerage.ts';
 import {currentVerification,verificationBadge} from './buyerVerification.ts';
@@ -13,6 +14,8 @@ export interface PortalStore{
   execution:ExecutionStore;
   mode:'local'|'cloud';side:Side;
   sharedOffers(portalId:string):Promise<SharedOffer[]>;
+  /** Offer deadlines on the owner's listings, with how many offers are in. */
+  offerRounds(portalId:string):Promise<OwnerRound[]>;
   offerAction(portalId:string,id:string,version:number,kind:OwnerOfferAction['kind'],message:string):Promise<void>;
   listForCompany(companyId:string):Promise<Portal[]>;
   myPortals():Promise<Portal[]>;
@@ -80,6 +83,7 @@ export function localPortalStore(o:{actor:Actor;firmId:string;firmName:string;te
   const apply=async(fn:(db:PortalDb)=>PortalDb)=>{write(fn(read()));};
   const a=o.actor;
   const store={
+    async offerRounds(id:string){const b=P.bundle(read(),a,id,o.team);let d:BrokerDb;try{d=JSON.parse(kv.getItem('kalling-broker-demo-v1')||'null');}catch{return [];}if(!d)return [];return ownerRounds(d,d.listings.filter(l=>l.companyId===b.portal.companyId).map(l=>l.id));},
     async sharedOffers(id:string){const b=P.bundle(read(),a,id,o.team);let d:BrokerDb;try{d=JSON.parse(kv.getItem('kalling-broker-demo-v1')||'null');}catch{return [];}if(!d)return [];return d.listings.filter(l=>l.companyId===b.portal.companyId).flatMap(l=>sharedOffers(d,l.id));},
     async offerAction(portalId:string,id:string,version:number,kind:OwnerOfferAction['kind'],message:string){const b=P.bundle(read(),a,portalId,o.team);if(a.side!=='seller')throw Error('Only the owner can record an offer response.');const d=JSON.parse(kv.getItem('kalling-broker-demo-v1')||'null') as BrokerDb;const offer=d?.offers.find(o=>o.id===id),listing=d?.listings.find(l=>l.id===offer?.listingId);if(!listing||listing.companyId!==b.portal.companyId)throw Error('Offer access denied.');const next=ownerOfferAction(d,listing.id,id,version,kind,message);const portalDb=P.postMessage(read(),a,portalId,kind+' for offer version '+version+': '+message+' (Discussion only; not legal acceptance.)');kv.setItem('kalling-broker-demo-v1',JSON.stringify(next));write(portalDb);},
     mode:'local' as const,side:a.side,execution:localExecutionStore({viewer:a.side==='seller'?{kind:'seller',portalId:'',email:a.email}:{kind:'advisor',id:'local-advisor',name:a.name,role:a.canWrite===false?'viewer':'owner'},kv,portalBytes:bytes}),

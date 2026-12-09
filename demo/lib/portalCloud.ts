@@ -24,6 +24,7 @@ export function cloudPortalStore(client:SupabaseClient,o:{side:Side;firmId?:stri
     async myPortals(){return (await rows<PortalRow>(client.from('kalling_portals').select('*').eq('status','Active').order('accepted_at',{ascending:false}))).map(portal);},
     async create(i:CreatePortalInput){return call<string>('kalling_portal_create',{p_firm:o.firmId,p_company:i.companyId,p_business:i.businessName,p_owner_name:i.ownerName,p_owner_email:i.ownerEmail,p_help:i.help,p_welcome:i.welcome||''});},
     sharedOffers:p_portal=>call('kalling_owner_offers',{p_portal}),
+    offerRounds:p_portal=>call('kalling_owner_offer_rounds',{p_portal}),
     offerAction:(p_portal,p_offer,p_version,p_kind,p_message)=>call('kalling_owner_offer_action',{p_portal,p_offer,p_version,p_kind,p_message}),
     async load(id){
       const [p]=await rows<PortalRow>(client.from('kalling_portals').select('*').eq('id',id));if(!p)throw Error('This portal is not available to this account.');

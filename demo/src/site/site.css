@@ -458,3 +458,7 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-plan-state{margin-left:10px;font-size:13px;color:var(--ink2)}.ks-plan-steps li.next .ks-plan-state{color:var(--purple);font-weight:600}
 .ks-plan-steps p{margin:6px 0 12px;font-size:15.5px;line-height:1.5;color:var(--ink2);max-width:60ch}
 @media (max-width:640px){.ks-plan{padding:20px}}
+/* Offer round with a deadline */
+.ks-deadline{border:1px solid var(--ink);border-radius:var(--r);padding:18px 20px;margin:32px 0 8px}
+.ks-listing-main .ks-deadline h2{margin:0 0 6px}.ks-deadline p{margin:6px 0 0}
+.ks-deadline.closed{border-color:var(--line);background:var(--mist)}

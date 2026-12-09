@@ -41,7 +41,8 @@
     "e2e:track": "node e2e/track-value.cjs",
     "e2e:advisor-lock": "node e2e/advisor-lock.cjs",
     "e2e:press": "node e2e/press.cjs",
-    "e2e:plan": "node e2e/buyer-plan.cjs"
+    "e2e:plan": "node e2e/buyer-plan.cjs",
+    "e2e:round": "node e2e/offer-round.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",
