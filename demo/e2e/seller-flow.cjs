@@ -103,7 +103,7 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   await adv.reload();await adv.waitForSelector('.dr-status');await adv.getByRole('button',{name:'Publish data room'}).click();await adv.waitForSelector('text=The data room is open to approved buyers.');step(12,'data room approved by the owner and published');
 
   // 13. A buyer signs the NDA and is approved.
-  await site.goto(U+'#/listings');await site.waitForTimeout(600);await site.getByText(headline).first().click();await site.waitForTimeout(500);
+  await site.goto(U+'listings');await site.waitForTimeout(600);await site.getByText(headline).first().click();await site.waitForTimeout(500);
   await site.getByRole('link',{name:'Sign in to request details'}).click();await site.waitForTimeout(300);
   await site.fill('input[name=email]','alex@buyer.test');await site.getByRole('button',{name:'Continue'}).click();await site.waitForTimeout(300);
   await site.fill('input[name=name]','Alex Morgan');await site.selectOption('select[name=funds]','$500K to $1M');await site.selectOption('select[name=timeline]','Within 6 months');await site.fill('input[name=maxPrice]','4,000,000');await site.check('input[value="SBA 7(a) loan"]');await site.check('input[value="Central Jersey"]');
@@ -126,7 +126,7 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   const {PDFDocument,PDFArray,PDFRawStream,decodePDFRawStream}=require('pdf-lib'),stampedDoc=await PDFDocument.load(fs.readFileSync(stamped)),identityHex=Buffer.from('Alex Morgan, alex@buyer.test','latin1').toString('hex').toUpperCase();
   assert.ok(stampedDoc.getPageCount()>=2);for(const p of stampedDoc.getPages()){const contents=p.node.Contents(),refs=contents instanceof PDFArray?contents.asArray():[contents];const body=refs.map(r=>stampedDoc.context.lookup(r)).filter(s=>s instanceof PDFRawStream).map(s=>Buffer.from(decodePDFRawStream(s).decode()).toString()).join('\n');assert.ok(body.toUpperCase().includes(identityHex),'every downloaded page contains the buyer identity');}
   await site.keyboard.press('Escape');await site.waitForSelector('.ks-viewer',{state:'detached'});
-  await site.goto(U+'#/account');await site.waitForSelector('text=Documents you’ve opened');step(14,'buyer opened the memorandum with a watermark; tax returns locked until LOI');
+  await site.goto(U+'account');await site.waitForSelector('text=Documents you’ve opened');step(14,'buyer opened the memorandum with a watermark; tax returns locked until LOI');
 
   // 15. The owner sees an anonymous label; a restricted buyer is refused and the refusal is logged.
   await owner.reload();await owner.waitForSelector('#portal-opened');const opened=await owner.locator('#portal-opened').innerText();

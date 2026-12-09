@@ -7,8 +7,8 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
   const ctx=await b.newContext({viewport:{width:1440,height:900}});
   await ctx.addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});
   const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(U+'#/sell');await p.getByRole('link',{name:'Read the guide to selling in New Jersey and New York'}).click();
-  await p.waitForSelector('.ks-guide');assert.match(p.url(),/#\/guide$/);
+  await p.goto(U+'sell');await p.getByRole('link',{name:'Read the guide to selling in New Jersey and New York'}).click();
+  await p.waitForSelector('.ks-guide');assert.match(p.url(),/\/guide$/);
   assert.equal(await p.title(),'Selling an HVAC company in NJ and NY: the guide | Kalling');
   const heads=await p.locator('.ks-guide-main h2').allInnerTexts();
   assert.deepEqual(heads,['What your company is worth','What to gather first','Your license, in New Jersey','Licenses in New York','State tax filings before closing','How buyers pay','How Kalling runs the sale','Sources']);
@@ -33,12 +33,12 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
   const pages=buf=>(buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)||[]).length;
   for(const format of ['Letter','A4']){const pdf=await p.pdf({format});assert.equal(pages(pdf),6,`${format}: 6 pages, as the contents say`);if(OUT&&format==='Letter')require('fs').writeFileSync(OUT+'/sale-guide.pdf',pdf);}
   await p.emulateMedia({media:'screen'});for(const sel of ['.ks-guide-cover','.ks-guide-contents'])assert.ok(!(await p.locator(sel).isVisible()),`${sel} is for the printed copy only`);
-  const m=await b.newPage({...devices['iPhone 13']});m.on('pageerror',e=>errs.push(e.message));await m.goto(U+'#/guide');await m.waitForSelector('.ks-guide-table');
+  const m=await b.newPage({...devices['iPhone 13']});m.on('pageerror',e=>errs.push(e.message));await m.goto(U+'guide');await m.waitForSelector('.ks-guide-table');
   assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth),390,'the guide fits a phone');if(OUT)await m.screenshot({path:OUT+'/sale-guide-390.png',fullPage:true});
   // Owners find it where they wait: after asking for a review, and on the first screen of their portal.
   const site=await ctx.newPage();site.on('pageerror',e=>errs.push(e.message));await require('./helpers.cjs').submitLead(site,U);
   await site.locator('.ks-thanks').getByRole('link',{name:'Read the guide to selling in NJ and NY'}).click();await site.waitForSelector('.ks-guide');
   const portal=await b.newPage({...devices['iPhone 13']});portal.on('pageerror',e=>errs.push(e.message));await portal.goto(U+'#sample');await portal.waitForSelector('.oh');
-  const g=portal.locator('.oh-guide a');assert.equal(await g.getAttribute('href'),'#/guide');assert.equal(await g.getAttribute('target'),'_blank');
+  const g=portal.locator('.oh-guide a');assert.equal(await g.getAttribute('href'),'/guide');assert.equal(await g.getAttribute('target'),'_blank');
   assert.equal(await portal.evaluate(()=>document.documentElement.scrollWidth),390,'the portal still fits a phone');
   assert.deepEqual(errs,[]);console.log('sale guide: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

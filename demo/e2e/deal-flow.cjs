@@ -65,7 +65,7 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
   assert.ok(!(await saveLive.isDisabled()),'clean text can be saved');step('5b','live teaser edits keep the anonymity check');
 
   // 6. A buyer signs the NDA on the public site.
-  await site.goto(U+'#/listings');await site.waitForTimeout(600);await site.getByText('Central Jersey residential HVAC company with 850').click();await site.waitForTimeout(500);
+  await site.goto(U+'listings');await site.waitForTimeout(600);await site.getByText('Central Jersey residential HVAC company with 850').click();await site.waitForTimeout(500);
   const number=(site.url().match(/KL-\d+/)||[])[0];assert.ok(number,'listing has a number');
   await site.getByRole('link',{name:'Sign in to request details'}).click();await site.waitForTimeout(300);
   await site.fill('input[name=email]','alex@buyer.test');await site.getByRole('button',{name:'Continue'}).click();await site.waitForTimeout(300);

@@ -239,7 +239,7 @@ async function testHostedBuyer(browser, data) {
     return route.abort();
   });
   try {
-    await page.goto(new URL('#/listings/' + listing.number, base).href);
+    await page.goto(new URL('listings/' + listing.number, base).href);
     await search(page, buyerQuestion);
     const card = page.getByRole('listitem').filter({hasText: 'Renewal schedule, page 2'});
     await card.getByText(quote, {exact: true}).waitFor();
@@ -283,7 +283,7 @@ async function testHostedBuyer(browser, data) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await seedBrowser(page, data);
-    await page.goto(new URL('#/listings/' + data.listing.number, base).href);
+    await page.goto(new URL('listings/' + data.listing.number, base).href);
     await search(page, buyerQuestion);
     const quoteCard = page.getByRole('listitem').filter({hasText: 'Renewal schedule, page 2'});
     await quoteCard.getByText(quote, {exact: true}).waitFor();
@@ -327,7 +327,7 @@ async function testHostedBuyer(browser, data) {
 
     const buyerTab = await context.newPage();
     buyerTab.on('pageerror', error => errors.push(error.message));
-    await buyerTab.goto(new URL('#/listings/' + data.listing.number, base).href);
+    await buyerTab.goto(new URL('listings/' + data.listing.number, base).href);
     await search(buyerTab, buyerQuestion);
     const displayedQuote = buyerTab.getByText(quote, {exact: true});
     await displayedQuote.waitFor();

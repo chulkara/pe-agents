@@ -2,7 +2,7 @@ import {PressPage} from './Press';
 import {PublicStories} from '../execution/PublicStories';
 import {SpecialistPortal} from '../execution/SpecialistPortal';
 import {ProfessionalPage} from '../pro/Professionals';
-import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {createContext,useContext,useEffect,useMemo,useRef,useState,type MouseEvent as ReactMouseEvent,type ReactNode} from 'react';
 import '@fontsource/forum/400.css';
 import './site.css';
 import {localBrokerStore,type BrokerStore} from '../../lib/brokerStore';
@@ -19,11 +19,27 @@ import {ValuePage} from './Valuation';
 import {ListingsPage,ListingPage,AccountPage} from './Market';
 import {BuyPage} from './Buy';
 import {Logo} from '../design/Logo';
+import {href,parsePublicRoute,privateHref,siteBase} from '../../lib/publicRoutes';
 
-export type Route={path:string;parts:string[];query:URLSearchParams};
-const parse=():Route=>{const raw=location.hash.replace(/^#\/?/,'');const [p,q='']=raw.split('?');const parts=p.split('/').filter(Boolean);return {path:'/'+parts.join('/'),parts,query:new URLSearchParams(q)};};
-export const href=(path:string)=>'#'+path;
-export function go(path:string){location.hash=path;}
+export {href,type Route} from '../../lib/publicRoutes';
+const parse=()=>parsePublicRoute(new URL(location.href));
+function navigate(url: URL){
+  if(url.href===location.href)return;
+  history.pushState(null,'',url);
+  dispatchEvent(new PopStateEvent('popstate'));
+}
+export function go(path:string){navigate(new URL(href(path),location.origin));}
+
+function followLink(e:ReactMouseEvent<HTMLDivElement>){
+  if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  const link=(e.target as Element).closest<HTMLAnchorElement>('a[href]');
+  if(!link||link.hasAttribute('download')||(link.target&&link.target!=='_self')||link.getAttribute('href')?.startsWith('#'))return;
+  const url=new URL(link.href);
+  if(url.origin!==location.origin||siteBase(url)!==siteBase(location)||url.hash)return;
+  if(!link.getAttribute('href')?.startsWith('/'))return; // Only intercept app links, not assets or external links.
+  e.preventDefault();
+  navigate(url);
+}
 const BUYER_KEY='kalling-buyer-email';
 export type Session={store:BrokerStore;room:DataRoomStore;buyerEmail:string;signIn:(email:string)=>void;signOut:()=>void;demo:boolean;client:SupabaseClient|null};
 const Ctx=createContext<Session|null>(null);
@@ -32,7 +48,7 @@ const getEmail=()=>{try{return localStorage.getItem(BUYER_KEY)||'';}catch{return
 
 export default function BrokerSite(){
   const [route,setRoute]=useState(parse),[buyerEmail,setBuyer]=useState(getEmail);
-  useEffect(()=>{const on=()=>{setRoute(parse());window.scrollTo({top:0});};addEventListener('hashchange',on);return()=>removeEventListener('hashchange',on);},[]);
+  useEffect(()=>{const on=()=>{setRoute(parse());window.scrollTo({top:0});};addEventListener('popstate',on);return()=>removeEventListener('popstate',on);},[]);
   // Use the live marketplace when the cloud project has the brokerage tables; otherwise a one-browser demo.
   const [connectionError,setConnectionError]=useState('');
   const [client,setClient]=useState<SupabaseClient|null>(null),[checked,setChecked]=useState(false),[cloudEmail,setCloudEmail]=useState('');
@@ -45,25 +61,25 @@ export default function BrokerSite(){
   const chooseDemo=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');location.reload();};
   let page:ReactNode;
   if(!a)page=<HomePage/>;
-  else if(a==='unsubscribe')page=<UnsubscribeAlerts store={store.alerts} token={route.query.get('token')||''}/>;
+  else if(a==='unsubscribe')page=<UnsubscribeAlerts store={store.alerts} token={route.token}/>;
   else if(a==='sell')page=<SellPage/>;
   else if(a==='guide')page=<SaleGuide/>;
   else if(a==='resources'&&b)page=<ArticlePage slug={b}/>;
-  else if(a==='resources')page=<ResourcesPage route={route}/>;
+  else if(a==='resources')page=<ResourcesPage key={route.query.toString()} route={route}/>;
   else if(a==='press')page=<PressPage/>;
   // A new link (new carried-over answers) starts a fresh page, so the inputs always match what it says.
   else if(a==='value')page=<ValuePage key={route.query.toString()}/>;
   else if(a==='listings'&&b)page=<ListingPage id={b}/>;
-  else if(a==='listings')page=<ListingsPage route={route}/>;
+  else if(a==='listings')page=<ListingsPage key={route.query.toString()} route={route}/>;
   else if(a==='buy')page=<BuyPage/>;
   else if(a==='stories')page=<PublicStories id={b}/>;
-  else if(a==='deal-invite'||a==='deal-room')page=<SpecialistPortal token={route.query.get('token')||''}/>;
-  else if(a==='professional')page=<ProfessionalPage token={route.query.get('token')||''}/>;
+  else if(a==='deal-invite'||a==='deal-room')page=<SpecialistPortal token={route.token}/>;
+  else if(a==='professional')page=<ProfessionalPage token={route.token}/>;
   else if(a==='account')page=<AccountPage route={route}/>;
   else page=<section className="ks-wrap ks-notfound"><h1>That page isn’t here.</h1><p><a href={href('/')}>Go to the home page</a> or <a href={href('/listings')}>browse listings</a>.</p></section>;
   useEffect(()=>{document.title=({'':'Kalling: sell or buy an HVAC company in New Jersey and New York',sell:'Sell your HVAC company | Kalling',guide:'Selling an HVAC company in NJ and NY: the guide | Kalling',resources:'Resources for HVAC owners and buyers | Kalling',press:'Press and brand kit | Kalling',value:'What is my HVAC company worth? | Kalling',listings:'HVAC companies for sale in NJ and NY | Kalling',buy:'Buy an HVAC company | Kalling',account:'Your buyer account | Kalling'} as Record<string,string>)[a||'']||'Kalling';},[a]);
   if(checked&&connectionError&&['account','listings','value','unsubscribe','deal-invite','deal-room','stories','professional'].includes(a))page=<section className="ks-wrap ks-page-head"><h1>Online marketplace unavailable</h1><p role="alert">{connectionError} Contact Kalling before submitting real information.</p><button className="ks-btn ks-btn-primary" onClick={chooseDemo}>Explore fictional demo</button></section>;
-  return <Ctx.Provider value={session}><div className="ks">
+  return <Ctx.Provider value={session}><div className="ks" onClick={followLink}>
     <a className="ks-skip" href="#ks-main" onClick={e=>{e.preventDefault();document.getElementById('ks-main')?.focus();}}>Skip to content</a>
     <Header active={a||''}/>{checked&&!client&&<div className="ks-wrap buyer-demo" role="status">{connectionError?<>{connectionError} <button className="ks-link" onClick={chooseDemo}>Explore fictional demo</button></>:<>Fictional local demo. Records stay in this browser. Do not enter real documents or contact information. <button className="ks-link" onClick={()=>{localStorage.removeItem('kalling-marketplace-demo-v1');localStorage.removeItem(DISCONNECTED_KEY);location.reload();}}>Check online marketplace</button></>}</div>}
     <main id="ks-main" tabIndex={-1}>{checked?page:<section className="ks-wrap ks-page-head"><p role="status">Checking the marketplace connection…</p></section>}</main>
@@ -76,7 +92,7 @@ const navGroups:{key:string;label:string;pages:string[];items:[string,string,str
   {key:'sellers',label:'For sellers',pages:['sell','value','guide','resources'],items:[['/sell','How selling works','Five steps, what to gather and how your name stays private'],['/guide','Guide to selling in NJ and NY','Licenses, state filings and financing, with sources'],['/resources','Resources','Every guide and tool for owners and buyers'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['#sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
   {key:'buyers',label:'For buyers',pages:['buy','listings','account'],items:[['/buy','How buying works','Profiles, confidentiality agreements and approval'],['/listings','Companies for sale','Anonymous HVAC listings in New Jersey and New York'],['/resources','Resources','Every guide and tool for owners and buyers']]},
 ];
-const itemHref=(to:string)=>to.startsWith('#')?to:href(to);
+const itemHref=(to:string)=>to.startsWith('#')?privateHref(to):href(to);
 // Sign in serves both sides: owners go to their private sale portal (#owner), buyers to their account.
 const signInGroup=(buyerEmail:string|null|undefined):typeof navGroups[number]=>({key:'signin',label:buyerEmail?'Your account':'Sign in',pages:['account'],items:[
   ['#owner','Owners','Your private sale portal: buyers, records and your next step'],
@@ -99,7 +115,7 @@ function Header({active}:{active:string}){
   const s=useSession(),[open,setOpen]=useState(false),[menu,setMenu]=useState<string|null>(null),head=useRef<HTMLElement>(null);
   // Any navigation closes the menus, including a link back to the page already shown (no route change).
   useEffect(()=>{setOpen(false);setMenu(null);},[active]);
-  useEffect(()=>{const shut=()=>{setOpen(false);setMenu(null);};addEventListener('hashchange',shut);return()=>removeEventListener('hashchange',shut);},[]);
+  useEffect(()=>{const shut=()=>{setOpen(false);setMenu(null);};addEventListener('popstate',shut);return()=>removeEventListener('popstate',shut);},[]);
   // The phone menu is a full-screen sheet: while it is open the page behind is inert and does not scroll, Tab stays
   // inside the header, Escape closes it and returns focus to the Menu button, and widening to desktop closes it.
   useEffect(()=>{if(!open)return;
@@ -129,7 +145,7 @@ function Header({active}:{active:string}){
   </div>
   <div id="ks-sheet" className="ks-sheet" hidden={!open}>
     <nav aria-label="Main">{navGroups.map(g=><div key={g.key} className="ks-sheet-group"><p>{g.label}</p>{g.items.map(([to,t])=><a key={to} href={itemHref(to)} onClick={()=>setOpen(false)}>{t}</a>)}</div>)}
-      <div className="ks-sheet-group"><p>Sign in</p><a href="#owner" onClick={()=>setOpen(false)}>Owner portal</a><a href={href('/account')} onClick={()=>setOpen(false)}>{s.buyerEmail?'Your buyer account':'Buyer account'}</a></div></nav>
+      <div className="ks-sheet-group"><p>Sign in</p><a href={privateHref('#owner')} onClick={()=>setOpen(false)}>Owner portal</a><a href={href('/account')} onClick={()=>setOpen(false)}>{s.buyerEmail?'Your buyer account':'Buyer account'}</a></div></nav>
     <a className="ks-pill ks-pill-light" href={href('/value')} onClick={()=>setOpen(false)}>Value my company<Arrow/></a>
   </div></header>;
 }
@@ -138,7 +154,7 @@ function Footer(){
   return <footer className="ks-footer"><div className="ks-wrap">
     <div className="ks-footer-grid">
       <p className="ks-footer-lede">A brokerage for heating, cooling and refrigeration companies in New Jersey and New York.</p>
-      <div><h2>Owners</h2><a href={href('/sell')}>How selling works</a><a href={href('/guide')}>Guide to selling in NJ and NY</a><a href={href('/value')}>Valuation</a><a href="#owner">Owner portal</a></div>
+      <div><h2>Owners</h2><a href={href('/sell')}>How selling works</a><a href={href('/guide')}>Guide to selling in NJ and NY</a><a href={privateHref('#owner')}>Owner portal</a></div>
       <div><h2>Buyers</h2><a href={href('/listings')}>Listings</a><a href={href('/buy')}>How buying works</a><a href={href('/account')}>Buyer account</a></div>
       <div><h2>Company</h2><a href={href('/resources')}>Resources</a><a href={href('/press')}>Press and brand kit</a></div>
     </div>

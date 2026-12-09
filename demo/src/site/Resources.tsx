@@ -6,7 +6,7 @@ const date=(d:string)=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month
 /** Guides, tools and articles for owners and buyers, in one place. */
 export function ResourcesPage({route}:{route:Route}){
   const labels=labelsInUse(),[kind,setKind]=useState<ResourceKind|''>(()=>{const k=route.query.get('label');return labels.find(l=>l.label.toLowerCase()===k)?.kind||'';});
-  useEffect(()=>{const l=labels.find(x=>x.kind===kind);history.replaceState(null,'','#/resources'+(l?'?label='+l.label.toLowerCase():''));},[kind]);
+  useEffect(()=>{const l=labels.find(x=>x.kind===kind);history.replaceState(null,'',href('/resources'+(l?'?label='+l.label.toLowerCase():'')));},[kind]);
   const groups=audiences.map(a=>({a,items:resourcesFor(a,kind)})).filter(g=>g.items.length);
   return <article className="ks-resources">
     <header className="ks-wrap ks-page-head"><h1 className="ks-display ks-display-s">Resources</h1>

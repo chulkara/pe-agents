@@ -14,7 +14,7 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
   const open=async(u,opts={})=>{const ctx=await b.newContext({viewport:{width:1440,height:900},...opts});await ctx.addInitScript(init);const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(BASE+u);await p.waitForTimeout(900);return p;};
 
   {// The seven brand colours are the tokens, exactly
-   const p=await open('#/');const t=await p.evaluate(()=>{const c=getComputedStyle(document.documentElement);return ['porcelain','navy','indigo','wine','golden-olive','olive-light'].map(n=>c.getPropertyValue('--k-'+n).trim().toUpperCase());});
+   const p=await open('');const t=await p.evaluate(()=>{const c=getComputedStyle(document.documentElement);return ['porcelain','navy','indigo','wine','golden-olive','olive-light'].map(n=>c.getPropertyValue('--k-'+n).trim().toUpperCase());});
    assert.deepEqual(t,['#F7F3ED','#3E4B8D','#39449D','#651C39','#898642','#898642'],'the brand colours');
    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.ks')).backgroundColor).then(hex),'#F7F3ED','the page is Porcelain');
    // On desktop the header already offers "Value my company", so the floating pill never appears over the page
@@ -58,7 +58,7 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
    await p.context().close();}
 
   {// Selected controls stay dark: the state picker on the listings page
-   const p=await open('#/listings');const sel='.ks-seg label:has(input:checked)';
+   const p=await open('listings');const sel='.ks-seg label:has(input:checked)';
    assert.equal(await bg(p,sel),'#292F74','the chosen state is dark Indigo');
    const nj=p.locator('.ks-seg label').nth(1);await nj.click();await p.waitForTimeout(250);
    assert.equal(await bg(p,sel),'#292F74','a newly chosen state is dark');const nb=await nj.boundingBox();
@@ -81,13 +81,13 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
    await p.context().close();}
 
   {// Reduced motion: pressing does not scale
-   const p=await open('#/',{reducedMotion:'reduce'});const box=await p.locator('.kh-actions .ks-btn-primary').first().boundingBox();
+   const p=await open('',{reducedMotion:'reduce'});const box=await p.locator('.kh-actions .ks-btn-primary').first().boundingBox();
    await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.mouse.down();await p.waitForTimeout(150);
    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-actions .ks-btn-primary')).transform),'none','no press animation with reduced motion');
    await p.mouse.up();await p.context().close();}
 
   {// Phones: touch pressing returns to dark, and the valuation pill sits in the header row, between the logo and Menu
-   const ctx=await b.newContext({...devices['iPhone 13']});await ctx.addInitScript(init);const p=await ctx.newPage();await p.goto(BASE+'#/');await p.waitForTimeout(800);
+   const ctx=await b.newContext({...devices['iPhone 13']});await ctx.addInitScript(init);const p=await ctx.newPage();await p.goto(BASE);await p.waitForTimeout(800);
    await p.tap('.kh-actions .ks-btn-primary').catch(()=>{});await p.goBack().catch(()=>{});await p.waitForTimeout(600);
    if(await p.$('.kh-actions .ks-btn-primary'))assert.equal(await bg(p,'.kh-actions .ks-btn-primary'),'#39449D','after a tap the button is dark again');
    await p.evaluate(()=>scrollTo(0,2600));await p.waitForFunction(()=>document.querySelector('.kh-pill')?.classList.contains('on'));await p.waitForTimeout(500);

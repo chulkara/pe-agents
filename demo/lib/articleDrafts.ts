@@ -29,7 +29,7 @@ Buyers who borrow add one more test. For a complete change of ownership, the SBA
 4. Decide who will hold the license after you, and talk to them early.
 5. Keep three years of statements and returns together, so they are ready when a buyer asks.
 
-Kalling's [free valuation](https://kalling.co/#/value) shows what your company is worth today and which of these would raise the price most, worked out from your own numbers. The [guide to selling in New Jersey and New York](https://kalling.co/#/guide) covers licenses, state filings and financing in more detail.`},
+Kalling's [free valuation](https://kalling.co/value) shows what your company is worth today and which of these would raise the price most, worked out from your own numbers. The [guide to selling in New Jersey and New York](https://kalling.co/guide) covers licenses, state filings and financing in more detail.`},
     ],
     sources:[
       {title:'NJ Division of Consumer Affairs: HVACR rule proposal citing N.J.S.A. 45:16A-2',url:'https://njconsumeraffairs.gov/Proposals/Pages/HVACR-06172019-proposal.aspx'},
@@ -59,7 +59,7 @@ Pick one job, not seven. The office messages and renewals are usually the quicke
 2. **No AI-written reviews.** The FTC's rule on reviews and testimonials bans fake reviews, including ones written by AI ([FTC](https://www.ftc.gov/news-events/news/press-releases/2024/08/federal-trade-commission-announces-final-rule-banning-fake-reviews-testimonials)), and lets the agency seek civil penalties of up to $51,744 per violation ([Crowell](https://www.crowell.com/en/insights/client-alerts/final-rule-announced-the-ftc-strengthens-its-enforcement-capacity-against-deceptive-reviews-and-testimonials)). Ask happy customers for real ones instead.
 3. **Keep customer details out of tools that keep them.** Before pasting names, addresses or payment details into any AI tool, check its settings for whether it stores your data or uses it for training. When unsure, leave the details out.
 4. **A person approves anything a customer sees.** Prices, promises and diagnoses come from you or your technicians, never straight from a draft.`},
-      {heading:'Why it matters when you sell, and a first month',body:`Buyers pay more for a company that runs without its owner. Written processes, clean ticket histories and a renewal list that updates itself are exactly that, and AI makes them cheaper to keep. See [what a buyer looks for in an HVAC company](https://kalling.co/#/resources/what-a-buyer-looks-for).
+      {heading:'Why it matters when you sell, and a first month',body:`Buyers pay more for a company that runs without its owner. Written processes, clean ticket histories and a renewal list that updates itself are exactly that, and AI makes them cheaper to keep. See [what a buyer looks for in an HVAC company](https://kalling.co/resources/what-a-buyer-looks-for).
 
 1. Week one: pick one job from the table and one person to own it.
 2. Week two: run the AI drafts alongside your usual way, and compare.

@@ -10,7 +10,7 @@ import './guide.css';
 function Text({parts}:{parts:Inline[]}){
   return <>{parts.map((p,i)=>{const t=p.bold?<strong>{p.text}</strong>:p.text;
     if(!p.href)return <Fragment key={i}>{t}</Fragment>;
-    const own=p.href.match(/^https:\/\/kalling\.co\/#(\/.*)$/);
+    const own=p.href.match(/^https:\/\/kalling\.co(?:\/#)?(\/.*)$/);
     return own?<a key={i} href={href(own[1])}>{t}</a>:<a key={i} href={p.href} target="_blank" rel="noreferrer">{t}</a>;})}</>;
 }
 function Block({b}:{b:BodyBlock}){
