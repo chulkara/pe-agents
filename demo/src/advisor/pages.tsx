@@ -11,7 +11,8 @@ import {qualify,markNotFit,type QualificationInput,type NotFitReason} from '../.
 import {QualifyPanel,emptyQualification} from './engagement';
 import type {Lead,LeadStatus,Listing} from '../../lib/brokerage';
 import {useAdvisor,listingOf,stageOf,unansweredThreads,openOffer} from './data';
-import {AccessRequests,BuyerDirectory,OfferComparison,QuestionThreads,ListingEditor,ListingRows,site} from './market';
+import {AccessRequests,BuyerDirectory,OfferComparison,QuestionThreads,ListingEditor,ListingRows,BuyerMatches,site} from './market';
+import {isPrivate} from '../../lib/brokerage';
 import {Button,PillLink,StatusPill,Figure,Panel,KeylineList,EmptyState,Field,Tabs} from '../design/ui';
 import {AdvisorLenderQueue} from '../buyer/LenderPreparation';
 import {AlertQueue} from '../buyer/Alerts';
@@ -149,10 +150,12 @@ export function BuyersPage(p:AdvisorProps){
 }
 
 export function ListingsPage(p:AdvisorProps){
-  const x=useAdvisor();const [edit,setEdit]=useState<Listing|'new'|null>(null);const companies=p.w.companies.filter(c=>!c.sample);
-  return <div className="adv-page"><PageHead title="Listings" lede="Anonymous teasers on the public marketplace. Build a company’s listing in its Deal Room, or here for a listing without a workspace company.">{!p.readOnly&&!edit&&<Button tone="primary" onClick={()=>setEdit('new')}>New listing</Button>}<PillLink href={site('/listings')} target="_blank" rel="noreferrer">Public marketplace</PillLink></PageHead>
+  const x=useAdvisor();const [edit,setEdit]=useState<{key:string;id?:string}|null>(null);const companies=p.w.companies.filter(c=>!c.sample);
+  // The editor follows the stored listing, so a first save, a visibility change or an invitation shows at once.
+  const cur=edit?.id?x.d?.listings.find(l=>l.id===edit.id):undefined;
+  return <div className="adv-page"><PageHead title="Listings" lede="Anonymous teasers on the public marketplace. Build a company’s listing in its Deal Room, or here for a listing without a workspace company.">{!p.readOnly&&!edit&&<Button tone="primary" onClick={()=>setEdit({key:'new'})}>New listing</Button>}<PillLink href={site('/listings')} target="_blank" rel="noreferrer">Public marketplace</PillLink></PageHead>
     {x.error&&<p className="error-banner" role="alert">{x.error}</p>}
-    {edit?<ListingEditor key={edit==='new'?'new':edit.id} listing={edit==='new'?undefined:edit} companies={companies} onCancel={()=>setEdit(null)}/>:<ListingRows companies={p.w.companies} onEdit={l=>setEdit(l)} onOpenDeal={id=>p.openDeal(id,'Listing')}/>}
+    {edit?<><ListingEditor key={edit.key} listing={cur} companies={companies} onSaved={id=>setEdit(e=>e&&{...e,id})} onCancel={()=>setEdit(null)}/>{cur&&isPrivate(cur)&&<BuyerMatches listing={cur}/>}</>:<ListingRows companies={p.w.companies} onEdit={l=>setEdit({key:l.id,id:l.id})} onOpenDeal={id=>p.openDeal(id,'Listing')}/>}
   </div>;
 }
 

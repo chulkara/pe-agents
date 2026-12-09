@@ -3,7 +3,7 @@ import {useContext,useEffect,useMemo,useState,type FormEvent} from 'react';
 import {teaserSections,teaserState,teaserGate} from '../../lib/teaserReview';
 import {PortalContextRef} from '../OwnerPortalAdmin';
 import {checkTeaser,blocking,applySuggestion,type Finding} from '../../lib/anonymity';
-import {regions,focuses,fundsChecks,publishProblems,regionState,type Listing,type Buyer,type Offer,type Region,type Focus,type FundsCheck,type ListingStatus} from '../../lib/brokerage';
+import {regions,focuses,fundsChecks,publishProblems,isPrivate,regionState,type Listing,type Buyer,type Offer,type Region,type Focus,type FundsCheck,type ListingStatus} from '../../lib/brokerage';
 import {money} from '../../lib/hvacValuation';
 import {compareOffers,cashShare,recastSde,type DealCompany} from '../../lib/deals';
 import type {Company} from '../../lib/domain';
@@ -21,17 +21,18 @@ const tierTone=(t:Tier)=>t==='Strong fit'?'green':t==='Good fit'?'peri':'plain';
 /** Buyers in the directory ranked by fit for this listing, each with the reason in one line. Copying an
  *  invitation only puts a draft on the clipboard: a person reads it and sends it. */
 export function BuyerMatches({listing}:{listing:Listing}){
-  const {d}=useAdvisor();const [copied,setCopied]=useState('');if(!d)return null;
-  const matches=matchBuyers({buyers:d.buyers,checks:d.checks,access:d.requests},listing,8);
-  const invite=(m:typeof matches[number])=>{const first=m.buyer.name.split(' ')[0];const text=`Hi ${first}, a business on Kalling may fit what you are looking for: ${listing.headline} (${listing.number}), ${listing.region}, asking ${money(listing.askingPrice)}. ${m.fit.buyerReason} You can see it and request the details here: ${location.origin+site('/listings/'+listing.number)}`;
+  const {d,act,busy,canWrite,store}=useAdvisor();const [copied,setCopied]=useState('');if(!d)return null;
+  const matches=matchBuyers({buyers:d.buyers,checks:d.checks,access:d.requests},listing,8),priv=isPrivate(listing);
+  const invited=(id:string)=>d.invites.some(i=>i.listingId===listing.id&&i.buyerId===id),open=['Draft','Live','Under LOI'].includes(listing.status);
+  const invite=(m:typeof matches[number])=>{const first=m.buyer.name.split(' ')[0];const text=priv?`Hi ${first}, I have shared a private listing with you on Kalling that may fit what you are looking for: ${listing.headline} (${listing.number}), ${listing.region}, asking ${money(listing.askingPrice)}. ${m.fit.buyerReason} It is not on the public site, so please keep it to yourself. Sign in with this email to see it and request the details: ${location.origin+site('/listings/'+listing.number)}`:`Hi ${first}, a business on Kalling may fit what you are looking for: ${listing.headline} (${listing.number}), ${listing.region}, asking ${money(listing.askingPrice)}. ${m.fit.buyerReason} You can see it and request the details here: ${location.origin+site('/listings/'+listing.number)}`;
     void navigator.clipboard?.writeText(text).then(()=>setCopied(m.buyer.id),()=>setCopied(''));};
   return <section className="bm" aria-labelledby={'bm-'+listing.id}>
-    <div className="bm-head"><h2 className="deal-sub" id={'bm-'+listing.id}>Best-fit buyers</h2><p className="adv-muted">Ranked from each buyer's profile and this listing. Restricted buyers are left out. Copy an invitation to read and send it yourself.</p></div>
+    <div className="bm-head"><h2 className="deal-sub" id={'bm-'+listing.id}>Best-fit buyers</h2><p className="adv-muted">{priv?'This listing is private: only buyers you invite can see it. Invite the ones who fit, then copy a note to read and send yourself.':"Ranked from each buyer's profile and this listing. Restricted buyers are left out. Copy an invitation to read and send it yourself."}</p></div>
     {matches.length?<ol className="bm-list">{matches.map(m=><li key={m.buyer.id}>
       <div className="bm-who"><strong>{m.buyer.name}</strong><small>{m.buyer.type}{m.buyer.company?', '+m.buyer.company:''}</small></div>
       <StatusPill tone={tierTone(m.fit.tier)}>{m.fit.tier}</StatusPill>
       <p className="bm-why">{m.fit.reason}</p>
-      <div className="bm-act">{m.access?<span className="adv-muted">NDA {m.access.toLowerCase()}</span>:<>{m.saved&&<span className="adv-muted">Saved this listing</span>}<Button tone="quiet" onClick={()=>invite(m)}>{copied===m.buyer.id?'Invitation copied':'Copy invitation'}</Button></>}</div>
+      <div className="bm-act">{m.access?<span className="adv-muted">NDA {m.access.toLowerCase()}</span>:priv?(invited(m.buyer.id)?<><StatusPill tone="peri">Invited</StatusPill><Button tone="quiet" onClick={()=>invite(m)}>{copied===m.buyer.id?'Note copied':'Copy note'}</Button>{canWrite&&<Button tone="quiet" disabled={busy} onClick={()=>void act(()=>store.uninvite(listing.id,m.buyer.id))} aria-label={'Remove the invitation for '+m.buyer.name}>Remove</Button>}</>:canWrite&&open&&<Button disabled={busy} onClick={()=>void act(()=>store.invite(listing.id,m.buyer.id))} aria-label={'Invite '+m.buyer.name+' to see this listing'}>Invite</Button>):<>{m.saved&&<span className="adv-muted">Saved this listing</span>}<Button tone="quiet" onClick={()=>invite(m)}>{copied===m.buyer.id?'Invitation copied':'Copy invitation'}</Button></>}</div>
     </li>)}</ol>:<EmptyState title="No good matches yet">As buyers create profiles, the ones who fit this listing appear here with the reason.</EmptyState>}
   </section>;
 }
@@ -123,7 +124,7 @@ export function ListingEditor({listing,company,companies,onSaved,onPublished,onC
   async function sendToOwner(){if(!pe||!pctx.store)return;setSending(true);setSendErr('');try{const next=Math.max(0,...reviews.filter(r=>r.kind==='teaser').map(r=>r.version))+1;if(listing)await store.saveListing({...x,id:listing.id});await pctx.store.publishReview(pe.portal.id,{kind:'teaser',version:next,title:'Your public listing',sections:teaserSections(full)});await reloadPortals();setSaved('Sent to the owner. You can publish once they approve.');}catch(e){setSendErr((e as Error).message);}finally{setSending(false);}}
   const fixField=(f:Finding)=>{const k=f.field as 'headline'|'summary'|'reason'|'highlights'|'growth';const v=x[k];set(k,(Array.isArray(v)?v.map(t=>applySuggestion(t,f,x.region)):applySuggestion(v as string,f,x.region)) as never);};
   async function save(){let id='';const ok=await act(async()=>{id=await store.saveListing({...x,id:listing?.id});});if(ok){setSaved(live?'Saved. The public listing is updated.':'Saved as a draft.');onSaved?.(id);}return ok?id:'';}
-  async function publish(){const id=listing?.id||await save();if(!id)return;const ok=await act(async()=>{if(listing)await store.saveListing({...x,id});await store.setStatus(id,'Live');});if(ok){setSaved('Published. The listing is live on the public site.');onPublished?.({...full,id,status:'Live'});}}
+  async function publish(){const id=listing?.id||await save();if(!id)return;const ok=await act(async()=>{if(listing)await store.saveListing({...x,id});await store.setStatus(id,'Live');});if(ok){setSaved(listing&&isPrivate(listing)?'Published. Only the buyers you invite can see it.':'Published. The listing is live on the public site.');onPublished?.({...full,id,status:'Live'});}}
   const numField=(k:'askingPrice'|'revenue'|'sde'|'established'|'employees'|'technicians'|'agreements'|'recurringPct'|'residentialPct'|'vehicles',label:string)=><Field key={k} label={label}><input inputMode="numeric" value={x[k]||''} onChange={e=>set(k,num(e.target.value))}/></Field>;
   return <div className="adv-listing">
     <form className="adv-listing-form" onSubmit={e=>{e.preventDefault();void save();}}>
@@ -140,6 +141,11 @@ export function ListingEditor({listing,company,companies,onSaved,onPublished,onC
       <fieldset disabled={!canWrite||busy}><legend>Confidential</legend><p className="adv-muted">Shown only to buyers you approve after they sign the NDA.</p>
         <div className="adv-grid3"><Field label="Business name"><input value={x.confidential.businessName} onChange={e=>conf('businessName',e.target.value)}/></Field><Field label="Owner’s name"><input value={x.confidential.ownerName||''} onChange={e=>conf('ownerName',e.target.value)}/></Field><Field label="City"><input value={x.confidential.city} onChange={e=>conf('city',e.target.value)}/></Field><Field label="Website"><input value={x.confidential.website} onChange={e=>conf('website',e.target.value)}/></Field></div>
         <Field label="Details for approved buyers"><textarea rows={3} value={x.confidential.details} onChange={e=>conf('details',e.target.value)} maxLength={5000} placeholder="Address, owner background, data room link, what the memorandum covers"/></Field>
+      </fieldset>
+      <fieldset className="adv-visibility" disabled={!canWrite||busy||!listing}><legend>Who can see it</legend>
+        {!listing?<p className="adv-muted">Save the draft first, then choose whether it goes on the public site or only to buyers you invite.</p>:<>
+        <div role="radiogroup" aria-label="Who can see it">{([['Public','Everyone on Kalling','It appears on the public listings page, in search and in alerts that match.'],['Private','Only buyers you invite','It stays off the public site, search and alerts. Invite buyers from the best-fit list.']] as const).map(([v,t,why])=>{const blocked=v==='Private'&&!isPrivate(listing)&&!!listing.publishedAt;
+          return <label key={v} className={(listing.visibility||'Public')===v?'on':''}><input type="radio" name={'vis-'+listing.id} checked={(listing.visibility||'Public')===v} disabled={blocked} onChange={()=>void act(()=>store.setVisibility(listing.id,v))}/><span><b>{t}</b><small>{blocked?'This listing has already been public, so it stays public.':why}</small></span></label>;})}</div></>}
       </fieldset>
       {canWrite&&<div className="adv-buttons"><Button disabled={busy||(live&&(blocks.length>0||unchecked.length>0))} aria-describedby="anon-check">{live?'Save changes':'Save draft'}</Button>{!live&&<Button type="button" tone="primary" disabled={busy||problems.length>0||!!ownerGate} onClick={()=>void publish()} aria-describedby="anon-check owner-approval">Publish listing</Button>}{live&&<StatusPill tone="green">{listing?.status}</StatusPill>}{onCancel&&<Button type="button" tone="quiet" onClick={onCancel}>Close</Button>}</div>}
       {canWrite&&live&&(blocks.length>0||unchecked.length>0)&&<p className="adv-muted">This listing is public. Fix or note the items in the check before saving, so nothing identifies the business.</p>}
@@ -173,7 +179,7 @@ export function ListingRows({onEdit,onOpenDeal,companies}:{onEdit:(l:Listing)=>v
   const {d,act,busy,canWrite,store}=useAdvisor();if(!d)return null;
   return <div className="adv-table-wrap"><table className="adv-table"><thead><tr><th>Listing</th><th>Asking</th><th>Approved buyers</th><th>Offers</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
     {d.listings.map(l=>{const co=companies.find(c=>c.id===l.companyId),problems=l.status==='Draft'?publishProblems(l):[];return <tr key={l.id}>
-      <td><strong>{l.number}. {l.headline||'Untitled draft'}</strong><small>{l.region}{l.sample?'. Sample listing':''}{co?'. '+co.name:''}{problems.length?`. ${problems.length} thing${problems.length===1?'':'s'} to fix before publishing`:''}</small></td>
+      <td><strong>{l.number}. {l.headline||'Untitled draft'}</strong><small>{l.region}{l.sample?'. Sample listing':''}{isPrivate(l)?'. Private: invited buyers only':''}{co?'. '+co.name:''}{problems.length?`. ${problems.length} thing${problems.length===1?'':'s'} to fix before publishing`:''}</small></td>
       <td className="adv-num">{money(l.askingPrice)}</td><td className="adv-num">{d.requests.filter(r=>r.listingId===l.id&&r.status==='Approved').length}</td><td className="adv-num">{d.offers.filter(o=>o.listingId===l.id).length}</td>
       <td><select aria-label={'Status for '+l.number} value={l.status} disabled={busy||!canWrite||l.sample||l.status==='Sold'} onChange={e=>void act(()=>store.setStatus(l.id,e.target.value as ListingStatus))}>{['Draft','Live','Under LOI','Sold','Withdrawn'].map(s=><option key={s} disabled={s==='Sold'||s==='Under LOI'}>{s}</option>)}</select></td>
       <td className="adv-actions">{co?<Button tone="quiet" onClick={()=>onOpenDeal(co.id)}>Deal Room</Button>:!l.sample&&<Button tone="quiet" onClick={()=>onEdit(l)}>Edit</Button>}<a className="k-btn k-btn-quiet" href={site('/listings/'+l.number)} target="_blank" rel="noreferrer">Public page</a></td></tr>;})}
