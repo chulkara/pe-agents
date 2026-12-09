@@ -154,7 +154,7 @@ function Footer(){
   return <footer className="ks-footer"><div className="ks-wrap">
     <div className="ks-footer-grid">
       <p className="ks-footer-lede">A brokerage for heating, cooling and refrigeration companies in New Jersey and New York.</p>
-      <div><h2>Owners</h2><a href={href('/sell')}>How selling works</a><a href={href('/guide')}>Guide to selling in NJ and NY</a><a href={privateHref('#owner')}>Owner portal</a></div>
+      <div><h2>Owners</h2><a href={href('/sell')}>How selling works</a><a href={href('/guide')}>Guide to selling in NJ and NY</a><a href={href('/value')}>Valuation</a><a href={privateHref('#owner')}>Owner portal</a></div>
       <div><h2>Buyers</h2><a href={href('/listings')}>Listings</a><a href={href('/buy')}>How buying works</a><a href={href('/account')}>Buyer account</a></div>
       <div><h2>Company</h2><a href={href('/resources')}>Resources</a><a href={href('/press')}>Press and brand kit</a></div>
     </div>

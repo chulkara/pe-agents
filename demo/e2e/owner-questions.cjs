@@ -17,6 +17,7 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.env.SHOTS||'';
       assert.equal(await faq.locator('details',{hasText:'How long does a sale take?'}).locator('p').count(),3);
       assert.ok(!(await p.innerText('body')).includes('--'));
       assert.doesNotMatch(await p.innerText('body'),/six to nine months/i);
+      assert.deepEqual(await p.locator('footer h2:text-is("Owners") + a, footer h2:text-is("Owners") ~ a').allInnerTexts(),['How selling works','Guide to selling in NJ and NY','Valuation','Owner portal'],'the footer keeps the Valuation link');
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,page+' '+name+' no sideways scroll');
       await H.assertType(p,page+' questions at '+name);
       if(OUT&&page==='#/sell')await faq.screenshot({path:`${OUT}/owner-questions-${name}.png`});
