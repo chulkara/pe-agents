@@ -99,3 +99,18 @@ test('advisors record funds checks that buyers cannot read or write',async()=>{
   await adv.check(b.id,'Requested','Asked for a bank letter');await adv.check(b.id,'Lender pre-qualified','SBA pre-qualification seen');
   const c=await adv.checks();assert.equal(c.length,1);assert.equal(c[0].funds,'Lender pre-qualified');assert.equal(c[0].checkedBy,advisor.name);
 });
+
+test('a public listing keeps the anonymity rules on every save, and a draft cannot skip publishing (audit, Dec 4)',async()=>{
+  const B=await import('../lib/brokerage.ts');
+  const adv={kind:'advisor',name:'Karan',canWrite:true};
+  const conf={businessName:'Qwertoff Climate LLC',city:'Wayne',website:'qwertoffclimate.invalid',ownerName:'Pell Qwertoff',details:''};
+  const clean={headline:'North Jersey residential HVAC service company',summary:'A steady residential service and replacement company with many maintenance customers. '.repeat(2),reason:'Owner retiring',askingPrice:1500000,revenue:3000000,sde:450000,highlights:['Strong agreements base','Experienced technicians','Modern fleet'],growth:[],confidential:conf};
+  let db={listings:[],buyers:[],access:[],offers:[],questions:[],leads:[]};
+  let out=B.saveListing(db,adv,clean);db=B.setListingStatus(out.db,adv,out.id,'Live');const id=out.id;
+  assert.throws(()=>B.saveListing(db,adv,{id,headline:'Qwertoff Climate of the north'}),/mentions “qwertoff/);
+  assert.throws(()=>B.saveListing(db,adv,{id,growth:['Call 973-555-0142']}),/mentions “973-555-0142”/);
+  db=B.saveListing(db,adv,{id,headline:'North Jersey residential HVAC company with 1,400 agreements'}).db;
+  out=B.saveListing(db,adv,{...clean,headline:'Qwertoff Climate of Wayne',summary:'tiny',highlights:[]});
+  assert.throws(()=>B.setListingStatus(out.db,adv,out.id,'Under LOI'),/Publish the listing before moving it to Under LOI/);
+  assert.doesNotThrow(()=>B.setListingStatus(out.db,adv,out.id,'Withdrawn'),'a draft can be withdrawn');
+});
