@@ -40,3 +40,17 @@ test('invitation failures: outages are retried, bad invitations are dropped', ()
   for (const status of [undefined, 0, 408, 429, 500, 502, 503, 504]) assert.equal(retryableInviteFailure({status}), true, String(status));
   for (const status of [400, 401, 403, 404, 409, 422]) assert.equal(retryableInviteFailure({status}), false, String(status));
 });
+
+test('the advisor workspace on a deployed address always uses the deployed project (Karan, Dec 8)', async () => {
+  const {advisorConnection} = await import('../lib/cloud.ts');
+  const {deployedCloudProject} = await import('../lib/cloudProject.ts');
+  const other = JSON.stringify({url:'https://otherproject.supabase.co',publishableKey:'sb_publishable_'+'x'.repeat(30)});
+  assert.equal(advisorConnection(other, false, false).url, deployedCloudProject.url, 'a saved project is ignored on kalling.co');
+  assert.equal(advisorConnection(null, true, false).url, deployedCloudProject.url, 'disconnecting cannot open the connect form on kalling.co');
+  assert.equal(advisorConnection(other, false, true).url, 'https://otherproject.supabase.co', 'on this computer the saved project still applies');
+  assert.equal(advisorConnection(null, true, true), null);
+  const src = (await import('node:fs')).readFileSync(new URL('../src/CloudApp.tsx', import.meta.url), 'utf8');
+  assert.match(src, /const open=demoHost\(location\.hostname\)/);
+  assert.match(src, /if \(view === 'demo' && open\)/, 'the local demo opens only on this computer');
+  assert.doesNotMatch((await import('node:fs')).readFileSync(new URL('../src/site/BrokerSite.tsx', import.meta.url), 'utf8'), /href="#advisor"/, 'no advisor link on the public site');
+});

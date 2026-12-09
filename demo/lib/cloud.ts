@@ -53,6 +53,9 @@ export function deviceConnection(raw:string|null,disconnected:boolean):CloudConf
  *  "Disconnect" and any project saved in Accounts and cloud stay local to the advisor tools and never redirect an
  *  owner's password (Codex reviews 2 and 3 of #53). Only on this computer (the demo) do those settings apply. */
 export function ownerPortalConnection(raw:string|null,disconnected:boolean,onDemoHost:boolean):CloudConfig|null { return onDemoHost?deviceConnection(raw,disconnected):validateCloudConfig(deployedCloudProject); }
+/** The advisor workspace's connection, by the same rule as the owner portal: on a deployed address always the deployed
+ *  project, so nobody can point kalling.co's advisor screens at a project of their own. */
+export const advisorConnection=ownerPortalConnection;
 export function validateCloudConfig(c: CloudConfig): CloudConfig {
     const url = c.url.trim().replace(/\/$/, '');
     if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url))

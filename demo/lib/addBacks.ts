@@ -2,7 +2,7 @@
 // would not. Each dollar added back raises seller's discretionary earnings, and the estimate
 // re-runs with the same rules, so a bigger SDE can also move the company into a higher size band.
 // An add-back only counts with a buyer or lender if it is documented in the books or tax returns.
-import {estimateHvacValue,type HvacInputs} from './hvacValuation.ts';
+import {estimateHvacValue,type HvacInputs,type OptionalAnswer} from './hvacValuation.ts';
 
 export type AddBackKey='vehicle'|'family'|'oneTime'|'travel';
 export const addBackCategories:{key:AddBackKey;label:string;hint:string;max:number;step:number}[]=[
@@ -14,8 +14,8 @@ export const addBackCategories:{key:AddBackKey;label:string;hint:string;max:numb
 export type AddBackValues=Record<AddBackKey,number>;
 export const noAddBacks:AddBackValues={vehicle:0,family:0,oneTime:0,travel:0};
 
-export function addBackImpact(inputs:HvacInputs,extra:AddBackValues){
+export function addBackImpact(inputs:HvacInputs,extra:AddBackValues,unanswered:readonly OptionalAnswer[]=[]){
   const total=Object.values(extra).reduce((n,v)=>n+Math.max(0,v||0),0);
-  const before=estimateHvacValue(inputs),after=estimateHvacValue({...inputs,addBacks:(inputs.addBacks||0)+total});
+  const before=estimateHvacValue(inputs,{unanswered}),after=estimateHvacValue({...inputs,addBacks:(inputs.addBacks||0)+total},{unanswered});
   return {total,before,after,sdeChange:after.sde-before.sde,lowChange:after.low-before.low,midChange:after.mid-before.mid,highChange:after.high-before.high,bandChanged:after.band!==before.band};
 }

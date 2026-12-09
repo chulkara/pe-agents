@@ -150,9 +150,9 @@ export async function ownerUploadRun(config,accounts,foundation,check,manifest,{
     check(storageDenied(await downloadPrivateFile(seller,'kalling-portal',pre.file.object_path)),'Unsigned seller cannot download known original bytes');
     const letter=await rpc(a,'kalling_letter_save',{p_portal:p,p_letter:{templateVersion:'fictional-upload-test-v1',input:{ownerName:'Fictional Seller',advisorName:'Fictional Advisor'},text:'FICTIONAL SOFTWARE TEST ONLY. No real representation or engagement is agreed by this fixture. '.repeat(5)}});manifest.letter=letter;
     await rpc(a,'kalling_letter_ready',{p_letter:letter});await rpc(seller,'kalling_letter_sign',{p_letter:letter,p_name:'Fictional Seller',p_agree:true});
-    const waiting=await seller.from('kalling_portal_requests').select('id').eq('portal_id',p);check(!waiting.error&&waiting.data.length===0,'The seller signature alone does not open requests');
+    const signedOpen=await seller.from('kalling_portal_requests').select('id').eq('portal_id',p);check(!signedOpen.error&&signedOpen.data.length===1,'The seller signature opens the seller requests (migration 20261208090000)');
     await rpc(a,'kalling_letter_countersign',{p_letter:letter,p_name:'Fictional Advisor',p_agree:true});
-    const open=await seller.from('kalling_portal_requests').select('id').eq('portal_id',p);check(!open.error&&open.data.length===1,'Both fictional signatures open the seller requests');
+    const open=await seller.from('kalling_portal_requests').select('id').eq('portal_id',p);check(!open.error&&open.data.length===1,'The requests stay open after the countersignature');
     check(await matches(seller,pre.file,preBytes),'The signed owner can download exact advisor-prepared bytes');
     const content=bytes('Fictional owner original'),first=await reserve(seller,r1,content);remember(first.file);
     check(!!(await seller.rpc('kalling_portal_finish_file',{p_file:first.file.id})).error,'A missing byte upload cannot be marked stored');

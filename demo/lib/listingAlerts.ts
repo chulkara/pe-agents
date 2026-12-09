@@ -12,11 +12,12 @@ function need(ok:unknown,m:string):asserts ok{if(!ok)throw Error(m);}
 const mine=(d:Db,v:Viewer)=>{need(v.kind==='buyer','Sign in as a buyer.');const b=d.buyers.find(x=>x.email===v.email);need(b,'Create a buyer profile first.');return b;};
 const advisor=(v:Viewer)=>need(v.kind==='advisor'&&v.canWrite,'Only an authorized advisor can review notifications.');
 export const blankPreference=(buyerId=''):AlertPreference=>({buyerId,version:0,regions:[],allRegions:false,minPrice:null,maxPrice:null,frequency:'Off',consentAt:null,updatedAt:'',token:''});
-export function matchListing(p:Pick<AlertPreference,'regions'|'allRegions'|'minPrice'|'maxPrice'>,l:Pick<Listing,'status'|'region'|'askingPrice'|'sample'>,preview=false):{match:boolean;reason:string}{
+export function matchListing(p:Pick<AlertPreference,'regions'|'allRegions'|'minPrice'|'maxPrice'>,l:Pick<Listing,'status'|'region'|'askingPrice'|'sample'|'visibility'>,preview=false):{match:boolean;reason:string}{
  if(!p.allRegions&&!p.regions.length)return {match:false,reason:'Choose regions or explicitly select all NJ/NY regions.'};
  if(p.maxPrice===null||!Number.isFinite(p.maxPrice)||p.maxPrice<=0)return {match:false,reason:'Set a maximum purchase-price budget.'};
  if(!Number.isFinite(l.askingPrice)||l.askingPrice<=0)return {match:false,reason:'Asking price is not disclosed.'};
  if(l.status!=='Live'||l.sample&&!preview)return {match:false,reason:'Only available live listings are eligible.'};
+ if(l.visibility==='Private')return {match:false,reason:'Private listings are shared only with buyers Kalling invites.'};
  const fit=(p.allRegions||p.regions.includes(l.region))&&l.askingPrice>=(p.minPrice??0)&&l.askingPrice<=p.maxPrice;
  return {match:fit,reason:fit?`${l.region}; asking price is within your selected budget.`:'Outside your selected region or purchase-price budget.'};
 }

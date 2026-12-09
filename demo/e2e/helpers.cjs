@@ -5,6 +5,8 @@ async function submitLead(site,U,o={}){
   if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Fictional browser tests require a loopback preview.');
   await site.context().addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');localStorage.removeItem('kalling-cloud-public-config-v1');});
   await site.goto(U+'#/value');await site.waitForTimeout(500);
+  // The owner's own three numbers, so the advisor sees an estimate with the inquiry.
+  if(o.numbers!==false)for(const [label,v] of [['Revenue last year','2,000,000'],['What you pay yourself','150,000'],['Pre-tax profit','220,000']])await site.locator('.ks-field',{hasText:label}).locator('input').fill(v);
   await site.fill('input[name=name]',o.name||'Pat Russo');await site.fill('input[name=email]',o.email||'pat@russohvac.test');await site.fill('input[name=businessName]',o.business||'Russo Heating & Air');
   await site.selectOption('select[name=region]',o.region||'Central Jersey');await site.check('input[name=consent]');
   await site.getByRole('button',{name:'Request a confidential review'}).click();await site.waitForSelector('text=Thank you, '+(o.name||'Pat Russo').split(' ')[0]);
@@ -40,17 +42,19 @@ async function prepareLetter(adv,shot=async()=>{}){
 async function ownerSigns(owner,link,o={}){
   await owner.goto(link);await owner.fill('input[name=email]',o.email||'pat@russohvac.test');await owner.getByRole('button',{name:'Open my portal'}).click();
   await owner.waitForSelector('#portal-letter');
-  assert.match(await owner.locator('#portal-requests').innerText(),/open here once the engagement letter is signed/);
+  assert.match(await owner.locator('#portal-requests').innerText(),/open here as soon as you sign the engagement letter/);
   assert.equal(await owner.locator('.portal-request').count(),0,'no requests before signing');
   await owner.getByLabel(/I agree to sign/).check();await owner.getByLabel(/Type your full name/).fill(o.name||'Pat Russo');
   await owner.getByRole('button',{name:'Sign the letter'}).click();await owner.waitForSelector('text=will countersign');
+  // Dec 8: signing opens the document requests at once, before the countersignature.
+  await owner.waitForSelector('.portal-request');
 }
 
 /** The advisor countersigns; the deal moves to Engaged. */
 async function countersign(adv,advisor='Karan'){
   await adv.reload();await adv.waitForSelector('.eng-sign');
   await adv.locator('.eng-sign').getByLabel('I agree to sign electronically').check();await adv.locator('.eng-sign').getByLabel(/to countersign/).fill(advisor);
-  await adv.locator('.eng-sign').getByRole('button',{name:'Countersign'}).click();await adv.waitForSelector('text=Countersigned. The owner');
+  await adv.locator('.eng-sign').getByRole('button',{name:'Countersign'}).click();await adv.waitForSelector('text=Countersigned. The deal is Engaged.');
   await adv.waitForFunction(()=>document.querySelector('.deal-stage select')?.value==='Engaged');
 }
 /** The four-font rules (docs/typography.md), checked on what the browser really renders. Returns the breaks:

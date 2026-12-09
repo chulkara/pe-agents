@@ -16,9 +16,10 @@ export type NextStep={id:string;portalId:string;text:string;owner:'You'|'Firm';d
 /** The welcome a portal gets when it is created with an engagement letter. Once the owner has signed,
  *  only its two signing sentences are out of date: they are taken out, and anything else in the
  *  welcome, including instructions an advisor added, still shows. */
-const LETTER_WELCOME_ASK='Start by reading and signing the engagement letter below.',LETTER_WELCOME_OPENS='Your document requests open once both of us have signed.';
+// The wording before Dec 8 is still stripped from welcomes saved then, once the owner has signed.
+const LETTER_WELCOME_ASK='Start by reading and signing the engagement letter below.',LETTER_WELCOME_OPENS='Your document requests open as soon as you sign.',LETTER_WELCOME_OPENS_BEFORE='Your document requests open once both of us have signed.';
 export const letterWelcome=(firm:string,business:string)=>`Thank you for choosing ${firm} to help sell ${business}. ${LETTER_WELCOME_ASK} ${LETTER_WELCOME_OPENS}`;
-export const welcomeToShow=(text:string,ownerSigned:boolean)=>(ownerSigned?text.replace(LETTER_WELCOME_ASK,'').replace(LETTER_WELCOME_OPENS,''):text).replace(/[ \t]{2,}/g,' ').trim();
+export const welcomeToShow=(text:string,ownerSigned:boolean)=>(ownerSigned?text.replace(LETTER_WELCOME_ASK,'').replace(LETTER_WELCOME_OPENS,'').replace(LETTER_WELCOME_OPENS_BEFORE,''):text).replace(/[ \t]{2,}/g,' ').trim();
 export const letterStatuses=['Draft','Ready to sign','Viewed by owner','Signed by owner','Countersigned','Void'] as const;
 export type LetterStatus=typeof letterStatuses[number];
 export type Signature={name:string;email:string;at:string;consent:true};
@@ -34,7 +35,7 @@ export const answerQuestions:[keyof Omit<OwnerAnswers,'portalId'|'updatedAt'>,st
 ];
 export const reviewStatuses=['Waiting for owner','Changes requested','Approved'] as const;
 /** A document the owner reviews before anything is shared with buyers, such as the memorandum. */
-export type OwnerReview={id:string;portalId:string;kind:'cim';version:number;title:string;sections:{key:string;title:string;text:string}[];status:typeof reviewStatuses[number];comments:{section:string;text:string;at:string}[];createdAt:string;decidedAt?:string};
+export type OwnerReview={id:string;portalId:string;kind:'cim'|'teaser';version:number;title:string;sections:{key:string;title:string;text:string;values?:{askingPrice:number;revenue:number;sde:number}}[];status:typeof reviewStatuses[number];comments:{section:string;text:string;at:string}[];createdAt:string;decidedAt?:string};
 /** A sale-ready snapshot the advisor prepared and shared. The report is recomputed from `input` with saleReady.ts, so the owner sees exactly what the advisor reviewed. */
 /** The owner's own mark on one sale-ready fix ("what is holding the price back"). The advisor confirms a Done mark.
  *  A mark never changes a figure: numbers change only when the advisor updates the recast and shares a new page. */
@@ -205,8 +206,9 @@ const letterOf=(db:PortalDb,id:string)=>{const l=(db.letters||[]).find(x=>x.id==
 const setLetter=(db:PortalDb,l:Letter):PortalDb=>({...db,letters:(db.letters||[]).map(x=>x.id===l.id?l:x)});
 const event=(l:Letter,status:LetterStatus,by:string,note?:string):Letter=>({...l,status,updatedAt:now(),events:[...l.events,{status,at:now(),by,...(note?{note}:{})}]});
 export const nameMatches=(typed:string,expected:string)=>{const n=(s:string)=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase();return n(expected).length>=2&&n(typed)===n(expected);};
-/** Requests stay hidden from the owner until the letter is countersigned. */
-export function setRequestsHidden(db:PortalDb,a:Actor,portalId:string,hidden:boolean):PortalDb{firmWriter(a);portalOf(db,portalId);return {...db,portals:db.portals.map(p=>p.id===portalId?{...p,requestsHidden:hidden}:p)};}
+/** Requests stay hidden from the owner until they sign the letter (migration 20261208090000). */
+export function setRequestsHidden(db:PortalDb,a:Actor,portalId:string,hidden:boolean):PortalDb{firmWriter(a);portalOf(db,portalId);
+  require_(hidden||!(db.letters||[]).some(l=>l.portalId===portalId&&!['Void','Signed by owner','Countersigned'].includes(l.status)),'Requests open when the owner signs the letter.');return {...db,portals:db.portals.map(p=>p.id===portalId?{...p,requestsHidden:hidden}:p)};}
 export function saveLetterDraft(db:PortalDb,a:Actor,portalId:string,l:{id?:string;templateVersion:string;input:Letter['input'];text:string;textHash:string}):{db:PortalDb;id:string}{
   firmWriter(a);const p=portalOf(db,portalId);require_(p.status!=='Closed','This portal is closed.');
   require_(l.text.length>=200&&/^[0-9a-f]{64}$/.test(l.textHash),'Fill in the letter first.');
@@ -222,7 +224,9 @@ export function signLetter(db:PortalDb,a:Actor,id:string,typedName:string,agreed
   const l=letterOf(db,id);sellerOf(a,portalOf(db,l.portalId));
   require_(['Ready to sign','Viewed by owner'].includes(l.status),'This letter is not waiting for your signature.');
   require_(agreed,'Agree to sign electronically first.');require_(nameMatches(typedName,l.input.ownerName),`Type your full name exactly as it appears on the letter: ${l.input.ownerName}.`);
-  return setLetter(db,{...event(l,'Signed by owner',a.email),ownerSignature:{name:typedName.trim().replace(/\s+/g,' '),email:a.email.toLowerCase(),at:now(),consent:true}});
+  // The owner's signature opens their document requests; Kalling countersigns after.
+  const signed=setLetter(db,{...event(l,'Signed by owner',a.email),ownerSignature:{name:typedName.trim().replace(/\s+/g,' '),email:a.email.toLowerCase(),at:now(),consent:true}});
+  return {...signed,portals:signed.portals.map(p=>p.id===l.portalId?{...p,requestsHidden:false}:p)};
 }
 export function countersignLetter(db:PortalDb,a:Actor,id:string,typedName:string,agreed:boolean):PortalDb{
   firmWriter(a);const l=letterOf(db,id);require_(l.status==='Signed by owner','The owner has not signed yet.');
@@ -243,9 +247,9 @@ export function saveAnswers(db:PortalDb,a:Actor,portalId:string,ans:Partial<Omit
   const v:OwnerAnswers={portalId,history:clean(ans.history??old?.history,3000),services:clean(ans.services??old?.services,3000),strengths:clean(ans.strengths??old?.strengths,3000),team:clean(ans.team??old?.team,3000),afterSale:clean(ans.afterSale??old?.afterSale,3000),updatedAt:now()};
   return {...db,answers:[...(db.answers||[]).filter(x=>x.portalId!==portalId),v]};
 }
-export function publishReview(db:PortalDb,a:Actor,portalId:string,r:{kind:'cim';version:number;title:string;sections:{key:string;title:string;text:string}[]}):{db:PortalDb;id:string}{
+export function publishReview(db:PortalDb,a:Actor,portalId:string,r:{kind:'cim'|'teaser';version:number;title:string;sections:{key:string;title:string;text:string;values?:{askingPrice:number;revenue:number;sde:number}}[]}):{db:PortalDb;id:string}{
   firmWriter(a);portalOf(db,portalId);require_(r.sections.length>=1,'Nothing to review.');
-  const v:OwnerReview={id:uid(),portalId,kind:r.kind,version:r.version,title:clean(r.title,160),sections:r.sections.map(x=>({key:clean(x.key,40),title:clean(x.title,120),text:clean(x.text,20000)})),status:'Waiting for owner',comments:[],createdAt:now()};
+  const v:OwnerReview={id:uid(),portalId,kind:r.kind,version:r.version,title:clean(r.title,160),sections:r.sections.map(x=>({key:clean(x.key,40),title:clean(x.title,120),text:clean(x.text,20000),...(x.values?{values:{askingPrice:Number(x.values.askingPrice),revenue:Number(x.values.revenue),sde:Number(x.values.sde)}}:{})})),status:'Waiting for owner',comments:[],createdAt:now()};
   return {db:{...db,reviews:[...(db.reviews||[]).filter(x=>!(x.portalId===portalId&&x.kind===r.kind&&x.status==='Waiting for owner')),v]},id:v.id};
 }
 export function decideReview(db:PortalDb,a:Actor,id:string,decision:'Approved'|'Changes requested',comments:{section:string;text:string}[]):PortalDb{

@@ -84,7 +84,12 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   await tab('Listing');const headline=await adv.getByLabel('Headline').inputValue();
   assert.ok(Number((await adv.getByRole('textbox',{name:'Revenue',exact:true}).inputValue()).replace(/\D/g,''))>0&&Number((await adv.getByRole('textbox',{name:'Earnings (SDE)',exact:true}).inputValue()).replace(/\D/g,''))>0,'revenue and SDE come from the recast');
   await adv.getByRole('textbox',{name:'Asking price',exact:true}).fill('2,200,000');await adv.waitForTimeout(200);
-  await adv.locator('.adv-listing-form').getByRole('button',{name:'Publish listing'}).click();await adv.waitForSelector('text=The deal is now Listed');step(11,'listing published: '+headline);
+  assert.ok(await adv.locator('.adv-listing-form').getByRole('button',{name:'Publish listing'}).isDisabled(),'publishing waits for the owner');
+  await adv.locator('#owner-approval').getByRole('button',{name:'Send to owner for approval'}).click();await adv.waitForSelector('text=Sent to the owner. You can publish once they approve.');
+  await owner.reload();await owner.waitForSelector('#portal-teaser');assert.match(await owner.locator('#portal-teaser').innerText(),/Asking price \$2,200,000/);
+  await owner.locator('#portal-teaser').getByRole('button',{name:'Approve the public listing'}).click();await owner.waitForSelector('#portal-teaser >> text=You approved version 1');
+  await adv.reload();await adv.waitForSelector('.deal-head h1');await tab('Listing');await adv.waitForSelector('text=You can publish.');
+  await adv.locator('.adv-listing-form').getByRole('button',{name:'Publish listing'}).click();await adv.waitForSelector('text=The deal is now Listed');step(11,'listing approved by the owner and published: '+headline);
 
   // 12. Data room: the memorandum and two owner documents, approved by the owner, then published.
   await tab('Data room');await adv.getByRole('button',{name:'Add memorandum'}).click();await adv.waitForSelector('text=Memorandum added');
@@ -101,7 +106,7 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   await site.goto(U+'#/listings');await site.waitForTimeout(600);await site.getByText(headline).first().click();await site.waitForTimeout(500);
   await site.getByRole('link',{name:'Sign in to request details'}).click();await site.waitForTimeout(300);
   await site.fill('input[name=email]','alex@buyer.test');await site.getByRole('button',{name:'Continue'}).click();await site.waitForTimeout(300);
-  await site.fill('input[name=name]','Alex Morgan');await site.selectOption('select[name=funds]','$500K to $1M');await site.fill('input[name=maxPrice]','4,000,000');await site.check('input[value="SBA 7(a) loan"]');await site.check('input[value="Central Jersey"]');
+  await site.fill('input[name=name]','Alex Morgan');await site.selectOption('select[name=funds]','$500K to $1M');await site.selectOption('select[name=timeline]','Within 6 months');await site.fill('input[name=maxPrice]','4,000,000');await site.check('input[value="SBA 7(a) loan"]');await site.check('input[value="Central Jersey"]');
   await site.fill('textarea[name=experience]','Ten years running field operations for a regional mechanical contractor; NJ master HVACR license.');
   await site.getByRole('button',{name:'Save profile'}).click();await site.waitForSelector('text=Review and sign the NDA');
   await site.getByRole('button',{name:'Review and sign the NDA'}).click();await site.check('.ks-nda input[type=checkbox]');await site.fill('.ks-nda input:not([type=checkbox])','Alex Morgan');
