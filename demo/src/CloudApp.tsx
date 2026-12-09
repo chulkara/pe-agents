@@ -11,6 +11,8 @@ import {demoHost} from '../lib/demoHost';
 // only the deployed project. Only on this computer (the dev server and the tests) do the demo and those tools appear.
 const open=demoHost(location.hostname);
 const OPEN_FIRM_KEY='kalling-open-firm-v1';
+/** Kalling's own firm id if this account is a member of it, null if not, undefined if the database can't answer yet. */
+async function houseFirm(c: SupabaseClient): Promise<string | null | undefined> { const { data, error } = await c.rpc('kalling_house_firm'); if (error) { if (/schema cache|does not exist|could not find/i.test(error.message)) return undefined; throw Error(error.message); } return (data as string | null) || null; }
 function rememberFirm(user:string,firm:string){try{sessionStorage.setItem(OPEN_FIRM_KEY,user+':'+firm);}catch{/* storage unavailable: a reload returns to the account page */}}
 function rememberedFirm(user:string){try{const v=sessionStorage.getItem(OPEN_FIRM_KEY)||'';return v.startsWith(user+':')?v.slice(user.length+1):'';}catch{return '';}}
 function forgetFirm(){try{sessionStorage.removeItem(OPEN_FIRM_KEY);}catch{/* nothing to clear */}}
@@ -37,10 +39,15 @@ export default function CloudApp() {
         return;
     } identity.current = data.user.id; setUser(data.user); if(!explicitDemo.current)setView(v=>v==='demo'?'account':v); const list = await c.from('kalling_firms').select('id,name').order('created_at'); if (list.error)
         throw Error('Cloud database is not ready: ' + list.error.message); const mem = await c.from('kalling_members').select('*').eq('user_id', data.user.id).eq('active', true); if (mem.error)
-        throw Error(mem.error.message); if (sequence !== refreshSequence.current)
-        return; setFirms(list.data || []); setMembers(mem.data || []);
+        throw Error(mem.error.message);
+        // On kalling.co only Kalling's own firm opens here, checked by the database (kalling_house_firm). Before that
+        // update is applied the check is skipped, so the house firm's advisors are never locked out.
+        let firmList = list.data || [], memList = mem.data || [];
+        if (!open) { const house = await houseFirm(c); if (house !== undefined) { firmList = firmList.filter(f => f.id === house); memList = memList.filter(m => m.firm_id === house); } }
+        if (sequence !== refreshSequence.current)
+        return; setFirms(firmList); setMembers(memList);
         // A reload returns to the firm this tab had open, so the advisor keeps their place in the deal.
-        const last = rememberedFirm(data.user.id), lm = last && !explicitDemo.current ? (mem.data || []).find(m => m.firm_id === last) : undefined;
+        const last = rememberedFirm(data.user.id), lm = last && !explicitDemo.current ? memList.find(m => m.firm_id === last) : undefined;
         if (lm) { const r = await readCloudWorkspace(c, lm.firm_id, lm.role).catch(() => null); if (r && sequence === refreshSequence.current && identity.current === data.user.id) { setRecord(r); setView('workspace'); } } }
     useEffect(() => { if (!client)
         return; void refresh(client).catch(e => setError(e.message)); const { data } = client.auth.onAuthStateChange((event, session) => { if (event === 'SIGNED_OUT' || (event === 'SIGNED_IN' && identity.current && session?.user.id !== identity.current)) {

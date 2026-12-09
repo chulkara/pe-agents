@@ -28,6 +28,8 @@ The local JSON report remains in Karan's Downloads folder. Only the supplied ter
 
 The six role names are owner_a, owner_b, member, seller, buyer and specialist. Their emails use `owner-a-20261114`, `owner-b-20261114`, `member-20261114`, `seller-20261114`, `buyer-20261114` and `specialist-20261114` at `kalling-validation.invalid`. Confirm only these fictional users through administrative controls. Do not disable email confirmation, configure SMTP, send email invitations, use a real person's address or change an existing account. Keep credentials out of chat and version control.
 
+Since migration `20261208100000_kalling_firm_creation_lock.sql`, new firms are by invitation only. Before a run that creates the second fictional firm, add the owner_b account once in the SQL Editor: `insert into kalling_private.firm_creators(user_id,note) select id,'Fictional owner_b test account' from auth.users where email like 'owner-b-%@kalling-validation.invalid' on conflict do nothing;`
+
 The runner uses the existing publishable key only. It refuses other projects, privileged keys, real email domains, repeated identities, short credentials, files inside the repository and credentials files readable by other users. HTTP calls have a 20-second limit. It prints check names, never passwords or tokens.
 
 From `demo/`, install the locked dependencies before running the script:
