@@ -27,13 +27,13 @@ export function SaleGuide(){
       <div className="ks-actions ks-guide-actions"><button type="button" className="ks-btn ks-btn-primary" onClick={()=>window.print()}>Download as PDF</button><a className="ks-btn" href={href('/value')}>Get your free valuation<Arrow/></a></div>
       <p className="ks-fine ks-guide-actions">The print window opens. Choose “Save as PDF” as the destination.</p></header>
     <div className="ks-wrap ks-guide-body">
-      <nav className="ks-guide-toc" aria-label="In this guide"><ol>{sections.map(s=><li key={s.id}><a href={'#guide-'+s.id} onClick={e=>{e.preventDefault();document.getElementById('guide-'+s.id)?.scrollIntoView({behavior:'smooth'});}}>{s.title}</a></li>)}</ol></nav>
+      <nav className="ks-guide-toc" aria-label="In this guide"><ol>{sections.map(s=><li key={s.id}><a href={href('/guide#guide-'+s.id)} onClick={e=>{e.preventDefault();document.getElementById('guide-'+s.id)?.scrollIntoView({behavior:'smooth'});}}>{s.title}</a></li>)}</ol></nav>
       <div className="ks-guide-main">{guidePages.map(g=><div key={g[0]} className="ks-guide-page">{sections.filter(s=>g.includes(s.id)).map(s=><section key={s.id} id={'guide-'+s.id} aria-labelledby={'guide-h-'+s.id}>
         <h2 id={'guide-h-'+s.id}>{s.title}</h2><p className="ks-guide-lede">{s.lede}</p>
         {s.id==='value'&&<table className="ks-guide-table"><caption>Kalling’s starting ranges, before adjustments</caption><thead><tr><th scope="col">Size</th><th scope="col">Multiple of earnings</th><th scope="col">For example</th></tr></thead>
           <tbody>{valueRows().map(r=><tr key={r.band}><th scope="row">{r.band}</th><td>{r.multiples}</td><td>{r.example}</td></tr>)}</tbody></table>}
         {s.id==='records'&&<ol className="ks-guide-records">{recordsToGather().map(t=><li key={t}>{t}</li>)}</ol>}
-        <ul className="ks-guide-points">{s.points.map(p=><li key={p.text}>{p.text}{p.sources.map((id,i)=><a key={id} className="ks-guide-ref" href={'#guide-src-'+id} aria-label={'Source '+n(id)}><sup>{i?', ':''}{n(id)}</sup></a>)}</li>)}</ul>
+        <ul className="ks-guide-points">{s.points.map(p=><li key={p.text}>{p.text}{p.sources.map((id,i)=><a key={id} className="ks-guide-ref" href={href('/guide#guide-src-'+id)} aria-label={'Source '+n(id)}><sup>{i?', ':''}{n(id)}</sup></a>)}</li>)}</ul>
         <p className="ks-guide-confirm">{s.confirm}</p>
       </section>)}</div>)}
       <section className="ks-guide-sources" aria-labelledby="guide-h-sources"><h2 id="guide-h-sources">Sources</h2><p className="ks-fine">Checked {checkedOn}. Rules change; your attorney, accountant and the buyer’s lender confirm what applies to your sale.</p>

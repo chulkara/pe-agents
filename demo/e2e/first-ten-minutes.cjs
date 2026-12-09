@@ -11,11 +11,11 @@ const fits=async(p,what)=>assert.equal(await p.evaluate(()=>document.documentEle
   try{
     // 1. Home: an untouched slider card links to a blank estimate; a moved slider carries only that answer.
     const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
-    await p.goto(U+'#/');await p.waitForSelector('.ks-quick');
+    await p.goto(U);await p.waitForSelector('.ks-quick');
     const btn=p.locator('.ks-quick a.ks-btn');assert.equal(await btn.innerText(),'Value my company');
-    assert.match(await btn.getAttribute('href'),/#\/value$/,'no typical figures in the link');
+    assert.match(await btn.getAttribute('href'),/\/value$/,'no typical figures in the link');
     await p.locator('.ks-quick input[type=range]').nth(2).fill('70');
-    assert.equal(await btn.innerText(),'Refine this estimate');assert.match(await btn.getAttribute('href'),/#\/value\?service=70$/);
+    assert.equal(await btn.innerText(),'Refine this estimate');assert.match(await btn.getAttribute('href'),/\/value\?service=70$/);
     await btn.click();await p.waitForSelector('.ks-value-form');
     // 2. Three numbers first. Nothing else is filled in, and there is no estimate yet.
     const field=label=>p.locator('.ks-field',{hasText:label}).locator('input,select').first();

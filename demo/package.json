@@ -44,7 +44,8 @@
     "e2e:plan": "node e2e/buyer-plan.cjs",
     "e2e:round": "node e2e/offer-round.cjs",
     "e2e:compare": "node e2e/sell-compare.cjs",
-    "e2e:questions": "node e2e/owner-questions.cjs"
+    "e2e:questions": "node e2e/owner-questions.cjs",
+    "e2e:paths": "node e2e/public-paths.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",

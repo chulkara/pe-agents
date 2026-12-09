@@ -44,7 +44,7 @@ const optionalCount=11;
 const choose=<option value="">Choose one</option>;
 export function ValuePage(){
   const {store}=useSession();
-  const q=new URLSearchParams(location.hash.split('?')[1]||'');
+  const q=new URLSearchParams(location.search);
   // A link from the home page carries the sliders the owner moved. Without one, a returning owner gets the answers
   // they saved in this browser last time (Track your value).
   const history=useValueHistory(),[restored]=useState(()=>{const r=carriedAnswerKeys(q).length?null:lastAnswers(history.list);return r&&{...r,at:history.list[0].at};});

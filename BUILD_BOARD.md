@@ -55,6 +55,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 48 | Offer round with a deadline: every approved buyer gets the same date, offers close when it passes | Claude | `claude/offer-round-20261208` | In review | #92 | Codex | Karan, Dec 8: from The Advisory IB's competitive process; database update `20261208110000` |
 | 49 | Selling guide: the first buyer who calls, or several at once (plain trade-offs, no figures) | Claude | `claude/competitive-process-20261208` | In review | #93 | Codex | Karan, Dec 8: from The Advisory IB; touches `Pages.tsx` (also #94 for the questions) |
 | 50 | Owners' questions answered plainly: who we are, who we work with, the 8% fee, how buyers are found, timing as steps (no averages) | Claude | `claude/owner-questions-20261208` | In review | #94 | Codex | Karan, Dec 8: from The Advisory IB; touches `Pages.tsx` (also #93) |
+| 49 | Real paths for the public site | Codex | `codex/public-paths-20261208` | In review | #91 | | GitHub Pages fallback, public links and browser tests; keep noindex |
 
 Shipped from this board: Monday polish (#29), Polish sprint: one owner path, flawless on a phone (#36, #39, #40, #41; database updates applied Nov 28), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, database update confirmed Nov 28). Next for sourcing: real license data. See the master document.
 

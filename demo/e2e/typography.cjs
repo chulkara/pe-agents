@@ -2,7 +2,7 @@
 // and phone widths: every rule in helpers.typeAudit, the fonts really loaded, the logo, and no text cut off.
 const {chromium}=require('playwright');const assert=require('node:assert/strict');const H=require('./helpers.cjs');
 const BASE=process.env.BASE||'http://127.0.0.1:4173/';
-const pages=['#/','#/sell','#/buy','#/value','#/listings','#/listings/KL-1047','#/account','#sample'];
+const pages=['','sell','buy','value','listings','listings/KL-1047','account','sample'];
 (async()=>{const b=await chromium.launch(),errs=[];
   for(const [w,h] of [[1440,900],[820,1180],[390,844]]){const ctx=await b.newContext({viewport:{width:w,height:h}});
     await ctx.addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});
@@ -16,7 +16,7 @@ const pages=['#/','#/sell','#/buy','#/value','#/listings','#/listings/KL-1047','
     await ctx.close();}
   // The fonts that are really in use: Manrope, Instrument Serif and Forum always; Clash Grotesk whenever its file is
   // in the build (locally, or on main from the deploy secret). The wordmark weight 520 is inside the variable range.
-  const p=await b.newPage();await p.goto(BASE+'#/');await p.waitForSelector('.kh-title');await p.evaluate(()=>document.fonts.ready);
+  const p=await b.newPage();await p.goto(BASE);await p.waitForSelector('.kh-title');await p.evaluate(()=>document.fonts.ready);
   const loaded=await p.evaluate(async()=>{await Promise.all(['16px "Manrope Variable"','40px "Instrument Serif"','30px Forum','500 30px "Clash Grotesk"','400 30px "Clash Grotesk"'].map(f=>document.fonts.load(f).catch(()=>[])));
     return [...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replace(/"/g,'')+' '+f.weight);});
   // If this build ships the Clash Grotesk file (the app registers it, and a built page preloads it), the browser

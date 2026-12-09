@@ -1,3 +1,4 @@
+import {href} from '../../lib/publicRoutes';
 // Buying power (Dec 8, after Zillow's BuyAbility): a buyer enters the cash they could put in, once, and every listing
 // says whether it is within reach with an SBA loan. Saved only in this browser; nothing is sent anywhere.
 import {useEffect,useState} from 'react';
@@ -41,5 +42,5 @@ export function reachText(cash:number,l:Priced):{tone:'yes'|'no';text:string}|nu
 export function ListingReach({l}:{l:Priced}){
   const [cash]=useBuyingPower();const t=reachText(cash,l);
   return <p className={'ks-reach '+(t?t.tone:'')}>{t?<><strong>{t.text}.</strong> With the {money(cash)} you entered on the listings page.</>
-    :<>Want to know if this one is within reach? <a href="#/listings">Enter your buying power</a> on the listings page.</>}</p>;
+    :<>Want to know if this one is within reach? <a href={href('/listings')}>Enter your buying power</a> on the listings page.</>}</p>;
 }

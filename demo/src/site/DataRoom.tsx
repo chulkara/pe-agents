@@ -1,5 +1,6 @@
 // Buyer side of the data room: the folder list on a listing, and a watermarked read-only viewer.
 // Opening a document writes the log row first; the viewer then reports which pages were read and for how long.
+import {href} from '../../lib/publicRoutes';
 import {useCallback,useEffect,useRef,useState,type KeyboardEvent as KE} from 'react';
 import type {DataRoomStore,BuyerRoom,Opened} from '../../lib/dataRoomStore';
 import {folders} from '../../lib/dataRoom';
@@ -72,7 +73,7 @@ function Viewer({room,doc,initialPage,onClose,onAsked}:{room:DataRoomStore;doc:O
       start(extracted.pages.length);setTextPages(extracted.pages);
     };
     void (async()=>{try{
-    if(isPdf(item.mime,item.fileName)){const pdfjs=await import('pdfjs-dist');pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',document.baseURI).href;const d=await pdfjs.getDocument({data:new Uint8Array(await doc.blob.arrayBuffer())}).promise;if(!live)return;start(d.numPages);setPdf(d as never);}
+    if(isPdf(item.mime,item.fileName)){const pdfjs=await import('pdfjs-dist');pdfjs.GlobalWorkerOptions.workerSrc=href('/pdf.worker.min.mjs');const d=await pdfjs.getDocument({data:new Uint8Array(await doc.blob.arrayBuffer())}).promise;if(!live)return;start(d.numPages);setPdf(d as never);}
     // Hosted CSV citations use the same page breaks as the stored text extraction.
     else if(room.mode==='cloud'&&initialPage!==undefined&&isCsv(item.mime,item.fileName)){await showText();}
     else if(isSheet(item.mime,item.fileName)){const xlsx=/\.xlsx$/i.test(item.fileName)||/spreadsheetml/.test(item.mime);

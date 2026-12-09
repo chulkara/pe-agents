@@ -1,4 +1,4 @@
-// The buying guide (#/buy, Karan Dec 1, rebuilt on the layout of Mollie's Payments page): the product's own screens
+// The buying guide (/buy, Karan Dec 1, rebuilt on the layout of Mollie's Payments page): the product's own screens
 // beside the promise, the companies for sale, the five steps as tabs, what else a buyer gets, what it takes to buy one
 // (lib/buyMath.ts), Kalling next to going alone as two cards, who buys, and a page that fits a 320px phone.
 const {chromium}=require('playwright');const assert=require('node:assert/strict');
@@ -6,7 +6,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/';
 const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');};
 (async()=>{const b=await chromium.launch(),errs=[];
   const open=async(opts={})=>{const ctx=await b.newContext({viewport:{width:1440,height:900},...opts});await ctx.addInitScript(init);
-    const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(BASE+'#/buy');await p.getByRole('heading',{name:'Buying an HVAC company'}).waitFor();await p.waitForSelector('.kb3-hero-list');return p;};
+    const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(BASE+'buy');await p.getByRole('heading',{name:'Buying an HVAC company'}).waitFor();await p.waitForSelector('.kb3-hero-list');return p;};
   const p=await open();
   // First screen: the words, both doors and the product's screens, all on screen at once with no fade.
   const first=await p.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();const op=s=>getComputedStyle(document.querySelector(s)).opacity;
@@ -22,7 +22,7 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   assert.equal(await p.locator('.kb3-proof,.kb3-stories').count(),0,'no proof strip or stories until there are real ones');
   // For sale now: four live listings, each a link, plus the way to all of them.
   assert.equal(await p.locator('.kb2-plates .ks-plate').count(),4);
-  assert.equal(await p.locator('.kb2-sale a.ks-link').getAttribute('href'),'#/listings');
+  assert.equal(await p.locator('.kb2-sale a.ks-link').getAttribute('href'),'/listings');
   // The five steps as tabs: one is shown at a time with its screen; clicks and arrow keys move between them.
   const tabs=p.getByRole('tab');assert.equal(await tabs.count(),5);
   assert.deepEqual(await tabs.evaluateAll(t=>t.map(e=>e.textContent)),['1Profile','2Sign','3Approval','4Review','5Close']);
@@ -53,7 +53,7 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   await cash.focus();await cash.press('Home');await note.focus();await note.press('Home');
   assert.match(await p.locator('.kb2-verdict').innerText(),/SBA requires at least 10% equity for a change of ownership; this structure has 5%\./);
   assert.equal(await p.locator('.kb2-verdict').evaluate(e=>getComputedStyle(e).color),'rgb(101, 28, 57)');
-  assert.equal(await p.locator('.kb2-result a').getAttribute('href'),'#/listings/KL-1041');
+  assert.equal(await p.locator('.kb2-result a').getAttribute('href'),'/listings/KL-1041');
   // With Kalling, or on your own: two cards with the same six points, honest where they are the same.
   assert.deepEqual(await p.locator('.kb3-plan h3').allInnerTexts(),['With Kalling','On your own']);
   for(const i of [0,1])assert.equal(await p.locator('.kb3-plan').nth(i).locator('li').count(),6);

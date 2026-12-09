@@ -30,8 +30,8 @@ const jwt=[b64({alg:'HS256',typ:'JWT'}),b64({sub:user.id,email:user.email,role:'
   try{
     const p=await ctx.newPage();p.on('pageerror',e=>{if(!/@vite\/client/.test(e.stack||''))errs.push(e.message);});
     // 1. No footer link on the public site.
-    await p.goto(HOST+'#/');await p.waitForSelector('footer');
-    assert.equal(await p.locator('footer a[href="#advisor"]').count(),0,'no advisor link in the footer');
+    await p.goto(HOST);await p.waitForSelector('footer');
+    assert.equal(await p.locator('footer a[href$="#advisor"]').count(),0,'no advisor link in the footer');
     assert.doesNotMatch(await p.innerText('footer'),/Advisor workspace/);
     // 2. A visitor sees a sign-in and nothing else. (The public site's own marketplace connection is not part of this check.)
     elsewhere.length=0;
@@ -39,7 +39,7 @@ const jwt=[b64({alg:'HS256',typ:'JWT'}),b64({sub:user.id,email:user.email,role:'
     const page=await p.innerText('body');
     for(const bad of [/Open local demo/,/Create account/,/Connect your free Supabase project/,/Project connection/,/Disconnect this device/])assert.doesNotMatch(page,bad);
     assert.equal(await p.locator('.sidebar, .workspace, nav.side').count(),0,'no workspace on screen');
-    assert.equal(await p.locator('.cloud-brand').getAttribute('href'),'#/','the logo goes home, not to a demo');
+    assert.equal(await p.locator('.cloud-brand').getAttribute('href'),'/','the logo goes home, not to a demo');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scroll at 390px');
     if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/lock-1-signin-390.png',fullPage:true});
     // 3. Signed in, but not a Kalling advisor: nothing to open, no way to create a firm.
@@ -62,7 +62,9 @@ const jwt=[b64({alg:'HS256',typ:'JWT'}),b64({sub:user.id,email:user.email,role:'
     assert.ok(rpcs.includes('/rest/v1/rpc/kalling_house_firm'),'the database was asked');
     assert.deepEqual(elsewhere,[],'nothing in the advisor workspace went to the project saved on this browser');
     // 7. On this computer the fictional demo opens as before.
-    const d=await (await b.newContext()).newPage();await d.goto(DEV+'#advisor');await d.getByRole('button',{name:/Seller inquiries|Sellers/}).first().waitFor({timeout:10000});
+    const d=await (await b.newContext()).newPage();
+    await d.addInitScript(()=>localStorage.setItem('kalling-cloud-disconnected-v1','true'));
+    await d.goto(DEV+'#advisor');await d.getByRole('button',{name:/Seller inquiries|Sellers/}).first().waitFor({timeout:10000});
     assert.deepEqual(errs,[]);console.log('advisor lock: passed at 390px on kalling.co; demo still opens on this computer');
   }catch(e){console.error(e);process.exitCode=1;}finally{await b.close();}
 })();

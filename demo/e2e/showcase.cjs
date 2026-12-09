@@ -6,7 +6,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/';
 const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');};
 (async()=>{const b=await chromium.launch(),errs=[];
   const open=async(opts={})=>{const ctx=await b.newContext({viewport:{width:1440,height:900},...opts});await ctx.addInitScript(init);
-    const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(BASE+'#/');await p.waitForSelector('.kf');return p;};
+    const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(BASE);await p.waitForSelector('.kf');return p;};
   const stage=p=>p.locator('.kf-steps button[aria-pressed="true"]').innerText();
   const status=p=>p.locator('.kf .kf-sr').innerText();
 

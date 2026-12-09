@@ -115,7 +115,7 @@ const step=async(name,fn)=>{
   failShots=async()=>{const dir=path.join(os.homedir(),'Downloads','kalling-sale-rehearsal-failure');fs.mkdirSync(dir,{recursive:true});for(const [p,tag] of [[adv,'advisor'],[sel,'seller'],[buy,'buyer'],[pub,'public'],[cpa,'cpa'],[hlp,'helper']]){await p.screenshot({path:path.join(dir,tag+'.png')}).catch(()=>{});fs.writeFileSync(path.join(dir,tag+'.txt'),p.url()+'\n\n'+(await p.locator('body').innerText().catch(()=>'')).slice(0,4000));}};
 
   const signIn=async(page,role,hash)=>{
-    await page.goto(U+hash);await page.waitForTimeout(800);
+    await page.goto(new URL(hash,U).href);await page.waitForTimeout(800);
     if(hash==='#advisor'&&await page.locator('input[name=password]').count()===0){const acct=page.getByText('Accounts and cloud',{exact:true});if(await acct.count()){await acct.first().click();await page.waitForTimeout(1500);}}
     if(await page.locator('input[name=password]').count()===0)return; // already signed in
     await page.fill('input[name=email]',EMAILS[role]);await page.fill('input[name=password]',passwords[role]);
@@ -181,20 +181,20 @@ const step=async(name,fn)=>{
     await signIn(sel,'seller','#owner');
     {await sel.waitForTimeout(1200);const pick=sel.locator('.portal-pick',{hasText:'Russo Heating'});if(await pick.count()){await pick.first().click();await sel.waitForTimeout(1200);}}
     log('  (resume: buyer signs in)');
-    await signIn(buy,'buyer','#/account');
+    await signIn(buy,'buyer','/account');
   }catch(e){log('Resume sign-in failed: '+(e.message||e));await failShots?.().catch(()=>{});save?.();throw e;}
 
   await step('public site is honest while intake is paused',async()=>{
     await pub.goto(U);await pub.waitForSelector('text=Sell your HVAC company');await noOverflow(pub,'home at 390');await shoot(pub,'public-home-390');
     // Anonymous visitors can open a listing page: the regression that broke every
     // public detail page for signed-out users stays fixed.
-    await pub.goto(U+'#/listings');await pub.waitForSelector('.ks-plate');
+    await pub.goto(U+'listings');await pub.waitForSelector('.ks-plate');
     await pub.locator('.ks-plate').first().click();await pub.waitForSelector('.ks-listing-head h1',{timeout:15000});
     if((await pub.getByText('permission denied').count())>0)fail('A public listing page showed a raw database error.');
     await shoot(pub,'public-listing-390');
     if((await pub.getByText('Sample HVAC closing-file validation').count())>0)fail('A sold validation fixture is still on the public marketplace.');
     // The paused seller form refuses politely; the fixture lead stands in for it.
-    await pub.goto(U+'#/value');await pub.waitForTimeout(400);
+    await pub.goto(U+'value');await pub.waitForTimeout(400);
     await pub.fill('input[name=name]','Pat Russo (fictional)');await pub.fill('input[name=email]',EMAILS.seller);
     await pub.fill('input[name=businessName]','Sample: Russo Heating & Air (fictional)');await pub.selectOption('select[name=region]','Central Jersey');await pub.check('input[name=consent]');
     await pub.getByRole('button',{name:'Request a confidential review'}).click();
@@ -366,7 +366,7 @@ const step=async(name,fn)=>{
   });
 
   await step('buyer verifies, signs the NDA and is approved',async()=>{
-    await signIn(buy,'buyer','#/account');
+    await signIn(buy,'buyer','/account');
     await until(async()=>(await buy.locator('input[name=password]').count())===0,30000);
     // Profile: the private pilot allows this fictional buyer only.
     const saveBtn=buy.getByRole('button',{name:'Save profile'});
@@ -403,7 +403,7 @@ const step=async(name,fn)=>{
     else await guided(adv,'In Buyers, Evidence review, open the fictional buyer’s newest submission and record a Verified review (tick the reviewed-documents box).',async()=>(await adv.getByText('Verified').count())>0);
     const n=await sb.from('kalling_listings').select('number,status,sample').eq('status','Live').order('created_at',{ascending:false}).limit(1);
     const number=n.data?.[0]?.number;if(!number)fail('No live rehearsal listing found.');
-    await buy.goto(U+'#/listings/'+number);await buy.waitForSelector('.ks-listing-head h1');
+    await buy.goto(U+'listings/'+number);await buy.waitForSelector('.ks-listing-head h1');
     await buy.waitForTimeout(1500);const already=/Request received|You have access/.test(await buy.locator('.ks-access').innerText().catch(()=>''));if(already)log('  (resume: the NDA request already exists)');
     if(!already){
     await buy.getByRole('button',{name:/Review and sign the NDA|Request the confidential details/}).first().click();
@@ -428,7 +428,7 @@ const step=async(name,fn)=>{
     if(!(await buy.locator('.ks-dr').count())){ // resume: open the live rehearsal listing first
       const n=await sb.from('kalling_listings').select('number').eq('status','Live').order('created_at',{ascending:false}).limit(1);
       const number=n.data?.[0]?.number;if(!number)fail('No live rehearsal listing found.');
-      await buy.goto(U+'#/listings/'+number);await buy.waitForSelector('.ks-dr',{timeout:30000});}
+      await buy.goto(U+'listings/'+number);await buy.waitForSelector('.ks-dr',{timeout:30000});}
     await buy.locator('.ks-dr-folder li').filter({hasText:'Confidential memorandum'}).getByRole('button',{name:'Open'}).click();
     await buy.waitForSelector('.ks-viewer canvas',{timeout:60000});await buy.waitForTimeout(900);
     const stamp=await buy.locator('.ks-viewer-stamp').innerText();
@@ -447,7 +447,7 @@ const step=async(name,fn)=>{
   });
 
   await step('buyer appoints a CPA who reads one shared document; stopping the share ends it',async()=>{
-    await buy.goto(U+'#/account');await buy.waitForSelector('#pro-h',{timeout:30000});
+    await buy.goto(U+'account');await buy.waitForSelector('#pro-h',{timeout:30000});
     const panel=buy.locator('section[aria-labelledby=pro-h]');
     const link=await inviteFresh(panel,EMAILS.specialist,async f=>{await f.locator('input[name=name]').fill('Fictional Rehearsal CPA');await f.locator('input[name=email]').fill(EMAILS.specialist);await f.locator('input[name=firm]').fill('Fictional & Co (rehearsal)');await f.locator('select[name=role]').selectOption('CPA');});
     const card=panel.locator('.pro-card',{hasText:EMAILS.specialist}),memo=card.locator('.pro-shared li',{hasText:'Confidential memorandum'});
@@ -460,7 +460,7 @@ const step=async(name,fn)=>{
       await until(async()=>(await memo.count())>0,30000);}
     await sweep(buy,'buyer-professionals');
     // The CPA signs in on their own page, with their own confirmed account.
-    await signIn(cpa,'specialist',link||'#/professional');
+    await signIn(cpa,'specialist',link||'/professional');
     await until(async()=>(await cpa.locator('.pro-ack,.pro-shared li').count())>0,30000);
     if(await cpa.locator('.pro-ack').count()){
       if(await cpa.locator('.pro-shared li').count())fail('Documents must stay hidden until the CPA agrees to confidentiality.');
@@ -528,7 +528,7 @@ const step=async(name,fn)=>{
   });
 
   await step('offer, seller acceptance, Under LOI',async()=>{
-    await buy.goto(U+'#/listings/'+(await sb.from('kalling_listings').select('number').eq('status','Live').order('created_at',{ascending:false}).limit(1)).data[0].number);
+    await buy.goto(U+'listings/'+(await sb.from('kalling_listings').select('number').eq('status','Live').order('created_at',{ascending:false}).limit(1)).data[0].number);
     await buy.waitForSelector('.ks-listing-head h1');
     const offerBtn=buy.getByRole('button',{name:/Make an offer|Start an offer|Write an offer/}).first();
     if(await offerBtn.count()){
@@ -584,7 +584,7 @@ const step=async(name,fn)=>{
     await guided(adv,'Work the fictional transaction through diligence and the closing timeline to Closed, as the advisor, with the seller and buyer windows for their approvals. Every control stays in the app; the runner watches the listing until it reads Sold.',
       async()=>(await sb.from('kalling_listings').select('status').eq('status','Sold').eq('sample',true).order('created_at',{ascending:false}).limit(1)).data?.length>0,120*60000);
     await sweep(adv,'execution-closed');await shoot(adv,'execution-closed-full');
-    await buy.goto(U+'#/account');await buy.waitForTimeout(800);await sweep(buy,'buyer-closed');await shoot(buy,'buyer-closed-full');
+    await buy.goto(U+'account');await buy.waitForTimeout(800);await sweep(buy,'buyer-closed');await shoot(buy,'buyer-closed-full');
     await reloadSel();await sel.waitForTimeout(800);await sweep(sel,'seller-closed');await shoot(sel,'seller-closed-full');
   });
 

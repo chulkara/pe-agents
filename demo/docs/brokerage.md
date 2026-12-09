@@ -6,11 +6,13 @@ The public site is now Kalling's sell-side marketplace, modeled on how QuietLigh
 
 | Path | What it is |
 |---|---|
-| `#/` | Home: a live valuation dial, how a sale works, current listings, buyer sign-up, and a comparison with a typical broker |
-| `#/value` | Full HVAC valuation. Every adjustment to the multiple is explained, along with what would raise the value. Ends with a confidential review request (a lead) |
-| `#/sell`, `#/buy` | Guides for sellers and buyers, including NJ master HVACR license continuity |
-| `#/listings`, `#/listings/KL-1047` | Anonymous listings with filters. Each listing has a teaser, an NDA to sign online, and an access request. After approval the buyer sees confidential details, can ask questions, and can make an offer (indication of interest or letter of intent) |
-| `#/account` | Buyer profile, saved listings, requests and matching listings |
+| `/` | Home: a live valuation dial, how a sale works, current listings, buyer sign-up, and a comparison with a typical broker |
+| `/value` | Full HVAC valuation. Every adjustment to the multiple is explained, along with what would raise the value. Ends with a confidential review request (a lead) |
+| `/sell`, `/buy` | Guides for sellers and buyers, including NJ master HVACR license continuity |
+| `/listings`, `/listings/KL-1047` | Anonymous listings with filters. Each listing has a teaser, an NDA to sign online, and an access request. After approval the buyer sees confidential details, can ask questions, and can make an offer (indication of interest or letter of intent) |
+| `/account` | Buyer profile, saved listings, requests and matching listings |
+
+GitHub Pages serves the built `404.html` shell for direct visits to public paths. The app reads the original URL, and both HTML shells retain `noindex,nofollow`. Old public links still work, including links in previously generated messages. Invitations and unsubscribe tokens stay in the fragment to keep them out of page requests.
 | `#owner` | Owner portal (see `owner-portal.md`) |
 | `#advisor` | Advisor workspace (see below) |
 
