@@ -44,7 +44,7 @@ export function cloudBrokerStore(client:SupabaseClient,viewer:Viewer):BrokerStor
     async offer(listingId,o){await call('kalling_buyer_offer',{p_listing:listingId,p:o});},
     async setOffer(id,status,note){await call('kalling_offer_update',{p_offer:id,p_status:status,p_note:note});},
     async offerRound(listingId){const {data,error}=await client.rpc('kalling_offer_round',{p_listing:listingId});if(error)throw Error(error.message);return (data||null) as RoundView|null;},
-    async setOfferRound(listingId,closesAt,note){await call('kalling_offer_round_set',{p_listing:listingId,p_closes_at:closesAt,p_note:note});},
+    async setOfferRound(listingId,closesAt,note){try{await call('kalling_offer_round_set',{p_listing:listingId,p_closes_at:closesAt,p_note:note});}catch(e){throw Error(/schema cache|does not exist/i.test((e as Error).message)?'Offer deadlines aren’t switched on yet. Database update 20261208110000 needs to be applied first.':(e as Error).message);}},
     async leads(){return (await rows<Parameters<typeof lead>[0]>(client.from('kalling_leads').select('*').order('created_at',{ascending:false}).limit(500))).map(lead);},
     async updateLead(id,p){await call('kalling_lead_update',{p_lead:id,p_status:p.status??null,p_notes:p.notes??null});},
     async saveListing(input){return String(await call('kalling_listing_save',{p:input}));},
