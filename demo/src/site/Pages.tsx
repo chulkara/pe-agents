@@ -1,4 +1,3 @@
-import {privateHref} from '../../lib/publicRoutes';
 import {href,useAsync,useSession,Arrow} from './BrokerSite';
 import {QuickEstimate} from './Valuation';
 import {Nameplate} from './Market';
@@ -93,7 +92,7 @@ export function HomePage(){
       <div className="kh-center-head"><h2 id="kh-meet">One place for the whole sale</h2><p>A sample sale, start to finish. Your advisor and Kalling’s AI do the work. You decide at every step.</p></div>
       <SaleFlow/>
       <div className="kh-center-foot">
-        <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={privateHref('#sample')}>Open the sample portal<Arrow/></a><a className="ks-btn" href={href('/sell')}>How selling works</a></div></div>
+        <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/sample')}>Open the sample portal<Arrow/></a><a className="ks-btn" href={href('/sell')}>How selling works</a></div></div>
     </section>
 
     {/* 4. AI does the grunt work: rotating feature cards, each with a piece of the product */}

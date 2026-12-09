@@ -2,7 +2,7 @@
 // and phone widths: every rule in helpers.typeAudit, the fonts really loaded, the logo, and no text cut off.
 const {chromium}=require('playwright');const assert=require('node:assert/strict');const H=require('./helpers.cjs');
 const BASE=process.env.BASE||'http://127.0.0.1:4173/';
-const pages=['','sell','buy','value','listings','listings/KL-1047','account','#sample'];
+const pages=['','sell','buy','value','listings','listings/KL-1047','account','sample'];
 (async()=>{const b=await chromium.launch(),errs=[];
   for(const [w,h] of [[1440,900],[820,1180],[390,844]]){const ctx=await b.newContext({viewport:{width:w,height:h}});
     await ctx.addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});

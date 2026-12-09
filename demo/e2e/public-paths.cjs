@@ -68,6 +68,11 @@ async function main() {
     await page.goto(local + '/#/unsubscribe?token=fictional-opt-out');
     await page.waitForURL(local + '/unsubscribe#token=fictional-opt-out');
     assert.equal(new URL(page.url()).search, '', 'the legacy token stays in the fragment');
+    await page.goto(local + '/#sample');
+    await page.waitForURL(local + '/sample');
+    await page.locator('#portal-sale-ready').waitFor();
+    await page.reload();
+    await page.locator('#portal-sale-ready').waitFor();
     assert.deepEqual(errors, []);
     console.log('Public paths, Pages fallback and legacy links passed.');
   } finally {

@@ -21,7 +21,9 @@ const publicPages = new Set(['sell', 'buy', 'guide', 'resources', 'press', 'valu
   'account', 'unsubscribe', 'deal-invite', 'deal-room', 'professional']);
 
 export function legacyPublicTarget(url: URL) {
-  if (parsePublicRoute(url).path !== '/' || !url.hash.startsWith('#/')) return null;
+  if (parsePublicRoute(url).path !== '/') return null;
+  if (url.hash === '#sample') return siteBase(url) + '/sample' + url.search;
+  if (!url.hash.startsWith('#/')) return null;
   const fragment = url.hash.slice(1);
   const queryStart = fragment.indexOf('?');
   const path = queryStart < 0 ? fragment : fragment.slice(0, queryStart);
@@ -44,8 +46,10 @@ export function privateHref(hash: string) {
   return href('/') + hash;
 }
 
-export function privateApp(url: URL) {
-  if (parsePublicRoute(url).path !== '/') return null;
+export function portalApp(url: URL) {
+  const {path} = parsePublicRoute(url);
+  if (path === '/sample') return 'sample';
+  if (path !== '/') return null;
   const hash = url.hash;
   if (/^#sample(?:[/?]|$)/.test(hash)) return 'sample';
   if (/^#(?:owner(?:[/?]|$)|portal=)/.test(hash)) return 'owner';

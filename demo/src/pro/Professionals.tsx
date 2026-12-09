@@ -121,7 +121,7 @@ function DocPages({doc}:{doc:{name:string;mime:string;bytes:ArrayBuffer}}){
     void (async()=>{try{
       if(/^image\//.test(doc.mime)){const img=document.createElement('img');img.alt=doc.name;img.src=URL.createObjectURL(new Blob([doc.bytes],{type:doc.mime}));el.append(img);setState('ready');return;}
       if(doc.mime!=='application/pdf'){setState('unsupported');return;}
-      const pdfjs=await import('pdfjs-dist');pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',document.baseURI).href;
+      const pdfjs=await import('pdfjs-dist');pdfjs.GlobalWorkerOptions.workerSrc=href('/pdf.worker.min.mjs');
       const pdf=await pdfjs.getDocument({data:new Uint8Array(doc.bytes.slice(0))}).promise,dpr=Math.min(2,devicePixelRatio||1);
       for(let n=1;n<=Math.min(pdf.numPages,200)&&live;n++){const pg=await pdf.getPage(n),base=pg.getViewport({scale:1}),fit=Math.min(1.6,(el.clientWidth-16)/base.width),vp=pg.getViewport({scale:fit*dpr}),c=document.createElement('canvas');
         c.width=vp.width;c.height=vp.height;c.style.width=vp.width/dpr+'px';c.setAttribute('aria-label',`Page ${n} of ${pdf.numPages}`);el.append(c);await pg.render({canvasContext:c.getContext('2d')!,viewport:vp,canvas:c} as never).promise;if(n===1&&live)setState('ready');}

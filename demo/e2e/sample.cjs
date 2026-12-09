@@ -1,8 +1,8 @@
-// One-tap sample: #sample opens Pat Russo's fictional portal on a phone, saves nothing, and Start over resets it.
+// One-tap sample: /sample opens Pat Russo's fictional portal on a phone, saves nothing, and Start over resets it.
 const {chromium,devices}=require('playwright');const assert=require('node:assert/strict');
 const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
 (async()=>{const b=await chromium.launch();const p=await b.newPage({...devices['iPhone 13']});const errs=[];p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(BASE+'#sample');await p.waitForSelector('#portal-sale-ready');
+  await p.goto(BASE+'sample');await p.waitForSelector('#portal-sale-ready');
   assert.equal(await p.evaluate(()=>scrollY),0,'opens at the top');
   assert.match(await p.innerText('#portal-sale-ready'),/master HVACR license is only in your name/);
   assert.match(await p.innerText('#portal-sale-ready'),/9 buyers in Kalling’s directory fit your business today, 4 of them strongly: 4 owner-operators, 3 HVAC companies and 2 search funds\./);
@@ -127,13 +127,14 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    await sp.evaluate(()=>document.querySelector('.kc-rail').scrollBy({left:300}));await sp.getByRole('button',{name:'Show Private by design'}).click();await sp.mouse.move(5,5);await sp.waitForTimeout(1500);
    assert.equal(await at(),5,'a dot chosen just after scrolling stays chosen');
    const rm=await b.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});rm.on('pageerror',e=>errs.push(e.message));
+   await rm.addInitScript(()=>localStorage.setItem('kalling-marketplace-demo-v1','true'));
    await rm.goto(BASE);await rm.waitForSelector('.kc-rail');await rm.evaluate(()=>document.querySelector('.kc-rail').scrollIntoView({block:'center'}));
    await rm.waitForTimeout(7000);assert.equal(await rm.evaluate(()=>[...document.querySelectorAll('.kc-rail>li')].findIndex(l=>l.getAttribute('aria-current'))),0,'with reduced motion the cards do not move by themselves');
    // The pointer stays on Play: rotation still starts (Codex review 3 of #48).
    await rm.getByRole('button',{name:'Play the rotating features'}).click();
    await rm.waitForFunction(()=>document.querySelectorAll('.kc-rail>li')[1].getAttribute('aria-current')==='true',null,{timeout:12000});await rm.close();}
   // The logo has a name wherever it is shown on its own, including the big footer logo, and the tab icon is the round mark.
-  {await p.goto(BASE);await p.waitForSelector('.ks-wordmark');
+  {await p.addInitScript(()=>localStorage.setItem('kalling-marketplace-demo-v1','true'));await p.goto(BASE);await p.waitForSelector('.ks-wordmark');
    const named=await p.evaluate(()=>[...document.querySelectorAll('.ks-header .k-logo,.ks-wordmark .k-logo')].map(e=>{const named=e.getAttribute('role')==='img'&&e.getAttribute('aria-label')==='Kalling',hidden=!!e.closest('[aria-hidden="true"]'),inNamedLink=!!e.closest('a[aria-label]');return named&&!hidden||inNamedLink;}));
    assert.ok(named.length>=2&&named.every(Boolean),'the header and footer logos have an accessible name');
    const icon=await p.evaluate(async()=>{const l=document.querySelector('link[rel~="icon"]');return l?await (await fetch(l.href)).text():'';});

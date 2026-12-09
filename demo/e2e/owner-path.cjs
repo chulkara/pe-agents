@@ -82,7 +82,7 @@ async function phoneCheck(page,where,{shot}={}){
     await phoneCheck(owner,'requests open',{shot:'3-requests-390'});step(3,'requests open; empty sections hidden; forms folded; choose-files button');
 
     // 5. The sample portal, mid-sale, on a phone: buyers in plain words.
-    const sample=await ctx.newPage();watch(sample,'sample');await sample.setViewportSize(PHONE);await sample.goto(U+'#sample');await sample.waitForSelector('.portal-buyers');
+    const sample=await ctx.newPage();watch(sample,'sample');await sample.setViewportSize(PHONE);await sample.goto(U+'sample');await sample.waitForSelector('.portal-buyers');
     const buyers=await sample.locator('#portal-buyers').innerText();
     assert.match(buyers,/Signed confidentiality agreement/);assert.match(buyers,/Reviewing your information/);assert.match(buyers,/Financing not checked yet/);
     await phoneCheck(sample,'sample portal',{shot:'4-sample-390'});step(4,'sample portal mid-sale: buyer stages and checks in plain words');

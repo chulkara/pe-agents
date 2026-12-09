@@ -14,7 +14,7 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
   assert.deepEqual(heads,['What your company is worth','What to gather first','Your license, in New Jersey','Licenses in New York','State tax filings before closing','How buyers pay','How Kalling runs the sale','Sources']);
   assert.equal(await p.locator('.ks-guide-table tbody tr').count(),4);assert.equal(await p.locator('.ks-guide-records li').count(),6);
   const refs=await p.$$eval('.ks-guide-ref',as=>as.map(a=>a.getAttribute('href')));assert.ok(refs.length>=10,'the rules carry reference marks');
-  for(const r of new Set(refs))assert.equal(await p.locator(r).count(),1,`${r} is a listed source`);
+  for(const r of new Set(refs))assert.equal(await p.locator(new URL(r,p.url()).hash).count(),1,`${r} is a listed source`);
   const links=await p.$$eval('.ks-guide-sources li a',as=>as.map(a=>a.href));assert.ok(links.every(h=>h.startsWith('https://')));
   assert.equal(new Set(links).size,links.length,'each source listed once');
   const text=await p.innerText('.ks-guide');assert.ok(!text.includes('--'));assert.ok(!/offdeal/i.test(text+links.join(' ')),'no competitor named or linked');

@@ -19,7 +19,7 @@ import {ValuePage} from './Valuation';
 import {ListingsPage,ListingPage,AccountPage} from './Market';
 import {BuyPage} from './Buy';
 import {Logo} from '../design/Logo';
-import {href,parsePublicRoute,privateHref,siteBase} from '../../lib/publicRoutes';
+import {href,parsePublicRoute,portalApp,privateHref,siteBase} from '../../lib/publicRoutes';
 
 export {href,type Route} from '../../lib/publicRoutes';
 const parse=()=>parsePublicRoute(new URL(location.href));
@@ -35,7 +35,7 @@ function followLink(e:ReactMouseEvent<HTMLDivElement>){
   const link=(e.target as Element).closest<HTMLAnchorElement>('a[href]');
   if(!link||link.hasAttribute('download')||(link.target&&link.target!=='_self')||link.getAttribute('href')?.startsWith('#'))return;
   const url=new URL(link.href);
-  if(url.origin!==location.origin||siteBase(url)!==siteBase(location)||url.hash)return;
+  if(url.origin!==location.origin||siteBase(url)!==siteBase(location)||url.hash||portalApp(url))return;
   if(!link.getAttribute('href')?.startsWith('/'))return; // Only intercept app links, not assets or external links.
   e.preventDefault();
   navigate(url);
@@ -89,7 +89,7 @@ export default function BrokerSite(){
 
 // The main navigation, after Sana: logo left, two audiences in the middle with a small menu each, actions right.
 const navGroups:{key:string;label:string;pages:string[];items:[string,string,string][]}[]=[
-  {key:'sellers',label:'For sellers',pages:['sell','value','guide','resources'],items:[['/sell','How selling works','Five steps, what to gather and how your name stays private'],['/guide','Guide to selling in NJ and NY','Licenses, state filings and financing, with sources'],['/resources','Resources','Every guide and tool for owners and buyers'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['#sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
+  {key:'sellers',label:'For sellers',pages:['sell','value','guide','resources'],items:[['/sell','How selling works','Five steps, what to gather and how your name stays private'],['/guide','Guide to selling in NJ and NY','Licenses, state filings and financing, with sources'],['/resources','Resources','Every guide and tool for owners and buyers'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['/sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
   {key:'buyers',label:'For buyers',pages:['buy','listings','account'],items:[['/buy','How buying works','Profiles, confidentiality agreements and approval'],['/listings','Companies for sale','Anonymous HVAC listings in New Jersey and New York'],['/resources','Resources','Every guide and tool for owners and buyers']]},
 ];
 const itemHref=(to:string)=>to.startsWith('#')?privateHref(to):href(to);
