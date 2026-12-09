@@ -47,7 +47,7 @@ export interface PortalStore{
   saveExtract(portalId:string,ex:Extract):Promise<void>;
   // owner answers, owner reviews and firm files
   saveAnswers(portalId:string,a:Partial<Omit<OwnerAnswers,'portalId'|'updatedAt'>>):Promise<void>;
-  publishReview(portalId:string,r:{kind:'cim';version:number;title:string;sections:{key:string;title:string;text:string}[]}):Promise<string>;
+  publishReview(portalId:string,r:{kind:'cim'|'teaser';version:number;title:string;sections:{key:string;title:string;text:string;values?:{askingPrice:number;revenue:number;sde:number}}[]}):Promise<string>;
   /** Share a reviewed sale-ready page with the owner. Local demo only until the hosted migration lands. */
   shareSaleReady(portalId:string,input:import('./saleReady.ts').SaleReadyInput,note:string):Promise<string>;
   decideReview(id:string,decision:'Approved'|'Changes requested',comments:{section:string;text:string}[]):Promise<void>;
