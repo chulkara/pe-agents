@@ -338,6 +338,7 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-price-compare .ks-fine{display:block;margin-top:6px}
 .ks-price-compare a{color:inherit}
 .ks-private-note{display:inline-block;margin:8px 0 0;padding:6px 12px;border-radius:999px;background:var(--k-seashell,#f6f3ee);border:1px solid var(--k-line,#ddd);font-size:14px}
+.ks-amount-read{font-size:13px;color:var(--ink3)}.ks-amount-read.bad{color:#a4282d}
 .ks-thanks>div{display:grid;gap:14px;align-content:start}.ks-thanks>div>p{margin:0}
 /* Resources: one list per audience; each row is the whole link. */
 .ks-resources-body{display:grid;gap:56px;padding-bottom:96px}

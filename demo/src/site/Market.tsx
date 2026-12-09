@@ -1,4 +1,6 @@
 import {matchListings} from '../../lib/matching';
+import {AmountInput} from './AmountInput';
+import {parseAmount} from '../../lib/amounts';
 import {OfferBuilder} from '../buyer/OfferBuilder';
 import {ExecutionWorkspace} from '../execution/ExecutionWorkspace';
 import {useEffect,useState,type FormEvent} from 'react';
@@ -155,7 +157,7 @@ export function AccountPage({route}:{route:Route}){
   const all=listings.data||[];
   return <section className="ks-wrap ks-account">
     <div className="ks-section-head"><h1>{me?`Welcome back, ${me.buyer.name.split(' ')[0]}`:'Create your buyer profile'}</h1><button className="ks-link" onClick={s.signOut}>Sign out of {s.buyerEmail}</button></div>
-    {editing?<form className="ks-profile" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setError('');void s.store.saveProfile({name:String(d.get('name')),phone:String(d.get('phone')),type:String(d.get('type')) as BuyerType,company:String(d.get('company')),funds:String(d.get('funds')) as Funds,financing:d.getAll('financing').map(String),experience:String(d.get('experience')),regions:d.getAll('regions').map(String) as Region[],maxPrice:Number(String(d.get('maxPrice')).replace(/\D/g,''))||0,alerts:d.get('alerts')==='on'}).then(()=>{setSaved(true);if(next&&next!=='profile')go(next);else{history.replaceState(null,'','#/account');res.reload();}}).catch(err=>setError(err.message));}}>
+    {editing?<form className="ks-profile" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setError('');if(parseAmount(String(d.get('maxPrice')||''))===null){setError('Enter the most you’d pay as an amount, like 3,000,000 or $3 million.');return;}void s.store.saveProfile({name:String(d.get('name')),phone:String(d.get('phone')),type:String(d.get('type')) as BuyerType,company:String(d.get('company')),funds:String(d.get('funds')) as Funds,financing:d.getAll('financing').map(String),experience:String(d.get('experience')),regions:d.getAll('regions').map(String) as Region[],maxPrice:parseAmount(String(d.get('maxPrice')||''))??0,alerts:d.get('alerts')==='on'}).then(()=>{setSaved(true);if(next&&next!=='profile')go(next);else{history.replaceState(null,'','#/account');res.reload();}}).catch(err=>setError(err.message));}}>
       <p className="ks-lede">Sellers see your buyer type and progress, not your contact details. Advisors use the rest to approve requests quickly.</p>
       <div className="ks-form-grid">
         <label className="ks-field"><span>Full legal name</span><input name="name" required defaultValue={me?.buyer.name} autoComplete="name"/></label>

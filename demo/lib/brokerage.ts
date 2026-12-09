@@ -4,6 +4,7 @@ import {checkTeaser,blocking} from './anonymity.ts';
 // Public visitors see anonymized teasers. Registered buyers sign a listing NDA and request
 // access; an advisor approves before confidential details, questions and offers open up.
 import type {Valuation} from './hvacValuation.ts';
+import {contactProblem,type ContactPreference} from './contactPreference.ts';
 
 export type Region='North Jersey'|'Central Jersey'|'South Jersey'|'Jersey Shore'|'New York City'|'Long Island'|'Hudson Valley'|'Westchester & Rockland';
 export const regions:Region[]=['North Jersey','Central Jersey','South Jersey','Jersey Shore','New York City','Long Island','Hudson Valley','Westchester & Rockland'];
@@ -22,7 +23,7 @@ export type AccessRequest={id:string;listingId:string;buyerId:string;labelNo?:nu
 export type Offer={id:string;listingId:string;buyerId:string;kind:'Indication of interest'|'Letter of intent';price:number;cashAtClose:number;sellerNote:number;earnout:number;financing:string;closeDays:number;conditions:string;status:'Submitted'|'Shared with seller'|'Countered'|'Accepted'|'Declined'|'Withdrawn';advisorNote:string;createdAt:string;updatedAt:string;currentVersion?:number};
 export type Question={id:string;listingId:string;buyerId:string;side:'buyer'|'advisor';author:string;body:string;createdAt:string;itemId?:string;page?:number};
 export type LeadStatus='New'|'Contacted'|'Qualified'|'Engaged'|'Not a fit';
-export type Lead={id:string;createdAt:string;name:string;email:string;phone:string;businessName:string;region:Region;timing:string;message:string;valuation?:Pick<Valuation,'sde'|'low'|'high'|'mid'>&{revenue:number};status:LeadStatus;notes:string;source:'valuation'|'contact'};
+export type Lead={id:string;createdAt:string;name:string;email:string;phone:string;businessName:string;region:Region;timing:string;message:string;valuation?:Pick<Valuation,'sde'|'low'|'high'|'mid'>&{revenue:number};status:LeadStatus;notes:string;source:'valuation'|'contact'}&ContactPreference;
 export const fundsChecks=['Not checked','Requested','Proof of funds received','Lender pre-qualified','Not sufficient'] as const;
 export type FundsCheck=typeof fundsChecks[number];
 /** Advisor-only record of whether a buyer showed they can pay. Buyers never see it. */
@@ -83,8 +84,9 @@ export function submitLead(db:BrokerDb,input:Omit<Lead,'id'|'createdAt'|'status'
   const email=clean(input.email,254).toLowerCase();need(emailOk(email),'Enter a valid email address.');
   const name=clean(input.name,120);need(name.length>=2,'Enter your name.');
   need(regions.includes(input.region),'Choose where the business is based.');
+  const how=contactProblem({contactBy:input.contactBy,bestTime:input.bestTime},input.phone||'');need(!how,how);
   need(db.leads.filter(l=>l.email===email&&l.createdAt>new Date(Date.now()-864e5).toISOString()).length<3,'We already have your request. An advisor will be in touch within one business day.');
-  const lead:Lead={id:uid(),createdAt:now(),name,email,phone:clean(input.phone,40),businessName:clean(input.businessName,160),region:input.region,timing:clean(input.timing,60),message:clean(input.message,2000),valuation:input.valuation,status:'New',notes:'',source:input.source};
+  const lead:Lead={id:uid(),createdAt:now(),name,email,phone:clean(input.phone,40),businessName:clean(input.businessName,160),region:input.region,timing:clean(input.timing,60),message:clean(input.message,2000),valuation:input.valuation,status:'New',notes:'',source:input.source,...(input.contactBy?{contactBy:input.contactBy,bestTime:input.contactBy==='Call'?input.bestTime||'':''}:{})};
   return {...db,leads:[lead,...db.leads]};
 }
 export function updateLead(db:BrokerDb,v:Viewer,id:string,patch:{status?:LeadStatus;notes?:string}):BrokerDb{advisor(v);return {...db,leads:db.leads.map(l=>l.id===id?{...l,status:patch.status??l.status,notes:patch.notes!==undefined?clean(patch.notes,4000):l.notes}:l)};}

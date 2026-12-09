@@ -31,7 +31,8 @@
     "e2e:fixes": "node e2e/fix-marks.cjs",
     "e2e:guide": "node e2e/sale-guide.cjs",
     "e2e:resources": "node e2e/resources.cjs",
-    "e2e:private": "node e2e/private-listings.cjs"
+    "e2e:private": "node e2e/private-listings.cjs",
+    "e2e:review": "node e2e/review-form.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",
