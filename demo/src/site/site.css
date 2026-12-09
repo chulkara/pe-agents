@@ -354,6 +354,14 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 /* Listing signals: SBA fit on the card, price check on the listing page */
 .ks-plate-badge{margin:10px 0 0;font-size:13px;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
 .ks-plate-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--purple);flex:none}
+.ks-plate-badge.power.no::before{background:transparent;border:1.5px solid var(--ink3)}.ks-plate-badge.power.no{color:var(--ink2)}
+.ks-power{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px 32px;align-items:end;padding:24px;margin:0 0 28px;border-radius:20px;background:var(--k-powder-blue-tint,#dde6eb)}
+:root .ks .ks-power h2{font-size:24px;line-height:1.2;font-weight:500;letter-spacing:-.02em;margin:0 0 6px}.ks-power-text p{margin:0;font-size:16px;line-height:1.5;max-width:60ch}
+.ks-power-input{margin:0}.ks-power-clear{justify-self:start;grid-column:2;min-height:32px;margin-top:-4px}
+.ks-power-fine{grid-column:1/-1;margin:0;font-size:13px;color:var(--ink2);max-width:90ch}
+.ks-reach{margin:32px 0 0;padding:16px 20px;border-radius:16px;background:var(--k-powder-blue-tint,#dde6eb);font-size:16px;line-height:1.5}
+.ks-reach.no{background:#fff;border:1px solid rgba(0,0,0,.14)}
+@media (max-width:760px){.ks-power{grid-template-columns:1fr;padding:20px}.ks-power-clear{grid-column:1;justify-self:start}}
 .ks-price-compare{margin:-40px 0 56px;max-width:72ch;font-size:15px;line-height:1.55;color:var(--ink2)}
 .ks-price-compare strong{color:var(--ink);font-weight:500}
 .ks-price-compare .ks-fine{display:block;margin-top:6px}
