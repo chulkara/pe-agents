@@ -243,3 +243,4 @@
 .adv-visibility label span{display:grid;gap:2px}.adv-visibility label small{color:var(--k-grey-1,#666)}
 .adv-visibility input[type=radio]{width:auto;min-width:0;flex:none;margin:3px 0 0;padding:0;height:auto}
 @media (max-width:620px){.adv-visibility [role=radiogroup]{grid-template-columns:1fr}}
+.bm-who small.bm-when.now{color:var(--k-green,#2f6b4f);font-weight:500}

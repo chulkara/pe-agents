@@ -11,7 +11,7 @@ import {useAdvisor,openOffer} from './data';
 import {Button,StatusPill,EmptyState,Field,Avatar} from '../design/ui';
 import {AdvisorOfferDesk} from '../buyer/Offers';
 import {AdvisorVerification} from '../buyer/Verification';
-import {matchBuyers,matchListings,type Tier} from '../../lib/matching';
+import {matchBuyers,matchListings,timelineLabel,type Tier} from '../../lib/matching';
 
 const dt=(s?:string)=>s?new Date(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
 export const site=(path:string)=>location.pathname+'#'+path;
@@ -27,9 +27,9 @@ export function BuyerMatches({listing}:{listing:Listing}){
   const invite=(m:typeof matches[number])=>{const first=m.buyer.name.split(' ')[0];const text=priv?`Hi ${first}, I have shared a private listing with you on Kalling that may fit what you are looking for: ${listing.headline} (${listing.number}), ${listing.region}, asking ${money(listing.askingPrice)}. ${m.fit.buyerReason} It is not on the public site, so please keep it to yourself. Sign in with this email to see it and request the details: ${location.origin+site('/listings/'+listing.number)}`:`Hi ${first}, a business on Kalling may fit what you are looking for: ${listing.headline} (${listing.number}), ${listing.region}, asking ${money(listing.askingPrice)}. ${m.fit.buyerReason} You can see it and request the details here: ${location.origin+site('/listings/'+listing.number)}`;
     void navigator.clipboard?.writeText(text).then(()=>setCopied(m.buyer.id),()=>setCopied(''));};
   return <section className="bm" aria-labelledby={'bm-'+listing.id}>
-    <div className="bm-head"><h2 className="deal-sub" id={'bm-'+listing.id}>Best-fit buyers</h2><p className="adv-muted">{priv?'This listing is private: only buyers you invite can see it. Invite the ones who fit, then copy a note to read and send yourself.':"Ranked from each buyer's profile and this listing. Restricted buyers are left out. Copy an invitation to read and send it yourself."}</p></div>
+    <div className="bm-head"><h2 className="deal-sub" id={'bm-'+listing.id}>Best-fit buyers</h2><p className="adv-muted">{priv?'This listing is private: only buyers you invite can see it. Invite the ones who fit, then copy a note to read and send yourself.':"Ranked from each buyer's profile and this listing, with buyers ready soonest first among equal fits. Restricted buyers are left out. Copy an invitation to read and send it yourself."}</p></div>
     {matches.length?<ol className="bm-list">{matches.map(m=><li key={m.buyer.id}>
-      <div className="bm-who"><strong>{m.buyer.name}</strong><small>{m.buyer.type}{m.buyer.company?', '+m.buyer.company:''}</small></div>
+      <div className="bm-who"><strong>{m.buyer.name}</strong><small>{m.buyer.type}{m.buyer.company?', '+m.buyer.company:''}</small><small className={'bm-when'+(m.buyer.timeline==='Ready now'?' now':'')}>{timelineLabel(m.buyer)}</small></div>
       <StatusPill tone={tierTone(m.fit.tier)}>{m.fit.tier}</StatusPill>
       <p className="bm-why">{m.fit.reason}</p>
       <div className="bm-act">{m.access?<span className="adv-muted">NDA {m.access.toLowerCase()}</span>:priv?(invited(m.buyer.id)?<><StatusPill tone="peri">Invited</StatusPill><Button tone="quiet" onClick={()=>invite(m)}>{copied===m.buyer.id?'Note copied':'Copy note'}</Button>{canWrite&&<Button tone="quiet" disabled={busy} onClick={()=>void act(()=>store.uninvite(listing.id,m.buyer.id))} aria-label={'Remove the invitation for '+m.buyer.name}>Remove</Button>}</>:canWrite&&open&&<Button disabled={busy} onClick={()=>void act(()=>store.invite(listing.id,m.buyer.id))} aria-label={'Invite '+m.buyer.name+' to see this listing'}>Invite</Button>):<>{m.saved&&<span className="adv-muted">Saved this listing</span>}<Button tone="quiet" onClick={()=>invite(m)}>{copied===m.buyer.id?'Invitation copied':'Copy invitation'}</Button></>}</div>
@@ -61,9 +61,9 @@ function Decision({busy,buttons,onDecide,note:initial=''}:{busy:boolean;buttons:
 export function BuyerDirectory(){
   const {d,act,busy,canWrite,store}=useAdvisor();const [open,setOpen]=useState('');if(!d)return null;
   if(!d.buyers.length)return <EmptyState title="No buyers yet">Buyers appear once they create a profile on the public site.</EmptyState>;
-  return <div className="adv-table-wrap"><table className="adv-table"><thead><tr><th>Buyer</th><th>Funds</th><th>Up to</th><th>Requests</th><th>Status</th><th>Funds check</th><th><span className="sr-only">Open</span></th></tr></thead><tbody>
+  return <div className="adv-table-wrap"><table className="adv-table"><thead><tr><th>Buyer</th><th>Funds</th><th>Up to</th><th>Buying</th><th>Requests</th><th>Status</th><th>Funds check</th><th><span className="sr-only">Open</span></th></tr></thead><tbody>
     {d.buyers.map(b=>{const c=d.checks.find(x=>x.buyerId===b.id),reqs=d.requests.filter(r=>r.buyerId===b.id);return [<tr key={b.id}>
-      <td><strong>{b.name}</strong><small>{b.type}{b.company?', '+b.company:''}</small></td><td>{b.funds}</td><td className="adv-num">{b.maxPrice?money(b.maxPrice):'Not set'}</td>
+      <td><strong>{b.name}</strong><small>{b.type}{b.company?', '+b.company:''}</small></td><td>{b.funds}</td><td className="adv-num">{b.maxPrice?money(b.maxPrice):'Not set'}</td><td>{b.timeline||'Not given'}</td>
       <td>{reqs.map(r=>d.listings.find(l=>l.id===r.listingId)?.number+' '+r.status.toLowerCase()).join(', ')||'None'}</td>
       <td><select aria-label={'Status for '+b.name} value={b.status} disabled={busy||!canWrite} onChange={e=>void act(()=>store.vet(b.id,e.target.value as Buyer['status'],b.advisorNote))}><option>Registered</option>{b.status==='Verified'&&<option disabled value="Verified">Legacy status, evidence review needed</option>}<option>Restricted</option></select></td>
       <td><StatusPill tone={c?.funds==='Lender pre-qualified'||c?.funds==='Proof of funds received'?'green':c?.funds==='Not sufficient'?'warn':'plain'}>{c?.funds||'Not checked'}</StatusPill></td>
