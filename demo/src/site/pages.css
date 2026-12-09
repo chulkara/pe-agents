@@ -42,3 +42,13 @@
   .kp .ks-field-green .ks-split{padding:0 20px}
   .kp .ks-sec{padding-top:72px}
 }
+/* The first buyer who calls, or several at once (selling guide) */
+.kp-compare{display:grid;gap:0;border-top:1px solid var(--k-line)}
+.kp-compare-row{padding:20px 0;border-bottom:1px solid var(--k-line)}
+.kp-compare-row h3{margin:0 0 12px}
+.kp-compare-row dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:0}
+.kp-compare-row dt{font:500 13px/1.4 var(--k-font-ui);color:var(--k-grey-1);margin-bottom:4px}
+.kp-compare-row dd{margin:0;font-size:16px;line-height:1.55}
+.kp-compare-row .kp-several dt{color:var(--k-purple)}
+.kp-compare-note{margin:20px 0 0;font-size:16px;line-height:1.55;color:var(--k-grey-1);max-width:60ch}
+@media (max-width:640px){.kp-compare-row dl{grid-template-columns:minmax(0,1fr);gap:12px}}

@@ -63,6 +63,8 @@ body{font-family:var(--k-font-ui)}
 :root .ks h2,:root .kh h2,:root .kh-head h2{font:var(--k-type-headline);letter-spacing:var(--k-track-headline)!important}
 /* Card, step and question titles: 20 to 24px */
 :root .ks h3,:root .kh h3,:root .ks-door-title,:root .ks-acc-t{font:var(--k-type-card);letter-spacing:var(--k-track-card)!important}
+/* The offer deadline on a listing is a card, not a section */
+:root .ks .ks-deadline h2{font:var(--k-type-card);letter-spacing:var(--k-track-card)!important}
 /* The footer's column names and small headings are labels */
 :root .ks-footer h2{font:var(--k-type-ui-label);letter-spacing:0!important;color:var(--k-grey-1)}
 /* Navigation and actions are Manrope */

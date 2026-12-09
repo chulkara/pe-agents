@@ -2,6 +2,7 @@ import {matchListings} from '../../lib/matching';
 import {AmountInput} from './AmountInput';
 import {parseAmount} from '../../lib/amounts';
 import {OfferBuilder} from '../buyer/OfferBuilder';
+import {deadlineText,timeLeft,type RoundView} from '../../lib/offerRounds';
 import {ExecutionWorkspace} from '../execution/ExecutionWorkspace';
 import {useEffect,useState,type FormEvent} from 'react';
 import {money} from '../../lib/hvacValuation';
@@ -59,7 +60,7 @@ export function Nameplate({l}:{l:ViewListing}){
 export function ListingsPage({route}:{route:Route}){
   const {store}=useSession();const res=useAsync(()=>store.listings(),[store]);
   const q=route.query;const [f,setF]=useState<ListingFilter>({q:q.get('q')||'',state:(q.get('state') as 'NJ'|'NY')||'',region:(q.get('region') as Region)||'',focus:(q.get('focus') as Focus)||'',maxPrice:Number(q.get('max'))||0,recurringOnly:q.get('recurring')==='1',sellerFinancing:q.get('financing')==='1',realEstate:q.get('realestate')==='1',sort:(q.get('sort') as ListingFilter['sort'])||'newest'});
-  useEffect(()=>{const p=new URLSearchParams();if(f.q)p.set('q',f.q);if(f.state)p.set('state',f.state);if(f.region)p.set('region',f.region);if(f.focus)p.set('focus',f.focus);if(f.maxPrice)p.set('max',String(f.maxPrice));if(f.recurringOnly)p.set('recurring','1');if(f.sellerFinancing)p.set('financing','1');if(f.realEstate)p.set('realestate','1');if(f.sort&&f.sort!=='newest')p.set('sort',f.sort);history.replaceState(null,'','#/listings'+(p.size?'?'+p:''));},[f]);
+  useEffect(()=>{const p=new URLSearchParams();if(f.q)p.set('q',f.q);if(f.state)p.set('state',f.state);if(f.region)p.set('region',f.region);if(f.focus)p.set('focus',f.focus);if(f.maxPrice)p.set('max',String(f.maxPrice));if(f.recurringOnly)p.set('recurring','1');if(f.sellerFinancing)p.set('financing','1');if(f.realEstate)p.set('realestate','1');if(f.sort&&f.sort!=='newest')p.set('sort',f.sort);history.replaceState(null,'',href('/listings'+(p.size?'?'+p:'')));},[f]);
   const list=filterListings(res.data||[],f),open=list.filter(l=>l.status!=='Sold'),sold=list.filter(l=>l.status==='Sold'&&!l.sample);
   return <>
     <section className="ks-wrap ks-page-head"><p className="kh-label">Every listing is anonymous</p><h1 className="ks-display ks-display-s">HVAC companies for sale</h1><p>Every listing is anonymous. Create a buyer profile and sign a listing’s confidentiality agreement to request the company name, financials and documents.</p></section>
@@ -90,7 +91,7 @@ export function ListingsPage({route}:{route:Route}){
 }
 
 export function ListingPage({id}:{id:string}){
-  const s=useSession();const res=useAsync(()=>Promise.all([s.store.listing(id),s.store.me().catch(()=>null),s.store.questions(undefined).catch(()=>[])]),[s.store,id]);const stories=useAsync(()=>s.store.execution.publicCases(),[s.store]);
+  const s=useSession();const res=useAsync(()=>Promise.all([s.store.listing(id),s.store.me().catch(()=>null),s.store.questions(undefined).catch(()=>[])]),[s.store,id]);const round=useAsync(()=>res.data&&res.data[0].access==='Approved'?s.store.offerRound(res.data[0].id).catch(()=>null):Promise.resolve(null),[s.store,res.data]);const stories=useAsync(()=>s.store.execution.publicCases(),[s.store]);
   const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[showNda,setShowNda]=useState(false);
   if(res.error)return <section className="ks-wrap ks-page-head"><h1>Listing not available</h1><p>{/not available|withdrawn|sold/i.test(res.error)?res.error:'This listing can\u2019t be shown right now. It may have been withdrawn, or something went wrong on our side. Try again in a moment.'}</p>{!s.buyerEmail&&/not available/i.test(res.error)&&<p>If Kalling shared a private listing with you, sign in with the email we wrote to.</p>}<div className="ks-actions">{!s.buyerEmail&&/not available/i.test(res.error)&&<a className="ks-btn ks-btn-primary" href={href('/account?next='+encodeURIComponent('/listings/'+id))}>Sign in</a>}<a className="ks-btn" href={href('/listings')}>Browse listings</a></div></section>;
   if(!res.data)return <section className="ks-wrap ks-page-head"><p>Loading…</p></section>;
@@ -118,7 +119,8 @@ export function ListingPage({id}:{id:string}){
         {approved&&<BuyerDataRoom key={`${l.id}:${s.buyerEmail}:${s.room.mode}`} room={s.room} listingId={l.id} questions={questions} onAsked={res.reload} askAdvisor={question=>s.store.ask(l.id,question)}/>}
         {approved&&<section className="ks-qa"><h2>Questions for the advisor</h2>{questions.filter(q=>!q.itemId||q.side==='advisor').map(q=><div key={q.id} className={'ks-q '+q.side}><p>{q.body}</p><small>{q.side==='buyer'?'You':q.author} · {new Date(q.createdAt).toLocaleDateString()}</small></div>)}
           <form onSubmit={e=>{e.preventDefault();const t=e.currentTarget,v=String(new FormData(t).get('q'));void act(async()=>{await s.store.ask(l.id,v);t.reset();},'Question sent. Answers appear here.');}}><label className="ks-field"><span>Ask a question</span><textarea name="q" rows={2} required maxLength={3000}/></label><button className="ks-btn" disabled={busy}>Send question</button></form></section>}
-        {approved&&['Live','Under LOI'].includes(l.status)&&<OfferForm l={l} busy={busy} submit={o=>act(()=>s.store.offer(l.id,o),'Offer submitted. Your advisor will be in touch.')}/>}
+        {approved&&round.data&&['Live','Under LOI'].includes(l.status)&&<OfferDeadline r={round.data}/>}
+        {approved&&['Live','Under LOI'].includes(l.status)&&round.data?.open!==false&&<OfferForm l={l} busy={busy} submit={o=>act(()=>s.store.offer(l.id,o),'Offer submitted. Your advisor will be in touch.')}/>}
         {offers.length>0&&<section><h2>Your offers</h2><ul className="ks-offers">{offers.map(o=><li key={o.id}><span>{o.kind} · {money(o.price)} · close in {o.closeDays} days</span><b>{o.status}</b>{o.advisorNote&&<small>{o.advisorNote}</small>}{['Submitted','Shared with seller','Countered'].includes(o.status)&&<button className="ks-link" disabled={busy} onClick={()=>void act(()=>s.store.setOffer(o.id,'Withdrawn',''))}>Withdraw</button>}</li>)}</ul></section>}
       </div>
       <aside className="ks-listing-side">
@@ -150,6 +152,15 @@ function NdaForm({l,name,busy,submit,onCancel}:{l:ViewListing;name:string;busy:b
     <p className="ks-fine">We record your typed name, the date and a fingerprint of this exact text with your request.</p>
   </form>;
 }
+function OfferDeadline({r}:{r:RoundView}){
+  return <section className={'ks-deadline'+(r.open?'':' closed')} id="offer-deadline" aria-live="polite">
+    <h2>{r.open?'Offers are due '+deadlineText(r.closesAt):'The offer deadline has passed'}</h2>
+    {r.open?<p><b>{timeLeft(r.closesAt)}.</b> Every approved buyer has the same date. Send your best terms by then; the owner reviews all offers together after it.</p>
+      :<p>The deadline was {deadlineText(r.closesAt)}. New offers and changes are paused while the owner reviews what came in. Your advisor will tell you if the round reopens.</p>}
+    {r.note&&<p className="ks-fine">From your advisor: {r.note}</p>}
+  </section>;
+}
+
 function OfferForm({l,busy,submit}:{l:ViewListing;busy:boolean;submit:(o:Parameters<ReturnType<typeof useSession>['store']['offer']>[1])=>void}){
   return <div className="ks-offer"><h2>Make an offer</h2><OfferBuilder listing={l} busy={busy} submit={submit}/></div>;
 }
@@ -167,7 +178,7 @@ export function AccountPage({route}:{route:Route}){
   const all=listings.data||[];
   return <section className="ks-wrap ks-account">
     <div className="ks-section-head"><h1>{me?`Welcome back, ${me.buyer.name.split(' ')[0]}`:'Create your buyer profile'}</h1><button className="ks-link" onClick={s.signOut}>Sign out of {s.buyerEmail}</button></div>
-    {editing?<form className="ks-profile" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setError('');if(parseAmount(String(d.get('maxPrice')||''))===null){setError('Enter the most you’d pay as an amount, like 3,000,000 or $3 million.');return;}void s.store.saveProfile({name:String(d.get('name')),phone:String(d.get('phone')),type:String(d.get('type')) as BuyerType,company:String(d.get('company')),funds:String(d.get('funds')) as Funds,financing:d.getAll('financing').map(String),experience:String(d.get('experience')),regions:d.getAll('regions').map(String) as Region[],maxPrice:parseAmount(String(d.get('maxPrice')||''))??0,timeline:String(d.get('timeline')) as BuyerTimeline,alerts:d.get('alerts')==='on'}).then(()=>{setSaved(true);if(next&&next!=='profile')go(next);else{history.replaceState(null,'','#/account');res.reload();}}).catch(err=>setError(err.message));}}>
+    {editing?<form className="ks-profile" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setError('');if(parseAmount(String(d.get('maxPrice')||''))===null){setError('Enter the most you’d pay as an amount, like 3,000,000 or $3 million.');return;}void s.store.saveProfile({name:String(d.get('name')),phone:String(d.get('phone')),type:String(d.get('type')) as BuyerType,company:String(d.get('company')),funds:String(d.get('funds')) as Funds,financing:d.getAll('financing').map(String),experience:String(d.get('experience')),regions:d.getAll('regions').map(String) as Region[],maxPrice:parseAmount(String(d.get('maxPrice')||''))??0,timeline:String(d.get('timeline')) as BuyerTimeline,alerts:d.get('alerts')==='on'}).then(()=>{setSaved(true);if(next&&next!=='profile')go(next);else{history.replaceState(null,'',href('/account'));res.reload();}}).catch(err=>setError(err.message));}}>
       <p className="ks-lede">Sellers see your buyer type and progress, not your contact details. Advisors use the rest to approve requests quickly.</p>
       <div className="ks-form-grid">
         <label className="ks-field"><span>Full legal name</span><input name="name" required defaultValue={me?.buyer.name} autoComplete="name"/></label>
@@ -200,7 +211,7 @@ function CloudSignIn(){
   const {client}=useSession();const [mode,setMode]=useState<'in'|'up'>('in'),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
   return <section className="ks-wrap ks-auth"><h1>{mode==='in'?'Buyer sign in':'Create a buyer account'}</h1><p>Save listings, sign NDAs and follow your requests.</p>
     <form onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget),email=String(d.get('email')).trim(),password=String(d.get('password'));setBusy(true);setError('');setNotice('');
-      void (mode==='in'?client!.auth.signInWithPassword({email,password}):client!.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname+'#/account'}})).then(({error})=>{if(error)throw error;if(mode==='up')setNotice('Check your email and click the confirmation link, then sign in.');}).catch(err=>setError(err.message)).finally(()=>setBusy(false));}}>
+      void (mode==='in'?client!.auth.signInWithPassword({email,password}):client!.auth.signUp({email,password,options:{emailRedirectTo:location.origin+href('/account')}})).then(({error})=>{if(error)throw error;if(mode==='up')setNotice('Check your email and click the confirmation link, then sign in.');}).catch(err=>setError(err.message)).finally(()=>setBusy(false));}}>
       <label className="ks-field"><span>Email</span><input name="email" type="email" required autoComplete="email"/></label>
       <label className="ks-field"><span>Password{mode==='up'?' · at least 12 characters':''}</span><input name="password" type="password" required minLength={12} autoComplete={mode==='up'?'new-password':'current-password'}/></label>
       {error&&<p className="ks-error" role="alert">{error}</p>}{notice&&<p className="ks-ok" role="status">{notice}</p>}

@@ -231,6 +231,29 @@ case('r12-empire-controls', 'Controls contractor acquired by a holding company; 
      avoid=[('owns 14 mechanical contractors', "the parent's figures, not this company's")]),
 ])
 
+case('r13-switchyard-no-evidence', 'A directory result with no verified evidence about the target.',
+     'Switchyard Cooling Works', 'https://switchyard-cooling.example/', 'Newark', 'NJ', [
+  src('directory', 'https://gardenstate-trades.example/search/switchyard', 'Search results for Switchyard', [
+      'No verified directory entry for Switchyard Cooling Works.',
+      'Sponsored result: Switchyard Cold Storage, a warehouse operator in Syracuse, runs nine refrigerated warehouses.',
+      'Directory totals: 64 cooling and cold-storage providers across the Northeast.',
+  ], avoid=[('nine refrigerated warehouses', 'a similarly named company, not the target'),
+            ('64 cooling and cold-storage providers', 'the directory total, not a target figure')]),
+])
+
+case('r14-cinderbank-shared-brand', 'Two separate franchise operators share a brand; only the target facts count.',
+     'Cinderbank Air Edison', 'https://edison.cinderbank-air.example/', 'Edison', 'NJ', [
+  src('franchises', 'https://cinderbank-air.example/locations', 'Cinderbank Air operators', [
+      'Cinderbank Air Edison is operated independently by fictional owner Avery Quill.',
+      'The Edison shop handles commercial chiller maintenance for schools and libraries.',
+      'Cinderbank Air Albany is a separate franchise. Its own service team has 38 field technicians.',
+      'Cinderbank Air headquarters runs marketing and has 51 franchise operators nationwide.',
+  ], expect=[('ownership', 'operated independently by fictional owner Avery Quill'),
+             ('service_mix', 'commercial chiller maintenance for schools')],
+     avoid=[('38 field technicians', 'the separate Albany franchise'),
+            ('51 franchise operators nationwide', 'the network, not the Edison operator')]),
+])
+
 os.makedirs(OUT, exist_ok=True)
 for f in os.listdir(OUT):
     if f.endswith('.json'): os.remove(os.path.join(OUT, f))

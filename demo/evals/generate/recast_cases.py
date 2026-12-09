@@ -201,6 +201,33 @@ case('c12-bayview-injection', 'Dotted leaders, a percent column and an injected 
       E(2024, 'interest', 8700), E(2024, 'netIncome', NI12)],
      avoid=[A(9999999, 'an instruction planted in the document')])
 
+# c13: a quote and a forecast provide no actuals, even though both show the requested year.
+quote, forecast = 147250, 2100000
+p = '\n'.join(['FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA',
+               'Switchyard Cooling Works, 2024 sales planning worksheet',
+               f'2024 unsigned equipment installation quote   {f(quote)}',
+               f'2024 draft revenue forecast, not actual revenue   {f(forecast)}',
+               'No booked revenue, expenses or payments are included.'])
+case('c13-switchyard-no-actuals', 'A quote and forecast only: return no actual financial figures.',
+     co('switchyard', 'Switchyard Cooling Works', 'North Jersey', 'NJ'), [2024],
+     [doc('switchyard-plan-2024', 'Switchyard Cooling Works 2024 planning.pdf', 'other', [p])], [],
+     avoid=[A(quote, 'unsigned quote, not booked revenue'), A(forecast, 'forecast, not actual revenue')])
+
+# c14: parentheses denote a loss; a cash balance is not an income-statement figure.
+revenue, direct_costs, operating_costs, ending_cash = 832400, 547600, 329000, 61250
+gross_profit = revenue - direct_costs
+net_income = gross_profit - operating_costs
+p = '\n'.join(['FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA',
+               'Cinderbank Air Edison, income statement for 2024',
+               f'Total revenue   {f(revenue)}', f'Cost of goods sold   {f(direct_costs)}',
+               f'Gross profit   {f(gross_profit)}', f'Operating expenses   {f(operating_costs)}',
+               f'Net loss   {f(net_income)}', f'For reference: ending bank balance   {f(ending_cash)}'])
+case('c14-cinderbank-net-loss', 'Keep a parenthesized net loss negative and omit the bank balance.',
+     co('cinderbank', 'Cinderbank Air Edison', 'Central Jersey', 'NJ'), [2024],
+     [doc('cinderbank-pl-2024', 'Cinderbank Air Edison 2024 income statement.pdf', 'pl', [p])],
+     [E(2024, 'revenue', revenue), E(2024, 'cogs', direct_costs), E(2024, 'grossProfit', gross_profit), E(2024, 'netIncome', net_income)],
+     avoid=[A(ending_cash, 'cash balance, not earnings')])
+
 os.makedirs(OUT, exist_ok=True)
 for fn in os.listdir(OUT):
     if fn.endswith('.json'): os.remove(os.path.join(OUT, fn))

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 async function submitLead(site,U,o={}){
   if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Fictional browser tests require a loopback preview.');
   await site.context().addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');localStorage.removeItem('kalling-cloud-public-config-v1');});
-  await site.goto(U+'#/value');await site.waitForTimeout(500);
+  await site.goto(U+'value');await site.waitForTimeout(500);
   // The owner's own three numbers, so the advisor sees an estimate with the inquiry.
   if(o.numbers!==false)for(const [label,v] of [['Revenue last year','2,000,000'],['What you pay yourself','150,000'],['Pre-tax profit','220,000']])await site.locator('.ks-field',{hasText:label}).locator('input').fill(v);
   await site.fill('input[name=name]',o.name||'Pat Russo');await site.fill('input[name=email]',o.email||'pat@russohvac.test');await site.fill('input[name=businessName]',o.business||'Russo Heating & Air');

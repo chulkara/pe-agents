@@ -10,12 +10,12 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Fiction
   await ctx.addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});
   const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
   const as=async email=>p.evaluate(e=>e?localStorage.setItem('kalling-buyer-email',e):localStorage.removeItem('kalling-buyer-email'),email);
-  const signUp=async(email,name)=>{await as('');await p.goto(U+'#/account');await p.reload();await p.fill('input[name=email]',email);await p.getByRole('button',{name:'Continue'}).click();
+  const signUp=async(email,name)=>{await as('');await p.goto(U+'account');await p.reload();await p.fill('input[name=email]',email);await p.getByRole('button',{name:'Continue'}).click();
     await p.fill('input[name=name]',name);await p.selectOption('select[name=type]','Owner-operator');await p.selectOption('select[name=funds]','$500K to $1M');await p.fill('input[name=maxPrice]','3,000,000');
     await p.check('input[value="SBA 7(a) loan"]');await p.check('input[value="Central Jersey"]');await p.selectOption('select[name=timeline]','Ready now');
     await p.fill('textarea[name=experience]','Twelve years as an HVAC service manager in Middlesex County, EPA 608 certified.');
     await p.getByRole('button',{name:'Save profile'}).click();await p.waitForTimeout(600);};
-  await p.goto(U+'#/');await signUp('maria@buyer.test','Maria Lopez');await signUp('sam@buyer.test','Sam Lee');await as('');
+  await p.goto(U);await signUp('maria@buyer.test','Maria Lopez');await signUp('sam@buyer.test','Sam Lee');await as('');
 
   // The advisor has a draft listing with no workspace company.
   const number=await p.evaluate(async()=>{const {localBrokerStore}=await import('/lib/brokerStore.ts');const s=localBrokerStore({kind:'advisor',name:'Karan',canWrite:true});
@@ -37,17 +37,17 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Fiction
   await p.setViewportSize({width:1440,height:900});
 
   // Signed out: not in the list, and the page says it is not available.
-  await p.goto(U+'#/listings');await p.waitForSelector('.ks-plate');assert.ok(!(await p.innerText('main')).includes(number),'not listed for visitors');
-  await p.goto(U+'#/listings/'+number);await p.waitForSelector('text=Listing not available');
+  await p.goto(U+'listings');await p.waitForSelector('.ks-plate');assert.ok(!(await p.innerText('main')).includes(number),'not listed for visitors');
+  await p.goto(U+'listings/'+number);await p.waitForSelector('text=Listing not available');
   assert.match(await p.innerText('main'),/If Kalling shared a private listing with you, sign in with the email we wrote to\./);
   // Sam, not invited: same.
-  await as('sam@buyer.test');await p.goto(U+'#/listings');await p.reload();await p.waitForSelector('.ks-plate');assert.ok(!(await p.innerText('main')).includes(number),'not listed for Sam');
-  await p.goto(U+'#/listings/'+number);await p.waitForSelector('text=Listing not available');
+  await as('sam@buyer.test');await p.goto(U+'listings');await p.reload();await p.waitForSelector('.ks-plate');assert.ok(!(await p.innerText('main')).includes(number),'not listed for Sam');
+  await p.goto(U+'listings/'+number);await p.waitForSelector('text=Listing not available');
   // Maria, invited: listed with a Private tag, and the page asks her to keep it to herself.
-  await as('maria@buyer.test');await p.goto(U+'#/listings');await p.reload();await p.waitForSelector('.ks-plate');
+  await as('maria@buyer.test');await p.goto(U+'listings');await p.reload();await p.waitForSelector('.ks-plate');
   const plate=p.locator('.ks-plate',{hasText:'Residential HVAC service company with steady maintenance base'});
   await plate.getByText('Private',{exact:true}).waitFor();
-  await p.goto(U+'#/listings/'+number);await p.waitForSelector('.ks-private-note');
+  await p.goto(U+'listings/'+number);await p.waitForSelector('.ks-private-note');
   assert.equal(await p.innerText('.ks-private-note'),'Shared with you privately. This listing is not on the public site, so please keep it to yourself.');
   await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390,'the private listing page fits a phone');await shot(p,'private-buyer-390');

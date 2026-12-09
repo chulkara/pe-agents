@@ -10,7 +10,7 @@ const format=process.argv[2]==='A4'?'A4':'Letter',out=process.argv[3]||`kalling-
 if(!['127.0.0.1','localhost'].includes(new URL(BASE).hostname)&&!new URL(BASE).hostname.endsWith('kalling.co'))throw Error('Use the local site or kalling.co.');
 const b=await chromium.launch();
 try{
-  const p=await b.newPage();await p.goto(BASE+'#/guide');await p.waitForSelector('.ks-guide-table');
+  const p=await b.newPage();await p.goto(new URL('guide',BASE).href);await p.waitForSelector('.ks-guide-table');
   await p.evaluate(()=>document.fonts.ready);
   await p.waitForFunction(()=>{const i=document.querySelector('.ks-guide-cover-photo');return i&&i.complete&&i.naturalWidth>0;});
   await p.emulateMedia({media:'print'});

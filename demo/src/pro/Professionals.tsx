@@ -1,3 +1,4 @@
+import {href} from '../../lib/publicRoutes';
 import {useCallback,useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import {localProfessionalStore,cloudProfessionalStore,type ProfessionalStore,type PartyView,type ProHome} from '../../lib/professionalStore';
 import {useSession} from '../site/BrokerSite';
@@ -6,7 +7,7 @@ import {watermarkPdf} from '../../lib/pdf';
 import './pro.css';
 
 const day=(s:string)=>new Date(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-const inviteLink=(token:string)=>location.origin+location.pathname+'#/professional?token='+token;
+const inviteLink=(token:string)=>location.origin+href('/professional#token='+encodeURIComponent(token));
 const key=(d:{source:string;id:string})=>d.source+':'+d.id;
 
 /** The seller's or buyer's own CPA and attorney: who they are, what each may open, and when they opened it. */
@@ -66,7 +67,7 @@ export function ProfessionalPortal({token,demo,client,makeStore}:{token:string;d
   const [email,setEmail]=useState(()=>{try{return demo?sessionStorage.getItem(SKEY)||'':'';}catch{return '';}}),[error,setError]=useState(''),[busy,setBusy]=useState(false),[home,setHome]=useState<ProHome|null>(null),[open,setOpen]=useState<{name:string;mime:string;bytes:ArrayBuffer}|null>(null),[mode,setMode]=useState<'in'|'up'>('in'),[notice,setNotice]=useState('');
   useEffect(()=>{if(!demo&&client)void client.auth.getUser().then(({data})=>{if(data.user?.email_confirmed_at)setEmail(data.user.email||'');});},[demo,client]);
   const store=useMemo(()=>email?makeStore(email):null,[email,makeStore]);
-  const load=useCallback(async()=>{if(!store)return;try{if(token){await store.accept(token).catch(e=>{if(!/was used/.test((e as Error).message))throw e;});history.replaceState(null,'','#/professional');}setHome(await store.home());}catch(e){setError((e as Error).message);setHome([]);}},[store,token]);
+  const load=useCallback(async()=>{if(!store)return;try{if(token){await store.accept(token).catch(e=>{if(!/was used/.test((e as Error).message))throw e;});history.replaceState(null,'',href('/professional'));}setHome(await store.home());}catch(e){setError((e as Error).message);setHome([]);}},[store,token]);
   useEffect(()=>{void load();},[load]);
   async function signIn(e:FormEvent<HTMLFormElement>){e.preventDefault();const d=new FormData(e.currentTarget),em=String(d.get('email')).trim().toLowerCase();setError('');setBusy(true);
     try{if(demo){try{sessionStorage.setItem(SKEY,em);}catch{/* private window */}setEmail(em);}
@@ -120,7 +121,7 @@ function DocPages({doc}:{doc:{name:string;mime:string;bytes:ArrayBuffer}}){
     void (async()=>{try{
       if(/^image\//.test(doc.mime)){const img=document.createElement('img');img.alt=doc.name;img.src=URL.createObjectURL(new Blob([doc.bytes],{type:doc.mime}));el.append(img);setState('ready');return;}
       if(doc.mime!=='application/pdf'){setState('unsupported');return;}
-      const pdfjs=await import('pdfjs-dist');pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',document.baseURI).href;
+      const pdfjs=await import('pdfjs-dist');pdfjs.GlobalWorkerOptions.workerSrc=href('/pdf.worker.min.mjs');
       const pdf=await pdfjs.getDocument({data:new Uint8Array(doc.bytes.slice(0))}).promise,dpr=Math.min(2,devicePixelRatio||1);
       for(let n=1;n<=Math.min(pdf.numPages,200)&&live;n++){const pg=await pdf.getPage(n),base=pg.getViewport({scale:1}),fit=Math.min(1.6,(el.clientWidth-16)/base.width),vp=pg.getViewport({scale:fit*dpr}),c=document.createElement('canvas');
         c.width=vp.width;c.height=vp.height;c.style.width=vp.width/dpr+'px';c.setAttribute('aria-label',`Page ${n} of ${pdf.numPages}`);el.append(c);await pg.render({canvasContext:c.getContext('2d')!,viewport:vp,canvas:c} as never).promise;if(n===1&&live)setState('ready');}

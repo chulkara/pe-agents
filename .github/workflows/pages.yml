@@ -35,6 +35,8 @@ jobs:
         run: npm run build
       - name: Install browser for fictional workflow checks
         run: npx playwright install --with-deps chromium
+      - name: Check direct public URLs in the GitHub Pages build
+        run: npm run e2e:paths
       - name: Start the fictional test server
         id: fixture_server
         run: |

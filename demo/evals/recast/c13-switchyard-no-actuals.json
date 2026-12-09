@@ -1,0 +1,39 @@
+{
+  "id": "c13-switchyard-no-actuals",
+  "about": "A quote and forecast only: return no actual financial figures.",
+  "company": {
+    "id": "switchyard",
+    "name": "Switchyard Cooling Works",
+    "region": "North Jersey",
+    "state": "NJ",
+    "industry": "HVAC"
+  },
+  "years": [
+    2024
+  ],
+  "documents": [
+    {
+      "fileId": "switchyard-plan-2024",
+      "name": "Switchyard Cooling Works 2024 planning.pdf",
+      "kind": "other",
+      "pages": [
+        {
+          "page": 1,
+          "text": "FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA\nSwitchyard Cooling Works, 2024 sales planning worksheet\n2024 unsigned equipment installation quote   147,250\n2024 draft revenue forecast, not actual revenue   2,100,000\nNo booked revenue, expenses or payments are included."
+        }
+      ]
+    }
+  ],
+  "expect": [],
+  "allow": [],
+  "avoid": [
+    {
+      "amount": 147250,
+      "why": "unsigned quote, not booked revenue"
+    },
+    {
+      "amount": 2100000,
+      "why": "forecast, not actual revenue"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 // Reads text out of the owner's documents in the browser, page by page, so drafts can cite
 // a file and a page. Nothing leaves the browser here. Scanned files are flagged, not guessed.
+import {href} from './publicRoutes.ts';
 import {unzipSync,strFromU8} from 'fflate';
 
 export const EXTRACTOR_VERSION='kalling-extract-1';
@@ -9,7 +10,7 @@ type PdfJs={getDocument(o:{data:Uint8Array}):{promise:Promise<{numPages:number;g
 export type Loaders={pdf?:()=>Promise<PdfJs>};
 const MAX_PAGES=60,MAX_CHARS=400000;
 
-async function defaultPdf():Promise<PdfJs>{const pdfjs=await import('pdfjs-dist');if(typeof document!=='undefined')pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',document.baseURI).href;return pdfjs as unknown as PdfJs;}
+async function defaultPdf():Promise<PdfJs>{const pdfjs=await import('pdfjs-dist');if(typeof document!=='undefined')pdfjs.GlobalWorkerOptions.workerSrc=href('/pdf.worker.min.mjs');return pdfjs as unknown as PdfJs;}
 export async function hashText(s:string){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');}
 const xmlText=(s:string)=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(+n)).replace(/&amp;/g,'&');
 

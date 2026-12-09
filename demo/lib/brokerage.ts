@@ -1,4 +1,5 @@
 import {validateTerms,shareOffer,acceptOffer,type OfferTerms} from './offerVersions.ts';
+import {roundClosed,roundClosedMessage} from './offerRounds.ts';
 import {checkTeaser,blocking} from './anonymity.ts';
 // Kalling brokerage: sell-side marketplace for NJ/NY HVAC companies.
 // Public visitors see anonymized teasers. Registered buyers sign a listing NDA and request
@@ -34,7 +35,7 @@ export type BuyerCheck={buyerId:string;funds:FundsCheck;note:string;checkedAt:st
 /** Private listings are shown only to buyers Kalling invites, never in the public list, search or alerts. */
 export type Visibility='Public'|'Private';
 export type ListingInvite={listingId:string;buyerId:string;invitedAt:string;invitedBy:string};
-export type BrokerDb={invites?:ListingInvite[];listings:Listing[];buyers:Buyer[];access:AccessRequest[];offers:Offer[];questions:Question[];leads:Lead[];checks?:BuyerCheck[]}&import('./buyerVerification.ts').VerificationData&import('./listingAlerts.ts').AlertData&import('./offerVersions.ts').OfferVersionData&import('./lenderPreparation.ts').LenderData&import('./transactions.ts').ExecutionData;
+export type BrokerDb={rounds?:import('./offerRounds.ts').OfferRound[];invites?:ListingInvite[];listings:Listing[];buyers:Buyer[];access:AccessRequest[];offers:Offer[];questions:Question[];leads:Lead[];checks?:BuyerCheck[]}&import('./buyerVerification.ts').VerificationData&import('./listingAlerts.ts').AlertData&import('./offerVersions.ts').OfferVersionData&import('./lenderPreparation.ts').LenderData&import('./transactions.ts').ExecutionData;
 export type Viewer={kind:'public'}|{kind:'buyer';email:string}|{kind:'advisor';name:string;canWrite:boolean};
 
 export const ndaVersion='kalling-listing-nda-2026-11';
@@ -185,6 +186,7 @@ export function askQuestion(db:BrokerDb,v:Viewer,listingId:string,body:string,bu
 }
 export function submitOffer(db:BrokerDb,v:Viewer,listingId:string,o:OfferTerms):BrokerDb{
   const b=approved(db,v,listingId);const l=db.listings.find(x=>x.id===listingId)!;need(['Live','Under LOI'].includes(l.status),'This listing is not accepting offers.');
+  need(!roundClosed(db,listingId),roundClosedMessage);
   o=validateTerms(o);
   need(o.closeDays>=14&&o.closeDays<=365,'Choose a closing timeline between 14 and 365 days.');
   const id=uid(),at=now();return {...db,offers:[...db.offers,{id,listingId,buyerId:b.id,...o,status:'Submitted',advisorNote:'',createdAt:at,updatedAt:at,currentVersion:1}],offerVersions:[...(db.offerVersions||[]),{id:uid(),offerId:id,version:1,terms:o,createdAt:at,legacy:false}]};

@@ -35,20 +35,20 @@ async function phoneCheck(page,where,{shot}={}){
     // 1. The free valuation, on a phone.
     const site=await ctx.newPage();watch(site,'site');await site.setViewportSize(PHONE);
     await site.context().addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});
-    await site.goto(U+'#/value');await site.waitForSelector('.ks-page-head');
+    await site.goto(U+'value');await site.waitForSelector('.ks-page-head');
     assert.match(await site.locator('.ks-page-head').innerText(),/Start with three numbers from last year/);
     assert.doesNotMatch(await site.locator('.ks-page-head').innerText(),/typical company/,'no typical-company figures stand in for the owner');
     assert.match(await site.locator('.ks-value-result').innerText(),/Enter your numbers[\s\S]*Add revenue last year, what you pay yourself and pre-tax profit to see it/);
-    await site.goto(U+'#/value?revenue=3000000&earnings=600000&service=40');await site.waitForSelector('.ks-page-head');
+    await site.goto(U+'value?revenue=3000000&earnings=600000&service=40');await site.waitForSelector('.ks-page-head');
     assert.match(await site.locator('.ks-page-head').innerText(),/Your answers from the home page are filled in/,'carried-over answers are the owner\'s');
     // Opened while the valuation page was already showing the typical company: the inputs follow the link (Codex review 5).
     {const v0=(await site.locator('.ks-field input').evaluateAll(xs=>xs.slice(0,3).map(x=>Number(x.value.replace(/,/g,'')))));
      assert.equal(v0[0],3000000,'revenue follows the earnings-only link');assert.equal(v0[1]+v0[2],600000,'owner pay plus profit equals the linked earnings');}
     // Follow a second link while the page is open: the inputs must change to match it (Codex review of #36).
-    await site.goto(U+'#/value?revenue=4100000&ownerPay=140000&netProfit=455000&service=40');await site.waitForTimeout(300);
+    await site.goto(U+'value?revenue=4100000&ownerPay=140000&netProfit=455000&service=40');await site.waitForTimeout(300);
     const vals=await site.locator('.ks-field input').evaluateAll(xs=>xs.map(x=>x.value));
     assert.ok(vals.includes('4,100,000'),'revenue follows the new link');assert.ok(vals.includes('455,000'),'profit follows the new link');assert.ok(vals.includes('140,000'),'owner pay follows the new link');
-    await site.goto(U+'#/value');await site.waitForSelector('.ks-page-head');
+    await site.goto(U+'value');await site.waitForSelector('.ks-page-head');
     assert.equal(await site.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'valuation scrolls sideways');
     if(OUT)await site.screenshot({path:OUT+'/1-valuation-390.png',fullPage:true});
     await H.submitLead(site,U);assert.match(await site.locator('body').innerText(),/An advisor will email you within one business day to talk through your numbers/);step(1,'free valuation on a phone, with what happens next');
@@ -82,7 +82,7 @@ async function phoneCheck(page,where,{shot}={}){
     await phoneCheck(owner,'requests open',{shot:'3-requests-390'});step(3,'requests open; empty sections hidden; forms folded; choose-files button');
 
     // 5. The sample portal, mid-sale, on a phone: buyers in plain words.
-    const sample=await ctx.newPage();watch(sample,'sample');await sample.setViewportSize(PHONE);await sample.goto(U+'#sample');await sample.waitForSelector('.portal-buyers');
+    const sample=await ctx.newPage();watch(sample,'sample');await sample.setViewportSize(PHONE);await sample.goto(U+'sample');await sample.waitForSelector('.portal-buyers');
     const buyers=await sample.locator('#portal-buyers').innerText();
     assert.match(buyers,/Signed confidentiality agreement/);assert.match(buyers,/Reviewing your information/);assert.match(buyers,/Financing not checked yet/);
     await phoneCheck(sample,'sample portal',{shot:'4-sample-390'});step(4,'sample portal mid-sale: buyer stages and checks in plain words');

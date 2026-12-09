@@ -8,7 +8,7 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Fiction
   const ctx=await b.newContext({...devices['iPhone 13']});
   await ctx.addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});
   const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(U+'#/value');await p.waitForSelector('.ks-value-form');
+  await p.goto(U+'value');await p.waitForSelector('.ks-value-form');
   const revenue=p.locator('.ks-field',{hasText:'Revenue last year'}).locator('input');
   const gauge=async()=>p.locator('.ks-value-result .ks-gauge').getAttribute('aria-label');
   const before=await gauge();

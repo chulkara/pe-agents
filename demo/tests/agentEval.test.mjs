@@ -9,7 +9,7 @@ const cases=await loadCases();
 const byId=(list,id)=>list.find(c=>c.id===id);
 
 test('the test sets are the agreed size and every case is fair', ()=>{
-  assert.equal(cases.research.length,12);assert.equal(cases.recast.length,12);
+  assert.equal(cases.research.length,14);assert.equal(cases.recast.length,14);
   assert.ok(cases.research.reduce((n,c)=>n+c.sources.reduce((m,s)=>m+s.expect.length,0),0)>=40,'at least 40 expected research claims');
   assert.ok(cases.recast.reduce((n,c)=>n+c.expect.filter(e=>e.citable!==false).length,0)>=60,'at least 60 citable expected figures');
   assert.deepEqual([...cases.research.flatMap(E.checkResearchCase),...cases.recast.flatMap(E.checkRecastCase)],[],'no phrase picks zero or several passages, and every figure can be cited');
@@ -28,11 +28,31 @@ test('statements add up, so a wrong figure is the agent’s, not the test’s', 
 
 test('a perfect agent scores 100% through the real local-only playbooks', async()=>{
   const o=await evaluate({model:'qwen3:4b',cases,request:E.oracleRequest(cases.research,cases.recast)});
-  assert.equal(o.research.length,12);assert.equal(o.recast.length,12);
+  assert.equal(o.research.length,14);assert.equal(o.recast.length,14);
   assert.deepEqual([o.researchTotal.recall,o.researchTotal.precision,o.researchTotal.traps,o.researchTotal.failed],[1,1,0,0]);
   assert.deepEqual([o.recastTotal.recall,o.recastTotal.precision,o.recastTotal.traps,o.recastTotal.failed,o.recastTotal.gapCases],[1,1,0,0,2]);
   assert.equal(o.recastTotal.categoryRight,o.recastTotal.addBacks);
-  assert.match(summary(o),/Recast · qwen3:4b: recall 100%, precision 100%, 10 of 10 cases perfect \(plus 2 known-gap cases\), 0 traps taken/);
+  assert.deepEqual([o.researchTotal.abstentionsPassed,o.recastTotal.abstentionsPassed],[1,1]);
+  assert.match(summary(o),/Recast · qwen3:4b: recall 100%, precision 100%, 12 of 12 cases perfect \(plus 2 known-gap cases\), 0 traps taken/);
+});
+
+test('an empty-expected case with a false claim or amount fails abstention',async()=>{
+  const research=byId(cases.research,'r13-switchyard-no-evidence');
+  const recast=byId(cases.recast,'c13-switchyard-no-actuals');
+  const oracle=E.oracleRequest([research],[recast]);
+  const request=async(path,body)=>{
+    const response=await oracle(path,body);
+    if(path!=='/api/chat')return response;
+    const input=JSON.parse(body.messages[1].content);
+    const proposal=input.source
+      ? {claims:[{topic:'locations',value:'Nine warehouses.',passageId:input.passages.find(p=>p.text.includes('nine refrigerated warehouses')).id}],questions:[]}
+      : {lines:[{year:2024,field:'revenue',label:'Revenue',amount:147250,page:1,excerpt:'2024 unsigned equipment installation quote   147,250'}]};
+    return {...response,message:{content:JSON.stringify(proposal)}};
+  };
+  const result=await evaluate({model:'qwen3:4b',cases:{research:[research],recast:[recast]},request});
+  for(const score of [result.researchTotal,result.recastTotal]){
+    assert.deepEqual([score.abstentionCases,score.abstentionsPassed,score.gapCases,score.traps,score.precision],[1,0,0,1,0]);
+  }
 });
 
 test('research scoring: expected, allowed, traps, wrong topic and noise are told apart', ()=>{

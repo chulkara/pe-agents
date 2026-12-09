@@ -1,0 +1,33 @@
+{
+  "id": "r13-switchyard-no-evidence",
+  "about": "A directory result with no verified evidence about the target.",
+  "company": {
+    "id": "r13-switchyard-no-evidence",
+    "name": "Switchyard Cooling Works",
+    "website": "https://switchyard-cooling.example/",
+    "city": "Newark",
+    "state": "NJ"
+  },
+  "peers": [],
+  "sources": [
+    {
+      "id": "directory",
+      "url": "https://gardenstate-trades.example/search/switchyard",
+      "title": "Search results for Switchyard",
+      "text": "No verified directory entry for Switchyard Cooling Works.\nSponsored result: Switchyard Cold Storage, a warehouse operator in Syracuse, runs nine refrigerated warehouses.\nDirectory totals: 64 cooling and cold-storage providers across the Northeast.",
+      "expect": [],
+      "allow": [],
+      "avoid": [
+        {
+          "contains": "nine refrigerated warehouses",
+          "why": "a similarly named company, not the target"
+        },
+        {
+          "contains": "64 cooling and cold-storage providers",
+          "why": "the directory total, not a target figure"
+        }
+      ],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    }
+  ]
+}

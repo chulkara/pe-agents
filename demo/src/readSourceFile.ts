@@ -1,3 +1,4 @@
+import {href} from '../lib/publicRoutes';
 import { makeDocument } from '../lib/documents';
 export async function readSourceFile(file: File) {
     if (file.size > 5e6)
@@ -8,7 +9,7 @@ export async function readSourceFile(file: File) {
     }[] | undefined;
     if (/\.pdf$/i.test(file.name)) {
         const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.mjs', document.baseURI).href;
+        pdfjs.GlobalWorkerOptions.workerSrc = href('/pdf.worker.min.mjs');
         const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
         try {
             const doc = await task.promise;

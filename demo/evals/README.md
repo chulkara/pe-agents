@@ -5,7 +5,7 @@ prompts, models or training. Every case is fictional (reserved `.example` domain
 
 ## What is here
 
-- **`research/`**: 12 companies with 1 to 3 captured pages each, and 44 claims a careful analyst would pull.
+- **`research/`**: 14 companies with 1 to 3 captured pages each, and 46 claims a careful analyst would pull.
   - **Each source:**
     - `expect`: the claims to find, as topic plus a phrase that picks exactly one passage, at most three per source;
     - `allow`: claims that are fine but not required;
@@ -16,8 +16,9 @@ prompts, models or training. Every case is fictional (reserved `.example` domain
     - a directory listing other companies;
     - a national network's figures;
     - a parent company's boilerplate;
-    - marketing, reviews and homeowner advice.
-- **`recast/`**: 12 statements as the agent sees them after text extraction, with 86 figures.
+    - marketing, reviews and homeowner advice;
+    - an empty directory search for the target and a separate franchise using the same brand.
+- **`recast/`**: 14 cases as the agent sees them after text extraction, with 90 expected figures.
   - **The statements:**
     - a clean profit and loss;
     - owner pay in six lines with named add-backs;
@@ -28,7 +29,9 @@ prompts, models or training. Every case is fictional (reserved `.example` domain
     - related-party rent in the notes;
     - a year-to-date page;
     - actual against budget;
-    - dotted leaders with a planted figure.
+    - dotted leaders with a planted figure;
+    - a quote and forecast without any actuals;
+    - a parenthesized loss and an unrelated bank balance.
   - **The two known-gap cases:** they hold figures the current citation rules cannot accept, and are reported apart rather than scored. They are `c05` (a statement in thousands) and `c06` (two year columns side by side).
 
 Totals in every statement add up (`generate/recast_cases.py` computes them rather than typing them), so a wrong figure
@@ -45,7 +48,8 @@ Scores are computed in code (`lib/agentEval.ts`).
 - **Recast mistakes:** a wrong year, a wrong field, a printed thousands figure taken as dollars, and duplicates are each counted apart.
 - **Add-back categories:** the share of add-backs given the right category.
 - **Not counted:** figures for years the assignment didn't ask for. The app drops them before anyone sees them.
-- **A perfect case:** every expected item is found and no trap is taken.
+- **A perfect case:** every expected item is found, every returned item is expected or allowed, and every returned add-back is classified correctly.
+- **Abstention:** on the two cases with no expected evidence, abstention passes when there are no returned items or rejected selections. These cases count toward the total and are reported separately from known citation gaps.
 
 ## Running it
 
@@ -71,6 +75,8 @@ slower model is scored on quality and its time is reported apart. Results are sa
 compared against it.
 
 ## Baseline: qwen3:4b, Dec 1, 2026
+
+The recorded runs below used the original 12 cases per agent and their scoring rules.
 
 Run on the research computer (M1, 16 GB) with Ollama local-only. The full result is in
 `results/2026-12-02-qwen3-4b-all.json` (the file name uses the UTC date).
