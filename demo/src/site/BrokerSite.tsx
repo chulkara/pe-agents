@@ -13,6 +13,7 @@ import {UnsubscribeAlerts} from '../buyer/Alerts';
 import {HomePage,SellPage} from './Pages';
 import {SaleGuide} from './SaleGuide';
 import {ResourcesPage} from './Resources';
+import {ArticlePage} from './Article';
 import {ValuePage} from './Valuation';
 import {ListingsPage,ListingPage,AccountPage} from './Market';
 import {BuyPage} from './Buy';
@@ -46,6 +47,7 @@ export default function BrokerSite(){
   else if(a==='unsubscribe')page=<UnsubscribeAlerts store={store.alerts} token={route.query.get('token')||''}/>;
   else if(a==='sell')page=<SellPage/>;
   else if(a==='guide')page=<SaleGuide/>;
+  else if(a==='resources'&&b)page=<ArticlePage slug={b}/>;
   else if(a==='resources')page=<ResourcesPage route={route}/>;
   // A new link (new carried-over answers) starts a fresh page, so the inputs always match what it says.
   else if(a==='value')page=<ValuePage key={route.query.toString()}/>;

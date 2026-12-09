@@ -361,3 +361,27 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-resource-labels button{font:inherit;font-size:15px;padding:8px 16px;border-radius:999px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
 .ks-resource-labels button[aria-pressed=true]{background:var(--ink);color:#fff}
 .ks-resource-labels button:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+/* Articles under Resources: one reading column, tables that scroll sideways on a phone instead of the page. */
+.ks-article-head{padding:64px 0 32px;max-width:760px;display:grid;gap:14px}
+.ks-article-head h1{font-size:clamp(34px,5vw,56px);line-height:1.04;letter-spacing:-.035em;font-weight:400;margin:0}
+.ks-article-meta{font-size:15px;color:var(--ink3);margin:0}.ks-article-meta a{color:inherit}
+.ks-article-dek{font-size:20px;line-height:1.45;margin:0;max-width:60ch}
+.ks-article-draft{margin:0;padding:10px 14px;border-radius:10px;background:#fff3d6;border:1px solid #e7c46c;font-size:15px}
+.ks-article-body{max-width:760px;display:grid;grid-template-columns:minmax(0,1fr);gap:40px;padding-bottom:96px;border-top:1px solid var(--ink);padding-top:40px}
+.ks-article-body h2{font-size:28px;font-weight:400;letter-spacing:-.02em;margin:0 0 14px}
+.ks-article-body p,.ks-article-body li{font-size:17px;line-height:1.65;max-width:68ch}
+.ks-article-body p{margin:0 0 14px}.ks-article-body ol,.ks-article-body ul{margin:0 0 14px;padding-left:22px;display:grid;gap:8px}
+.ks-article-body a{color:var(--purple)}
+.ks-article-table{overflow-x:auto;margin:4px 0 18px;-webkit-overflow-scrolling:touch}
+.ks-article-table table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px;line-height:1.5}
+.ks-article-table th,.ks-article-table td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid rgba(0,0,0,.14)}
+.ks-article-table thead th{font-weight:500;font-size:14px;color:var(--ink3);border-bottom-color:var(--ink)}
+.ks-article-table tbody th{font-weight:500}
+.ks-article-sources ol{font-size:15px}.ks-article-sources li{font-size:15px}
+.ks-article-next{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:24px;border-radius:16px;background:var(--mist)}
+.ks-article-next p{margin:0;font-size:18px}
+.ks-article-body>*{min-width:0}
+:root .ks .ks-article-body h2{font-size:28px;font-weight:400;letter-spacing:-.02em;line-height:1.15}
+.ks .ks-article-table th,.ks .ks-article-table td{white-space:normal;font-size:15px;line-height:1.5}
+.ks .ks-article-table thead th{font-size:14px}
+.ks .ks-article-table td{min-width:180px}.ks .ks-article-table tbody th{min-width:130px}
