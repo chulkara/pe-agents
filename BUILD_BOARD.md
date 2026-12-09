@@ -42,6 +42,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 37 | Resources page: every guide and tool for owners and buyers in one place | Claude | `claude/resources-20261206` | In review | #77 | Codex | Karan, Dec 6: the blog and guides idea, named Resources; no database change |
 | 38 | Resource labels: Guides, Tools, then Insights, News, Articles, Podcasts as they are added | Claude | `claude/resources-labels-20261206` | In review | #78 | Codex | Karan, Dec 6; no database change |
 | 39 | Article pages under Resources; drafts preview locally only until Karan approves | Claude | `claude/article-pages-20261206` | In review | #79 | Codex | Karan, Dec 6; stacked on #78; no database change |
+| 40 | Seller's first ten minutes: three numbers first, only the owner's own answers count, estimate in view on a phone, signed letter folds away | Claude | `claude/first-ten-minutes-20261207` | In review | #80 | Codex | Karan, Dec 7: items 1, 2, 3 and 6 of the seller friction audit; stacked on #72; no database change |
 
 Shipped from this board: Monday polish (#29), Polish sprint: one owner path, flawless on a phone (#36, #39, #40, #41; database updates applied Nov 28), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, database update confirmed Nov 28). Next for sourcing: real license data. See the master document.
 

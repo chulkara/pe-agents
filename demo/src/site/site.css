@@ -166,6 +166,25 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-adjust small,.ks-ready small{grid-column:1/-1;color:var(--ink2);font-size:13px;line-height:1.5}
 .ks-meter{display:flex;gap:4px}.ks-meter i{width:12px;height:12px;border-radius:50%;border:1px solid var(--ink)}.ks-meter i.on{background:var(--ink)}
 .ks-value-result .ks-gauge strong{font-size:52px}
+.ks-value-form>fieldset:first-child{margin-bottom:28px}
+.ks-refine{margin:0 0 40px;border-top:1px solid var(--ink)}
+.ks-refine>summary{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:baseline;padding:18px 0;cursor:pointer;list-style:none}
+.ks-refine>summary::-webkit-details-marker{display:none}
+.ks-refine>summary span{font-size:30px;letter-spacing:-.035em}
+.ks-refine>summary::after{content:'↓';grid-row:1;grid-column:2;font-size:18px;color:var(--ink2);transition:transform .2s}.ks-refine[open]>summary::after{transform:rotate(180deg)}
+.ks-refine>summary small{grid-column:1/-1;font-size:14px;color:var(--ink2)}
+.ks-refine>summary:focus-visible{outline:2px solid var(--purple);outline-offset:4px}
+.ks-refine fieldset{margin-bottom:28px}.ks-refine legend{font-size:20px;border-top:1px solid var(--line)}
+.ks-value-sticky{display:none}
+@media (max-width:1100px){
+  .ks-value-sticky{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:30;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:999px;box-shadow:0 0 0 1px rgba(10,10,10,.06),0 10px 30px rgba(15,15,72,.18);padding:8px 8px 8px 20px;transform:translateY(16px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+  .ks-value-sticky[data-show=true]{opacity:1;transform:none;pointer-events:auto}
+  .ks .ks-value-sticky .ks-btn{width:auto;flex:none;min-height:44px;padding:0 18px}
+  .ks-value-sticky-est{all:unset;cursor:pointer;display:grid;gap:1px;min-width:0}
+  .ks-value-sticky-est span{font-size:12px;color:var(--ink2)}.ks-value-sticky-est strong{font-size:18px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ks-value-sticky-est:focus-visible{outline:2px solid var(--purple);outline-offset:4px;border-radius:8px}
+}
+@media (prefers-reduced-motion:reduce){.ks-value-sticky{transition:none}}
 .ks-review{padding:96px 0 120px}
 .ks-review-form,.ks-thanks{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:64px;padding-top:28px;border-top:1px solid var(--ink)}
 .ks-review-form p,.ks-thanks p{color:var(--ink2);margin-top:16px;max-width:30em}
@@ -252,10 +271,12 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-door-title{max-width:11ch}
 
 /* Secondary face: interface text */
-.ks-nav a,.ks-pill,.ks-btn,.ks-menu,.ks-link,.ks-field,.ks input,.ks select,.ks textarea,.ks-check,.ks-seg,.ks-chips,.ks-door-who,.ks-door-foot,.ks-plate-top,.ks-tag,.ks-plate-data,.ks-plate-foot,.ks-gauge-label,.ks-gauge-sub,.ks-scale-ticks,.ks-quick label,.ks-count,.ks-acc-time,.ks-hero-meta ul,.ks-footer h2,.ks-legal,.ks-demo-bar,.ks-fine,.ks-back,.ks-listing-title>p:first-child,.ks-listing-numbers dt,.ks-specs,.ks-portal-mock b,.ks-offers,.ks-adjust,.ks-ready,.ks-value-band,.ks-compare-row p span,.ks-plate-price span{font-family:var(--f2)}
+.ks-nav a,.ks-pill,.ks-btn,.ks-menu,.ks-link,.ks-field,.ks input,.ks select,.ks textarea,.ks-check,.ks-seg,.ks-chips,.ks-door-who,.ks-door-foot,.ks-plate-top,.ks-tag,.ks-plate-data,.ks-plate-foot,.ks-gauge-label,.ks-gauge-sub,.ks-scale-ticks,.ks-quick label,.ks-count,.ks-acc-time,.ks-hero-meta ul,.ks-footer h2,.ks-legal,.ks-demo-bar,.ks-fine,.ks-back,.ks-listing-title>p:first-child,.ks-listing-numbers dt,.ks-specs,.ks-portal-mock b,.ks-offers,.ks-adjust,.ks-ready,.ks-value-band,.ks-compare-row p span,.ks-plate-price span,.ks-refine>summary small,.ks-value-sticky{font-family:var(--f2)}
 /* Tertiary face: large figures and the wordmark */
 .ks-big,.ks-plate-price,.ks-gauge strong,.ks-listing-numbers dd{font-family:var(--f3);font-weight:400}
 .ks-big,.ks-plate-price,.ks-gauge strong,.ks-listing-numbers dd{letter-spacing:-.02em}
+/* No figure yet: the words are a prompt, set in the display face, not the money face. */
+.ks .ks-gauge strong.ks-gauge-empty,.ks .ks-value-result .ks-gauge strong.ks-gauge-empty{font-family:var(--f1);font-weight:500;letter-spacing:-.04em;font-size:36px}
 .ks-wordmark{letter-spacing:-.03em;line-height:.82}
 .ks-acc-n{font-size:20px}
 

@@ -14,6 +14,8 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Fiction
   const before=await gauge();
   await revenue.fill('2.6 million');await p.getByText('Reads as $2,600,000').waitFor();
   const profit=p.locator('.ks-field',{hasText:'Pre-tax profit'}).locator('input');await profit.fill('350k');await p.getByText('Reads as $350,000').waitFor();
+  assert.equal(await gauge(),before,'no estimate until owner pay is in too');
+  await p.locator('.ks-field',{hasText:'What you pay yourself'}).locator('input').fill('120000');
   assert.notEqual(await gauge(),before,'the estimate follows the amounts');await profit.blur();assert.equal(await profit.inputValue(),'350,000');
   await revenue.blur();assert.equal(await revenue.inputValue(),'2,600,000','shown with commas after leaving the field');
   await revenue.fill('2,6');await p.getByText('Enter an amount like 2,500,000 or $2.5 million.').waitFor();

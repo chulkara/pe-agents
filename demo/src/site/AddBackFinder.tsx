@@ -1,11 +1,11 @@
 import {useMemo,useState} from 'react';
-import {money,type HvacInputs} from '../../lib/hvacValuation';
+import {money,type HvacInputs,type OptionalAnswer} from '../../lib/hvacValuation';
 import {addBackCategories,addBackImpact,noAddBacks,type AddBackKey,type AddBackValues} from '../../lib/addBacks';
 
 /** Lets an owner see what documented personal or one-time costs would add to the estimate, then fold them in. */
-export function AddBackFinder({inputs,onApply}:{inputs:HvacInputs;onApply:(total:number)=>void}){
+export function AddBackFinder({inputs,onApply,unanswered=[]}:{inputs:HvacInputs;onApply:(total:number)=>void;unanswered?:readonly OptionalAnswer[]}){
   const [vals,setVals]=useState<AddBackValues>(noAddBacks);
-  const r=useMemo(()=>{try{return addBackImpact(inputs,vals);}catch{return null;}},[inputs,vals]);
+  const r=useMemo(()=>{try{return addBackImpact(inputs,vals,unanswered);}catch{return null;}},[inputs,vals,unanswered]);
   if(!r)return null;
   const set=(k:AddBackKey)=>(e:React.ChangeEvent<HTMLInputElement>)=>setVals(v=>({...v,[k]:Number(e.target.value)}));
   return <section className="ks-addbacks" aria-label="Find add-backs">
