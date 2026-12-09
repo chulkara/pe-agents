@@ -29,8 +29,11 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   assert.ok(titles.some(t=>/Profit and loss statements for \d{4}, \d{4} and \d{4}/.test(t)),'years filled in');step(5,'countersigned; requests open with years filled in');
 
   // 6. The owner uploads fictional documents.
-  const up=async(title,files)=>{const r=owner.locator('.portal-request').filter({hasText:title}).first();if(!(await r.getAttribute('class')).includes('open'))await r.locator('.portal-request-head').click();
-    await r.locator('input[type=file]').setInputFiles(files.map(f=>path.join(FX,f)));await owner.waitForTimeout(400);await r.getByRole('button',{name:'Send for review'}).click();await owner.waitForTimeout(300);};
+  const up=async(title,files)=>{const r=owner.locator('.portal-request').filter({has:owner.locator('.portal-request-title strong',{hasText:new RegExp('^'+title)})});if(!(await r.getAttribute('class')).includes('open'))await r.locator('.portal-request-head').click();
+    await r.locator('input[type=file]').setInputFiles(files.map(f=>path.join(FX,f)));
+    await r.locator('.portal-attached > li').nth(files.length-1).waitFor();
+    await r.getByRole('button',{name:'Send for review'}).click();
+    await r.locator('.portal-request-title').getByText(/Sent for review/).waitFor();};
   await up('Profit and loss statements',['pl-2023.pdf','pl-2024.pdf','pl-2025.pdf']);await up('Business tax returns',['tax-returns.pdf']);await up('Maintenance agreement list',['agreements.csv']);await up('Team overview',['team.xlsx']);
   // The business questions come one at a time; a short answer gets one follow-up, and answers land in the same fields as the form.
   const iv=owner.locator('#portal-about');assert.match(await iv.locator('.iv-now .iv-q').innerText(),/How did the business start/);
