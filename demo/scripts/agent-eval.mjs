@@ -48,9 +48,15 @@ export async function evaluate({model,set='all',only='',request=evalRequest,case
     }
   }finally{await rm(stateDir,{recursive:true,force:true});}
   for(const k of ['research','recast']){const rows=out[k];if(!rows.length)continue;
-    const t=E.total(rows.map(r=>r.score),k),scored=rows.filter(r=>r.score.expected>0);
-    // Cases whose figures the citation rules cannot accept yet (known gaps) are reported apart, not counted as perfect.
-    t.passed=scored.filter(r=>!r.error&&r.score.recall===1&&r.score.traps===0).length;t.failed=rows.filter(r=>r.error).length;t.cases=scored.length;t.gapCases=rows.length-scored.length;
+    const t=E.total(rows.map(r=>r.score),k);
+    // An empty answer can be the right answer. Only cases with uncitable figures belong in the known-gap count.
+    const scored=rows.filter(({score})=>score.expected>0||!score.gapExpected);
+    const perfect=scored.filter(({error,score,rejections})=>!error&&score.recall===1&&score.precision===1
+      &&score.addBacks===score.categoryRight
+      &&(score.expected!==0||!(rejections??score.rejected)));
+    t.passed=perfect.length;t.failed=rows.filter(r=>r.error).length;t.cases=scored.length;t.gapCases=rows.length-scored.length;
+    t.abstentionCases=scored.filter(r=>r.score.expected===0).length;
+    t.abstentionsPassed=perfect.filter(r=>r.score.expected===0).length;
     t.seconds=Math.round(rows.reduce((n,r)=>n+(r.metrics.elapsedMs||0),0)/1000);t.calls=rows.reduce((n,r)=>n+(r.metrics.calls||0),0);out[k+'Total']=t;}
   return out;
 }
@@ -62,7 +68,8 @@ export function summary(o){
   const rows=[];
   for(const k of ['research','recast']){const t=o[k+'Total'];if(!t)continue;
     rows.push(`${k==='research'?'Research':'Recast'} · ${o.model}: recall ${E.pct(t.recall)}, precision ${E.pct(t.precision)}, ${t.passed} of ${t.cases} cases perfect${t.gapCases?` (plus ${t.gapCases} known-gap case${t.gapCases===1?'':'s'})`:''}, ${t.traps} trap${t.traps===1?'':'s'} taken, ${t.failed} failed, ${t.calls} model calls, ${t.seconds}s`+
-      (k==='recast'?`, add-back categories ${t.addBacks?E.pct(t.categoryRight/t.addBacks):'n/a'}`:''));}
+      (k==='recast'?`, add-back categories ${t.addBacks?E.pct(t.categoryRight/t.addBacks):'n/a'}`:'')+
+      (t.abstentionCases?`, abstention ${t.abstentionsPassed}/${t.abstentionCases}`:''));}
   return rows.join('\n');
 }
 

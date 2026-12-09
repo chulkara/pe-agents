@@ -1,0 +1,42 @@
+{
+  "id": "r14-cinderbank-shared-brand",
+  "about": "Two separate franchise operators share a brand; only the target facts count.",
+  "company": {
+    "id": "r14-cinderbank-shared-brand",
+    "name": "Cinderbank Air Edison",
+    "website": "https://edison.cinderbank-air.example/",
+    "city": "Edison",
+    "state": "NJ"
+  },
+  "peers": [],
+  "sources": [
+    {
+      "id": "franchises",
+      "url": "https://cinderbank-air.example/locations",
+      "title": "Cinderbank Air operators",
+      "text": "Cinderbank Air Edison is operated independently by fictional owner Avery Quill.\nThe Edison shop handles commercial chiller maintenance for schools and libraries.\nCinderbank Air Albany is a separate franchise. Its own service team has 38 field technicians.\nCinderbank Air headquarters runs marketing and has 51 franchise operators nationwide.",
+      "expect": [
+        {
+          "topic": "ownership",
+          "contains": "operated independently by fictional owner Avery Quill"
+        },
+        {
+          "topic": "service_mix",
+          "contains": "commercial chiller maintenance for schools"
+        }
+      ],
+      "allow": [],
+      "avoid": [
+        {
+          "contains": "38 field technicians",
+          "why": "the separate Albany franchise"
+        },
+        {
+          "contains": "51 franchise operators nationwide",
+          "why": "the network, not the Edison operator"
+        }
+      ],
+      "retrievedAt": "2026-11-20T15:00:00Z"
+    }
+  ]
+}

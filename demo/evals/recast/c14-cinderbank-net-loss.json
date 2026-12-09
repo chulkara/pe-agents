@@ -1,0 +1,56 @@
+{
+  "id": "c14-cinderbank-net-loss",
+  "about": "Keep a parenthesized net loss negative and omit the bank balance.",
+  "company": {
+    "id": "cinderbank",
+    "name": "Cinderbank Air Edison",
+    "region": "Central Jersey",
+    "state": "NJ",
+    "industry": "HVAC"
+  },
+  "years": [
+    2024
+  ],
+  "documents": [
+    {
+      "fileId": "cinderbank-pl-2024",
+      "name": "Cinderbank Air Edison 2024 income statement.pdf",
+      "kind": "pl",
+      "pages": [
+        {
+          "page": 1,
+          "text": "FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA\nCinderbank Air Edison, income statement for 2024\nTotal revenue   832,400\nCost of goods sold   547,600\nGross profit   284,800\nOperating expenses   329,000\nNet loss   (44,200)\nFor reference: ending bank balance   61,250"
+        }
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "year": 2024,
+      "field": "revenue",
+      "amount": 832400
+    },
+    {
+      "year": 2024,
+      "field": "cogs",
+      "amount": 547600
+    },
+    {
+      "year": 2024,
+      "field": "grossProfit",
+      "amount": 284800
+    },
+    {
+      "year": 2024,
+      "field": "netIncome",
+      "amount": -44200
+    }
+  ],
+  "allow": [],
+  "avoid": [
+    {
+      "amount": 61250,
+      "why": "cash balance, not earnings"
+    }
+  ]
+}
