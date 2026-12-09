@@ -45,6 +45,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 40 | Seller's first ten minutes: three numbers first, only the owner's own answers count, estimate in view on a phone, signed letter folds away | Claude | `claude/first-ten-minutes-20261207` | In review | #80 | Codex | Karan, Dec 7: items 1, 2, 3 and 6 of the seller friction audit; stacked on #72; no database change |
 | 42 | Document requests open when the owner signs the engagement letter, not after the countersignature | Claude | `claude/requests-on-sign-20261208` | In review | #82 | Codex | Karan, Dec 7: item 5 of the seller friction audit; stacked on #80; database update 20261208090000 |
 | 45 | Buying power on every listing (after Zillow BuyAbility) | Claude | `claude/buying-power-20261208` | In review | #85 | Codex | Karan, Dec 8; stacked on #80; touches Market.tsx, also changed by #73 |
+| 46 | Track your company's value (after Zillow's Zestimate) | Claude | `claude/value-tracking-20261208` | In review | #86 | Codex | Karan, Dec 8; stacked on #80 |
 
 Shipped from this board: Monday polish (#29), Polish sprint: one owner path, flawless on a phone (#36, #39, #40, #41; database updates applied Nov 28), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, database update confirmed Nov 28). Next for sourcing: real license data. See the master document.
 
