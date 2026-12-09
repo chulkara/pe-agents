@@ -26,6 +26,16 @@ const faqs:[string,string][]=[
   ['Who buys HVAC companies?','Licensed technicians ready to own a shop, people buying their first business with an SBA loan, regional HVAC operators adding territory, and investor-backed groups. Each is checked before seeing your details.'],
 ];
 
+/** Selling to the first buyer who calls beside a competitive process (after The Advisory IB). Plain trade-offs, no figures:
+ *  Kalling has no closings of its own to quote yet. */
+const compare:{t:string;one:string;many:string}[]=[
+  {t:'Price',one:'One buyer’s opinion of what the company is worth, with nothing to compare it to.',many:'You see what several buyers will pay for the same company, side by side.'},
+  {t:'Terms',one:'Cash at closing, seller note and earnout are whatever that buyer proposes.',many:'Each offer shows cash at closing, seller note and earnout in the same format, so the trade-offs are clear.'},
+  {t:'If the buyer walks away',one:'You start over, often months later, and the buyer knows a lot about your company.',many:'Other buyers who have already signed a confidentiality agreement are still there.'},
+  {t:'Negotiating',one:'The buyer knows they are the only one at the table.',many:'Every buyer knows there is a date and that others are looking.'},
+  {t:'Privacy',one:'Often a handshake, with nothing in writing about what the buyer does with what they learn.',many:'Every buyer signs a confidentiality agreement and is approved before seeing your name.'},
+  {t:'Time',one:'Can feel quicker at the start.',many:'Collecting offers takes a few extra weeks. You agree the date with your advisor.'},
+];
 export function Steps({long=false}:{long?:boolean}){
   return <div className="ks-acc">{steps.map((s,i)=><details key={s.t} open={long||i===0}><summary><span className="ks-acc-n">{i+1}</span><span className="ks-acc-t">{s.t}</span><span className="ks-acc-time">{s.time}</span></summary>
     <div className="ks-acc-body"><p><b>You</b>{s.you}</p><p><b>Kalling</b>{s.we}</p></div></details>)}</div>;
@@ -214,6 +224,10 @@ export function SellPage(){
     <section className="kh-wrap kh-sec kh-widewrap" aria-label="The owner portal"><OwnerStage/>
       <div className="kh-center-foot"><p>Once you sign, everything about your sale lives in one private portal: interested buyers, the records still needed and why, and your next step.</p></div></section>
     <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>Five steps</h2><p>Usually six to nine months. You decide at every step.</p></div><div><Steps long/></div></section>
+    <section className="kh-wrap kh-sec kh-two" aria-labelledby="kp-compete"><div className="kh-two-side"><h2 id="kp-compete">The first buyer who calls, or several at once</h2><p>Many owners sell to whoever asks first. Here is what changes when checked buyers make offers by the same date.</p></div>
+      <div className="kp-compare">{compare.map(c=><div key={c.t} className="kp-compare-row"><h3>{c.t}</h3><dl>
+        <div><dt>One buyer who calls</dt><dd>{c.one}</dd></div><div className="kp-several"><dt>Several buyers, one date</dt><dd>{c.many}</dd></div></dl></div>)}
+        <p className="kp-compare-note">Sometimes one buyer is the right answer, for example a key employee you want to hand the business to. Running a competitive process is your choice, and you can change your mind at any step.</p></div></section>
     <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>What to gather</h2><p>You don’t need all of it on day one. Your owner portal asks for each item, explains why, and saves as you go.</p><p><a className="ks-link" href={href('/guide')}>Read the guide to selling in New Jersey and New York</a>, with licenses, state tax filings and financing.</p></div>
       <ul className="kh-bento-tiles kh-gather" aria-label="Records buyers ask for">
         {['Three years of profit and loss statements and business tax returns','This year’s statements to date','Maintenance agreements, with renewal dates','Your ten largest customers by revenue (names can be hidden)','Licenses, EPA certifications and insurance certificates','Vehicles and major equipment, owned or leased','Your lease, or deed if you own the building','A team list with roles and tenure, no Social Security numbers'].map(t=><li key={t}><FileCheck size={16} strokeWidth={2} aria-hidden="true"/><b>{t}</b></li>)}

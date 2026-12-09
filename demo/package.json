@@ -42,7 +42,8 @@
     "e2e:advisor-lock": "node e2e/advisor-lock.cjs",
     "e2e:press": "node e2e/press.cjs",
     "e2e:plan": "node e2e/buyer-plan.cjs",
-    "e2e:round": "node e2e/offer-round.cjs"
+    "e2e:round": "node e2e/offer-round.cjs",
+    "e2e:compare": "node e2e/sell-compare.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",
