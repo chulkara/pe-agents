@@ -27,7 +27,7 @@ const jwt=[b64({alg:'HS256',typ:'JWT'}),b64({sub:user.id,email:user.email,role:'
     const p=await ctx.newPage();p.on('pageerror',e=>{if(!/@vite\/client/.test(e.stack||''))errs.push(e.message);});
     // 1. No footer link on the public site.
     await p.goto(HOST);await p.waitForSelector('footer');
-    assert.equal(await p.locator('footer a[href="#advisor"]').count(),0,'no advisor link in the footer');
+    assert.equal(await p.locator('footer a[href$="#advisor"]').count(),0,'no advisor link in the footer');
     assert.doesNotMatch(await p.innerText('footer'),/Advisor workspace/);
     // 2. A visitor sees a sign-in and nothing else. (The public site's own marketplace connection is not part of this check.)
     elsewhere.length=0;
@@ -49,7 +49,9 @@ const jwt=[b64({alg:'HS256',typ:'JWT'}),b64({sub:user.id,email:user.email,role:'
     assert.equal(await p.locator('input[name=name]').count(),0,'members do not create firms from kalling.co either');
     assert.deepEqual(elsewhere,[],'nothing in the advisor workspace went to the project saved on this browser');
     // 5. On this computer the fictional demo opens as before.
-    const d=await (await b.newContext()).newPage();await d.goto(DEV+'#advisor');await d.getByRole('button',{name:/Seller inquiries|Sellers/}).first().waitFor({timeout:10000});
+    const d=await (await b.newContext()).newPage();
+    await d.addInitScript(()=>localStorage.setItem('kalling-cloud-disconnected-v1','true'));
+    await d.goto(DEV+'#advisor');await d.getByRole('button',{name:/Seller inquiries|Sellers/}).first().waitFor({timeout:10000});
     assert.deepEqual(errs,[]);console.log('advisor lock: passed at 390px on kalling.co; demo still opens on this computer');
   }catch(e){console.error(e);process.exitCode=1;}finally{await b.close();}
 })();
