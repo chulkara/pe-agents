@@ -62,3 +62,39 @@ export function MemorandumReview({b,store,readOnly,refresh}:P){
     {r.status==='Waiting for owner'&&!readOnly&&<div className="portal-request-actions"><button className="btn primary" disabled={busy} onClick={()=>void decide('Approved')}><Check size={15}/>Approve the memorandum</button><button className="btn" disabled={busy||!Object.values(comments).some(t=>t.trim().length>=3)} onClick={()=>void decide('Changes requested')}>Ask for changes</button><small aria-live="polite">{err||(Object.values(comments).some(t=>t.trim().length>=3)?'Your notes go to your advisor, who will send a new version.':'Approving lets your advisor add it to the data room for approved buyers. To ask for changes, add a note to any section first.')}</small></div>}
   </section>;
 }
+
+/** The owner approves the public listing before it goes live (Dec 5, after Iconic): what every visitor will see,
+ *  side by side with what stays hidden until the owner approves a buyer. */
+export function TeaserReview({b,store,readOnly,refresh}:P){
+  const r=[...b.reviews].filter(x=>x.kind==='teaser').sort((a,c)=>c.version-a.version)[0];
+  const [comments,setComments]=useState<Record<string,string>>({}),[busy,setBusy]=useState(false),[err,setErr]=useState('');
+  if(!r)return null;
+  const waiting=r.status==='Waiting for owner',sec=(k:string)=>r.sections.find(s=>s.key===k),lines=(k:string)=>(sec(k)?.text||'').split('\n').filter(Boolean);
+  const hasNote=Object.values(comments).some(t=>t.trim().length>=3);
+  const decide=async(d:'Approved'|'Changes requested')=>{setBusy(true);setErr('');try{await store.decideReview(r.id,d,Object.entries(comments).map(([section,text])=>({section,text})));await refresh();}catch(e){setErr(e instanceof Error?e.message:'Could not send.');}finally{setBusy(false);}};
+  const note=(k:string,title:string)=><>
+    {waiting&&!readOnly&&<details className="portal-memo-comment"><summary><MessageSquare size={14}/>Suggest a change</summary><label className="field"><span className="sr-only">Your note on {title}</span><textarea rows={2} value={comments[k]||''} onChange={e=>setComments(c=>({...c,[k]:e.target.value}))}/></label></details>}
+    {r.comments.filter(c=>c.section===k).map((c,i)=><p key={i} className="portal-memo-note">Your note: {c.text}</p>)}</>;
+  const doc=<div className="teaser-review">
+    <article className="teaser-public" aria-label="What buyers will see">
+      <h3>What every visitor will see</h3>
+      <p className="teaser-headline">{sec('headline')?.text}</p>{note('headline','the headline')}
+      <p className="teaser-figures">{sec('figures')?.text}</p>{note('figures','the figures')}
+      <p>{sec('summary')?.text}</p>{note('summary','the summary')}
+      {sec('reason')?.text&&<p><strong>Reason for sale:</strong> {sec('reason')?.text}</p>}{note('reason','the reason for sale')}
+      {lines('highlights').length>0&&<><h4>Highlights</h4><ul>{lines('highlights').map(h=><li key={h}>{h}</li>)}</ul>{note('highlights','the highlights')}</>}
+      {lines('growth').length>0&&<><h4>Room to grow</h4><ul>{lines('growth').map(h=><li key={h}>{h}</li>)}</ul>{note('growth','room to grow')}</>}
+    </article>
+    <aside className="teaser-hidden" aria-label="What stays hidden">
+      <h3>What stays hidden</h3>
+      <p>Only buyers you approve, after they sign a confidentiality agreement, ever see these.</p>
+      <ul>{lines('hidden').map(h=><li key={h}>{h}</li>)}</ul>
+    </aside>
+  </div>;
+  return <section id="portal-teaser" className="portal-section portal-memo"><h2>Your public listing</h2>
+    <p className="portal-lede">This is the anonymous listing anyone can read on Kalling. Check that nothing in it could identify your company. Nothing goes live until you approve it.</p>
+    {!waiting&&<p className="portal-sent" role="status"><Check size={15}/>{r.status==='Approved'?`You approved version ${r.version}.`:`You asked for changes to version ${r.version}. Your advisor will send a new version.`}</p>}
+    {waiting?doc:<details className="portal-memo-again"><summary>Read version {r.version} again</summary>{doc}</details>}
+    {waiting&&!readOnly&&<div className="portal-request-actions"><button className="btn primary" disabled={busy} onClick={()=>void decide('Approved')}><Check size={15}/>Approve the public listing</button><button className="btn" disabled={busy||!hasNote} onClick={()=>void decide('Changes requested')}>Ask for changes</button><small aria-live="polite">{err||(hasNote?'Your notes go to your advisor, who will send a new version.':'Approving lets your advisor publish it. To ask for changes, add a note to any part first.')}</small></div>}
+  </section>;
+}

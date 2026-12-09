@@ -1,10 +1,12 @@
 import {matchListings} from '../../lib/matching';
+import {AmountInput} from './AmountInput';
+import {parseAmount} from '../../lib/amounts';
 import {OfferBuilder} from '../buyer/OfferBuilder';
 import {ExecutionWorkspace} from '../execution/ExecutionWorkspace';
 import {useEffect,useState,type FormEvent} from 'react';
 import {money} from '../../lib/hvacValuation';
 import {fitsTypicalSba,comparePrice} from '../../lib/listingSignals';
-import {ndaText,regions,focuses,buyerTypes,fundBands,filterListings,regionState,type ListingFilter,type Region,type Focus,type BuyerType,type Funds,type Buyer} from '../../lib/brokerage';
+import {ndaText,regions,focuses,buyerTypes,fundBands,buyerTimelines,filterListings,listingTags,regionState,type ListingFilter,type Region,type Focus,type BuyerType,type Funds,type Buyer,type BuyerTimeline} from '../../lib/brokerage';
 import type {ViewListing} from '../../lib/brokerStore';
 import {href,go,useAsync,useSession,Arrow,type Route} from './BrokerSite';
 import {BuyerDataRoom,OpenedHistory} from './DataRoom';
@@ -13,6 +15,8 @@ import {verificationBadge} from '../../lib/buyerVerification';
 import {BuyerLenderPreparation} from '../buyer/LenderPreparation';
 import {BuyerAlerts} from '../buyer/Alerts';
 import {SbaCheck} from './SbaCheck';
+import {BuyingPowerBar,ListingReach,reachText,useBuyingPower} from './BuyingPower';
+import {BuyerPlan} from '../buyer/Plan';
 import {BuyerProfessionals} from '../pro/Professionals';
 import {BuyerVerification} from '../buyer/Verification';
 
@@ -36,11 +40,13 @@ function PriceCompare({l}:{l:ViewListing}){
 }
 
 export function Nameplate({l}:{l:ViewListing}){
+  const [cash]=useBuyingPower(),power=l.status!=='Sold'?reachText(cash,l):null;
   return <a className={'ks-plate'+(l.status==='Sold'?' sold':'')} href={href('/listings/'+l.number)}>
-    <div className="ks-plate-top"><span>{l.region}, {regionState(l.region)}</span>{l.sample&&<span className="ks-tag">Sample</span>}{l.status!=='Live'&&<span className="ks-tag ks-tag-dark">{l.status}</span>}</div>
+    <div className="ks-plate-top"><span>{l.region}, {regionState(l.region)}</span>{l.sample&&<span className="ks-tag">Sample</span>}{l.visibility==='Private'&&<span className="ks-tag" title="Not on the public site. Kalling shared it with you.">Private</span>}{l.status!=='Live'&&<span className="ks-tag ks-tag-dark">{l.status}</span>}</div>
     <h3>{l.headline}</h3>
     <p className="ks-plate-price"><span>Asking price</span>{money(l.askingPrice)}</p>
-    {l.status!=='Sold'&&fitsTypicalSba(l)&&<p className="ks-plate-badge" title="With 10% of the price in cash, the earnings cover typical SBA loan payments. The lender decides.">Fits a typical SBA loan</p>}
+    {listingTags(l).length>0&&<ul className="ks-plate-tags" aria-label="Deal terms">{listingTags(l).map(t=><li key={t}>{t}</li>)}</ul>}
+    {power?<p className={'ks-plate-badge power '+power.tone}>{power.text}</p>:l.status!=='Sold'&&fitsTypicalSba(l)&&<p className="ks-plate-badge" title="With 10% of the price in cash, the earnings cover typical SBA loan payments. The lender decides.">Fits a typical SBA loan</p>}
     <dl className="ks-plate-data">
       <div><dt>Revenue</dt><dd>{money(l.revenue)}</dd></div>
       <div><dt>Earnings</dt><dd>{money(l.sde)}</dd></div>
@@ -52,8 +58,8 @@ export function Nameplate({l}:{l:ViewListing}){
 
 export function ListingsPage({route}:{route:Route}){
   const {store}=useSession();const res=useAsync(()=>store.listings(),[store]);
-  const q=route.query;const [f,setF]=useState<ListingFilter>({q:q.get('q')||'',state:(q.get('state') as 'NJ'|'NY')||'',region:(q.get('region') as Region)||'',focus:(q.get('focus') as Focus)||'',maxPrice:Number(q.get('max'))||0,recurringOnly:q.get('recurring')==='1',sort:(q.get('sort') as ListingFilter['sort'])||'newest'});
-  useEffect(()=>{const p=new URLSearchParams();if(f.q)p.set('q',f.q);if(f.state)p.set('state',f.state);if(f.region)p.set('region',f.region);if(f.focus)p.set('focus',f.focus);if(f.maxPrice)p.set('max',String(f.maxPrice));if(f.recurringOnly)p.set('recurring','1');if(f.sort&&f.sort!=='newest')p.set('sort',f.sort);history.replaceState(null,'','#/listings'+(p.size?'?'+p:''));},[f]);
+  const q=route.query;const [f,setF]=useState<ListingFilter>({q:q.get('q')||'',state:(q.get('state') as 'NJ'|'NY')||'',region:(q.get('region') as Region)||'',focus:(q.get('focus') as Focus)||'',maxPrice:Number(q.get('max'))||0,recurringOnly:q.get('recurring')==='1',sellerFinancing:q.get('financing')==='1',realEstate:q.get('realestate')==='1',sort:(q.get('sort') as ListingFilter['sort'])||'newest'});
+  useEffect(()=>{const p=new URLSearchParams();if(f.q)p.set('q',f.q);if(f.state)p.set('state',f.state);if(f.region)p.set('region',f.region);if(f.focus)p.set('focus',f.focus);if(f.maxPrice)p.set('max',String(f.maxPrice));if(f.recurringOnly)p.set('recurring','1');if(f.sellerFinancing)p.set('financing','1');if(f.realEstate)p.set('realestate','1');if(f.sort&&f.sort!=='newest')p.set('sort',f.sort);history.replaceState(null,'','#/listings'+(p.size?'?'+p:''));},[f]);
   const list=filterListings(res.data||[],f),open=list.filter(l=>l.status!=='Sold'),sold=list.filter(l=>l.status==='Sold'&&!l.sample);
   return <>
     <section className="ks-wrap ks-page-head"><p className="kh-label">Every listing is anonymous</p><h1 className="ks-display ks-display-s">HVAC companies for sale</h1><p>Every listing is anonymous. Create a buyer profile and sign a listing’s confidentiality agreement to request the company name, financials and documents.</p></section>
@@ -65,9 +71,14 @@ export function ListingsPage({route}:{route:Route}){
         <label className="ks-field"><span>Kind of work</span><select value={f.focus} onChange={e=>setF({...f,focus:e.target.value as Focus})}><option value="">Any</option>{focuses.map(x=><option key={x}>{x}</option>)}</select></label>
         <label className="ks-field"><span>Asking price up to</span><select value={f.maxPrice} onChange={e=>setF({...f,maxPrice:+e.target.value})}><option value={0}>Any price</option>{[750000,1500000,3000000,5000000].map(n=><option key={n} value={n}>{money(n)}</option>)}</select></label>
         <label className="ks-check"><input type="checkbox" checked={!!f.recurringOnly} onChange={e=>setF({...f,recurringOnly:e.target.checked})}/>Half or more from service and maintenance</label>
+        <fieldset className="ks-filter-terms"><legend>Deal terms</legend>
+          <label className="ks-check"><input type="checkbox" checked={!!f.sellerFinancing} onChange={e=>setF({...f,sellerFinancing:e.target.checked})}/>Seller financing</label>
+          <label className="ks-check"><input type="checkbox" checked={!!f.realEstate} onChange={e=>setF({...f,realEstate:e.target.checked})}/>Real estate available</label>
+        </fieldset>
         <label className="ks-field"><span>Sort</span><select value={f.sort} onChange={e=>setF({...f,sort:e.target.value as ListingFilter['sort']})}><option value="newest">Newest</option><option value="price-asc">Price, low to high</option><option value="price-desc">Price, high to low</option><option value="sde-desc">Earnings, high to low</option></select></label>
       </form>
       <div>
+        <BuyingPowerBar/>
         <p className="ks-count" aria-live="polite">{res.loading?'Loading listings…':`${open.length} ${open.length===1?'company':'companies'} for sale`}</p>
         {res.error&&<p className="ks-error">{res.error}</p>}
         <div className="ks-plates">{open.map(l=><Nameplate key={l.id} l={l}/>)}</div>
@@ -81,7 +92,7 @@ export function ListingsPage({route}:{route:Route}){
 export function ListingPage({id}:{id:string}){
   const s=useSession();const res=useAsync(()=>Promise.all([s.store.listing(id),s.store.me().catch(()=>null),s.store.questions(undefined).catch(()=>[])]),[s.store,id]);const stories=useAsync(()=>s.store.execution.publicCases(),[s.store]);
   const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[showNda,setShowNda]=useState(false);
-  if(res.error)return <section className="ks-wrap ks-page-head"><h1>Listing not available</h1><p>{/not available|withdrawn|sold/i.test(res.error)?res.error:'This listing can\u2019t be shown right now. It may have been withdrawn, or something went wrong on our side. Try again in a moment.'}</p><a className="ks-btn" href={href('/listings')}>Browse listings</a></section>;
+  if(res.error)return <section className="ks-wrap ks-page-head"><h1>Listing not available</h1><p>{/not available|withdrawn|sold/i.test(res.error)?res.error:'This listing can\u2019t be shown right now. It may have been withdrawn, or something went wrong on our side. Try again in a moment.'}</p>{!s.buyerEmail&&/not available/i.test(res.error)&&<p>If Kalling shared a private listing with you, sign in with the email we wrote to.</p>}<div className="ks-actions">{!s.buyerEmail&&/not available/i.test(res.error)&&<a className="ks-btn ks-btn-primary" href={href('/account?next='+encodeURIComponent('/listings/'+id))}>Sign in</a>}<a className="ks-btn" href={href('/listings')}>Browse listings</a></div></section>;
   if(!res.data)return <section className="ks-wrap ks-page-head"><p>Loading…</p></section>;
   const [l,me,qs]=res.data,saved=me?.buyer.saved.includes(l.id),approved=l.access==='Approved'&&!!l.confidential.businessName,mult=(l.askingPrice/l.sde).toFixed(1);
   const offers=me?.offers.filter(o=>o.listingId===l.id)||[],questions=qs.filter(q=>q.listingId===l.id);
@@ -89,7 +100,7 @@ export function ListingPage({id}:{id:string}){
   return <article className="ks-listing">
     <section className="ks-wrap ks-listing-head">
       <a className="ks-back" href={href('/listings')}>All listings</a>
-      <div className="ks-listing-title"><p>Listing {l.number} · {l.region}, {regionState(l.region)}{l.sample?' · Sample listing (fictional)':''}</p><h1>{l.headline}</h1><p className="ks-listing-sub">{l.focus} · established {l.established} · {l.reason}</p></div>
+      <div className="ks-listing-title"><p>Listing {l.number} · {l.region}, {regionState(l.region)}{l.sample?' · Sample listing (fictional)':''}</p><h1>{l.headline}</h1>{l.visibility==='Private'&&<p className="ks-private-note">Shared with you privately. This listing is not on the public site, so please keep it to yourself.</p>}<p className="ks-listing-sub">{l.focus} · established {l.established} · {l.reason}</p></div>
       <dl className="ks-listing-numbers"><div><dt>Asking price</dt><dd>{money(l.askingPrice)}</dd></div><div><dt>Revenue</dt><dd>{money(l.revenue)}</dd></div><div><dt>Seller’s discretionary earnings</dt><dd>{money(l.sde)}</dd></div><div><dt>Price to earnings</dt><dd>{mult}×</dd></div></dl>
       {l.status!=='Sold'&&<PriceCompare l={l}/>}
     </section>
@@ -101,6 +112,7 @@ export function ListingPage({id}:{id:string}){
         {l.growth.length>0&&<><h2>Room to grow</h2><ul className="ks-checklist">{l.growth.map(h=><li key={h}>{h}</li>)}</ul></>}
         <h2>Operations</h2>
         <dl className="ks-specs"><div><dt>Employees</dt><dd>{l.employees}</dd></div><div><dt>Field technicians</dt><dd>{l.technicians}</dd></div><div><dt>Maintenance agreements</dt><dd>{l.agreements.toLocaleString()}</dd></div><div><dt>Service and maintenance revenue</dt><dd>{l.recurringPct}%</dd></div><div><dt>Residential share</dt><dd>{l.residentialPct}%</dd></div><div><dt>Service vehicles</dt><dd>{l.vehicles}</dd></div><div><dt>Facility</dt><dd>{l.realEstate}</dd></div><div><dt>Seller financing</dt><dd>{l.sellerFinancing?'Considered for qualified buyers':'Not offered'}</dd></div></dl>
+        {['Live','Under LOI'].includes(l.status)&&<ListingReach l={l}/>}
         {['Live','Under LOI'].includes(l.status)&&<SbaCheck key={l.id} price={l.askingPrice} sde={l.sde} sellerFinancing={l.sellerFinancing}/>}
         {approved&&<section className="ks-confidential"><h2>Confidential details</h2><p className="ks-fine">Shared under your signed NDA. Don’t contact the business, its staff or customers directly.</p><dl className="ks-specs"><div><dt>Business</dt><dd>{l.confidential.businessName}</dd></div><div><dt>Location</dt><dd>{l.confidential.city}</dd></div>{l.confidential.website&&<div><dt>Website</dt><dd>{l.confidential.website}</dd></div>}</dl><p className="ks-prose">{l.confidential.details}</p></section>}
         {approved&&<BuyerDataRoom key={`${l.id}:${s.buyerEmail}:${s.room.mode}`} room={s.room} listingId={l.id} questions={questions} onAsked={res.reload} askAdvisor={question=>s.store.ask(l.id,question)}/>}
@@ -155,7 +167,7 @@ export function AccountPage({route}:{route:Route}){
   const all=listings.data||[];
   return <section className="ks-wrap ks-account">
     <div className="ks-section-head"><h1>{me?`Welcome back, ${me.buyer.name.split(' ')[0]}`:'Create your buyer profile'}</h1><button className="ks-link" onClick={s.signOut}>Sign out of {s.buyerEmail}</button></div>
-    {editing?<form className="ks-profile" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setError('');void s.store.saveProfile({name:String(d.get('name')),phone:String(d.get('phone')),type:String(d.get('type')) as BuyerType,company:String(d.get('company')),funds:String(d.get('funds')) as Funds,financing:d.getAll('financing').map(String),experience:String(d.get('experience')),regions:d.getAll('regions').map(String) as Region[],maxPrice:Number(String(d.get('maxPrice')).replace(/\D/g,''))||0,alerts:d.get('alerts')==='on'}).then(()=>{setSaved(true);if(next&&next!=='profile')go(next);else{history.replaceState(null,'','#/account');res.reload();}}).catch(err=>setError(err.message));}}>
+    {editing?<form className="ks-profile" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setError('');if(parseAmount(String(d.get('maxPrice')||''))===null){setError('Enter the most you’d pay as an amount, like 3,000,000 or $3 million.');return;}void s.store.saveProfile({name:String(d.get('name')),phone:String(d.get('phone')),type:String(d.get('type')) as BuyerType,company:String(d.get('company')),funds:String(d.get('funds')) as Funds,financing:d.getAll('financing').map(String),experience:String(d.get('experience')),regions:d.getAll('regions').map(String) as Region[],maxPrice:parseAmount(String(d.get('maxPrice')||''))??0,timeline:String(d.get('timeline')) as BuyerTimeline,alerts:d.get('alerts')==='on'}).then(()=>{setSaved(true);if(next&&next!=='profile')go(next);else{history.replaceState(null,'','#/account');res.reload();}}).catch(err=>setError(err.message));}}>
       <p className="ks-lede">Sellers see your buyer type and progress, not your contact details. Advisors use the rest to approve requests quickly.</p>
       <div className="ks-form-grid">
         <label className="ks-field"><span>Full legal name</span><input name="name" required defaultValue={me?.buyer.name} autoComplete="name"/></label>
@@ -164,6 +176,7 @@ export function AccountPage({route}:{route:Route}){
         <label className="ks-field"><span>Company or fund · optional</span><input name="company" defaultValue={me?.buyer.company}/></label>
         <label className="ks-field"><span>Cash available for a down payment</span><select name="funds" defaultValue={me?.buyer.funds}>{fundBands.map(t=><option key={t}>{t}</option>)}</select></label>
         <label className="ks-field"><span>Most you’d pay</span><input name="maxPrice" inputMode="numeric" defaultValue={me?.buyer.maxPrice?me.buyer.maxPrice.toLocaleString():''} placeholder="3,000,000"/></label>
+        <label className="ks-field"><span>When do you want to buy?</span><select name="timeline" required defaultValue={me?.buyer.timeline||''}><option value="" disabled>Choose one</option>{buyerTimelines.map(t=><option key={t}>{t}</option>)}</select></label>
       </div>
       <fieldset className="ks-chips"><legend>How you’d pay</legend>{['SBA 7(a) loan','Cash','Seller note','Investor capital','Conventional bank loan'].map(f=><label key={f}><input type="checkbox" name="financing" value={f} defaultChecked={me?.buyer.financing.includes(f)}/>{f}</label>)}</fieldset>
       <fieldset className="ks-chips"><legend>Regions you’d consider</legend>{regions.map(r=><label key={r}><input type="checkbox" name="regions" value={r} defaultChecked={me?.buyer.regions.includes(r)}/>{r}</label>)}</fieldset>
@@ -172,9 +185,10 @@ export function AccountPage({route}:{route:Route}){
       {error&&<p className="ks-error" role="alert">{error}</p>}{saved&&<p className="ks-ok" role="status">Profile saved.</p>}
       <div className="ks-actions"><button className="ks-btn ks-btn-primary">Save profile</button>{me&&<a className="ks-link" href={href('/account')}>Cancel</a>}</div>
     </form>:<>
+      <BuyerPlan input={{profile:true,financing:(proofs.data||[]).map(v=>v.status),access:me.access,offers:me.offers,alerts:s.store.alerts.preference}} offerHref={(()=>{const a=me.access.find(x=>x.status==='Approved'),l=a&&all.find(x=>x.id===a.listingId);return l?'/listings/'+l.number:undefined;})()}/>
       <Matches buyer={me.buyer} listings={all} exclude={me.access.map(a=>a.listingId)}/>
       <div className="ks-account-grid">
-        <section><h2>Your requests</h2>{me.access.length?<ul className="ks-offers">{me.access.map(a=>{const l=all.find(x=>x.id===a.listingId);return <li key={a.id}><a href={href('/listings/'+(l?.number||a.listingId))}>{l?.headline||'Listing'}</a><b>{a.status}</b><small>NDA signed {new Date(a.nda.signedAt).toLocaleDateString()}</small></li>;})}</ul>:<p className="ks-empty">No requests yet. Open a listing and sign its NDA to see the details.</p>}</section>
+        <section id="buyer-requests"><h2>Your requests</h2>{me.access.length?<ul className="ks-offers">{me.access.map(a=>{const l=all.find(x=>x.id===a.listingId);return <li key={a.id}><a href={href('/listings/'+(l?.number||a.listingId))}>{l?.headline||'Listing'}</a><b>{a.status}</b><small>NDA signed {new Date(a.nda.signedAt).toLocaleDateString()}</small></li>;})}</ul>:<p className="ks-empty">No requests yet. Open a listing and sign its NDA to see the details.</p>}</section>
         <section><h2>Saved listings</h2>{me.buyer.saved.length?<div className="ks-plates ks-plates-tight">{all.filter(l=>me.buyer.saved.includes(l.id)).map(l=><Nameplate key={l.id} l={l}/>)}</div>:<p className="ks-empty">Save listings to compare them here.</p>}</section>
 
         <section><h2>Your profile</h2><p>{me.buyer.type} · {me.buyer.funds} available · {me.buyer.regions.join(', ')||'any region'}</p><p className="ks-fine">Status: {me.buyer.status==='Verified'?'Legacy status. Review financing evidence below.':me.buyer.status==='Restricted'?'Restricted. Contact Kalling.':'Profile complete'}</p><a className="ks-btn" href={href('/account?next=profile')}>Edit profile</a></section>

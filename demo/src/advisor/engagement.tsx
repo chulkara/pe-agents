@@ -74,7 +74,7 @@ export function EngagementPanel({c,w,commit,actor,readOnly}:{c:Company;w:Workspa
     {!firm.letterReviewed&&<p className="eng-notice" role="note">Template pending legal review. An attorney should review this template before it is used with a real owner. Mark it reviewed in Firm settings.</p>}
     {err&&<p className="error-banner" role="alert">{err}</p>}{msg&&<p className="adv-note" role="status">{msg}</p>}
     {(!cur||cur.status==='Draft')&&can?<>
-      <p className="adv-muted">The owner signs in their portal. Until both of you sign, the portal shows only the letter, messages and your contact details. The first six HVAC document requests are prepared now and open after signing.</p>
+      <p className="adv-muted">The owner signs in their portal. Until the owner signs, the portal shows only the letter, messages and your contact details. The first six HVAC document requests are prepared now and open as soon as the owner signs.</p>
       <div className="adv-grid3">
         <Field label="Owner’s full legal name"><input value={inp.ownerName} onChange={e=>setInp({...inp,ownerName:e.target.value})}/></Field>
         <Field label="Owner’s title"><input value={inp.ownerTitle} onChange={e=>setInp({...inp,ownerTitle:e.target.value})}/></Field>
@@ -101,7 +101,7 @@ export function EngagementPanel({c,w,commit,actor,readOnly}:{c:Company;w:Workspa
       {!problems.length&&<details className="eng-preview"><summary>Preview the letter</summary><pre>{renderLetter(full)}</pre></details>}
     </>:cur?<LetterStatusView l={cur} busy={busy} can={can} link={link} advisor={inp.advisorName||String(cur.input.advisorName)}
       newLink={()=>act(async()=>setLink(inviteLink(await store!.invite(pe!.portal.id))))}
-      countersign={(n,ok)=>act(async()=>{await store!.countersignLetter(cur.id,n,ok);await countersigned(cur);},'Countersigned. The owner’s document requests are open and the deal is Engaged.')}
+      countersign={(n,ok)=>act(async()=>{await store!.countersignLetter(cur.id,n,ok);await countersigned(cur);},'Countersigned. The deal is Engaged.')}
       voidIt={r=>act(()=>store!.voidLetter(cur.id,r),'The letter is void. Start a new version when you are ready.')}/>:null}
     {letters.filter(l=>l.status==='Void').length>0&&<p className="adv-muted">{letters.filter(l=>l.status==='Void').length} void version{letters.filter(l=>l.status==='Void').length===1?'':'s'} kept for your records.</p>}
   </Panel>;
@@ -116,7 +116,7 @@ function LetterStatusView({l,busy,can,link,advisor,newLink,countersign,voidIt}:{
     <p className="adv-muted">Version {l.version}. Text fingerprint <code>{l.textHash.slice(0,16)}</code>.</p>
     {can&&['Ready to sign','Viewed by owner'].includes(l.status)&&<div className="eng-link">{link?<><Field label="Invitation link for the owner"><input readOnly value={link} onFocus={e=>e.currentTarget.select()}/></Field><Button onClick={()=>void navigator.clipboard.writeText(link).then(()=>setCopied(true)).catch(()=>{})}>{copied?'Copied':'Copy link'}</Button><p className="adv-muted">Kalling does not send email. Send this link to the owner yourself.</p></>
       :<><p>Waiting for the owner to sign. If they need the link again, create a new one.</p><Button disabled={busy} onClick={newLink}>Create a new link</Button></>}</div>}
-    {can&&l.status==='Signed by owner'&&<div className="eng-sign"><p><strong>{l.ownerSignature?.name}</strong> signed on {dt(l.ownerSignature?.at)}. Countersign to open the owner’s document requests.</p>
+    {can&&l.status==='Signed by owner'&&<div className="eng-sign"><p><strong>{l.ownerSignature?.name}</strong> signed on {dt(l.ownerSignature?.at)}, which opened their document requests. Countersign to make the letter final and move the deal to Engaged.</p>
       <label className="adv-check"><input type="checkbox" checked={ok} onChange={e=>setOk(e.target.checked)}/>I agree to sign electronically</label>
       <Field label={`Type ${advisor} to countersign`}><input value={name} onChange={e=>setName(e.target.value)} autoComplete="name"/></Field>
       <Button tone="primary" disabled={busy||!ok||!name.trim()} onClick={()=>countersign(name,ok)}>Countersign</Button></div>}

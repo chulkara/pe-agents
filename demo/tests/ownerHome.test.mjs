@@ -47,6 +47,13 @@ test('after the owner signs, the home says the advisor countersigns next, not th
   b.letters=[];assert.match(nextAction(b).why,/is preparing your engagement letter/,'before any letter, it is still being prepared');
 });
 
+test('signing opens the records list, so the home moves straight on to it (Dec 8)',()=>{
+  const b={...base(),requests:[req('a','Tax returns','Open')]};b.portal.requestsHidden=false;
+  b.letters=[{id:'l',version:1,status:'Ready to sign'}];assert.match(nextAction(b).why,/opens as soon as you sign/);
+  b.letters=[{id:'l',version:1,status:'Signed by owner'}];
+  const n=nextAction(b);assert.notEqual(n.title,'You signed your engagement letter');assert.equal(n.yours,true);assert.match(n.title+n.why,/Tax returns|records|send/i);
+});
+
 test('after the sale closes the owner is not asked for the business story, but still sees work they owe',()=>{
   const b=base();b.letters=[{id:'l',version:1,status:'Countersigned'}];
   b.requests=[req('a','Tax returns','Accepted')];b.buyers=[{stage:'Offer made'}];

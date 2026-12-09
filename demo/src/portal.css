@@ -119,6 +119,7 @@
 .portal-topbar .text-link{margin-left:auto}
 .portal-letter{border:1px solid var(--k-line);border-radius:var(--k-radius-panel);padding:24px;background:#fff;margin-top:24px}
 .portal-letter-text{max-height:520px;overflow-y:auto;padding:20px 22px;border:1px solid var(--k-line);border-radius:var(--k-radius-card);background:var(--k-seashell);font-size:16px;line-height:1.65}
+.portal-letter-fold{margin-top:14px}.portal-letter-fold>summary{cursor:pointer;font-weight:500;padding:10px 0;min-height:44px;display:flex;align-items:center;gap:8px}.portal-letter-fold>summary:focus-visible{outline:2px solid #000;outline-offset:2px}.portal-letter-fold[open]>summary{margin-bottom:8px}
 .portal-letter-text:focus-visible{outline:2px solid #000;outline-offset:2px}
 .portal-letter-text h3{font:500 17px var(--k-font);margin:18px 0 6px}.portal-letter-text .portal-letter-title{font-size:22px;margin-top:0}.portal-letter-text p{margin:0 0 8px;max-width:68ch}
 .portal-sign{display:grid;gap:14px;margin-top:18px;max-width:560px}.portal-sign .field{display:flex;flex-direction:column;gap:8px}.portal-sign .field>span{font:500 14px var(--k-ui)}.portal-sign input:not([type=checkbox]){min-height:48px;font-size:17px;padding:10px 14px;border:1px solid rgba(0,0,0,.35);border-radius:var(--k-radius-input)}.portal-sign .btn{min-height:48px;justify-self:start}

@@ -36,9 +36,11 @@ async function phoneCheck(page,where,{shot}={}){
     const site=await ctx.newPage();watch(site,'site');await site.setViewportSize(PHONE);
     await site.context().addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});
     await site.goto(U+'#/value');await site.waitForSelector('.ks-page-head');
-    assert.match(await site.locator('.ks-page-head').innerText(),/typical company, to start you off\. Replace them with yours/);
+    assert.match(await site.locator('.ks-page-head').innerText(),/Start with three numbers from last year/);
+    assert.doesNotMatch(await site.locator('.ks-page-head').innerText(),/typical company/,'no typical-company figures stand in for the owner');
+    assert.match(await site.locator('.ks-value-result').innerText(),/Enter your numbers[\s\S]*Add revenue last year, what you pay yourself and pre-tax profit to see it/);
     await site.goto(U+'#/value?revenue=3000000&earnings=600000&service=40');await site.waitForSelector('.ks-page-head');
-    assert.match(await site.locator('.ks-page-head').innerText(),/Your three answers are carried over\. The other numbers are a typical company/,'carried-over answers are not called examples');
+    assert.match(await site.locator('.ks-page-head').innerText(),/Your answers from the home page are filled in/,'carried-over answers are the owner\'s');
     // Opened while the valuation page was already showing the typical company: the inputs follow the link (Codex review 5).
     {const v0=(await site.locator('.ks-field input').evaluateAll(xs=>xs.slice(0,3).map(x=>Number(x.value.replace(/,/g,'')))));
      assert.equal(v0[0],3000000,'revenue follows the earnings-only link');assert.equal(v0[1]+v0[2],600000,'owner pay plus profit equals the linked earnings');}
@@ -49,7 +51,7 @@ async function phoneCheck(page,where,{shot}={}){
     await site.goto(U+'#/value');await site.waitForSelector('.ks-page-head');
     assert.equal(await site.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'valuation scrolls sideways');
     if(OUT)await site.screenshot({path:OUT+'/1-valuation-390.png',fullPage:true});
-    await H.submitLead(site,U);assert.match(await site.locator('body').innerText(),/An advisor will call or email within one business day/);step(1,'free valuation on a phone, with what happens next');
+    await H.submitLead(site,U);assert.match(await site.locator('body').innerText(),/An advisor will email you within one business day to talk through your numbers/);step(1,'free valuation on a phone, with what happens next');
 
     // 2. The advisor qualifies the lead and readies the letter (desktop).
     const adv=await ctx.newPage();watch(adv,'advisor');await adv.goto(U+'#advisor/today');await adv.waitForSelector('text=Needs you');
@@ -58,14 +60,14 @@ async function phoneCheck(page,where,{shot}={}){
     // 3. The owner signs on a phone; the home then says what happens next, not that the letter is being prepared.
     const owner=await ctx.newPage();watch(owner,'owner');await owner.setViewportSize(PHONE);
     await H.ownerSigns(owner,link);
-    const home=owner.locator('.oh');assert.match(await home.innerText(),/You signed your engagement letter[\s\S]*Karan will countersign it next/);assert.doesNotMatch(await home.innerText(),/get a message/);
+    const home=owner.locator('.oh');assert.match(await home.innerText(),/Your next step[\s\S]*Send your profit and loss statements/,'signing opens the records list at once');assert.doesNotMatch(await home.innerText(),/get a message/);
+    assert.match(await owner.locator('#portal-letter').innerText(),/Your document requests are open below\. Kalling will countersign/);
     assert.doesNotMatch(await home.innerText(),/is preparing your engagement letter/);
     assert.doesNotMatch(await owner.locator('body').innerText(),/Start by reading and signing/,'the signing sentences leave the welcome once signed');
-    assert.equal(await owner.locator('.portal-mobilebar button').count(),0,'no Upload button before requests open');
     assert.equal(await owner.locator('.portal-help').isVisible(),false,'one way to reach the advisor on a phone, not three');
-    await phoneCheck(owner,'signed, waiting for countersignature',{shot:'2-signed-390'});step(2,'owner signed on a phone; next step says Karan countersigns next');
+    await phoneCheck(owner,'signed, requests open before the countersignature',{shot:'2-signed-390'});step(2,'owner signed on a phone; the records list opened at once');
 
-    // 4. Countersigned: requests open. Only sections with something in them show.
+    // 4. Countersigned: requests stay open. Only sections with something in them show.
     await H.countersign(adv);await owner.reload();await owner.waitForSelector('.portal-request');
     assert.match(await home.innerText(),/Your next step[\s\S]*Send your profit and loss statements/);
     assert.equal(await owner.locator('#portal-buyers').count(),0,'no empty buyers section');

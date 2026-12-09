@@ -46,15 +46,30 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
   assert.match(await adv.locator('#anon-check').innerText(),/“Edison” in headline/);assert.ok(await adv.locator('.adv-listing-form').getByRole('button',{name:'Publish listing'}).isDisabled(),'publish waits for the check');
   assert.equal(await adv.inputValue('.deal-stage select'),'Preparing');await shot(adv,'deal-listing-blocked-1440');
   await adv.getByLabel('Headline').fill('Central Jersey residential HVAC company with 850 maintenance agreements');
-  await adv.locator('.adv-listing-form').getByRole('button',{name:'Publish listing'}).click();await adv.waitForSelector('text=The deal is now Listed');
-  assert.equal(await adv.inputValue('.deal-stage select'),'Listed');step(5,'listing blocked, fixed and published');
+  // The owner approves the public text before it goes live.
+  const pub=()=>adv.locator('.adv-listing-form').getByRole('button',{name:'Publish listing'});
+  assert.ok(await pub().isDisabled(),'publish waits for the owner');assert.match(await adv.locator('#owner-approval').innerText(),/approves it before it goes live/);
+  await adv.getByRole('button',{name:'Send to owner for approval'}).click();await adv.waitForSelector('text=Sent to the owner');
+  assert.match(await adv.locator('#owner-approval').innerText(),/Waiting for Pat Russo to approve version 1/);assert.ok(await pub().isDisabled(),'still waits while the owner reviews');
+  await signer.reload();await signer.waitForSelector('#portal-teaser');const teaser=await signer.locator('#portal-teaser').innerText();
+  assert.match(teaser,/Central Jersey residential HVAC company with 850 maintenance agreements/);assert.match(teaser,/Asking price \$1,950,000/);assert.match(teaser,/Business name: Russo Heating & Air/);
+  await shot(signer,'owner-teaser-review-1440');await signer.getByRole('button',{name:'Approve the public listing'}).click();await signer.waitForSelector('#portal-teaser >> text=You approved version 1');
+  await adv.reload();await adv.waitForSelector('.deal-head h1');await tab('Listing');await adv.waitForSelector('text=You can publish.');
+  await pub().click();await adv.waitForSelector('text=The deal is now Listed');
+  assert.equal(await adv.inputValue('.deal-stage select'),'Listed');step(5,'listing blocked, fixed, approved by the owner and published');
+  // 5b. Once live, an edit that names the town can't be saved either (security audit, Dec 4).
+  await adv.getByLabel('Headline').fill('Edison residential HVAC company with 850 maintenance agreements');
+  const saveLive=adv.locator('.adv-listing-form').getByRole('button',{name:'Save changes'});
+  assert.ok(await saveLive.isDisabled(),'a live listing cannot be saved with identifying text');
+  await adv.getByLabel('Headline').fill('Central Jersey residential HVAC company with 850 maintenance agreements');
+  assert.ok(!(await saveLive.isDisabled()),'clean text can be saved');step('5b','live teaser edits keep the anonymity check');
 
   // 6. A buyer signs the NDA on the public site.
   await site.goto(U+'#/listings');await site.waitForTimeout(600);await site.getByText('Central Jersey residential HVAC company with 850').click();await site.waitForTimeout(500);
   const number=(site.url().match(/KL-\d+/)||[])[0];assert.ok(number,'listing has a number');
   await site.getByRole('link',{name:'Sign in to request details'}).click();await site.waitForTimeout(300);
   await site.fill('input[name=email]','alex@buyer.test');await site.getByRole('button',{name:'Continue'}).click();await site.waitForTimeout(300);
-  await site.fill('input[name=name]','Alex Morgan');await site.selectOption('select[name=funds]','$500K to $1M');await site.fill('input[name=maxPrice]','4,000,000');await site.check('input[value="SBA 7(a) loan"]');await site.check('input[value="Central Jersey"]');
+  await site.fill('input[name=name]','Alex Morgan');await site.selectOption('select[name=funds]','$500K to $1M');await site.selectOption('select[name=timeline]','Ready now');await site.fill('input[name=maxPrice]','4,000,000');await site.check('input[value="SBA 7(a) loan"]');await site.check('input[value="Central Jersey"]');
   await site.fill('textarea[name=experience]','Ten years running field operations for a regional mechanical contractor; NJ master HVACR license.');
   await site.getByRole('button',{name:'Save profile'}).click();await site.waitForSelector('text=Review and sign the NDA');
   await site.getByRole('button',{name:'Review and sign the NDA'}).click();await site.check('.ks-nda input[type=checkbox]');await site.fill('.ks-nda input:not([type=checkbox])','Alex Morgan');
@@ -111,7 +126,7 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
    const tiles=adv.locator('.desk-queues>button');await tiles.nth(0).click();await adv.keyboard.press('Tab');assert.equal(await adv.evaluate(()=>document.activeElement.matches('.desk-queues>button:focus-visible')),true,'Tab moves keyboard focus to the next queue tile');await adv.mouse.move(0,0);await adv.waitForTimeout(200);
    const look=await adv.evaluate(()=>{const b=[...document.querySelectorAll('.desk-queues>button')],f=x=>{const c=getComputedStyle(x);return [c.outlineStyle,c.outlineColor,c.backgroundColor,c.borderTopColor].join('|');};return {sel:f(b.find(x=>x.classList.contains('selected'))),foc:f(document.activeElement)};});
    assert.notEqual(look.sel,look.foc,'selected and focused research tiles look different');await adv.goto(back);await adv.waitForSelector('.deal-head h1');console.log('research selection is distinct from keyboard focus');}
-  {const cid=await adv.evaluate(()=>JSON.parse(localStorage.getItem('kalling-pages-demo-v1')).companies[0].id);await adv.goto(U+'#advisor/deal/'+cid+'/Buyers');}await adv.waitForSelector('.bm');assert.match(await adv.innerText('.bm'),/Alex Morgan[\s\S]*Strong fit[\s\S]*Buys in Central Jersey/);console.log('best-fit buyers ranked with a reason');
+  {const cid=await adv.evaluate(()=>JSON.parse(localStorage.getItem('kalling-pages-demo-v1')).companies[0].id);await adv.goto(U+'#advisor/deal/'+cid+'/Buyers');}await adv.waitForSelector('.bm');assert.match(await adv.innerText('.bm'),/Ready to buy now/,'the buyer’s timeline shows');assert.match(await adv.innerText('.bm'),/Alex Morgan[\s\S]*Strong fit[\s\S]*Buys in Central Jersey/);console.log('best-fit buyers ranked with a reason');
   {const cid=await adv.evaluate(()=>JSON.parse(localStorage.getItem('kalling-pages-demo-v1')).companies[0].id);await adv.goto(U+'#advisor/deal/'+cid+'/Owner');}await adv.locator('.portal-admin-tabs').getByRole('button',{name:/^Sale-ready/}).click();await adv.waitForSelector('.sr-admin .sr-range');
   assert.match(await adv.locator('.sr-admin').innerText(),/1 buyer in Kalling’s directory fits your business today, 1 of them strongly: 1 owner-operator\./);assert.doesNotMatch(await adv.locator('.sr-admin .sr-fit').innerText(),/Alex|Morgan/);
   assert.match(await adv.locator('.sr-admin textarea').inputValue(),/One buyer in our directory already fits the business\./);console.log('sale-ready page counts buyers who fit, without names');
@@ -124,7 +139,7 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
     await owner.locator('.portal-request-head').first().click().catch(()=>{});await owner.waitForTimeout(300);await shot(owner,'owner-request-open-1440');
     const m=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});const state=await adv.evaluate(()=>({...localStorage}));
     const mp=await m.newPage();watch(mp,'mobile');await mp.addInitScript(s=>{for(const [k,v] of Object.entries(s))localStorage.setItem(k,v);sessionStorage.setItem('kalling-portal-local-owner','pat@russohvac.test');},state);
-    const pages=[['today','#advisor/today'],['deals','#advisor/deals'],['deal-overview','#advisor/deal/'+id+'/Overview'],['deal-recast','#advisor/deal/'+id+'/Valuation%20and%20recast'],['deal-offers','#advisor/deal/'+id+'/Offers'],['owner-home','#owner']];
+    const pages=[['today','#advisor/today'],['deals','#advisor/deals'],['deal-overview','#advisor/deal/'+id+'/Overview'],['deal-recast','#advisor/deal/'+id+'/Valuation%20and%20recast'],['deal-offers','#advisor/deal/'+id+'/Offers'],['deal-listing','#advisor/deal/'+id+'/Listing'],['owner-home','#owner']];
     for(const [name,h] of pages){await mp.goto(U+h);await mp.waitForTimeout(900);const over=await mp.evaluate(()=>document.documentElement.scrollWidth>innerWidth);assert.equal(over,false,'Page-wide overflow on '+name+' at 390px');await shot(mp,name+'-390');}
   }
   console.log('errors:',errs.join(' | ')||'none');await b.close();if(errs.length)process.exitCode=1;

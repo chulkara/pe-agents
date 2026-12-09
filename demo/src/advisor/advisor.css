@@ -236,3 +236,11 @@
 .src-letter textarea{font:15px/1.55 var(--k-font);width:100%}
 @media (max-width:760px){.src-bar{grid-template-columns:1fr}}
 .adv-card-none{font:500 14px var(--k-ui);color:var(--k-grey-1)}
+/* Who can see a listing: public or invited buyers only. */
+.adv-visibility [role=radiogroup]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.adv-visibility label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--k-line,#ddd);border-radius:12px;padding:12px 14px;cursor:pointer;background:#fff}
+.adv-visibility label.on{border-color:var(--k-ink,#222);box-shadow:inset 0 0 0 1px var(--k-ink,#222)}
+.adv-visibility label span{display:grid;gap:2px}.adv-visibility label small{color:var(--k-grey-1,#666)}
+.adv-visibility input[type=radio]{width:auto;min-width:0;flex:none;margin:3px 0 0;padding:0;height:auto}
+@media (max-width:620px){.adv-visibility [role=radiogroup]{grid-template-columns:1fr}}
+.bm-who small.bm-when.now{color:var(--k-green,#2f6b4f);font-weight:500}

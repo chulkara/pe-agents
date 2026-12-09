@@ -17,3 +17,14 @@
 .iv-row small{font-size:12.5px;color:var(--k-grey-2)}
 @media (max-width:520px){.iv-row small{flex-basis:100%}.iv-row .btn{width:100%;justify-content:center}}
 @media (pointer:coarse),(max-width:640px){.iv-keys{display:none}}
+/* The owner's review of the public listing: what buyers see beside what stays hidden */
+.teaser-review{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;margin-top:12px}
+.teaser-public,.teaser-hidden{border:1px solid var(--k-line);border-radius:16px;padding:20px;background:#fff}
+.teaser-public h3,.teaser-hidden h3{margin:0 0 10px;font-size:15px;font-weight:500;color:var(--k-grey-1)}
+.teaser-headline{font-size:20px;line-height:1.3;margin:0 0 6px}
+.teaser-figures{color:var(--k-grey-1);margin:0 0 12px}
+.teaser-public h4{margin:14px 0 4px;font-size:15px}
+.teaser-public ul,.teaser-hidden ul{margin:0;padding-left:18px}
+.teaser-hidden{background:var(--k-seashell,#f6f3ee)}
+.teaser-hidden li{margin:4px 0}
+@media (max-width:760px){.teaser-review{grid-template-columns:1fr}}
