@@ -7,6 +7,7 @@ import {FeatureCarousel} from './Carousel';
 import {HeroScrub,Orbits,SaleFlow,SaleNotes,TurningLine,TwoWays,saleNotesText} from './Showcase';
 import {photos} from './photos';
 import {EndCall,Pic,BuyerChecks} from './Stages';
+import {DEFAULT_SUCCESS_FEE_PCT} from '../../lib/engagement';
 import './home.css';
 import './pages.css';
 
@@ -17,11 +18,18 @@ const steps=[
   {t:'Choose an offer',time:'Months 3 to 5',you:'Compare offers side by side and decide.',we:'Negotiate price, terms, seller financing and your transition role, then manage the letter of intent.'},
   {t:'Close and hand over',time:'Months 5 to 9',you:'Work with your attorney and accountant on the purchase agreement.',we:'Run diligence requests, coordinate the lender and license transition, and keep the closing on schedule.'},
 ];
-const faqs:[string,string][]=[
-  ['What does it cost?','You pay only if your company sells. Your advisor explains the success fee in writing before you sign anything, and the valuation and first review are free.'],
+// Owners' questions, answered plainly (Dec 8, after The Advisory IB's FAQ). The fee comes from the firm default the
+// engagement letter starts from; timing is the steps, not an average, until Kalling has closings of its own to count.
+const faqs:[string,string|string[]][]=[
+  ['Who is Kalling?','A brokerage only for heating and cooling companies in New Jersey and New York. Software handles the paperwork and keeps your records organized; an advisor works with you on every decision. Nothing about your company is published until you approve it.'],
+  ['Who do you work with?','Owners of residential and commercial HVAC companies in New Jersey and New York, usually with $1 million to $5 million in yearly revenue. If your company is outside that, we’ll say so on the first call.'],
+  ['What does it cost?',`You pay only if your company sells. Our standard success fee is ${DEFAULT_SUCCESS_FEE_PCT}% of the sale, paid at closing. Your engagement letter says exactly what it is counted on, and your advisor goes through every term with you before you sign. The valuation and first review are free.`],
+  ['How do you find buyers?','Your anonymous listing goes on kalling.co, where buyers looking for companies like yours can find it, and your advisor reaches out to buyers in our directory who fit. Every buyer creates a profile, signs a confidentiality agreement and is checked for funds and experience before seeing your name.'],
   ['Will my employees or customers find out?','We don’t tell them, and listings never show your name, town or website. A buyer sees those details only after signing a confidentiality agreement and being approved, and every approval is recorded.'],
   ['I hold the master HVACR license. Can I still sell?','Yes. In New Jersey the business needs a licensed bona fide representative, so the plan is agreed early: a licensed employee, a licensed buyer, or you staying on for a transition. New York licensing depends on the municipality, and we plan for that too.'],
-  ['How long does a sale take?','Most sales take six to nine months from the first conversation to closing. Lender-financed deals take longer than cash deals.'],
+  ['How long does a sale take?',['We’re new, so we won’t quote an average until we have closed enough sales to count. What we can tell you is what each step involves and what speeds it up or slows it down:',
+    'Your valuation and first conversation take about a week. Getting ready to sell depends mostly on how quickly your records come together. Meeting buyers and collecting offers takes as long as it takes to find the right ones, and you agree the offer date with your advisor. Closing usually takes the longest: the buyer checks your records, and a buyer with a bank or SBA loan also waits on the lender’s own review.',
+    'Clean books, a list of maintenance agreements and a plan for the license all make it faster.']],
   ['What if I’m not ready yet?','Many owners start two or three years early. The valuation shows what would raise the price, such as more maintenance agreements or less dependence on you, and you can come back when it makes sense.'],
   ['Who buys HVAC companies?','Licensed technicians ready to own a shop, people buying their first business with an SBA loan, regional HVAC operators adding territory, and investor-backed groups. Each is checked before seeing your details.'],
 ];
@@ -30,7 +38,7 @@ export function Steps({long=false}:{long?:boolean}){
   return <div className="ks-acc">{steps.map((s,i)=><details key={s.t} open={long||i===0}><summary><span className="ks-acc-n">{i+1}</span><span className="ks-acc-t">{s.t}</span><span className="ks-acc-time">{s.time}</span></summary>
     <div className="ks-acc-body"><p><b>You</b>{s.you}</p><p><b>Kalling</b>{s.we}</p></div></details>)}</div>;
 }
-export function Faq(){return <div className="ks-acc ks-acc-faq">{faqs.map(([q,a])=><details key={q}><summary><span className="ks-acc-t">{q}</span></summary><div className="ks-acc-body"><p>{a}</p></div></details>)}</div>;}
+export function Faq(){return <div className="ks-acc ks-acc-faq">{faqs.map(([q,a])=><details key={q}><summary><span className="ks-acc-t">{q}</span></summary><div className="ks-acc-body">{(Array.isArray(a)?a:[a]).map(t=><p key={t}>{t}</p>)}</div></details>)}</div>;}
 
 // The home page's first screen comes in two versions while Karan chooses (?hero=b before the # shows the second).
 const heroStyle:'a'|'b'=typeof location!=='undefined'&&new URLSearchParams(location.search).get('hero')==='b'?'b':'a';
@@ -213,7 +221,7 @@ export function SellPage(){
     </section>
     <section className="kh-wrap kh-sec kh-widewrap" aria-label="The owner portal"><OwnerStage/>
       <div className="kh-center-foot"><p>Once you sign, everything about your sale lives in one private portal: interested buyers, the records still needed and why, and your next step.</p></div></section>
-    <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>Five steps</h2><p>Usually six to nine months. You decide at every step.</p></div><div><Steps long/></div></section>
+    <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>Five steps</h2><p>A typical plan. Your timing depends on how quickly your records come together and how the buyer pays. You decide at every step.</p></div><div><Steps long/></div></section>
     <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>What to gather</h2><p>You don’t need all of it on day one. Your owner portal asks for each item, explains why, and saves as you go.</p><p><a className="ks-link" href={href('/guide')}>Read the guide to selling in New Jersey and New York</a>, with licenses, state tax filings and financing.</p></div>
       <ul className="kh-bento-tiles kh-gather" aria-label="Records buyers ask for">
         {['Three years of profit and loss statements and business tax returns','This year’s statements to date','Maintenance agreements, with renewal dates','Your ten largest customers by revenue (names can be hidden)','Licenses, EPA certifications and insurance certificates','Vehicles and major equipment, owned or leased','Your lease, or deed if you own the building','A team list with roles and tenure, no Social Security numbers'].map(t=><li key={t}><FileCheck size={16} strokeWidth={2} aria-hidden="true"/><b>{t}</b></li>)}

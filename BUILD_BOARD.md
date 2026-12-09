@@ -49,6 +49,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 45 | Buying power on every listing (after Zillow BuyAbility) | Claude | `claude/buying-power-20261208` | Done | #85 (merged) | Codex | Karan, Dec 8; stacked on #80; touches Market.tsx, also changed by #73 |
 | 46 | Track your company's value (after Zillow's Zestimate) | Claude | `claude/value-tracking-20261208` | Done | #86 (merged) | Codex | Karan, Dec 8; stacked on #80 |
 | 47 | Your plan for buyers (after Zillow's Plan tab) | Claude | `claude/buyer-plan-20261208` | Done | #87 (merged) | Codex | Karan, Dec 8; touches Market.tsx, also changed by #73 and #85 |
+| 50 | Owners' questions answered plainly: who we are, who we work with, the 8% fee, how buyers are found, timing as steps (no averages) | Claude | `claude/owner-questions-20261208` | In review | | Codex | Karan, Dec 8: from The Advisory IB; touches `Pages.tsx` (also #93) |
 
 Shipped from this board: Monday polish (#29), Polish sprint: one owner path, flawless on a phone (#36, #39, #40, #41; database updates applied Nov 28), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, database update confirmed Nov 28). Next for sourcing: real license data. See the master document.
 
