@@ -443,3 +443,18 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-press-colours small,.ks-press-fonts small{font-size:14px;color:var(--ink3)}
 .ks-press-fonts li{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid rgba(0,0,0,.14)}
 @media (max-width:760px){.ks-press-logos,.ks-press-files{grid-template-columns:1fr}.ks-press-colours{grid-template-columns:1fr 1fr}.ks-press-quote{flex-direction:column;gap:12px}.ks-press-fonts li{flex-direction:column;gap:2px}}
+
+/* The buyer's plan */
+.ks-plan{margin:0 0 40px;padding:24px;border-radius:20px;background:#fff;border:1px solid rgba(0,0,0,.1)}
+.ks-plan-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:12px}
+:root .ks .ks-plan h2{font-size:24px;line-height:1.2;font-weight:500;letter-spacing:-.02em;margin:0}.ks-plan-head span{font-size:14px;color:var(--ink2)}
+.ks-plan-steps{list-style:none;margin:0;padding:0}
+.ks-plan-steps li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:14px;padding:12px 0;position:relative}
+.ks-plan-steps li:not(:last-child)::after{content:'';position:absolute;left:9px;top:34px;bottom:-10px;width:2px;background:rgba(0,0,0,.12)}
+.ks-plan-steps li.done:not(:last-child)::after{background:var(--purple)}
+.ks-plan-dot{width:20px;height:20px;border-radius:50%;border:2px solid rgba(0,0,0,.3);background:#fff;margin-top:2px}
+.ks-plan-steps li.done .ks-plan-dot{background:var(--purple);border-color:var(--purple)}.ks-plan-steps li.next .ks-plan-dot{border-color:var(--purple);box-shadow:0 0 0 4px rgba(57,68,157,.15)}
+.ks-plan-steps strong{font-size:17px;font-weight:500}.ks-plan-steps li.later strong{color:var(--ink2);font-weight:400}
+.ks-plan-state{margin-left:10px;font-size:13px;color:var(--ink2)}.ks-plan-steps li.next .ks-plan-state{color:var(--purple);font-weight:600}
+.ks-plan-steps p{margin:6px 0 12px;font-size:15.5px;line-height:1.5;color:var(--ink2);max-width:60ch}
+@media (max-width:640px){.ks-plan{padding:20px}}
