@@ -10,6 +10,7 @@ import type {Company} from '../../lib/domain';
 import {useAdvisor,openOffer} from './data';
 import {Button,StatusPill,EmptyState,Field,Avatar} from '../design/ui';
 import {AdvisorOfferDesk} from '../buyer/Offers';
+import {deadlineText,timeLeft,type RoundView} from '../../lib/offerRounds';
 import {AdvisorVerification} from '../buyer/Verification';
 import {matchBuyers,matchListings,timelineLabel,type Tier} from '../../lib/matching';
 
@@ -82,7 +83,31 @@ function Verification({buyer,funds,note,checked,disabled,save}:{buyer:Buyer;fund
 
 /** Offers for one listing side by side. */
 export function OfferComparison({listing,onAccepted}:{listing:Listing;onAccepted?:(l:Listing)=>void}){
-  const x=useAdvisor();if(!x.d)return null;return <AdvisorOfferDesk store={x.store} offers={x.d.offers.filter(o=>o.listingId===listing.id)} buyers={x.d.buyers} canWrite={x.canWrite} changed={async(action,id)=>{const o=x.d?.offers.find(o=>o.id===id),b=x.d?.buyers.find(b=>b.id===o?.buyerId);if(action==='share')await x.syncPortal(listing,b,'Offer made');await x.reload();if(action==='accept'&&onAccepted){const l=await x.store.listing(listing.id);onAccepted(l);}}}/>;
+  const x=useAdvisor();if(!x.d)return null;return <>{['Live','Under LOI'].includes(listing.status)&&<OfferDeadlineControl key={listing.id} listing={listing}/>}<AdvisorOfferDesk store={x.store} offers={x.d.offers.filter(o=>o.listingId===listing.id)} buyers={x.d.buyers} canWrite={x.canWrite} changed={async(action,id)=>{const o=x.d?.offers.find(o=>o.id===id),b=x.d?.buyers.find(b=>b.id===o?.buyerId);if(action==='share')await x.syncPortal(listing,b,'Offer made');await x.reload();if(action==='accept'&&onAccepted){const l=await x.store.listing(listing.id);onAccepted(l);}}}/></>;
+}
+
+const localInput=(iso:string)=>{const d=new Date(iso),p=(n:number)=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;};
+/** One offer deadline per listing, the same for every approved buyer. After it, new offers and changes stop until it is moved or cleared. */
+export function OfferDeadlineControl({listing}:{listing:Listing}){
+  const {store,canWrite}=useAdvisor(),[round,setRound]=useState<RoundView|null|undefined>(undefined),[error,setError]=useState(''),[busy,setBusy]=useState(false),[editing,setEditing]=useState(false);
+  const load=()=>store.offerRound(listing.id).then(setRound).catch(()=>setRound(null));
+  useEffect(()=>{void load();},[store,listing.id]);// eslint-disable-line react-hooks/exhaustive-deps
+  async function save(closesAt:string|null,note:string){setBusy(true);setError('');try{await store.setOfferRound(listing.id,closesAt,note);await load();setEditing(false);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+  if(round===undefined)return null;
+  const dflt=localInput(new Date(Date.now()+14*864e5).toISOString().slice(0,10)+'T22:00:00Z');
+  return <section className="adv-deadline" aria-label="Offer deadline">
+    <div><h3>{round?(round.open?'Offers due '+deadlineText(round.closesAt):'Offer deadline passed'):'No offer deadline'}</h3>
+      <p className="adv-muted">{round?`${round.offers??0} offer${round.offers===1?'':'s'} in. ${round.open?timeLeft(round.closesAt)+'. ':'New offers and changes are paused. '}Approved buyers see this date on the listing page.`
+        :'Set one date for every approved buyer when you want offers in together. The owner then compares them side by side.'}</p>
+      {round?.note&&<p className="adv-muted">Note to buyers: {round.note}</p>}</div>
+    {canWrite&&!editing&&<div className="adv-deadline-actions"><Button onClick={()=>setEditing(true)}>{round?'Move deadline':'Set a deadline'}</Button>{round&&<Button disabled={busy} onClick={()=>void save(null,'')}>Clear deadline</Button>}</div>}
+    {canWrite&&editing&&<form onSubmit={(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();const f=new FormData(e.currentTarget),v=String(f.get('closes'));void save(v?new Date(v).toISOString():'',String(f.get('note')||''));}}>
+      <Field label="Offers due" hint="Your computer's time. Buyers see it in Eastern time. At least a day away, at most 90."><input type="datetime-local" name="closes" required defaultValue={round?localInput(round.closesAt):dflt}/></Field>
+      <Field label="Note to buyers (optional)" hint="Shown under the date. For example: best and final terms, proof of funds attached."><input name="note" maxLength={500} defaultValue={round?.note||''}/></Field>
+      <div className="adv-deadline-actions"><Button tone="primary" disabled={busy}>Save deadline</Button><Button type="button" onClick={()=>{setEditing(false);setError('');}}>Cancel</Button></div>
+    </form>}
+    {error&&<p className="adv-error" role="alert">{error}</p>}
+  </section>;
 }
 
 /** Buyer question threads, newest first, with a reply box. */

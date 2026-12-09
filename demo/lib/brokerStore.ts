@@ -1,6 +1,7 @@
 import {localExecutionStore,type ExecutionStore} from './executionStore.ts';
 import {localAlertStore,type AlertStore} from './alertStore.ts';
 import {localOfferVersionStore,type OfferVersionStore} from './offerVersionStore.ts';
+import {offerRoundFor,setOfferRound,type RoundView} from './offerRounds.ts';
 import {localLenderStore,type LenderStore} from './lenderStore.ts';
 import * as B from './brokerage.ts';
 import {sampleListings} from './brokerageSamples.ts';
@@ -28,6 +29,9 @@ export interface BrokerStore{
   ask(listingId:string,body:string,buyerId?:string):Promise<void>;
   offer(listingId:string,o:OfferInput):Promise<void>;
   setOffer(id:string,status:Offer['status'],note:string):Promise<void>;
+  /** The listing's offer deadline: advisors and approved buyers. */
+  offerRound(listingId:string):Promise<RoundView|null>;
+  setOfferRound(listingId:string,closesAt:string|null,note:string):Promise<void>;
   // advisors
   leads():Promise<Lead[]>;
   updateLead(id:string,patch:{status?:LeadStatus;notes?:string}):Promise<void>;
@@ -69,6 +73,8 @@ export function localBrokerStore(viewer:Viewer,kv:KV=localStorage):BrokerStore{
     async ask(listingId,body,buyerId){await apply(db=>B.askQuestion(db,viewer,listingId,body,buyerId));},
     async offer(listingId,o){await apply(db=>B.submitOffer(db,viewer,listingId,o));},
     async setOffer(id,status,note){await apply(db=>B.updateOffer(db,viewer,id,status,note));},
+    async offerRound(listingId){return offerRoundFor(read(),viewer,listingId);},
+    async setOfferRound(listingId,closesAt,note){await apply(db=>setOfferRound(db,viewer,listingId,closesAt,note));},
     async leads(){adv();return read().leads;},
     async updateLead(id,patch){await apply(db=>B.updateLead(db,viewer,id,patch));},
     async saveListing(input){const out=B.saveListing(read(),viewer,input);write(out.db);return out.id;},

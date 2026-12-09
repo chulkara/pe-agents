@@ -18,6 +18,7 @@ import OwnerLetter,{SignedLetterLink} from './LetterView';
 import {AboutBusiness,MemorandumReview,TeaserReview} from './OwnerReview';
 import OwnerDataRoom from './OwnerDataRoom';
 import {OwnerOfferComparison} from './buyer/Offers';
+import {OwnerOfferRound} from './buyer/OwnerOfferRound';
 import {VerificationPill} from './buyer/Verification';
 import type {DataRoomStore} from '../lib/dataRoomStore';
 
@@ -85,6 +86,7 @@ export default function SellerPortal({store,portalId,preview=false,top,room,pros
         {!gated&&<TeaserReview b={b} store={store} readOnly={readOnly} refresh={refresh}/>}
         {!gated&&<MemorandumReview b={b} store={store} readOnly={readOnly} refresh={refresh}/>}
         {!gated&&<OwnerDataRoom room={room} portalId={portalId} readOnly={readOnly} firm={p.firmName}/>}
+        {!gated&&<OwnerOfferRound store={store} portalId={portalId}/>}
         {!gated&&<OwnerOfferComparison store={store} portalId={portalId} readOnly={readOnly} txs={txs}/>}
         {/* The business story is for the memorandum buyers read; once the sale has closed it is no longer asked for. */}
         {!gated&&saleStage(b,txs)<4&&<AboutBusiness b={b} store={store} readOnly={readOnly} refresh={refresh}/>}
