@@ -12,7 +12,7 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Fiction
   const as=async email=>p.evaluate(e=>e?localStorage.setItem('kalling-buyer-email',e):localStorage.removeItem('kalling-buyer-email'),email);
   const signUp=async(email,name)=>{await as('');await p.goto(U+'#/account');await p.reload();await p.fill('input[name=email]',email);await p.getByRole('button',{name:'Continue'}).click();
     await p.fill('input[name=name]',name);await p.selectOption('select[name=type]','Owner-operator');await p.selectOption('select[name=funds]','$500K to $1M');await p.fill('input[name=maxPrice]','3,000,000');
-    await p.check('input[value="SBA 7(a) loan"]');await p.check('input[value="Central Jersey"]');
+    await p.check('input[value="SBA 7(a) loan"]');await p.check('input[value="Central Jersey"]');await p.selectOption('select[name=timeline]','Ready now');
     await p.fill('textarea[name=experience]','Twelve years as an HVAC service manager in Middlesex County, EPA 608 certified.');
     await p.getByRole('button',{name:'Save profile'}).click();await p.waitForTimeout(600);};
   await p.goto(U+'#/');await signUp('maria@buyer.test','Maria Lopez');await signUp('sam@buyer.test','Sam Lee');await as('');

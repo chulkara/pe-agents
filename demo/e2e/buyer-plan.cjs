@@ -8,7 +8,7 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.env.SHOTS||'';
     const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
     await p.goto(U+'#/account');await p.fill('input[name=email]','wren@halloway.test');await p.getByRole('button',{name:'Continue'}).click();
     await p.fill('input[name=name]','Wren Halloway');await p.selectOption('select[name=funds]','$500K to $1M');await p.fill('input[name=maxPrice]','3,000,000');
-    await p.check('input[value="SBA 7(a) loan"]');await p.check('input[value="Central Jersey"]');
+    await p.check('input[value="SBA 7(a) loan"]');await p.check('input[value="Central Jersey"]');await p.selectOption('select[name=timeline]','Ready now');
     await p.fill('textarea[name=experience]','Twelve years as a service manager at a fictional NJ heating and cooling contractor.');
     await p.getByRole('button',{name:'Save profile'}).click();
     const plan=p.locator('.ks-plan');await plan.waitFor();
