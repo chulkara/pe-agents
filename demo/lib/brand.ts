@@ -31,7 +31,7 @@ export const logoRules=[
 ];
 
 /** Press contact. Empty until Kalling has a public press address; the page says so instead of inventing one. */
-export const pressEmail='';
+export const pressEmail='arylamgt@gmail.com';
 
 /** An SVG logo file recoloured for download (the brand files use currentColor). */
 export function logoFile(svg:string,colour:string){

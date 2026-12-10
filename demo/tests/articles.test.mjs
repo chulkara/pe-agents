@@ -7,8 +7,12 @@ import {resources} from '../lib/resources.ts';
 
 test('drafts are never listed or served on the public site; they preview only locally',()=>{
   assert.ok(articleDrafts.every(a=>a.status==='draft'),'drafts stay drafts until Karan approves');
-  assert.deepEqual(published,[],'nothing published yet');assert.deepEqual(publishedArticles(),[]);assert.ok(!resources.some(r=>r.kind==='Article'));
-  assert.equal(articleFor('what-a-buyer-looks-for'),undefined);assert.equal(articleFor('what-a-buyer-looks-for',articleDrafts).title,'What a buyer looks for in an HVAC company');
+  // Article 1 published Dec 9 (Karan: "just publish article 1 to see how it looks"); the rest stay drafts.
+  assert.deepEqual(publishedArticles().map(a=>[a.slug,a.status,a.published]),[['what-a-buyer-looks-for','published','2026-12-09']]);
+  assert.deepEqual(resources.filter(r=>r.kind==='Article').map(r=>r.href),['/resources/what-a-buyer-looks-for']);
+  assert.equal(articleFor('what-a-buyer-looks-for').title,'What a buyer looks for in an HVAC company');
+  assert.ok(!articleDrafts.some(a=>a.slug==='what-a-buyer-looks-for'),'not kept as a draft too');
+  for(const d of articleDrafts){assert.equal(articleFor(d.slug),undefined,d.slug+' is not served publicly');assert.equal(articleFor(d.slug,articleDrafts).slug,d.slug);}
   assert.equal(articleFor('nope',articleDrafts),undefined);
 });
 test('every outside link in an article is in its sources; no dashes pair; slugs unique',()=>{

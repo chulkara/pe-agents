@@ -15,5 +15,5 @@ test('logo downloads are recoloured, titled and keep the outlines',()=>{
 });
 test('plain words, no double hyphens, no invented press address',()=>{
   for(const t of [boilerplate.short,boilerplate.long])assert.ok(!t.includes('--'));
-  assert.match(boilerplate.short,/New Jersey and New York/);assert.equal(pressEmail,'','no address until Kalling has one');
+  assert.match(boilerplate.short,/New Jersey and New York/);assert.equal(pressEmail,'arylamgt@gmail.com','the press address Karan chose on Dec 9, for now');
 });
