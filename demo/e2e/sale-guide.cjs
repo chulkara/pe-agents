@@ -19,6 +19,9 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
   assert.equal(new Set(links).size,links.length,'each source listed once');
   const text=await p.innerText('.ks-guide');assert.ok(!text.includes('--'));assert.ok(!/offdeal/i.test(text+links.join(' ')),'no competitor named or linked');
   assert.match(text,/at least 10 business days before closing/);assert.match(text,/Form AU-196\.10 at least 10 days before paying/);
+  // Dec 10 (Karan): no print-window hint under the buttons, and no "Checked …" line above the sources; the sources stay.
+  const guideText=await p.innerText('.ks-guide');for(const t of ['The print window opens','Save as PDF','Checked December','Rules change; your attorney'])assert.ok(!guideText.includes(t),'removed: '+t);
+  assert.ok(await p.locator('.ks-guide-sources li').count()>=10,'the sources list stays');
   // The download: the browser's print window. Printed, the site's header, footer and buttons drop away.
   let printed=false;await p.exposeFunction('__printed',()=>{printed=true;});await p.evaluate(()=>{window.print=()=>window.__printed();});
   await p.getByRole('button',{name:'Download as PDF'}).click();await p.waitForTimeout(200);assert.ok(printed,'the button opens the print window');
