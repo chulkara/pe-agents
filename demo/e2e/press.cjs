@@ -18,6 +18,10 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.env.SHOTS||'';
     // The contact card: the address as a mail link, with a copy button.
     const card=p.locator('.ks-press-card');assert.equal(await card.locator('a').innerText(),'arylamgt@gmail.com');
     assert.equal(await card.locator('a').getAttribute('href'),'mailto:arylamgt@gmail.com');assert.equal(await card.getByRole('button',{name:'Copy the press email address'}).count(),1);
+    // Centred on wide screens (Karan, Dec 10); full width on a phone.
+    const box=await card.boundingBox(),sec=await p.locator('section[aria-labelledby=press-contact]').boundingBox();
+    if(name==='1440')assert.ok(Math.abs((box.x-sec.x)-(sec.x+sec.width-box.x-box.width))<=2,'the contact card is centred');
+    else assert.ok(Math.abs(box.width-sec.width)<=2,'the card fills the width on a phone');
     // The kit downloads as one ZIP with the guide and four logos.
     const [dl]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:'Download the press kit'}).click()]);
     assert.equal(dl.suggestedFilename(),'kalling-press-kit.zip');

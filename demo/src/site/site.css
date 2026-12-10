@@ -430,7 +430,7 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-press-copy:hover{background:var(--ink);color:var(--paper)}.ks-press-copy:focus-visible{outline:2px solid var(--purple);outline-offset:3px}
 .ks-press-kit{display:flex;gap:24px;align-items:center;justify-content:space-between;padding:16px 0}
 .ks-press-kit p{margin:0;font-size:17px;line-height:1.55;max-width:52ch}.ks-press-kit .ks-btn{flex:none}
-.ks-press-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 24px;max-width:560px;padding:24px 28px;border:1px solid var(--ink);border-radius:20px;background:#fff}
+.ks-press-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 24px;max-width:560px;margin:0 auto;padding:24px 28px;border:1px solid var(--ink);border-radius:20px;background:#fff}
 .ks-press-card span{grid-column:1/-1;font-size:14px;color:var(--ink3)}
 .ks-press-card a{font-size:clamp(20px,2.4vw,26px);color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.ks-press-card a:hover{text-decoration:underline}
 @media (max-width:760px){.ks-press-quote,.ks-press-kit{flex-direction:column;align-items:flex-start;gap:12px}.ks-press-card{grid-template-columns:1fr;padding:20px}.ks-press-card .ks-press-copy{justify-self:start}}
