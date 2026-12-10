@@ -1,4 +1,4 @@
-// Kalling's press and brand kit: what a journalist, partner or designer may use, in one place (Dec 8, after
+// Kalling's press kit: what a journalist, partner or designer may use, in one place (Dec 8, after
 // Plasma's footer). Colours and fonts mirror src/design/tokens.css and docs/celestial.md; a test keeps them in step.
 
 export const boilerplate={

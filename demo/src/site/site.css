@@ -421,28 +421,19 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks .ks-article-table th,.ks .ks-article-table td{white-space:normal;font-size:15px;line-height:1.5}
 .ks .ks-article-table thead th{font-size:14px}
 .ks .ks-article-table td{min-width:180px}.ks .ks-article-table tbody th{min-width:130px}
-/* Press and brand kit */
+/* Press */
 .ks-press-body{display:grid;gap:64px;padding-bottom:96px;max-width:960px}
 :root .ks .ks-press-body h2{font-size:clamp(28px,3vw,40px);font-weight:400;letter-spacing:-.02em;margin:0 0 16px;padding-top:16px;border-top:1px solid var(--ink)}
 .ks-press-quote{display:flex;gap:24px;align-items:flex-start;justify-content:space-between;padding:16px 0;border-bottom:1px solid rgba(0,0,0,.14)}
 .ks-press-quote p{margin:0;font-size:17px;line-height:1.55;max-width:62ch}
 .ks-press-copy{flex:none;font:500 14px/1 var(--f2);min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
 .ks-press-copy:hover{background:var(--ink);color:var(--paper)}.ks-press-copy:focus-visible{outline:2px solid var(--purple);outline-offset:3px}
-.ks-press-logos{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 16px}
-.ks-press-logos figure{margin:0;border-radius:20px;display:grid;place-items:center;min-height:200px;padding:32px}
-.ks-press-logos .light{background:#fff;border:1px solid rgba(0,0,0,.1);color:#000}.ks-press-logos .dark{background:var(--k-navy,#3E4B8D);color:var(--k-porcelain,#F7F3ED)}
-.ks-press-logos .k-logo{--logo-h:44px}
-.ks-press-files,.ks-press-rules,.ks-press-colours,.ks-press-fonts{list-style:none;margin:0;padding:0}
-.ks-press-files{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin-bottom:20px}
-.ks-press-files a{display:flex;justify-content:space-between;align-items:center;min-height:48px;border-bottom:1px solid rgba(0,0,0,.14);color:var(--ink);text-decoration:none;font-size:16px}
-.ks-press-files a span{font-size:13px;color:var(--ink3)}.ks-press-files a:hover{text-decoration:underline}
-.ks-press-rules li{position:relative;padding:6px 0 6px 20px;font-size:15.5px;color:var(--ink2);max-width:64ch}.ks-press-rules li::before{content:'';position:absolute;left:4px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--ink)}
-.ks-press-colours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 16px}
-.ks-press-colours li{display:grid;gap:2px}.ks-press-swatch{height:88px;border-radius:16px;margin-bottom:10px;border:1px solid rgba(0,0,0,.1)}
-.ks-press-colours strong,.ks-press-fonts strong{font-size:17px;font-weight:500}.ks-press-colours span{font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums}
-.ks-press-colours small,.ks-press-fonts small{font-size:14px;color:var(--ink3)}
-.ks-press-fonts li{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid rgba(0,0,0,.14)}
-@media (max-width:760px){.ks-press-logos,.ks-press-files{grid-template-columns:1fr}.ks-press-colours{grid-template-columns:1fr 1fr}.ks-press-quote{flex-direction:column;gap:12px}.ks-press-fonts li{flex-direction:column;gap:2px}}
+.ks-press-kit{display:flex;gap:24px;align-items:center;justify-content:space-between;padding:16px 0}
+.ks-press-kit p{margin:0;font-size:17px;line-height:1.55;max-width:52ch}.ks-press-kit .ks-btn{flex:none}
+.ks-press-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 24px;max-width:560px;padding:24px 28px;border:1px solid var(--ink);border-radius:20px;background:#fff}
+.ks-press-card span{grid-column:1/-1;font-size:14px;color:var(--ink3)}
+.ks-press-card a{font-size:clamp(20px,2.4vw,26px);color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.ks-press-card a:hover{text-decoration:underline}
+@media (max-width:760px){.ks-press-quote,.ks-press-kit{flex-direction:column;align-items:flex-start;gap:12px}.ks-press-card{grid-template-columns:1fr;padding:20px}.ks-press-card .ks-press-copy{justify-self:start}}
 
 /* The buyer's plan */
 .ks-plan{margin:0 0 40px;padding:24px;border-radius:20px;background:#fff;border:1px solid rgba(0,0,0,.1)}
