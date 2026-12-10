@@ -17,7 +17,7 @@ export const brandColours:BrandColour[]=[
 ];
 
 export const brandFonts=[
-  {name:'Clash Grotesk',use:'Headlines and the wordmark'},
+  {name:'Overused Grotesk',use:'Headlines and the wordmark'},
   {name:'Manrope',use:'Everything people read and tap'},
   {name:'Instrument Serif',use:'Money figures only'},
   {name:'Forum',use:'Large quotes'},

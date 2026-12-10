@@ -7,17 +7,17 @@ The aim is quiet confidence: a modern financial platform with the editorial care
 ### Decisions Karan approved on November 30
 
 - **Headlines lead on the public site.** The original brief capped the hero at 64px and section headings at 40px. Karan chose the larger scale: the home hero runs to 96px and section headlines to 60px, still at weight 500. On phones 440px wide or less and 740px tall or less, and on the narrowest phones (340px or less) up to 800px tall, the hero steps down to 32px so the whole first screen fits. Working screens (the advisor workspace and the owner portal) keep the quieter 28 to 40px page scale.
-- **The wordmark is Clash Grotesk**, not the Forum version in the logo kit.
+- **The wordmark is Overused Grotesk** (Clash Grotesk until Dec 10), not the Forum version in the logo kit.
 - **The colours stay as they are.** The logo kit's navy and cream are not used.
 - **On phones under 480px wide,** the valuation range is 44px, so both ends fit on one line.
 - **The full-screen phone menu** uses Manrope 500 at 22px, because its links fill the screen and must be easy to tap.
-- **Lighter headlines on the public site (Karan, Nov 30, after Mollie, Sana and Revolut).** The hero, page heroes and section headlines use Clash Grotesk Regular (400). Page headings, section headings and card titles keep Medium (500). The serifs are used less: the home page's mission is in Clash Grotesk, and Forum stays for the promise and the closing call.
+- **Lighter headlines on the public site (Karan, Nov 30, after Mollie, Sana and Revolut).** The hero, page heroes and section headlines use Overused Grotesk Regular (400). Page headings, section headings and card titles keep Medium (500). The serifs are used less: the home page's mission is in Overused Grotesk, and Forum stays for the promise and the closing call.
 
 ## The four fonts
 
 | Font | Job | Where | Weight | Size | Tracking | Line height |
 |---|---|---|---|---|---|---|
-| Clash Grotesk | Structure and identity | Wordmark | 520 | outlined in the logo | -0.025em | |
+| Overused Grotesk | Structure and identity | Wordmark | 520 | outlined in the logo | -0.025em | |
 | | | Home hero (`--k-type-display`) | 400 | 38 to 96px, by width and height | -0.035em | 0.96 |
 | | | Guide and page heroes (`--k-type-display-sub`) | 400 | 40 to 84px | -0.035em | 0.98 |
 | | | Public site section headlines (`--k-type-headline`) | 400 | 34 to 60px | -0.02em | 1.02 |
@@ -41,34 +41,34 @@ Headings follow their role by default. `h1` is a page heading, `h2` a section or
 
 ## Rules
 
-- **Clash Grotesk** is used at 400 for the public site's large headlines and 500 everywhere else (the wordmark at 520), never below 20px or above 96px, and never semibold or bold. It is not used for small interface text.
+- **Overused Grotesk** is used at 400 for the public site's large headlines and 500 everywhere else (the wordmark at 520), never below 20px or above 96px, and never semibold or bold. It is not used for small interface text.
 - **Manrope** is the default font and covers all functional interfaces. Tables and columns of numbers use tabular figures (`.k-t-tabular`, and every `table`).
 - **Instrument Serif** is for money and multiples only. That means the asking price, the valuation, enterprise value, cash at closing, transaction value and selected headline metrics. Pair each figure with a small, muted, uppercase Manrope label.
-  - Counts are not money. Use Clash Grotesk for them, for example with `<Figure count>`.
+  - Counts are not money. Use Overused Grotesk for them, for example with `<Figure count>`.
   - A figure inside a sentence or a table row is ordinary text, in Manrope.
 - **Forum** is for owner quotes, seller stories, trust messages, brand philosophy and closing statements. Attribution and supporting text under it are in Manrope. Forum is never used inside listing or deal cards.
-- Never put Instrument Serif and Forum on the same line, and never stack a Clash Grotesk headline directly on a Forum headline.
+- Never put Instrument Serif and Forum on the same line, and never stack a Overused Grotesk headline directly on a Forum headline.
 - Each section has one dominant headline voice. A card uses no more than three fonts.
 - There is no synthesised bold or italic (`font-synthesis:none`). Each family shows only the weights it really has.
 
 ### Examples
 
 - **Listing card:**
-  - the business name is a Clash Grotesk card title;
+  - the business name is a Overused Grotesk card title;
   - `ASKING PRICE` is a Manrope overline above the price;
   - the price is Instrument Serif at 36 to 48px;
   - revenue, earnings and agreements are in Manrope with tabular figures;
   - the button is in Manrope.
 - **Owner portal:**
-  - the business name and the stage are in Clash Grotesk;
+  - the business name and the stage are in Overused Grotesk;
   - next steps and updates are in Manrope;
   - the valuation range is in Instrument Serif;
-  - the number of buyers who fit is in Clash Grotesk, because it is a count.
+  - the number of buyers who fit is in Overused Grotesk, because it is a count.
 - **Seller testimonial:** the quote is in Forum and the name and business are in Manrope.
 
 ## The logo
 
-The logo is the approved North Star emblem beside "Kalling" set in Clash Grotesk 520 at -0.025em, outlined so it never waits for a font. The emblem's path is the logo kit's, unchanged. Its ring centre sits on the centre of the capital height, and its size and gap follow the kit's own lockup.
+The logo is the approved North Star emblem beside "Kalling" set in Overused Grotesk 520 at -0.025em, outlined so it never waits for a font. The emblem's path is the logo kit's, unchanged. Its ring centre sits on the centre of the capital height, and its size and gap follow the kit's own lockup.
 
 - Files: `src/design/brand/kalling-wordmark.svg` (the lockup) and `src/design/brand/kalling-mark.svg` (the emblem).
 - `public/favicon.svg` is the emblem in midnight violet, or seashell in dark mode.
@@ -81,12 +81,8 @@ The logo is the approved North Star emblem beside "Kalling" set in Clash Grotesk
 | Manrope | `@fontsource-variable/manrope` | Variable, self-hosted, latin file preloaded |
 | Instrument Serif | `@fontsource/instrument-serif` 400 | Self-hosted |
 | Forum | `@fontsource/forum` 400 | Self-hosted |
-| Clash Grotesk | Fontshare, Regular (400) and Medium (500) | Self-hosted, preloaded; not in the repository |
+| Overused Grotesk | [RandomMaerks/Overused-Grotesk](https://github.com/RandomMaerks/Overused-Grotesk), SIL OFL 1.1 | In the repository, preloaded |
 
-The Fontshare licence allows self-hosting on Kalling's own site but forbids publishing the files, so `ClashGrotesk-Regular.woff2` and `ClashGrotesk-Medium.woff2` are never committed. The 520 wordmark is outlined in the logo (from the variable file), so the two 20 KB files are all a page downloads. Each encoded file fits GitHub's 48 KB secret limit, which the variable file does not.
+Overused Grotesk replaced Clash Grotesk on December 10 (Karan). It is open source, so the file is committed: `src/design/fonts/OverusedGrotesk-latin.woff2` is the variable font cut to weights 400 to 500 and Latin characters (19 KB), made with fontTools (`instancer` for the weight range, then `pyftsubset` to woff2). Its licence is in `public/fonts/LICENSES.txt`. The deploy job no longer needs a font secret; the old `CLASH_GROTESK_*` secrets can be deleted from the github-pages environment.
 
-- **Locally:** put the two unchanged files from the Fontshare download in `src/design/fonts/private/`.
-- **On main:** the deploy job writes them from the `CLASH_GROTESK_REGULAR_WOFF2_B64` and `CLASH_GROTESK_WOFF2_B64` secrets of the github-pages environment.
-- **Without a file:** that weight falls back to the other one, or to Manrope, and nothing breaks.
-
-Fonts use `font-display: swap`. The Vite build preloads the Clash Grotesk and Manrope latin files, so the first screen does not reflow when they arrive.
+Fonts use `font-display: swap`. The Vite build preloads the Overused Grotesk and Manrope latin files, so the first screen does not reflow when they arrive.

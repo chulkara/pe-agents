@@ -12,7 +12,7 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.env.SHOTS||'';
     await company.getByText('Press and brand kit').click();await p.waitForSelector('.ks-press');
     assert.equal(await p.title(),'Press and brand kit | Kalling');
     const body=await p.innerText('.ks-press');
-    for(const t of ['About Kalling','Logo','Colours','Type','Press questions','#39449D','Clash Grotesk','Write to arylamgt@gmail.com.'])assert.ok(body.includes(t),t);
+    for(const t of ['About Kalling','Logo','Colours','Type','Press questions','#39449D','Overused Grotesk','Write to arylamgt@gmail.com.'])assert.ok(body.includes(t),t);
     assert.equal(await p.locator('#press-contact ~ p a, section[aria-labelledby=press-contact] a').first().getAttribute('href'),'mailto:arylamgt@gmail.com');
     const files=p.locator('.ks-press-files a');assert.equal(await files.count(),4);
     for(const a of await files.all()){assert.match(await a.getAttribute('href'),/^data:image\/svg\+xml/);assert.match(await a.getAttribute('download'),/^kalling-(logo|mark)-(black|porcelain)\.svg$/);}

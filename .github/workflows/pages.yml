@@ -66,9 +66,8 @@ jobs:
         if: ${{ !cancelled() && steps.fixture_server.outcome == 'success' }}
         run: npm run e2e:execution
   deploy:
-    # Only this job can read the Clash Grotesk font: it is an environment secret of
-    # github-pages, whose deployment rule allows main only. Branch workflows cannot reach it,
-    # even if a branch edits this file.
+    # Deploys main only (the github-pages environment's rule). The headline font, Overused Grotesk,
+    # is open source and in the repository, so no font secret is needed any more (Dec 10).
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -94,21 +93,6 @@ jobs:
           cache-dependency-path: demo/package-lock.json
       - name: Install dependencies
         run: npm ci
-      - name: Add the licensed headline font (kept out of the public repository)
-        env:
-          CLASH_GROTESK_WOFF2_B64: ${{ secrets.CLASH_GROTESK_WOFF2_B64 }}
-          CLASH_GROTESK_REGULAR_WOFF2_B64: ${{ secrets.CLASH_GROTESK_REGULAR_WOFF2_B64 }}
-        run: |
-          if [ -n "$CLASH_GROTESK_WOFF2_B64" ]; then
-            printf '%s' "$CLASH_GROTESK_WOFF2_B64" | base64 -d > src/design/fonts/private/ClashGrotesk-Medium.woff2
-          else
-            echo "No Clash Grotesk Medium secret: headlines fall back to Manrope."
-          fi
-          if [ -n "$CLASH_GROTESK_REGULAR_WOFF2_B64" ]; then
-            printf '%s' "$CLASH_GROTESK_REGULAR_WOFF2_B64" | base64 -d > src/design/fonts/private/ClashGrotesk-Regular.woff2
-          else
-            echo "No Clash Grotesk Regular secret: large headlines use Medium."
-          fi
       - name: Build the site
         run: npm run build
       - name: Configure Pages

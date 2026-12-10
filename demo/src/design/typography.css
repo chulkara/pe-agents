@@ -1,7 +1,7 @@
 /* Kalling typography: four fonts, each with one job. Loaded last, after theme.css.
    Rules and examples: docs/typography.md. Tokens: design/tokens.css (--k-type-*, --k-track-*).
 
-   Clash Grotesk  structure and identity: hero, page and section headings, card titles. 500 only, 20px and up.
+   Overused Grotesk  structure and identity: hero, page and section headings, card titles. 500 only, 20px and up.
    Manrope        everything read and tapped: body, navigation, buttons, forms, labels, pills, tables.
    Instrument Serif  headline financial figures only: asking price, valuation, cash at closing.
    Forum          human, editorial words: owner quotes, trust messages, closing statements.
@@ -51,7 +51,7 @@ body{font-family:var(--k-font-ui)}
 .k-serif{font-family:var(--k-font-editorial);font-weight:400;letter-spacing:var(--k-track-editorial)}
 
 /* ---------- Public site ---------- */
-/* Hero headlines: Clash Grotesk 500, 48 to 64px */
+/* Hero headlines: Overused Grotesk 500, 48 to 64px */
 :root .kh-title,:root .ks-display{font:var(--k-type-display)!important;letter-spacing:var(--k-track-display)!important;max-width:none}
 /* Short phones (320x568 to 414x700): the hero steps down so the facts strip stays on the first screen */
 @media (max-width:440px) and (max-height:740px),(max-width:340px) and (max-height:800px){:root .kh-title{font-size:32px!important}}
@@ -75,7 +75,7 @@ body{font-family:var(--k-font-ui)}
 /* The phone menu is navigation too: Manrope, large enough to tap, not headline type */
 :root .ks-sheet nav a{font:500 22px/1.3 var(--k-font-ui);letter-spacing:0}
 :root .ks-sheet-group p{font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase}
-/* Sequence numbers are structure, not money: Clash Grotesk for the big step numbers, Manrope for list numbers */
+/* Sequence numbers are structure, not money: Overused Grotesk for the big step numbers, Manrope for list numbers */
 :root .kh-card-num,:root .kp-num{font:500 clamp(40px,3.6vw,56px)/1 var(--k-font-grotesk);letter-spacing:-.03em}
 :root .ks-acc-n{font:600 15px/1.4 var(--k-font-ui);letter-spacing:0}
 /* Financial figures: Instrument Serif, with a small uppercase Manrope label above where there is one */
@@ -100,13 +100,13 @@ body{font-family:var(--k-font-ui)}
 :root .portal-page h2{font:var(--k-type-card);letter-spacing:var(--k-track-card)!important}
 :root .portal-page h3{font:var(--k-type-card);font-size:20px;letter-spacing:var(--k-track-card)!important}
 :root .oh-next h2,:root .oh-next.quiet h2{font:var(--k-type-section);letter-spacing:var(--k-track-section)!important}
-/* Counts (buyers, documents) are not money: Clash Grotesk, not the figure serif */
+/* Counts (buyers, documents) are not money: Overused Grotesk, not the figure serif */
 :root .portal-page strong.k-figure,:root .k-count{font:500 clamp(28px,3vw,40px)/1 var(--k-font-grotesk);letter-spacing:-.025em}
 
 /* ---------- Advisor workspace ---------- */
 :root .main-content h1,:root .deal-head h1,:root .workspace h1{font:var(--k-type-page);letter-spacing:var(--k-track-page)!important}
 :root .panel h2,:root .panel-head h2{font:var(--k-type-card);font-size:20px;letter-spacing:var(--k-track-card)!important}
-/* Headline figures: money in the figure serif with a small uppercase label; counts in Clash Grotesk */
+/* Headline figures: money in the figure serif with a small uppercase label; counts in Overused Grotesk */
 :root .k-fig:not(.k-fig-count):not(.k-fig-s) .k-fig-n{font:var(--k-type-fig);letter-spacing:var(--k-track-fig)}
 :root .k-fig:not(.k-fig-count):not(.k-fig-s) .k-fig-l{font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:var(--k-grey-1)}
 :root .k-fig-count .k-fig-n{font:500 clamp(28px,2.6vw,36px)/1 var(--k-font-grotesk);letter-spacing:-.025em}
