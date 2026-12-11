@@ -1,4 +1,4 @@
-// Migration 20261208110000 against real PostgreSQL: one offer deadline per listing, the same for every approved buyer.
+// Migrations 20261208110000 and 20261211090000 against real PostgreSQL: one offer deadline per listing, the same for every approved buyer.
 import {test,before,after} from 'node:test';import assert from 'node:assert/strict';import {marketplaceFixture} from './marketplace-helpers.mjs';
 let s,l,portal;const terms={kind:'Indication of interest',price:1000000,cashAtClose:800000,sellerNote:100000,earnout:100000,financing:'SBA 7(a) loan',closeDays:90,conditions:'Subject to diligence',earnoutConditions:'Performance terms to be agreed'};
 const inDays=d=>new Date(Date.now()+d*864e5).toISOString();
@@ -42,4 +42,36 @@ test('offers and revisions are open until the deadline, closed after it, and reo
   assert.equal(await s.one(s.buyer,'select public.kalling_offer_round($1)',[l]),null);
   await s.one(s.other,'select public.kalling_buyer_offer($1,$2)',[l,terms]);
   assert.equal((await s.one(s.owner,'select public.kalling_owner_offer_rounds($1)',[portal])).length,0);
+});
+
+// Codex's review of #92 (Dec 10), fixed by 20261211090000.
+test('offer history needs a real advisor role or the offer\'s own buyer; an account with no buyer profile sees nothing',async()=>{
+  const o=(await s.db.query('select id from public.kalling_offers where listing_id=$1 and buyer_id=$2',[l,s.b1])).rows[0];
+  assert.ok((await s.one(s.buyer,'select public.kalling_offer_versions($1)',[o.id])).length>=1,'the buyer sees their own history');
+  assert.ok((await s.one(s.viewer,'select public.kalling_offer_versions($1)',[o.id])).length>=1,'a read-only advisor sees it');
+  for(const [u,who] of [[s.outsider,'a signed-in account with no buyer profile'],[s.seller,'the owner, who has no buyer profile'],[s.other,'another buyer']])
+    await assert.rejects(s.one(u,'select public.kalling_offer_versions($1)',[o.id]),/Offer access denied/,who);
+});
+
+test('a revision whose transaction started before the deadline is refused if it reaches the check after it',async()=>{
+  const o=(await s.db.query('select id,current_version v from public.kalling_offers where listing_id=$1 and buyer_id=$2',[l,s.b1])).rows[0];
+  await s.one(s.owner,'select public.kalling_offer_round_set($1,$2,$3)',[l,inDays(5),'']);
+  // Same as waiting on another transaction's lock: the transaction starts, the deadline passes, then the check runs.
+  await s.db.exec('begin');
+  try{
+    await s.db.query("update kalling_private.offer_rounds set closes_at=now()+interval '300 milliseconds' where listing_id=$1",[l]);
+    await s.db.query('select pg_sleep(0.6)');
+    await s.db.exec('set local role authenticated');await s.db.query("select set_config('request.jwt.claim.sub',$1,true)",[s.buyer]);
+    await assert.rejects(s.db.query('select public.kalling_offer_revise($1,$2,$3)',[o.id,o.v,{...terms,price:1200000,cashAtClose:1000000}]),/deadline has passed/);
+  }finally{await s.db.exec('rollback');}
+  assert.equal((await s.db.query('select current_version v from public.kalling_offers where id=$1',[o.id])).rows[0].v,o.v,'nothing was saved');
+  await s.one(s.owner,'select public.kalling_offer_round_set($1,$2,$3)',[l,null,'']);
+});
+
+test('withdrawing someone else\'s offer and a made-up offer id give the same answer, so ids can\'t be probed',async()=>{
+  const o=(await s.db.query('select id from public.kalling_offers where listing_id=$1 and buyer_id=$2',[l,s.b1])).rows[0],fake=crypto.randomUUID();
+  const msg=async(u,id)=>{try{await s.one(u,'select public.kalling_offer_update($1,$2,$3)',[id,'Withdrawn',''] );return 'ok';}catch(e){return e.message;}};
+  for(const u of [s.other,s.outsider]){const real=await msg(u,o.id),made=await msg(u,fake);assert.equal(real,made);assert.match(real,/only withdraw your own open offer/);}
+  assert.match(await msg(s.owner,fake),/Offer not found/,'advisors still get the plain answer');
+  assert.equal((await s.db.query('select status from public.kalling_offers where id=$1',[o.id])).rows[0].status!=='Withdrawn',true);
 });

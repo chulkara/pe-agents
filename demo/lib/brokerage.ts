@@ -192,7 +192,8 @@ export function submitOffer(db:BrokerDb,v:Viewer,listingId:string,o:OfferTerms):
   const id=uid(),at=now();return {...db,offers:[...db.offers,{id,listingId,buyerId:b.id,...o,status:'Submitted',advisorNote:'',createdAt:at,updatedAt:at,currentVersion:1}],offerVersions:[...(db.offerVersions||[]),{id:uid(),offerId:id,version:1,terms:o,createdAt:at,legacy:false}]};
 }
 export function updateOffer(db:BrokerDb,v:Viewer,id:string,status:Offer['status'],note:string):BrokerDb{
-  const o=db.offers.find(x=>x.id===id);need(o,'Offer not found.');
+  // Someone who isn't an advisor gets the same answer for a made-up id and for an offer that isn't theirs (Codex, Dec 10).
+  const o=db.offers.find(x=>x.id===id);need(o||v.kind==='advisor','You can only withdraw your own open offer.');need(o,'Offer not found.');
   if(v.kind==='buyer'){const b=buyerOf(db,v);need(b?.id===o.buyerId&&status==='Withdrawn'&&!['Accepted','Declined'].includes(o.status),'You can only withdraw your own open offer.');}else advisor(v);
   if(status==='Shared with seller')return shareOffer(db,v,id,o.currentVersion||1,'');
   if(status==='Accepted')return acceptOffer(db,v,id,o.currentVersion||1,note);
