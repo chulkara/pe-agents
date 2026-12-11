@@ -1,6 +1,6 @@
 // Serve the built files the way Pages does. Vite's development fallback would hide a broken 404.html.
 const assert = require('node:assert/strict');
-const {readFile} = require('node:fs/promises');
+const {readFile, stat} = require('node:fs/promises');
 const {createServer} = require('node:http');
 const {once} = require('node:events');
 const {extname, resolve, sep} = require('node:path');
@@ -11,13 +11,37 @@ const contentTypes = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
   '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2',
 };
+const fixedPages = {
+  sell: 'Selling your HVAC company',
+  buy: 'Buying an HVAC company',
+  guide: 'Selling an HVAC company in New Jersey and New York',
+  resources: 'Resources',
+  press: 'Press',
+  value: 'What is your HVAC company worth?',
+  listings: 'HVAC companies for sale',
+  account: 'Buyer sign in',
+  stories: 'Accounts of completed sales',
+};
 
 async function main() {
-  const fallback = await readFile(resolve(dist, '404.html'));
+  const fallback = await readFile(resolve(dist, '404.html')).catch(error => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (!fallback) {
+    console.error('run npm run build first');
+    process.exitCode = 1;
+    return;
+  }
   const server = createServer(async (req, res) => {
     const pathname = new URL(req.url, 'http://localhost').pathname;
-    const path = resolve(dist, '.' + (pathname === '/' ? '/index.html' : pathname));
-    const file = path.startsWith(dist + sep) ? await readFile(path).catch(() => null) : null;
+    let path = resolve(dist, '.' + pathname);
+    let file = null;
+    if (path === dist || path.startsWith(dist + sep)) {
+      const entry = await stat(path).catch(() => null);
+      if (entry?.isDirectory()) path = resolve(path, 'index.html');
+      if (entry) file = await readFile(path).catch(() => null);
+    }
     res.writeHead(file ? 200 : 404, {'Content-Type': file ? contentTypes[extname(path)] || 'application/octet-stream' : 'text/html'});
     res.end(file || fallback);
   });
@@ -38,6 +62,14 @@ async function main() {
     });
 
     for (const base of [local, 'https://chulkara.github.io/pe-agents']) {
+      for (const [path, heading] of Object.entries(fixedPages)) {
+        const url = base + '/' + path;
+        const response = await page.goto(url);
+        assert.equal(response.status(), 200, url + ' served a directory index');
+        await page.getByRole('heading', {level:1, name:heading, exact:true}).waitFor();
+        assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex,nofollow', url);
+      }
+
       const deepLink = base + '/resources/no-such-article';
       const response = await page.goto(deepLink);
       assert.equal(response.status(), 404, 'direct visit served the Pages fallback');
@@ -74,7 +106,7 @@ async function main() {
     await page.reload();
     await page.locator('#portal-sale-ready').waitFor();
     assert.deepEqual(errors, []);
-    console.log('Public paths, Pages fallback and legacy links passed.');
+    console.log('Fixed public pages, Pages fallback and legacy links passed.');
   } finally {
     await browser?.close();
     server.close();
