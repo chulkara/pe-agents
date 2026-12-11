@@ -1,13 +1,13 @@
 import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
-import {readFile,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {projectPagesRoot,siteBase} from './lib/publicRoutes.ts';
+import {fixedPublicPages,projectPagesRoot,siteBase} from './lib/publicRoutes.ts';
 
-// Pages serves 404.html in place, leaving the requested URL intact. Resolve the relative build
-// assets against the site root even from a nested path or the GitHub project address.
-const pagesFallback=()=>({
-  name:'kalling-pages-fallback',
+// Fixed pages have directory indexes. Pages serves 404.html in place for other paths.
+// Resolve relative assets against the site root from either entry and on the GitHub project address.
+const pagesEntries=()=>({
+  name:'kalling-pages-entries',
   apply:'build',
   transformIndexHtml:{
     order:'pre',
@@ -21,7 +21,15 @@ document.head.append(base);`;
     },
   },
   async writeBundle({dir}){
-    await writeFile(join(dir,'404.html'),await readFile(join(dir,'index.html')));
+    const html=await readFile(join(dir,'index.html'));
+    await Promise.all([
+      writeFile(join(dir,'404.html'),html),
+      ...fixedPublicPages.map(async page=>{
+        const pageDir=join(dir,page);
+        await mkdir(pageDir,{recursive:true});
+        await writeFile(join(pageDir,'index.html'),html);
+      }),
+    ]);
   },
 });
 
@@ -32,4 +40,4 @@ const preloadFonts=()=>({name:'kalling-preload-fonts',apply:'build',transformInd
   const files=Object.keys(ctx.bundle||{}).filter(f=>/OverusedGrotesk-latin.*\.woff2$|manrope-latin-wght-normal.*\.woff2$/.test(f));
   return files.map(f=>({tag:'link',attrs:{rel:'preload',as:'font',type:'font/woff2',href:'./'+f,crossorigin:''},injectTo:'head'}));}}});
 
-export default defineConfig({plugins:[react(),pagesFallback(),preloadFonts()],base:'./',build:{outDir:'dist',sourcemap:false}});
+export default defineConfig({plugins:[react(),pagesEntries(),preloadFonts()],base:'./',build:{outDir:'dist',sourcemap:false}});

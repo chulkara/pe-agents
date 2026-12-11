@@ -60,6 +60,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 56 | Sale guide: drop the print-window hint and the "Checked" line (sources stay) | Claude | `claude/guide-trim-20261210` | Done | #98 (merged) | | Karan, Dec 10 |
 | 57 | Headlines and wordmark in Overused Grotesk (OFL, committed) instead of Clash Grotesk | Claude | `claude/overused-grotesk-20261210` | Done | #99 (merged) | Codex | Karan, Dec 10; the Clash font secrets are no longer used |
 | 49 | Real paths for the public site | Codex | `codex/public-paths-20261208` | Done | #91 (merged) | | GitHub Pages fallback, public links and browser tests; keep noindex |
+| 58 | Serve fixed public pages directly from the build | Codex | `codex/public-page-build-20261211` | Building | | | Follow-up to #91: return 200 for fixed public pages and keep noindex |
 
 Shipped from this board: Monday polish (#29), Polish sprint: one owner path, flawless on a phone (#36, #39, #40, #41; database updates applied Nov 28), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, database update confirmed Nov 28). Next for sourcing: real license data. See the master document.
 
