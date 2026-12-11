@@ -7,6 +7,6 @@ public/pdf.worker.min.mjs
 
 production/supabase/.temp/
 
-# Clash fonts may never be committed (Fontshare licence); CI adds Clash Grotesk in the main-only deploy job.
+# Clash fonts may never be committed (Fontshare licence). Kalling now uses Overused Grotesk (OFL), which is committed.
 ClashDisplay*
 ClashGrotesk*

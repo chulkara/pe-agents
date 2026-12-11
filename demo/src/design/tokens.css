@@ -3,7 +3,7 @@
    Palette: french blue (primary), powder blue (secondary), wheat (tertiary), seashell (page),
    midnight violet (deep accent), with black, white and silver.
    Type (four fonts, each with one job; full rules in docs/typography.md):
-   Clash Grotesk for structure (wordmark, headlines, card titles; 20px and up, weight 500),
+   Overused Grotesk for structure (wordmark, headlines, card titles; 20px and up, weight 500),
    Manrope for everything read and tapped, Instrument Serif for headline financial figures only,
    Forum for human, editorial words (owner quotes, trust messages, closing lines). */
 :root{
@@ -41,7 +41,7 @@
   --k-radius-panel:28px;--k-radius-card:16px;--k-radius-input:16px;--k-radius-pill:999px;
 
   /* Type: the four families */
-  --k-font-grotesk:'Clash Grotesk','Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
+  --k-font-grotesk:'Overused Grotesk','Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
   --k-font-ui:'Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
   --k-font-figure:'Instrument Serif','Iowan Old Style',Georgia,serif;
   --k-font-editorial:'Forum','Iowan Old Style',Georgia,serif;

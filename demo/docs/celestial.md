@@ -3,7 +3,7 @@
 Karan's direction on November 30, after comparing the earlier design with a full pass of the Kalling Celestial kit
 (v2): keep the earlier design, and bring across five things from Celestial. The tokens are in `src/design/tokens.css`,
 the interaction rules at the end of `src/design/theme.css`, and typography in `docs/typography.md` (the lighter,
-larger Clash Grotesk headlines of the earlier design). `e2e/celestial.cjs` checks the colours, the button states and
+larger Overused Grotesk headlines of the earlier design). `e2e/celestial.cjs` checks the colours, the button states and
 contrast on what the browser really renders.
 
 ## Colours

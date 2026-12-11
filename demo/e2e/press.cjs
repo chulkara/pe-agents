@@ -13,7 +13,7 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.env.SHOTS||'';
     assert.equal(await p.title(),'Press | Kalling');
     const body=await p.innerText('.ks-press');
     assert.deepEqual(await p.locator('.ks-press-body h2').allInnerTexts(),['About Kalling','Press kit','Contact']);
-    for(const t of ['Type','Colours','#39449D','Clash Grotesk','We answer within one business day'])assert.ok(!body.includes(t),'not on the page: '+t);
+    for(const t of ['Type','Colours','#39449D','Clash Grotesk','Overused Grotesk','We answer within one business day'])assert.ok(!body.includes(t),'not on the page: '+t);
     assert.equal(await p.locator('.ks-press-logos, .ks-press-files, .ks-press-colours, .ks-press-fonts').count(),0);
     // The contact card: the address as a mail link, with a copy button.
     const card=p.locator('.ks-press-card');assert.equal(await card.locator('a').innerText(),'arylamgt@gmail.com');
