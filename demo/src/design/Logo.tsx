@@ -1,6 +1,6 @@
 import wordmark from './brand/kalling-wordmark.svg?raw';
 
-// The Kalling logo: the approved North Star emblem beside the wordmark "Kalling", set in Clash Grotesk at weight
+// The Kalling logo: the approved North Star emblem beside the wordmark "Kalling", set in Overused Grotesk (Clash Grotesk until Dec 10) at weight
 // 520 with -0.025em tracking and outlined, so it never depends on a font loading. The emblem's ring centre sits on
 // the centre of the capital height, its size and gap follow the approved logo kit, and its path is the kit's,
 // unchanged. One file, ./brand/kalling-wordmark.svg; the emblem alone is ./brand/kalling-mark.svg; the browser tab

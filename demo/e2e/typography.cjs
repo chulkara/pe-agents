@@ -14,19 +14,15 @@ const pages=['','sell','buy','value','listings','listings/KL-1047','account','sa
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w,`no sideways scroll on ${u} at ${w}px`);
       await p.close();}
     await ctx.close();}
-  // The fonts that are really in use: Manrope, Instrument Serif and Forum always; Clash Grotesk whenever its file is
-  // in the build (locally, or on main from the deploy secret). The wordmark weight 520 is inside the variable range.
+  // The fonts that are really in use: Manrope, Instrument Serif, Forum and Overused Grotesk (in the repository since
+  // Dec 10, so every build has it). A broken or wrong file fails here instead of quietly falling back to Manrope.
   const p=await b.newPage();await p.goto(BASE);await p.waitForSelector('.kh-title');await p.evaluate(()=>document.fonts.ready);
-  const loaded=await p.evaluate(async()=>{await Promise.all(['16px "Manrope Variable"','40px "Instrument Serif"','30px Forum','500 30px "Clash Grotesk"','400 30px "Clash Grotesk"'].map(f=>document.fonts.load(f).catch(()=>[])));
+  const loaded=await p.evaluate(async()=>{await Promise.all(['16px "Manrope Variable"','40px "Instrument Serif"','30px Forum','500 30px "Overused Grotesk"','400 30px "Overused Grotesk"'].map(f=>document.fonts.load(f).catch(()=>[])));
     return [...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replace(/"/g,'')+' '+f.weight);});
-  // If this build ships the Clash Grotesk file (the app registers it, and a built page preloads it), the browser
-  // must really load it: a broken or wrong file fails here instead of quietly falling back to Manrope (Codex review of #51).
-  const shipped=await p.evaluate(()=>({registered:[...document.fonts].filter(f=>f.family.replace(/"/g,'')==='Clash Grotesk').map(f=>f.status),preload:!!document.querySelector('link[rel=preload][href*="ClashGrotesk"]')}));
-  if(shipped.registered.length||shipped.preload)assert.ok(shipped.registered.includes('loaded'),`the shipped Clash Grotesk file loads (status ${shipped.registered.join(',')||'not registered'})`);
   for(const f of ['Manrope Variable','Instrument Serif','Forum'])assert.ok(loaded.some(l=>l.startsWith(f)),f+' loads');
-  if(loaded.some(l=>l.startsWith('Clash Grotesk')))assert.ok(loaded.includes('Clash Grotesk 500')&&loaded.includes('Clash Grotesk 400'),'Clash Grotesk is the real Regular (400) and Medium (500) files');
-  else console.log('typography: Clash Grotesk file not in this build; headlines use Manrope');
-  // The logo: the emblem and the wordmark in one labelled image, and the hero headline leads: Clash Grotesk Regular, 72 to 96px
+  assert.ok(loaded.includes('Overused Grotesk 400 500'),'Overused Grotesk loads, weights 400 to 500: '+loaded.join(', '));
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-title')).fontFamily.split(',')[0].replace(/["']/g,'').trim()),'Overused Grotesk');
+  // The logo: the emblem and the wordmark in one labelled image, and the hero headline leads: Overused Grotesk Regular, 72 to 96px
   // on a laptop (it scales with the screen; short phones step down so the hero still fits, see e2e/sample.cjs).
   assert.equal(await p.locator('.ks-header .ks-logo').getAttribute('aria-label'),'Kalling home');
   const hero=await p.evaluate(()=>{const c=getComputedStyle(document.querySelector('.kh-title'));return {size:parseFloat(c.fontSize),wt:c.fontWeight};});

@@ -1,48 +1,37 @@
-// Press and brand kit: the boilerplate, logo downloads, colours and fonts. Public and free to use for coverage of Kalling.
+// Press: the description of Kalling, the press kit as one ZIP download, and a contact card (Dec 8; reworked Dec 10 at
+// Karan's request: no type section, and the kit is a download rather than shown on the page). Free to use for coverage.
 import {useState} from 'react';
 import wordmark from '../design/brand/kalling-wordmark.svg?raw';
 import mark from '../design/brand/kalling-mark.svg?raw';
-import {boilerplate,brandColours,brandFonts,logoFile,logoRules,pressEmail} from '../../lib/brand';
-import {Logo} from '../design/Logo';
-
-const download=(svg:string,colour:string)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(logoFile(svg,colour));
+import {boilerplate,pressEmail} from '../../lib/brand';
+import {pressKitName,pressKitZip} from '../../lib/pressKit';
 
 function Copy({text,label}:{text:string;label:string}){
   const [done,setDone]=useState(false);
   return <button type="button" className="ks-press-copy" onClick={()=>{void navigator.clipboard?.writeText(text).then(()=>{setDone(true);setTimeout(()=>setDone(false),2000);}).catch(()=>{});}} aria-label={label}>{done?'Copied':'Copy'}</button>;
 }
 
+function downloadKit(){
+  const url=URL.createObjectURL(new Blob([pressKitZip(wordmark,mark) as BlobPart],{type:'application/zip'})),a=document.createElement('a');
+  a.href=url;a.download=pressKitName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 export function PressPage(){
-  const files:[string,string,string,string][]=[
-    ['Logo, black','kalling-logo-black.svg',wordmark,'#000000'],['Logo, porcelain','kalling-logo-porcelain.svg',wordmark,'#F7F3ED'],
-    ['North Star mark, black','kalling-mark-black.svg',mark,'#000000'],['North Star mark, porcelain','kalling-mark-porcelain.svg',mark,'#F7F3ED'],
-  ];
   return <article className="ks-press">
-    <header className="ks-wrap ks-page-head"><h1 className="ks-display ks-display-s">Press and brand kit</h1>
-      <p>Everything you need to write about Kalling or show its name: a description, the logo and the colours. Free to use for coverage of Kalling.</p></header>
+    <header className="ks-wrap ks-page-head"><h1 className="ks-display ks-display-s">Press</h1>
+      <p>A description of Kalling to quote, our logo files and a person to write to. Free to use for coverage of Kalling.</p></header>
     <div className="ks-wrap ks-press-body">
       <section aria-labelledby="press-about"><h2 id="press-about">About Kalling</h2>
         <div className="ks-press-quote"><p>{boilerplate.short}</p><Copy text={boilerplate.short} label="Copy the one-line description"/></div>
         <div className="ks-press-quote"><p>{boilerplate.long}</p><Copy text={boilerplate.long} label="Copy the full description"/></div>
       </section>
-      <section aria-labelledby="press-logo"><h2 id="press-logo">Logo</h2>
-        <div className="ks-press-logos">
-          <figure className="light"><Logo label="Kalling logo on a light background"/></figure>
-          <figure className="dark"><Logo label="Kalling logo on a dark background"/></figure>
-        </div>
-        <ul className="ks-press-files">{files.map(([label,name,svg,colour])=><li key={name}><a href={download(svg,colour)} download={name}>{label}<span>SVG</span></a></li>)}</ul>
-        <ul className="ks-press-rules">{logoRules.map(r=><li key={r}>{r}</li>)}</ul>
+      <section aria-labelledby="press-kit"><h2 id="press-kit">Press kit</h2>
+        <div className="ks-press-kit"><p>The logo and North Star mark in black and Porcelain, how to use them, our colours and the description above, in one ZIP file.</p>
+          <button type="button" className="ks-btn ks-btn-dark" onClick={downloadKit}>Download the press kit</button></div>
       </section>
-      <section aria-labelledby="press-colour"><h2 id="press-colour">Colours</h2>
-        <ul className="ks-press-colours">{brandColours.map(c=><li key={c.hex}><span className={'ks-press-swatch'+(c.dark?' dark':'')} style={{background:c.hex}} aria-hidden="true"/><strong>{c.name}</strong><span>{c.hex}</span><small>{c.use}</small></li>)}</ul>
-      </section>
-      <section aria-labelledby="press-type"><h2 id="press-type">Type</h2>
-        <ul className="ks-press-fonts">{brandFonts.map(f=><li key={f.name}><strong>{f.name}</strong><small>{f.use}</small></li>)}</ul>
-      </section>
-      <section aria-labelledby="press-contact"><h2 id="press-contact">Press questions</h2>
-        {pressEmail?<p>Write to <a href={'mailto:'+pressEmail}>{pressEmail}</a>. We answer within one business day.</p>
-          :<p>A press contact will be listed here before Kalling opens to the public.</p>}
-      </section>
+      {pressEmail&&<section aria-labelledby="press-contact"><h2 id="press-contact">Contact</h2>
+        <div className="ks-press-card"><span>Press and partnerships</span><a href={'mailto:'+pressEmail}>{pressEmail}</a><Copy text={pressEmail} label="Copy the press email address"/></div>
+      </section>}
     </div>
   </article>;
 }

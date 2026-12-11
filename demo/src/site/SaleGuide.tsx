@@ -4,7 +4,6 @@ import coverPhoto from './photos/guide-cover.webp';
 import {href,Arrow} from './BrokerSite';
 import './guide.css';
 
-const checkedOn=new Date(guideSources[0].checkedOn+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
 /** The NJ and NY sale guide. "Download as PDF" uses the browser's own print window, so the file always matches this page. */
 export function SaleGuide(){
   const sections=guideSections(),cited=guideSources.filter(s=>sections.some(x=>x.points.some(p=>p.sources.includes(s.id)))),n=(id:string)=>cited.findIndex(s=>s.id===id)+1;
@@ -24,8 +23,7 @@ export function SaleGuide(){
     </section>
     <header className="ks-wrap ks-page-head ks-guide-head"><p className="kh-label">Free guide for owners</p><h1 className="ks-display ks-display-s">Selling an HVAC company in New Jersey and New York</h1>
       <p>What your company is worth, what to gather, how licenses and state tax filings work in a sale, and how buyers pay. Every rule and figure links to its source.</p>
-      <div className="ks-actions ks-guide-actions"><button type="button" className="ks-btn ks-btn-primary" onClick={()=>window.print()}>Download as PDF</button><a className="ks-btn" href={href('/value')}>Get your free valuation<Arrow/></a></div>
-      <p className="ks-fine ks-guide-actions">The print window opens. Choose “Save as PDF” as the destination.</p></header>
+      <div className="ks-actions ks-guide-actions"><button type="button" className="ks-btn ks-btn-primary" onClick={()=>window.print()}>Download as PDF</button><a className="ks-btn" href={href('/value')}>Get your free valuation<Arrow/></a></div></header>
     <div className="ks-wrap ks-guide-body">
       <nav className="ks-guide-toc" aria-label="In this guide"><ol>{sections.map(s=><li key={s.id}><a href={href('/guide#guide-'+s.id)} onClick={e=>{e.preventDefault();document.getElementById('guide-'+s.id)?.scrollIntoView({behavior:'smooth'});}}>{s.title}</a></li>)}</ol></nav>
       <div className="ks-guide-main">{guidePages.map(g=><div key={g[0]} className="ks-guide-page">{sections.filter(s=>g.includes(s.id)).map(s=><section key={s.id} id={'guide-'+s.id} aria-labelledby={'guide-h-'+s.id}>
@@ -36,7 +34,7 @@ export function SaleGuide(){
         <ul className="ks-guide-points">{s.points.map(p=><li key={p.text}>{p.text}{p.sources.map((id,i)=><a key={id} className="ks-guide-ref" href={href('/guide#guide-src-'+id)} aria-label={'Source '+n(id)}><sup>{i?', ':''}{n(id)}</sup></a>)}</li>)}</ul>
         <p className="ks-guide-confirm">{s.confirm}</p>
       </section>)}</div>)}
-      <section className="ks-guide-sources" aria-labelledby="guide-h-sources"><h2 id="guide-h-sources">Sources</h2><p className="ks-fine">Checked {checkedOn}. Rules change; your attorney, accountant and the buyer’s lender confirm what applies to your sale.</p>
+      <section className="ks-guide-sources" aria-labelledby="guide-h-sources"><h2 id="guide-h-sources">Sources</h2>
         <ol>{cited.map(s=><li key={s.id} id={'guide-src-'+s.id}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a><span className="ks-guide-url">{s.url}</span></li>)}</ol>
         <p className="ks-fine">This guide is general information, not legal, tax or financial advice. Kalling is a business brokerage for HVAC companies in New Jersey and New York.</p></section>
       </div>

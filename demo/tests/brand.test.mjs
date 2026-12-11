@@ -1,4 +1,4 @@
-// The press and brand kit stays in step with the real design tokens and the logo files (Dec 8).
+// The press kit stays in step with the real design tokens and the logo files (Dec 8).
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {boilerplate,brandColours,brandFonts,logoFile,pressEmail} from '../lib/brand.ts';
 const tokens=readFileSync(new URL('../src/design/tokens.css',import.meta.url),'utf8').toLowerCase();

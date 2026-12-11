@@ -13,7 +13,7 @@ export function PillLink({children,arrow=true,tone='plain',className='',...rest}
 }
 export function StatusPill({tone='plain',children}:{tone?:Tone;children:ReactNode}){return <span className={'k-pill k-pill-'+tone}>{children}</span>;}
 // A headline number with its label. Money (the default) is set in the figure serif; pass count for how many of
-// something (inquiries, documents), which is set in Clash Grotesk, because the figure serif is for money only.
+// something (inquiries, documents), which is set in Overused Grotesk, because the figure serif is for money only.
 export function Figure({value,label,tone,small,count}:{value:ReactNode;label:ReactNode;tone?:Tone;small?:boolean;count?:boolean}){
   return <div className={'k-fig'+(tone?' k-fig-'+tone:'')+(small?' k-fig-s':'')+(count?' k-fig-count':'')}><span className="k-fig-n">{value}</span><span className="k-fig-l">{label}</span></div>;
 }
