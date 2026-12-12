@@ -72,3 +72,12 @@ test('owner view, deadline wording and time left',()=>{
   assert.equal(R.timeLeft('2027-01-10T15:30:00.000Z',now),'Less than an hour left');
   assert.equal(R.timeLeft('2027-01-10T14:00:00.000Z',now),'Closed');
 });
+
+test('local demo: withdrawing a made-up offer id or someone else\'s offer gives the same answer',async()=>{
+  const k=kv(),{adv,buyer,l}=await approvedBuyer(k);await buyer.offer(l.id,terms);const [o]=await adv.offers();
+  const other=localBrokerStore({kind:'buyer',email:'other@x.co'},k);
+  const msg=p=>p.then(()=>'ok',e=>e.message);
+  const real=await msg(other.setOffer(o.id,'Withdrawn','')),made=await msg(other.setOffer('made-up','Withdrawn',''));
+  assert.equal(real,made);assert.match(real,/only withdraw your own open offer/);
+  assert.match(await msg(adv.setOffer('made-up','Declined','')),/Offer not found/);
+});
