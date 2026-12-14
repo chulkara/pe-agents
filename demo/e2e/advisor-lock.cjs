@@ -5,6 +5,7 @@
 // with that firm remembered in the tab (Codex review of #81). On this computer the demo opens as before. Nothing reaches a real server.
 const {chromium}=require('playwright');const assert=require('node:assert/strict');
 const DEV=process.env.BASE||'http://127.0.0.1:4173/',HOST='http://kalling.co/',PROJECT='https://ymbciapnzdmymtthevjp.supabase.co';
+const otherProject=/^https:\/\/(?!ymbciapnzdmymtthevjp)[a-z0-9-]+\.supabase\.co\//;
 const b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const user={id:'00000000-0000-4000-8000-000000000009',aud:'authenticated',role:'authenticated',email:'visitor@example.test',email_confirmed_at:'2026-11-01T00:00:00Z',app_metadata:{provider:'email'},user_metadata:{},created_at:'2026-11-01T00:00:00Z'};
 const jwt=[b64({alg:'HS256',typ:'JWT'}),b64({sub:user.id,email:user.email,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+3600}),'sig'].join('.');
@@ -13,7 +14,7 @@ const jwt=[b64({alg:'HS256',typ:'JWT'}),b64({sub:user.id,email:user.email,role:'
   // A project of someone's own, saved on this browser, must not be used on kalling.co.
   await ctx.addInitScript(()=>localStorage.setItem('kalling-cloud-public-config-v1',JSON.stringify({url:'https://otherproject.supabase.co',publishableKey:'sb_publishable_'+'x'.repeat(30)})));
   await ctx.route('http://kalling.co/**',async r=>{const res=await r.fetch({url:r.request().url().replace('http://kalling.co/',DEV)});await r.fulfill({response:res});});
-  await ctx.route(/^https:\/\/(?!ymbciapnzdmymtthevjp)[a-z0-9-]+\.supabase\.co\//,r=>{elsewhere.push(r.request().url());r.abort();});
+  await ctx.route(otherProject,r=>r.abort());
   await ctx.route(PROJECT+'/**',async r=>{const u=new URL(r.request().url());
     const json=(body,status=200)=>r.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
     if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}});
@@ -28,14 +29,17 @@ const jwt=[b64({alg:'HS256',typ:'JWT'}),b64({sub:user.id,email:user.email,role:'
     if(u.pathname.startsWith('/rest/v1/rpc/'))rpcs.push(u.pathname);
     return json([]);});
   try{
-    const p=await ctx.newPage();p.on('pageerror',e=>{if(!/@vite\/client/.test(e.stack||''))errs.push(e.message);});
+    const recordPageError=e=>{if(!/@vite\/client/.test(e.stack||''))errs.push(e.message);};
     // 1. No footer link on the public site.
-    await p.goto(HOST);await p.waitForSelector('footer');
-    assert.equal(await p.locator('footer a[href$="#advisor"]').count(),0,'no advisor link in the footer');
-    assert.doesNotMatch(await p.innerText('footer'),/Advisor workspace/);
-    // 2. A visitor sees a sign-in and nothing else. (The public site's own marketplace connection is not part of this check.)
-    elsewhere.length=0;
-    await p.goto(HOST+'#advisor');await p.waitForLoadState('load');await p.getByText('Sign in to the advisor workspace.').waitFor({timeout:10000});
+    const publicPage=await ctx.newPage();publicPage.on('pageerror',recordPageError);
+    await publicPage.goto(HOST);await publicPage.waitForSelector('footer');
+    assert.equal(await publicPage.locator('footer a[href$="#advisor"]').count(),0,'no advisor link in the footer');
+    assert.doesNotMatch(await publicPage.innerText('footer'),/Advisor workspace/);
+    await publicPage.close();
+    // 2. Start on a fresh page in the same browser. The public site's marketplace request can outlive the footer check.
+    const p=await ctx.newPage();p.on('pageerror',recordPageError);
+    p.on('request',request=>{if(otherProject.test(request.url()))elsewhere.push(request.url());});
+    await p.goto(HOST+'#advisor');await p.getByText('Sign in to the advisor workspace.').waitFor({timeout:10000});
     const page=await p.innerText('body');
     for(const bad of [/Open local demo/,/Create account/,/Connect your free Supabase project/,/Project connection/,/Disconnect this device/])assert.doesNotMatch(page,bad);
     assert.equal(await p.locator('.sidebar, .workspace, nav.side').count(),0,'no workspace on screen');
@@ -60,11 +64,11 @@ const jwt=[b64({alg:'HS256',typ:'JWT'}),b64({sub:user.id,email:user.email,role:'
     // 6. Before the database update is applied the check is skipped, so Kalling's advisors are never locked out.
     firms=['f1'];house='missing';await p.reload();await p.getByRole('button',{name:'Open firm'}).waitFor({timeout:10000});
     assert.ok(rpcs.includes('/rest/v1/rpc/kalling_house_firm'),'the database was asked');
-    assert.deepEqual(elsewhere,[],'nothing in the advisor workspace went to the project saved on this browser');
     // 7. On this computer the fictional demo opens as before.
     const d=await (await b.newContext()).newPage();
     await d.addInitScript(()=>localStorage.setItem('kalling-cloud-disconnected-v1','true'));
     await d.goto(DEV+'#advisor');await d.getByRole('button',{name:/Seller inquiries|Sellers/}).first().waitFor({timeout:10000});
+    assert.deepEqual(elsewhere,[],'nothing in the advisor workspace went to the project saved on this browser');
     assert.deepEqual(errs,[]);console.log('advisor lock: passed at 390px on kalling.co; demo still opens on this computer');
   }catch(e){console.error(e);process.exitCode=1;}finally{await b.close();}
 })();
