@@ -1,10 +1,10 @@
 import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
-import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fixedPublicPages,projectPagesRoot,siteBase} from './lib/publicRoutes.ts';
 
-// Fixed pages have directory indexes. Pages serves 404.html in place for other paths.
+// Pages serves /page from page.html without a trailing-slash redirect, and uses 404.html for missing paths.
 // Resolve relative assets against the site root from either entry and on the GitHub project address.
 const pagesEntries=()=>({
   name:'kalling-pages-entries',
@@ -24,11 +24,7 @@ document.head.append(base);`;
     const html=await readFile(join(dir,'index.html'));
     await Promise.all([
       writeFile(join(dir,'404.html'),html),
-      ...fixedPublicPages.map(async page=>{
-        const pageDir=join(dir,page);
-        await mkdir(pageDir,{recursive:true});
-        await writeFile(join(pageDir,'index.html'),html);
-      }),
+      ...fixedPublicPages.map(page=>writeFile(join(dir,page+'.html'),html)),
     ]);
   },
 });
