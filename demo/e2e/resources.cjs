@@ -15,12 +15,12 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
   await p.goto(U+'resources');await p.waitForSelector('.ks-resource-labels');
   assert.deepEqual(await p.locator('.ks-resource-labels button').allInnerTexts(),['All','Guides','Tools','Articles'],'only labels in use');
   await p.getByRole('button',{name:'Tools'}).click();assert.match(p.url(),/label=tools$/);
-  assert.deepEqual(await p.locator('.ks-resource-kind').allInnerTexts(),['Tool','Tool']);
+  assert.deepEqual(await p.locator('.ks-resource-kind').allInnerTexts(),['Tool','Tool','Tool']);
   await p.reload();await p.waitForSelector('.ks-resources li');assert.equal(await p.getByRole('button',{name:'Tools'}).getAttribute('aria-pressed'),'true','the address keeps the label');
-  await p.getByRole('button',{name:'All'}).click();assert.equal(await p.locator('.ks-resources li').count(),6);
+  await p.getByRole('button',{name:'All'}).click();assert.equal(await p.locator('.ks-resources li').count(),7);
   if(OUT){await p.goto(U+'resources');await p.waitForSelector('.ks-resources');await p.screenshot({path:OUT+'/resources-1440.png',fullPage:true});}
   const m=await b.newPage({...devices['iPhone 13']});m.on('pageerror',e=>errs.push(e.message));await m.goto(U+'resources');await m.waitForSelector('.ks-resources li');
   assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth),390,'fits a phone');assert.ok(!(await m.innerText('main')).includes('--'));
-  for(const h of await m.$$eval('.ks-resources li a',as=>as.map(a=>a.getAttribute('href'))))assert.match(h,/^\/(guide|value|sell|buy|listings|resources\/what-a-buyer-looks-for)$/);
+  for(const h of await m.$$eval('.ks-resources li a',as=>as.map(a=>a.getAttribute('href'))))assert.match(h,/^\/(guide|value|sell|buy|listings|resources\/what-a-buyer-looks-for|license-check)$/);
   if(OUT)await m.screenshot({path:OUT+'/resources-390.png',fullPage:true});
   assert.deepEqual(errs,[]);console.log('resources: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

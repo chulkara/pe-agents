@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {resources,resourcesFor,audiences,resourceLabels,labelsInUse} from '../lib/resources.ts';
 
 test('every resource has a known page, a plain summary and a single audience',()=>{
-  const pages=['/guide','/value','/sell','/buy','/listings','/resources/what-a-buyer-looks-for'];
+  const pages=['/guide','/value','/sell','/buy','/listings','/resources/what-a-buyer-looks-for','/license-check'];
   assert.equal(new Set(resources.map(r=>r.id)).size,resources.length);
   for(const r of resources){assert.ok(pages.includes(r.href),r.href);assert.ok(audiences.includes(r.audience));assert.ok(r.summary.length>20&&!r.summary.includes('--'));assert.ok(!/\d/.test(r.summary),'no figures without a source: '+r.summary);}
   assert.deepEqual(resourcesFor('Owners').slice(0,2).map(r=>r.id),['article-what-a-buyer-looks-for','sale-guide'],'the newest dated item comes first (article 1, Dec 9)');

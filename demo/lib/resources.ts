@@ -11,6 +11,7 @@ export type Resource={id:string;kind:ResourceKind;audience:Audience;title:string
 export const resources:Resource[]=[
   {id:'sale-guide',kind:'Guide',audience:'Owners',title:'Selling an HVAC company in New Jersey and New York',summary:'What your company is worth, what to gather, licenses, state tax filings and how buyers pay. Every rule links to its source.',href:'/guide',published:'2026-12-05',download:true},
   {id:'valuation',kind:'Tool',audience:'Owners',title:'Free valuation',summary:'An estimate from your own numbers, with every adjustment shown and what would raise it.',href:'/value'},
+  {id:'license-check',kind:'Tool',audience:'Owners',title:'License check',summary:'Who holds your HVAC license after the sale, in four questions, with the New Jersey and New York rules behind each answer.',href:'/license-check'},
   {id:'how-selling-works',kind:'Guide',audience:'Owners',title:'How selling works',summary:'The five steps from first call to closing, and how your name stays private.',href:'/sell'},
   {id:'how-buying-works',kind:'Guide',audience:'Buyers',title:'How buying works',summary:'Your profile, confidentiality agreements, approval and what you see at each step.',href:'/buy'},
   {id:'sba-check',kind:'Tool',audience:'Buyers',title:'SBA check on every listing',summary:'Loan payments and coverage at the asking price, on each live listing.',href:'/listings'},
