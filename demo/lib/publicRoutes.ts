@@ -17,7 +17,7 @@ export function parsePublicRoute(url: URL) {
 
 export type Route = ReturnType<typeof parsePublicRoute>;
 
-const publicPages = new Set(['sell', 'buy', 'guide', 'resources', 'press', 'value', 'listings', 'stories',
+const publicPages = new Set(['sell', 'buy', 'guide', 'resources', 'press', 'license-check', 'value', 'listings', 'stories',
   'account', 'unsubscribe', 'deal-invite', 'deal-room', 'professional']);
 
 export function legacyPublicTarget(url: URL) {
