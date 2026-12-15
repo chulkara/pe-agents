@@ -17,8 +17,8 @@ export function parsePublicRoute(url: URL) {
 
 export type Route = ReturnType<typeof parsePublicRoute>;
 
-const publicPages = new Set(['sell', 'buy', 'guide', 'resources', 'press', 'value', 'listings', 'stories',
-  'account', 'unsubscribe', 'deal-invite', 'deal-room', 'professional']);
+export const fixedPublicPages = ['sell', 'buy', 'guide', 'resources', 'press', 'value', 'listings', 'account', 'stories'] as const;
+const publicPages = new Set([...fixedPublicPages, 'unsubscribe', 'deal-invite', 'deal-room', 'professional']);
 
 export function legacyPublicTarget(url: URL) {
   if (parsePublicRoute(url).path !== '/') return null;
