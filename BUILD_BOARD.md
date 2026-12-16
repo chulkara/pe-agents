@@ -62,6 +62,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 58 | Offer privacy fixes from Codex's review of #92 (history without a buyer profile, deadline after a lock wait, id probing) | Claude | `claude/offer-privacy-fixes-20261211` | Done | #101 (merged) | Codex | Karan, Dec 11; database update `20261211090000` |
 | 59 | Make the advisor lock browser test reliable | Codex | `codex/advisor-lock-timing-20261211` | Done | #103 (merged) | | Keep the assertion that advisor traffic never reaches a browser-saved project |
 | 61 | License check: four questions, then who holds the license after the sale, with the NJ and NY rules cited | Claude | `claude/license-check-20261214` | Done | #105 (merged) | Codex | Karan, Dec 14 ("continue"); from "Free owner tools" in the Master Document. No database update |
+| 62 | Owner dashboard for older owners: five plain pages (Home, Your business, Documents, Buyers and offers, Messages), one next step on Home, larger text with a text size button, a bottom menu on phones | Claude | `claude/owner-dashboard-20261215` | In review | | Codex | Karan, Dec 15; references to come. No database change |
 | 49 | Real paths for the public site | Codex | `codex/public-paths-20261208` | Done | #91 (merged) | | GitHub Pages fallback, public links and browser tests; keep noindex |
 | 60 | Serve fixed public pages directly from the build | Codex | `codex/public-page-build-20261211` | Done | #102 (merged) | | Follow-up to #91: return 200 for fixed public pages and keep noindex |
 

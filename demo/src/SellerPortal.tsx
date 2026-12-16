@@ -4,10 +4,11 @@ import type {ProfessionalStore} from '../lib/professionalStore';
 import type {HelperStore} from '../lib/helperStore';
 import {OwnerHelpers} from './pro/Helpers';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
-import {Check,ChevronDown,CircleHelp,Download,FileText,Lock,Mail,MessageSquare,Phone,Send,Upload,Users,X,Loader2,ListChecks,FolderOpen,AlertTriangle,Paperclip} from 'lucide-react';
+import {Check,ChevronDown,Download,FileText,Lock,Send,Upload,X,Loader2,AlertTriangle,Paperclip} from 'lucide-react';
 import {buyerStanding} from '../lib/buyerStanding';
 import {SaleReadyView} from './saleReady/SaleReady';
 import OwnerHome from './OwnerHome';
+import {PortalMenu,TextSizeControl,pageFor,portalPages,textSizes,usePortalPage,useTextSize,type PortalPage} from './portalPages';
 import type {Transaction} from '../lib/transactions';
 import {saleStage} from '../lib/ownerHome';
 import {welcomeToShow,possessive,portalProgress,privacyReminder,requestOrder,unread,type DocRequest,type PortalBundle,type PortalFile,type Buyer} from '../lib/portal';
@@ -22,8 +23,6 @@ import {OwnerOfferRound} from './buyer/OwnerOfferRound';
 import {VerificationPill} from './buyer/Verification';
 import type {DataRoomStore} from '../lib/dataRoomStore';
 
-// In-page links must not change the URL hash, which selects the app.
-const jump=(e:{preventDefault():void;currentTarget:HTMLAnchorElement})=>{e.preventDefault();document.getElementById(e.currentTarget.getAttribute('href')!.slice(1))?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
 export const fmtDate=(d?:string)=>d?new Date(d.length===10?d+'T12:00:00':d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
 export const fmtSize=(n:number)=>n<1024*1024?Math.max(1,Math.round(n/1024))+' KB':(n/1024/1024).toFixed(1)+' MB';
 const stageHelp:Record<Buyer['stage'],string>={'Introduced':'You have been introduced. No commitment on either side.','Interested':'They have said they would like to learn more.','Under NDA':'They signed a confidentiality agreement before seeing details.','Reviewing information':'They are reviewing the information you shared.','Offer made':'They have made an offer. Your contact will walk you through it.','Not proceeding':'They decided not to continue. Nothing further is shared with them.'};
@@ -44,67 +43,86 @@ export default function SellerPortal({store,portalId,preview=false,top,room,pros
   useEffect(()=>{let live=true;const load=()=>store.execution.list().then(r=>{if(live)setTxs(r.map(x=>x.transaction).filter(t=>t.portalId===portalId));}).catch(()=>{/* execution may not be active */});void load();const t=setInterval(()=>{if(document.visibilityState!=='hidden')void load();},20000);return()=>{live=false;clearInterval(t);};},[store,portalId]);
   const seenOnce=useRef(false),[openState,setOpenState]=useState<string|null>(null),setOpenId=(id:string)=>setOpenState(id);
   useEffect(()=>{if(b&&!preview&&!seenOnce.current){seenOnce.current=true;void store.seen(portalId).catch(()=>{});}},[b,preview,store,portalId]);
+  // Pages (Dec 15): Home, Your business, Documents, Buyers and offers, Messages. Before the engagement letter is signed
+  // only Home, Documents and Messages have anything in them. Hooks stay above the loading return.
+  const isGated=!!b?.portal.requestsHidden&&b?.side==='seller';
+  const pages:PortalPage[]=isGated?['home','documents','messages']:['home','business','documents','buyers','messages'];
+  const [page,setPage]=usePortalPage(portalId,pages),[size,setSize]=useTextSize(),[pending,setPending]=useState('');
+  useEffect(()=>{if(!pending)return;const t=requestAnimationFrame(()=>requestAnimationFrame(()=>{document.getElementById(pending)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setPending('');}));return()=>cancelAnimationFrame(t);},[pending,page]);
   if(!b)return <div className="portal-shell"><div className="portal-loading">{error?<p role="alert" className="error-banner">{error}</p>:<><Loader2 className="spin"/>Opening your portal…</>}</div></div>;
   const p=b.portal,prog=portalProgress(b),waiting=b.requests.filter(r=>['Open','In progress','Needs changes'].includes(r.status)),newMessages=unread(b);
   const welcome=welcomeToShow(p.welcome||'',b.letters.some(l=>['Signed by owner','Countersigned'].includes(l.status)));
   const readOnly=preview||!b.canEdit,gated=!!p.requestsHidden&&b.side==='seller';
   const firstOpen=[...b.requests].filter(r=>!['Accepted','Not applicable','Submitted'].includes(r.status)).sort((x,y)=>requestOrder(x)-requestOrder(y))[0]?.id||'';
   const openId=openState??firstOpen;
-  const go=(target:string)=>{if(target.startsWith('req-'))setOpenState(target.slice(4));requestAnimationFrame(()=>document.getElementById(target)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));};
-  // The Upload shortcut goes to a request that still takes files, and only shows when there is one.
-  const uploadTo=[...waiting].sort((x,y)=>requestOrder(x)-requestOrder(y))[0]?.id||'';
-  const upload=()=>{const id=uploadTo;if(!id)return;setOpenState(id);requestAnimationFrame(()=>document.getElementById('req-'+id)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));};
-  return <div className="portal-shell">
+  const go=(target:string)=>{if(target.startsWith('req-'))setOpenState(target.slice(4));setPage(pageFor(target));setPending(target);};
+  const open=(pg:PortalPage)=>{setPage(pg);window.scrollTo({top:0});};
+  const ownerSide=b.side==='seller'||preview,reviewsWaiting=b.reviews.filter(r=>r.status==='Waiting for owner').length;
+  const badges:Partial<Record<PortalPage,number>>={documents:gated?0:waiting.length,messages:newMessages,business:reviewsWaiting,buyers:saleStage(b,txs)===4?0:b.buyers.filter(x=>x.stage==='Offer made').length};
+  const title=portalPages.find(x=>x.id===page)!.title;
+  return <div className="portal-shell pp">
     {top}
     {preview&&<p className="portal-preview" role="status"><Lock size={14}/>Preview of what {p.ownerName} sees. Actions are disabled here.</p>}
-    <header className="portal-hero">
-      <div className="portal-hero-text"><h1>{p.businessName}</h1><p className="portal-by">Prepared by {p.firmName} for {p.ownerName}</p><p>Everything here is private to you and {possessive(p.firmName)} team.</p>
-        {b.side==='seller'||preview?<OwnerHome b={b} txs={txs} go={go}/>:null}
-        {welcome&&<blockquote className="portal-welcome">{welcome}</blockquote>}</div>
-      <aside className="portal-help" aria-label="Help"><CircleHelp size={20}/><div><strong>Questions? Ask {p.help.name.split(' ')[0]}.</strong><span>{p.help.name} is your contact at {p.firmName}.</span><a href={'mailto:'+p.help.email}><Mail size={13}/>{p.help.email}</a>{p.help.phone&&<a href={'tel:'+p.help.phone.replace(/[^\d+]/g,'')}><Phone size={13}/>{p.help.phone}</a>}<a href={"#portal-messages"} onClick={jump}><MessageSquare size={13}/>Send a message here</a></div></aside>
-    </header>
+    <div className="pp-head"><p className="pp-business"><strong>{p.businessName}</strong><span>Private to you and {possessive(p.firmName)} team</span></p><TextSizeControl size={size} setSize={setSize}/></div>
+    <PortalMenu page={page} pages={pages} setPage={setPage} badges={badges} where="top"/>
     {error&&<p role="alert" className="error-banner">{error}</p>}
-    <OwnerLetter b={b} store={store} readOnly={readOnly} refresh={refresh}/>
-    {!gated&&b.saleReady?.[0]&&<SaleReadyView snap={b.saleReady[0]} previous={b.saleReady[1]?.input} by={b.saleReady[0].by} marks={b.side==='seller'||preview?b.fixMarks||[]:undefined} onMark={b.side==='seller'&&!readOnly?async(key,status)=>{await store.markFix(portalId,key,status);await refresh();}:undefined}/>}
-    {!gated&&<ExecutionWorkspace store={store.execution} portalId={portalId} canWrite={!readOnly} hideWhenEmpty={b.side==='seller'} watermark={p.ownerName+' | '+p.ownerEmail}/>}
-    {!gated&&<section className="portal-summary" aria-label="Your progress">
-      <div><strong className="k-figure">{prog.done}<small> of {prog.total}</small></strong><span>complete</span></div>
-      <div><strong className="k-figure">{waiting.length}</strong><span>waiting for you</span></div>
-      <div className="portal-progress"><ProgressBar done={prog.done} sent={prog.sent} total={prog.total} label="Document requests"/><p><i className="done"/>Complete <i className="sent"/>Sent for review <i/>Still to do</p></div>
-    </section>}
-    <nav className="portal-nav" aria-label="Portal sections">{b.steps.length>0&&<a href={"#portal-steps"} onClick={jump}><ListChecks size={15}/>Next steps</a>}{!gated&&<a href={"#portal-requests"} onClick={jump}><FileText size={15}/>Requests{waiting.length?<em>{waiting.length}</em>:null}</a>}{b.buyers.length>0&&<a href={"#portal-buyers"} onClick={jump}><Users size={15}/>Buyers</a>}<a href={"#portal-messages"} onClick={jump}><MessageSquare size={15}/>Messages{newMessages?<em>{newMessages}</em>:null}</a><a href={"#portal-documents"} onClick={jump}><FolderOpen size={15}/>Your documents</a></nav>
-    <div className="portal-grid">
-      <main className="portal-main">
-        {b.steps.length>0&&<section id="portal-steps" className="portal-section"><h2>Next steps</h2>
-          <ol className="portal-steps">{b.steps.map(s=><li key={s.id} className={s.done?'done':''}><span className="portal-step-mark">{s.done?<Check size={14}/>:null}</span><div><strong>{s.text}</strong><small>{s.owner==='You'?'You':p.firmName}{s.due?', by '+fmtDate(s.due):''}{s.done?', done':''}</small></div></li>)}</ol>
-        </section>}
-        {gated?<section id="portal-requests" className="portal-section"><h2>Document requests</h2><p className="portal-empty">Your document requests open here as soon as you sign the engagement letter.</p></section>:<section id="portal-requests" className="portal-section"><h2>Document requests</h2>
-          <p className="portal-lede">Each request explains what is needed, why, and who can see it. Your work saves as you go, so you can leave and come back. Send each request when you’re ready for it to be reviewed.</p>
-          <div className="portal-requests">{[...b.requests].sort((x,y)=>requestOrder(x)-requestOrder(y)).map(r=><RequestCard key={r.id} r={r} b={b} store={store} readOnly={readOnly} refresh={refresh} open={openId===r.id} setOpen={o=>setOpenId(o?r.id:'')}/>)}</div>
-          {!b.requests.length&&<p className="portal-empty">No documents requested yet.</p>}
-        </section>}
-        {!gated&&<TeaserReview b={b} store={store} readOnly={readOnly} refresh={refresh}/>}
-        {!gated&&<MemorandumReview b={b} store={store} readOnly={readOnly} refresh={refresh}/>}
-        {!gated&&<OwnerDataRoom room={room} portalId={portalId} readOnly={readOnly} firm={p.firmName}/>}
-        {!gated&&<OwnerOfferRound store={store} portalId={portalId}/>}
-        {!gated&&<OwnerOfferComparison store={store} portalId={portalId} readOnly={readOnly} txs={txs}/>}
+    <div className="pp-body" style={{zoom:textSizes[size].zoom}} data-page={page}>
+      {page==='home'&&<>
+        {ownerSide?<OwnerHome b={b} txs={txs} go={go} open={open} gated={gated}/>:<h1 className="oh-hello">{p.businessName}</h1>}
+        {welcome&&<blockquote className="portal-welcome"><span>A note from {p.help.name.split(' ')[0]||p.firmName}</span>{welcome}</blockquote>}
+      </>}
+
+      {page==='business'&&<>
+        <h1 className="pp-title">{title}</h1>
+        <p className="pp-intro">What the business is worth today, what would raise the price, and the pages buyers will read. Nothing here is shown to a buyer without your approval.</p>
+        {b.saleReady?.[0]&&<SaleReadyView snap={b.saleReady[0]} previous={b.saleReady[1]?.input} by={b.saleReady[0].by} marks={ownerSide?b.fixMarks||[]:undefined} onMark={b.side==='seller'&&!readOnly?async(key,status)=>{await store.markFix(portalId,key,status);await refresh();}:undefined}/>}
+        <TeaserReview b={b} store={store} readOnly={readOnly} refresh={refresh}/>
+        <MemorandumReview b={b} store={store} readOnly={readOnly} refresh={refresh}/>
         {/* The business story is for the memorandum buyers read; once the sale has closed it is no longer asked for. */}
-        {!gated&&saleStage(b,txs)<4&&<AboutBusiness b={b} store={store} readOnly={readOnly} refresh={refresh}/>}
-        {b.buyers.length>0&&<section id="portal-buyers" className="portal-section"><h2>Interested buyers</h2>
-          <div className="portal-buyers">{b.buyers.map(x=>{const st=buyerStanding(x,txs,stageHelp[x.stage]);return <article key={x.id}><div className="portal-buyer-head"><h3>{x.name}</h3><VerificationPill badge={x.verification} owner/><span className={'k-pill'+(st.tone?' k-pill-'+st.tone:'')}>{st.label}</span></div>{x.summary&&<p>{x.summary}</p>}<small>{st.help} Updated {fmtDate(x.updatedAt)}.</small></article>;})}</div>
-        </section>}
-      </main>
-      <aside className="portal-side">
-        <Messages b={b} store={store} readOnly={readOnly} refresh={refresh}/>
+        {saleStage(b,txs)<4&&<AboutBusiness b={b} store={store} readOnly={readOnly} refresh={refresh}/>}
+      </>}
+
+      {page==='documents'&&<>
+        <h1 className="pp-title">{title}</h1>
+        <OwnerLetter b={b} store={store} readOnly={readOnly} refresh={refresh}/>
+        {gated?<section id="portal-requests" className="portal-section"><h2>Document requests</h2><p className="portal-empty">Your list of records to send opens here as soon as you sign the engagement letter.</p></section>:<>
+          <section className="portal-summary" aria-label="Your progress">
+            <p className="pp-progress-line"><strong>{prog.done} of {prog.total}</strong> requests complete{waiting.length?<>, <strong>{waiting.length}</strong> waiting for you</>:null}.</p>
+            <div className="portal-progress"><ProgressBar done={prog.done} sent={prog.sent} total={prog.total} label="Document requests"/><p><i className="done"/>Complete <i className="sent"/>Sent for review <i/>Still to do</p></div>
+          </section>
+          <section id="portal-requests" className="portal-section"><h2>What we need from you</h2>
+            <p className="portal-lede">Open a request to see what is needed, why, and who can see it. Your work saves as you go, so you can stop and come back. Send each one when it is ready.</p>
+            <div className="portal-requests">{[...b.requests].sort((x,y)=>requestOrder(x)-requestOrder(y)).map(r=><RequestCard key={r.id} r={r} b={b} store={store} readOnly={readOnly} refresh={refresh} open={openId===r.id} setOpen={o=>setOpenId(o?r.id:'')}/>)}</div>
+            {!b.requests.length&&<p className="portal-empty">Nothing requested yet.</p>}
+          </section>
+        </>}
         <section id="portal-documents" className="portal-section portal-docs"><h2>Your documents</h2>
-          {b.files.length||b.letters.some(l=>l.status==='Countersigned')?<ul className="k-keylines"><SignedLetterLink b={b}/>{b.files.map(f=><li key={f.id}><FileRow f={f} store={store}/>{(()=>{const used=b.requests.filter(r=>r.fileIds.includes(f.id)).map(r=>r.title);return <small>{used.length?'Used for '+used.join(', '):f.side==='firm'?'Added by '+p.firmName:'Not attached to a request yet'}</small>;})()}</li>)}</ul>:<p className="portal-empty">Documents you provide appear here, so you never need to send the same one twice.</p>}
-          <p className="portal-access"><Lock size={13}/>Stored privately. Opened only by you{b.access.team.length?' and '+b.access.team.length+' '+(b.access.team.length===1?'person':'people')+' at '+p.firmName:''}.</p>
+          {b.files.length||b.letters.some(l=>l.status==='Countersigned')?<ul className="k-keylines"><SignedLetterLink b={b}/>{b.files.map(f=><li key={f.id}><FileRow f={f} store={store}/>{(()=>{const used=b.requests.filter(r=>r.fileIds.includes(f.id)).map(r=>r.title);return <small>{used.length?'Used for '+used.join(', '):f.side==='firm'?'Added by '+p.firmName:'Not attached to a request yet'}</small>;})()}</li>)}</ul>:<p className="portal-empty">Documents you send appear here, so you never need to send the same one twice.</p>}
+          <p className="portal-access"><Lock size={15}/>Stored privately. Opened only by you{b.access.team.length?' and '+b.access.team.length+' '+(b.access.team.length===1?'person':'people')+' at '+p.firmName:''}.</p>
         </section>
-      </aside>
+        {!gated&&<OwnerDataRoom room={room} portalId={portalId} readOnly={readOnly} firm={p.firmName}/>}
+        {!gated&&!preview&&helpers&&b.side==='seller'&&<div className="portal-pros"><OwnerHelpers store={helpers} portalId={portalId} requests={b.requests} refresh={refresh}/></div>}
+        {!gated&&!preview&&pros&&b.side==='seller'&&<div className="portal-pros"><PartyProfessionals store={pros} side="seller"/></div>}
+      </>}
+
+      {page==='buyers'&&<>
+        <h1 className="pp-title">{title}</h1>
+        <p className="pp-intro">Buyers see your name only after they sign a confidentiality agreement and {p.help.name.split(' ')[0]||p.firmName} approves them. Offers appear here side by side.</p>
+        <ExecutionWorkspace store={store.execution} portalId={portalId} canWrite={!readOnly} hideWhenEmpty={b.side==='seller'} watermark={p.ownerName+' | '+p.ownerEmail}/>
+        <OwnerOfferRound store={store} portalId={portalId}/>
+        <OwnerOfferComparison store={store} portalId={portalId} readOnly={readOnly} txs={txs}/>
+        <section id="portal-buyers" className="portal-section"><h2>Interested buyers</h2>
+          {b.buyers.length?<div className="portal-buyers">{b.buyers.map(x=>{const st=buyerStanding(x,txs,stageHelp[x.stage]);return <article key={x.id}><div className="portal-buyer-head"><h3>{x.name}</h3><VerificationPill badge={x.verification} owner/><span className={'k-pill'+(st.tone?' k-pill-'+st.tone:'')}>{st.label}</span></div>{x.summary&&<p>{x.summary}</p>}<small>{st.help} Updated {fmtDate(x.updatedAt)}.</small></article>;})}</div>
+            :<p className="portal-empty">No buyers yet. When one is interested, they appear here and {p.help.name.split(' ')[0]||p.firmName} tells you.</p>}
+        </section>
+      </>}
+
+      {page==='messages'&&<>
+        <h1 className="pp-title">{title}</h1>
+        <Messages b={b} store={store} readOnly={readOnly} refresh={refresh}/>
+      </>}
     </div>
-    {!gated&&!preview&&helpers&&b.side==='seller'&&<div className="portal-pros"><OwnerHelpers store={helpers} portalId={portalId} requests={b.requests} refresh={refresh}/></div>}
-    {!gated&&!preview&&pros&&b.side==='seller'&&<div className="portal-pros"><PartyProfessionals store={pros} side="seller"/></div>}
-    {!preview&&<nav className="portal-mobilebar" aria-label="Quick actions"><a href="#portal-messages" onClick={jump}><MessageSquare size={18}/>Messages{newMessages?<em>{newMessages}</em>:null}</a>{!gated&&uploadTo&&<button type="button" onClick={upload} disabled={readOnly}><Upload size={18}/>Upload</button>}</nav>}
+    {!preview&&<PortalMenu page={page} pages={pages} setPage={setPage} badges={badges} where="bottom"/>}
   </div>;
 }
 

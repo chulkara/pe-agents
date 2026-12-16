@@ -193,3 +193,126 @@
 /* A link to the public sale guide while the owner is getting ready. */
 .oh-guide{margin:0;font-size:15px;line-height:1.5;color:var(--k-grey-1)}.oh-guide a{color:var(--k-purple);font-weight:500}
 .portal-round p{margin:0 0 8px;line-height:1.55}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Owner dashboard, Dec 15: separate pages for older owners. Larger type (18px body, nothing under 15px), darker
+   secondary text, 48px+ targets, one accent (purple) for actions and green only for done. Text size: zoom on .pp-body.
+   --------------------------------------------------------------------------------------------------------------- */
+.pp{--pp-ink2:#2b2f35;--pp-ink3:#454b53;font-size:18px;max-width:920px;padding-top:8px}
+.pp .btn{min-height:52px;padding:0 24px;font-size:17px;gap:10px;border-radius:999px}
+.pp-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 0 10px}
+.pp-business{margin:0;display:grid;gap:2px}.pp-business strong{font:500 19px/1.3 var(--k-font-ui);color:#000}.pp-business span{font-size:15px;color:var(--pp-ink3)}
+.pp-size{display:flex;align-items:center;gap:6px}.pp-size-label{font-size:15px;color:var(--pp-ink3);margin-right:4px}
+.pp-size-btn{width:48px;height:48px;border-radius:12px;border:1px solid var(--k-line);background:#fff;color:#000;font-family:var(--k-font-ui);font-weight:600;cursor:pointer;line-height:1}
+.pp-size-btn.s0{font-size:15px}.pp-size-btn.s1{font-size:19px}.pp-size-btn.s2{font-size:23px}
+.pp-size-btn[aria-pressed=true]{background:#000;border-color:#000;color:#fff}
+.pp-size-btn:focus-visible,.pp-tab:focus-visible,.oh-row:focus-visible{outline:3px solid var(--k-purple);outline-offset:2px}
+/* The menu: tabs under the header on wide screens, a bar at the bottom on phones. */
+.pp-menu-top{position:sticky;top:0;z-index:6;display:flex;gap:4px;margin:6px 0 8px;padding:8px 0;background:var(--k-seashell);border-bottom:1px solid var(--k-line)}
+.pp-tab{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;border:0;border-radius:999px;background:none;color:#000;font:500 17px var(--k-font-ui);cursor:pointer}
+.pp-tab:hover{background:rgba(0,0,0,.05)}
+.pp-tab.on{background:#000;color:#fff}
+.pp-tab-icon{position:relative;display:inline-grid;place-items:center}
+.pp-tab em{position:absolute;top:-9px;right:-12px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--k-purple);color:#fff;font:700 13px/22px var(--k-font-ui);font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--k-seashell)}
+.pp-tab.on em{box-shadow:0 0 0 2px #000}
+.pp-menu-bottom{display:none}
+.pp-body{padding-top:20px}
+.pp-title{margin:0 0 10px}
+.pp-intro{margin:0 0 28px;font-size:18px;line-height:1.6;color:var(--pp-ink2);max-width:62ch}
+.pp-contact{font-size:17px;color:var(--pp-ink2);margin:20px 0 0}.pp-contact a{color:var(--k-purple);font-weight:600}
+.pp-progress-line{margin:0 0 10px;font-size:18px;color:var(--pp-ink2)}.pp-progress-line strong{color:#000}
+.pp .portal-summary{display:block;max-width:none;padding:0 0 8px}
+/* Home */
+.pp .oh{margin:0;max-width:none;gap:40px}
+.oh-hello{margin:4px 0 0}
+.pp .oh-next{padding:32px;gap:12px;border-radius:24px}
+.pp .oh-next .oh-kicker{font:600 16px var(--k-font-ui)}
+.pp .oh-next p{font-size:19px;line-height:1.55;max-width:58ch}
+.pp .oh-cta{margin-top:10px;min-height:56px;font-size:18px;padding:0 28px}
+.oh-h{margin:0 0 14px}
+.pp .oh-now{font-size:18px;line-height:1.6;color:var(--pp-ink2);margin:0 0 22px;max-width:62ch}
+.pp .oh-label{font:500 15px/1.3 var(--k-font-ui);color:var(--pp-ink3)}
+.pp .oh-track li.now .oh-label{color:#000;font-weight:700}
+.pp .oh-dot{width:26px;height:26px}.pp .oh-track li:not(:first-child)::before{top:12px;height:3px}
+.oh-rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--k-line)}
+.oh-row{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:18px;min-height:84px;padding:16px 8px;border-bottom:1px solid var(--k-line);cursor:pointer}
+.oh-row:hover{background:rgba(255,255,255,.7)}
+.oh-row-icon{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:#fff;border:1px solid var(--k-line);color:#000;flex-shrink:0}
+.oh-row.attention .oh-row-icon{background:var(--k-purple);border-color:var(--k-purple);color:#fff}
+.oh-row-text{flex:1;min-width:0;display:grid;gap:2px}.oh-row-text strong{font:600 19px/1.3 var(--k-font-ui);color:#000}.oh-row-text span{font-size:17px;line-height:1.45;color:var(--pp-ink2)}
+.oh-row-go{color:#000;flex-shrink:0}
+.oh-coming ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--k-line)}
+.oh-coming li{display:grid;gap:2px;padding:14px 0;border-bottom:1px solid var(--k-line)}.oh-coming strong{font-size:18px;font-weight:500}.oh-coming span{font-size:16px;color:var(--pp-ink3)}
+.oh-help{padding:28px;border-radius:24px;background:#fff;border:1px solid var(--k-line)}
+.oh-help p{margin:0 0 18px;font-size:18px;line-height:1.55;color:var(--pp-ink2)}
+.oh-help-actions{display:flex;flex-wrap:wrap;gap:10px}
+.pp .oh-guide{font-size:17px;color:var(--pp-ink2)}
+.pp .portal-welcome{margin:32px 0 0;padding:22px 24px;border-radius:20px;font-size:18px;line-height:1.6;background:#fff;border:1px solid var(--k-line);max-width:none}
+.pp .portal-welcome span{display:block;font:600 15px var(--k-font-ui);color:var(--k-purple);margin-bottom:6px;white-space:normal}
+/* Larger, darker text across the pages that already existed */
+.pp .portal-section{margin-bottom:48px;scroll-margin-top:96px}
+.pp .portal-lede,.pp .portal-empty{font-size:17px;color:var(--pp-ink2)}
+.pp .portal-request-title strong{font-size:19px}.pp .portal-request-title small{font-size:15px;color:var(--pp-ink3)}
+.pp .portal-request-head{min-height:76px}
+.pp .portal-explain dt{font-size:15px}.pp .portal-explain dd{font-size:17px;color:var(--pp-ink2)}.pp .portal-explain dd small{font-size:15px}
+.pp .portal-request-actions small,.pp .portal-reuse>span,.pp .portal-note>span{font-size:15px;color:var(--pp-ink3)}
+.pp .portal-drop p{font-size:17px}.pp .portal-drop small{font-size:15px;color:var(--pp-ink3)}
+.pp .portal-request textarea,.pp .portal-request select,.pp .portal-messages textarea{font-size:17px;min-height:52px}
+.pp .portal-file .text-link{font-size:17px}
+.pp .portal-progress p{font-size:15px;color:var(--pp-ink3)}
+.pp .portal-buyers p{font-size:17px;color:var(--pp-ink2)}.pp .portal-buyers small{font-size:15px}.pp .portal-buyers h3{font-size:20px}
+.pp .portal-messages{padding:24px}.pp .portal-thread{max-height:none;min-height:200px}
+.pp .portal-msg{font-size:17px;max-width:80%}.pp .portal-msg small{font-size:15px}
+.pp .portal-docs li>small,.pp .portal-access{font-size:15px}
+.pp .portal-docs{padding:24px}
+.pp .portal-steps strong{font-size:18px}.pp .portal-steps small{font-size:15px;color:var(--pp-ink3)}
+.pp .portal-letter{padding:28px}
+@media (max-width:760px){
+  .pp{padding:4px 16px 120px}
+  .pp-head{padding:12px 0 4px}
+  .pp-menu-top{display:none}
+  .pp-menu-bottom{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--k-line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+  .pp-menu-bottom .pp-tab{flex-direction:column;gap:4px;min-height:64px;padding:6px 2px;border-radius:14px;font-size:15px;justify-content:center}
+  .pp-menu-bottom .pp-tab.on{background:none;color:var(--k-purple)}
+  .pp-menu-bottom .pp-tab.on .pp-tab-icon{background:var(--k-peri-soft);border-radius:999px;padding:4px 16px}
+  .pp-menu-bottom .pp-tab em{top:-8px;right:-16px;box-shadow:0 0 0 2px #fff;font-size:15px;min-width:24px;height:24px;line-height:24px}
+  .pp-menu-bottom .pp-tab.on em{right:2px}
+  .pp .oh-next{padding:24px}.pp .oh-next p{font-size:18px}
+  .pp .oh-cta{width:100%;justify-content:center}
+  .oh-row{min-height:76px;gap:14px}.oh-row-icon{width:46px;height:46px}
+  .oh-help{padding:22px}.oh-help-actions .btn{flex:1 1 100%;justify-content:center}
+}
+@media (max-width:760px){.pp .oh-track .oh-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}}
+/* Fixes after the first screenshots */
+.pp .pp-progress-line strong{display:inline;font-size:inherit;font-weight:700;color:#000}
+.pp .portal-summary{margin-bottom:36px}
+.pp-menu-top .pp-tab em.pp-count{position:static;box-shadow:none;margin-left:2px}
+.pp-menu-top .pp-tab.on em.pp-count{background:#fff;color:#000}
+.portal-page .portal-topbar,.portal-page>.portal-sample-note{max-width:920px;box-sizing:border-box}
+.portal-page .portal-secure{font-size:14px;padding:7px 14px}
+.portal-page .portal-topbar .text-link{font-size:16px;min-height:48px}
+.portal-page>.portal-sample-note{font-size:15px;color:#2b2f35;border-radius:0 0 14px 14px}
+/* Nothing under 15px on the owner's pages (measured Dec 15). The parts below come from shared components. */
+.pp .pp-count{font-size:15px}
+.pp-body .sr-meta,.pp-body .sr-sub,.pp-body .sr-gain,.pp-body .sr-fix,.pp-body .sr-assume,.pp-body .sr-legal,.pp-body .sr-src,.pp-body .sr-mark-btn{font-size:15px}
+.pp-body .sr-drag p,.pp-body .sr-sub{font-size:16px;color:#2b2f35}
+.pp-body .sr-note cite,.pp-body cite{font-size:15px}
+.pp-body table th,.pp-body table td{font-size:15px}
+.pp-body details summary{font-size:16px}
+.pp-body details li,.pp-body details li strong{font-size:15px}
+.pp-body .iv-keys,.pp-body .pro-fine,.pp-body .pro-btn{font-size:15px}
+.pp-body small{font-size:15px}
+.pp-body button:not(.pp-size-btn):not(.oh-row){font-size:max(16px,1em)}
+.pp-body label>span,.pp-body .field>span{font-size:15px}
+.pp-body .k-pill{font-size:15px;padding:5px 12px}
+.pp-body .portal-contact,.pp-body .portal-contact a{font-size:16px}
+.pp-body[data-page=messages] .portal-messages>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.pp-body .sr-drags p{font-size:16px;color:#2b2f35}
+.pp-body .sr-how td.sr-src{font-size:15px}
+.pp-body .iv-now small,.pp-body .iv-row small{font-size:15px;color:#454b53}
+/* Dec 15: every control in the owner's view is at least 48px tall, an easy target for any hand. */
+.pp button,.pp .btn,.pp summary{min-height:48px}
+.pp summary{display:flex;align-items:center}
+.pp .iv-modes button{min-height:48px;padding:0 20px}
+.pp .portal-messages form .btn{min-height:52px;padding:0 28px}
+.pp .portal-request textarea,.pp .portal-request select,.pp .portal-messages textarea{min-height:52px;font-size:17px}
