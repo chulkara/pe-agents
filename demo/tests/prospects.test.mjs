@@ -56,8 +56,11 @@ test('websites: every fact keeps the exact sentence and page it came from',()=>{
 
 test('matching: same address first, then the owner named in the filing; two candidates means none',()=>{
   const s=state(),rec=re=>s.records.find(r=>re.test(r.name));
-  const byAddr=s.records.filter(r=>linkSources(r,s.sources).filing?.basis==='Same address');
-  assert.ok(byAddr.some(r=>/Vandermeer/.test(r.name)),'a filing with a registered agent, not the owner, matches by address');
+  const byAddr=s.records.filter(r=>linkSources(r,s.sources).filing?.basis==='Same address and owner');
+  assert.ok(byAddr.some(r=>/Vandermeer/.test(r.name)),'the same address and the owner named in the filing');
+  const lindqvist=s.records.filter(r=>/Lindqvist/.test(r.name)).map(r=>linkSources(r,s.sources)).find(l=>l.notes.length);
+  assert.equal(lindqvist.filing,undefined,'a shared address alone never links another business');
+  assert.match(lindqvist.notes.join(' '),/A state filing for Rasmussen Mechanical LLC is at the same address but names a different owner/);
   const amb=linkSources(rec(/Zielinski/),s.sources);
   assert.equal(amb.filing,undefined);assert.match(amb.notes[0],/2 state filings could belong to this owner/);
   const tolliver=s.records.filter(r=>/Tolliver/.test(r.name)).map(r=>linkSources(r,s.sources)).find(l=>l.website);
@@ -111,7 +114,7 @@ test('the brief: facts, size and buyer counts all cite numbered sources, and quo
   assert.match(top.size.text,/^About \$1\.2M to \$2M in revenue: 8 technicians on the website at \$150K to \$250K each/);
   assert.equal(top.buyers.text,'2 registered buyers look in Central Jersey: 1 owner-operator and 1 search fund. 1 plans to buy within 6 months; 1 verified.');
   assert.ok(top.watch.some(w=>/Customers name Maria in 4 of the last 5 reviews/.test(w.text)));
-  assert.ok(top.matching.includes('State filing matched by: same address.'));
+  assert.ok(top.matching.includes('State filing matched by: same address and owner.'));
   const unknown=ownerBrief(prospects.find(p=>!p.size),[],today);
   assert.match(unknown.size.text,/Not enough public information/);assert.ok(unknown.questions.some(q=>/technicians and trucks/.test(q)));
 });
@@ -124,9 +127,42 @@ test('letters say only neutral public facts: the business, its years, the town; 
   }
   const top=prospects[0],l=draftLetter(top,from,letterDetails(top));
   assert.match(l,/^Dear Maria Ostrowski,/);
-  assert.match(l,/You've held your master HVACR license since 1987, and Ostrowski Heating & Cooling LLC has served Hamilton since 1986\./);
+  assert.match(l,/You've held your master HVACR license since 1987, and Ostrowski Heating & Cooling LLC has been in business since 1986\./);
+  assert.doesNotMatch(l,/has served/,'a town and a year from different records are never joined');
   assert.ok(letterDetails(top).mentions.every(m=>/\(.+\)$/.test(m)),'every mention names its source');
   const mass=find(prospects,/Massapequa/),ml=draftLetter(mass,from,letterDetails(mass));
-  assert.match(ml,/^Dear owner of Massapequa Mechanical LLC,/);assert.match(ml,/Massapequa Mechanical LLC has served Massapequa since 1979\./);
+  assert.match(ml,/^Dear owner of Massapequa Mechanical LLC,/);assert.match(ml,/Massapequa Mechanical LLC has been in business since 1979\./,'the website says "in business since"');
+  const tarry=find(prospects,/Tarrytown/),tl=draftLetter(tarry,from,letterDetails(tarry));
+  assert.match(tl,/Tarrytown Boiler & Furnace Co has been registered in New York since 1984\./,'with no website, only what the filing says');
   const atl=find(prospects,/Atlantic Fictional/);assert.match(draftLetter(atl,from,letterDetails(atl)),/has been licensed in New York City since 1997\./);
+});
+
+test('review of #108: no link on an address alone or inside a longer house number; whole counts; quotes as written',()=>{
+  const r={licenseNo:'L1',name:'Fictional Owner',address:'12 Fictional Road',city:'Edison',state:'NJ',zip:'08817',county:'Middlesex',firstLicensed:'1990-01-01',expires:'2027-12-31',status:'Active'};
+  const filing=(over)=>({entityId:'E1',name:'Other Fictional Co LLC',type:'',formed:'1990-01-01',status:'Active',state:'NJ',addressState:'NJ',agent:'Someone Else',principal:'',address:'12 Fictional Rd',city:'Edison',zip:'08817',county:'',lastReport:'',source:'x',...over});
+  const page=(text)=>({site:'https://f.example/',businessName:'Fictional Heating LLC',pages:[{url:'https://f.example/',title:'',retrievedAt:'2026-12-01',text}]});
+  const src=(over)=>({filings:[],websites:[],reviews:[],labels:[],...over});
+  const shared=linkSources(r,src({filings:[filing({})]}));
+  assert.equal(shared.filing,undefined);assert.match(shared.notes[0],/names a different owner/);
+  assert.equal(linkSources(r,src({filings:[filing({agent:'Fictional Owner'})]})).filing.basis,'Same address and owner');
+  assert.equal(linkSources(r,src({websites:[page('Visit us at 112 Fictional Road, Edison, NJ 08817.')]})).website,undefined,'"12" is not part of "112"');
+  assert.equal(linkSources(r,src({websites:[page('Visit us at 12 Fictional Rd., Edison, NJ 08817.')]})).website.basis,'Address on the website');
+  const named=linkSources({...r,business:'Fictional Heating LLC'},src({websites:[page('Fictional Heating LLC serves Ohio.')]}));
+  assert.equal(named.website,undefined,'the same name in another town is not this business');assert.match(named.notes[0],/does not mention Edison or 08817/);
+  assert.equal(linkSources({...r,business:'Fictional Heating LLC'},src({websites:[page('Fictional Heating LLC, Edison NJ.')],reviews:[{businessName:'Fictional Heating LLC',zip:'08817',listing:'Maps',url:'https://maps.example/x',retrievedAt:'2026-12-01',count:3,rating:5,lastReview:'2026-11-01',excerpts:[]}]})).reviews.basis,'Same business name and town');
+  const facts=readWebsite(page('We have 1,003 technicians.\nOur fleet\nof 12 vans covers Edison.'));
+  assert.deepEqual(facts.filter(f=>f.key!=='service').map(f=>[f.key,f.num]),[['technicians',1003],['trucks',12]]);
+  assert.equal(sizeRange(sizeBand(facts)),'Likely over $5M','1,003 technicians is large, not small');
+  for(const f of facts)assert.ok(page('We have 1,003 technicians.\nOur fleet\nof 12 vans covers Edison.').pages[0].text.includes(f.quote),'the quote is the page\'s own text, line break included');
+  assert.equal(readWebsite(page('Our 2.5 technicians.')).filter(f=>f.key==='technicians').length,0,'a decimal is not a count');
+});
+
+test('review of #108: New York addresses come from one complete group per row, with that group\'s state',()=>{
+  const t=['DOS ID\tCurrent Entity Name\tInitial DOS Filing Date\tLocation Address 1\tLocation City\tLocation State\tLocation Zip\tDOS Process Address 1\tDOS Process City\tDOS Process State\tDOS Process Zip',
+    '1\tA HEATING CORP\t01/01/1990\t\t\t\t\t5 MAIN ST\tEDISON\tNJ\t08817',
+    '2\tB COOLING INC\t01/01/1991\t7 SHORE RD\tRYE\tNY\t10580\t1 LAW PLAZA\tALBANY\tNY\t12207'].join('\n');
+  const [a,b]=parseFilingList(t,'NY','x').filings;
+  assert.deepEqual([a.address,a.city,a.zip,a.addressState,a.state],['5 Main St','Edison','08817','NJ','NY'],'blank location falls back to the whole DOS Process address');
+  assert.deepEqual([b.address,b.city,b.zip],['7 Shore Rd','Rye','10580'],'the location wins when present');
+  const [p]=combineAnchors([],[],parseFilingList(t,'NY','x').filings);assert.equal(p.state,'NJ','a New York filing located in New Jersey is a New Jersey owner');
 });

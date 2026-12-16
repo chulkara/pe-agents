@@ -112,9 +112,11 @@ export function draftLetter(p:Pick<Prospect,'record'>,from:{name:string;firm:str
   const r=p.record,town=r.city||'your area',contact=[from.phone,from.email].filter(Boolean).join(' or ');
   const business=details.business?.trim(),since=details.since&&/^(19|20)\d\d$/.test(details.since)?details.since:'';
   const year=r.firstLicensed.slice(0,4),nj=!r.kind||r.kind==='NJ master HVACR license';
-  const record=nj?`You've held your master HVACR license since ${year}`+(business&&since?`, and ${business} has served ${town} since ${since}.`:business?`, and ${business} serves ${town}.`:'.')
+  // Each sentence says only what one source states: the license year from the license, "in business since" only from
+  // the business's own website, the filing year only as a filing. A town and a year from different records are never joined.
+  const record=nj?`You've held your master HVACR license since ${year}`+(business&&since?`, and ${business} has been in business since ${since}.`:'.')
     :r.kind==='NYC home improvement license'?`${business||'Your business'} has been licensed in New York City since ${year}.`
-    :`${business||'Your business'} has served ${town} since ${since||year}.`;
+    :since?`${business||'Your business'} has been in business since ${since}.`:`${business||'Your business'} has been registered in New York since ${year}.`;
   // A business with no named owner is written to as its owner, never as "Dear Some Company LLC".
   const salutation=r.business&&r.business.toLowerCase()===r.name.toLowerCase()?`Dear owner of ${r.business},`:`Dear ${r.name},`;
   return [salutation,'',

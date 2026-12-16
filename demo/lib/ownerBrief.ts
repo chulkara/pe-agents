@@ -82,11 +82,12 @@ export function ownerBrief(p:RichProspect,buyers:Buyer[],today=new Date().toISOS
 export function letterDetails(p:RichProspect):LetterDetails&{mentions:string[]}{
   const f=p.links.filing?.record,founded=p.links.website?.facts.find(x=>x.key==='founded');
   const business=p.business||undefined;
-  const since=founded?.value||(f&&p.record.kind!=='NY business filing'?f.formed.slice(0,4):undefined);
+  // "In business since" only when the business's own website says so; a filing date is not a claim about service.
+  const since=founded?.value;
   const mentions=[
-    p.record.kind==='NY business filing'?`In business since ${p.record.firstLicensed.slice(0,4)} (state filing)`:`License year ${p.record.firstLicensed.slice(0,4)} (${p.record.kind||'NJ master HVACR license'} ${p.record.licenseNo})`,
+    p.record.kind==='NY business filing'?`Registered in New York since ${p.record.firstLicensed.slice(0,4)} (state filing, DOS ID ${p.record.licenseNo.replace(/^NYDOS-/,'')})`:`License year ${p.record.firstLicensed.slice(0,4)} (${p.record.kind||'NJ master HVACR license'} ${p.record.licenseNo})`,
     business?`Business name "${business}" (${f?'state filing':p.links.website?'website':'license record'})`:'',
-    business&&since?`Serving since ${since} (${founded?'website: "'+founded.quote+'"':'state filing'})`:'',
+    business&&since?`In business since ${since} (website: "${founded!.quote.replace(/\s+/g,' ')}")`:'',
     p.record.city?`Town: ${p.record.city} (license record)`:'',
   ].filter(Boolean);
   return {business,since,mentions};
