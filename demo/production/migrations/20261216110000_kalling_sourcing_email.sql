@@ -11,13 +11,18 @@ alter table public.kalling_sourcing_decisions
  add column email_to text check (email_to is null or (char_length(email_to)<=254 and email_to ~ '^[^[:space:]@,;<>"]+@[^[:space:]@,;<>"]+\.[A-Za-z]{2,}$')),
  -- How the last letter actually went out, so a withdrawn follow-up puts the channel back too.
  add column last_channel text check (last_channel in ('Letter','Email')),
- add column last_email_to text check (last_email_to is null or char_length(last_email_to)<=254);
+ add column last_email_to text check (last_email_to is null or char_length(last_email_to)<=254),
+ -- Every address this record has ever emailed, so an opt-out covers all of them, not only the latest.
+ add column emailed_to text[] not null default '{}' check (cardinality(emailed_to)<=50);
 
--- An address someone asked us not to write to is off limits under every record, not only the one they answered.
+-- An address someone asked us not to write to is off limits under every record, not only the one they answered: any
+-- address that record used or ever emailed, and any address written in the reply that asked us to stop.
 create function kalling_private.email_opted_out(p_email text,p_license text) returns boolean
 language sql stable set search_path='' as $$
  select p_email is not null and exists(select 1 from public.kalling_sourcing_decisions d where d.status='Do not contact'
-  and d.license_no<>p_license and lower(p_email) in (lower(d.email_to),lower(d.last_email_to)));
+  and d.license_no<>p_license and (lower(p_email) in (lower(d.email_to),lower(d.last_email_to))
+   or lower(p_email)=any(select lower(x) from unnest(d.emailed_to) x)
+   or strpos(lower(coalesce(d.reply_text,'')),lower(p_email))>0));
 $$;
 
 -- How the next letter goes, and to whom. Only while nothing is approved: an approved letter or email goes out as
@@ -140,7 +145,14 @@ begin
   end if;
  end if;
  if tg_op='UPDATE' and new.status='Mailed' and old.status is distinct from 'Mailed' then
+  -- An approved email is still never sent once someone at its address has opted out, under any record.
+  if new.channel='Email' and kalling_private.email_opted_out(new.email_to,new.license_no) then
+   raise exception 'Someone at this email address asked not to be contacted since this email was approved. Do not send it.' using errcode='55000';
+  end if;
   new.last_channel=new.channel;new.last_email_to=case when new.channel='Email' then new.email_to end;
+  if new.channel='Email' and not (lower(new.email_to)=any(select lower(x) from unnest(new.emailed_to) x)) then
+   new.emailed_to=new.emailed_to||new.email_to;
+  end if;
  end if;
  -- A reply withdraws a pending follow-up: the record goes back to how the last letter actually went out.
  if tg_op='UPDATE' and old.status in ('Follow-up drafted','Follow-up approved') and new.status not in ('Follow-up drafted','Follow-up approved','Mailed') then
