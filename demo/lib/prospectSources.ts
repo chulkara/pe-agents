@@ -8,7 +8,8 @@ import {clean,splitLine,titleCase,isoDate,type LicenseRecord} from './sourcing.t
  *  New York filing of a business located in New Jersey, for example. */
 export type FilingRecord={entityId:string;name:string;type:string;formed:string;status:string;state:'NJ'|'NY';agent:string;principal:string;address:string;city:string;zip:string;county:string;lastReport:string;source:string;addressState:string};
 export type WebsitePage={url:string;title:string;retrievedAt:string;text:string};
-export type WebsiteSnapshot={site:string;businessName:string;pages:WebsitePage[]};
+/** chosenFor: an advisor added this site for one owner (the license or filing number), so it links to that owner alone. */
+export type WebsiteSnapshot={site:string;businessName:string;pages:WebsitePage[];chosenFor?:string;chosenBy?:string};
 export type ReviewExcerpt={date:string;text:string};
 export type ReviewListing={businessName:string;zip:string;listing:string;url:string;retrievedAt:string;count:number;rating:number;lastReview:string;excerpts:ReviewExcerpt[]};
 export type ProspectSources={filings:FilingRecord[];websites:WebsiteSnapshot[];reviews:ReviewListing[];labels:string[]};
@@ -129,7 +130,8 @@ export const serviceLines:[string,RegExp][]=[
   ['Ductless and mini-splits',/\b(ductless|mini-?splits?)\b/i],['Heat pumps',/\bheat pumps?\b/i],['Indoor air quality',/\b(indoor air|air quality|air purif\w*|humidif\w*)\b/i],
 ];
 /** Sentences as they appear on the page, word for word (line breaks included), for quoting. Matching uses `flat`. */
-const sentences=(t:string)=>t.split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(s=>s.length>=8&&s.length<=360);
+/** A line break ends a sentence too, so a heading on a real page never runs into the sentence after it. */
+const sentences=(t:string)=>t.split(/(?<=[.!?])\s+|\s*\n\s*/).map(s=>s.trim()).filter(s=>s.length>=8&&s.length<=360);
 const flat=(s:string)=>s.replace(/\s+/g,' ');
 /** A whole number as written, commas included ("1,003"), or NaN for anything else. Never part of a longer number. */
 const count=(s:string)=>/^\d{1,3}(,\d{3})*$|^\d+$/.test(s)?Number(s.replace(/,/g,'')):NaN;
@@ -162,7 +164,7 @@ export function readWebsite(w:WebsiteSnapshot):WebFact[]{
 }
 
 // ----- Matching sources to an owner ----------------------------------------------------------------------
-export type LinkBasis='Same address and owner'|'Same address and business name'|'Owner named in the filing, same town'|'Same business name and town'|'Address on the website'|'Same business name'|'Same filing';
+export type LinkBasis='Same address and owner'|'Same address and business name'|'Owner named in the filing, same town'|'Same business name and town'|'Address on the website'|'Same business name'|'Same filing'|'Added by an advisor';
 export type Linked={filing?:{record:FilingRecord;basis:LinkBasis};website?:{snapshot:WebsiteSnapshot;basis:LinkBasis;facts:WebFact[]};reviews?:{listing:ReviewListing;basis:LinkBasis};notes:string[]};
 /** Words of an address or page, lowercased, with common street words shortened, so "12 Fictional Road" and
  *  "12 fictional rd" compare equal and "12" never matches inside "112". */
@@ -196,11 +198,16 @@ export function linkSources(r:LicenseRecord,src:ProspectSources):Linked{
   const business=filing?.record.name||r.business||'';
   let website:Linked['website'];
   const town=(w:WebsiteSnapshot)=>w.pages.some(p=>{const t=words(p.text);return (!!r.zip&&t.includes(r.zip))||(!!r.city&&hasRun(t,words(r.city)));});
-  const named=business?src.websites.filter(w=>nameKey(w.businessName)===nameKey(business)):[];
+  // A site an advisor added for this owner is theirs; a site added for another owner is never matched to this one.
+  const chosen=src.websites.find(w=>w.chosenFor===r.licenseNo);
+  const open=src.websites.filter(w=>!w.chosenFor);
+  const named=business?open.filter(w=>nameKey(w.businessName)===nameKey(business)):[];
   const byName=named.filter(town),street=words(r.address);
-  const byAddr=street.length>1&&r.zip?src.websites.filter(w=>w.pages.some(p=>{const t=words(p.text);return hasRun(t,street)&&t.includes(r.zip);})):[];
+  const byAddr=street.length>1&&r.zip?open.filter(w=>w.pages.some(p=>{const t=words(p.text);return hasRun(t,street)&&t.includes(r.zip);})):[];
   const site=byName.length===1?{s:byName[0],basis:'Same business name and town' as LinkBasis}:byName.length===0&&byAddr.length===1?{s:byAddr[0],basis:'Address on the website' as LinkBasis}:null;
-  if(site)website={snapshot:site.s,basis:site.basis,facts:readWebsite(site.s)};
+  if(chosen){website={snapshot:chosen,basis:'Added by an advisor',facts:readWebsite(chosen)};
+    if(!town(chosen))notes.push(`The website ${chosen.site} does not mention ${r.city||'this town'} or ${r.zip||'this ZIP code'}. Check it is the right business before relying on it.`);}
+  else if(site)website={snapshot:site.s,basis:site.basis,facts:readWebsite(site.s)};
   else if(byName.length>1||byAddr.length>1)notes.push('More than one website could belong to this owner, so none was used.');
   else if(named.length)notes.push(`A website for ${business} does not mention ${r.city||'this town'} or ${r.zip||'this ZIP code'}, so it was not used.`);
   // A review listing is linked only through a website or filing that was itself confirmed, and only in the same ZIP code.

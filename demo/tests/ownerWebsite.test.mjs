@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {MAX_PAGES,ownerLinks,publishedEmails,readOwnerWebsite} from '../lib/ownerWebsite.ts';
+import {linkSources} from '../lib/prospectSources.ts';
+import {fetchWebsitePage,readerPage} from '../lib/researchFlow.ts';
+
+// Dec 16: an owner's own website, read through the page reader. Fictional sites only; the reader is replaced in tests.
+const site='https://www.fictional-hvac-kalling-test.com/';
+const pages={
+  [site]:{title:'Fictional Comfort Heating',markdown:'# Fictional Comfort Heating\n\n[About us](/about-us) [Heating services](/heating) [Contact](/contact) [Privacy](/privacy) [Blog](/blog) [Other](https://other-fictional-site.com/about)\n\nFamily owned since 1987. Serving Edison, NJ 08817 and nearby towns with 14 technicians.'},
+  [site+'about-us']:{title:'About',markdown:'We are a second-generation, family-owned company. Our team of 14 technicians runs 11 trucks.'},
+  [site+'heating']:{title:'Heating',markdown:'Boiler and furnace repair, replacement and maintenance plans for homes and businesses.'},
+  [site+'contact']:{title:'Contact',markdown:'Write to office@fictional-hvac-kalling-test.com or call. 1 Example Street, Edison, NJ 08817.'},
+};
+const reader=async url=>{const p=pages[url];if(!p)throw Error('The target page could not be retrieved.');return {url,requestedUrl:url,title:p.title,markdown:p.markdown};};
+const record={licenseNo:'19HC777001',name:'Fictional Owner',business:'Fictional Comfort Heating',address:'1 Example Street',city:'Edison',state:'NJ',zip:'08817',county:'Middlesex',firstLicensed:'1990-01-01',expires:'',status:'Active'};
+
+test('only the same site\'s about, services and contact pages are followed, best first',()=>{
+  assert.deepEqual(ownerLinks(pages[site].markdown,site),[site+'about-us',site+'heating',site+'contact']);
+  assert.equal(MAX_PAGES,4);
+});
+
+test('the site is read into a snapshot for one owner; facts come from the pages with their quotes',async()=>{
+  const seen=[];
+  const {snapshot,failed}=await readOwnerWebsite(site,{businessName:'Fictional Comfort Heating',licenseNo:record.licenseNo,by:'Fictional Advisor',reader,onPage:(n,u)=>seen.push([n,u])});
+  assert.deepEqual(failed,[]);
+  assert.deepEqual(seen.map(x=>x[0]),[1,2,3,4]);
+  assert.equal(snapshot.site,'fictional-hvac-kalling-test.com');
+  assert.deepEqual([snapshot.chosenFor,snapshot.chosenBy,snapshot.pages.length],[record.licenseNo,'Fictional Advisor',4]);
+  assert.doesNotMatch(snapshot.pages[0].text,/\]\(|#/,'markdown is turned into plain text');
+  const links=linkSources(record,{filings:[],websites:[snapshot],reviews:[],labels:[]});
+  assert.equal(links.website.basis,'Added by an advisor');
+  assert.deepEqual(links.notes,[]);
+  const facts=Object.fromEntries(links.website.facts.map(f=>[f.key,f]));
+  assert.equal(facts.technicians?.num,14);
+  assert.ok(facts.technicians.quote.includes('14 technicians'));
+  assert.ok([site,site+'about-us'].includes(facts.technicians.url));
+  assert.deepEqual(publishedEmails(snapshot),[{email:'office@fictional-hvac-kalling-test.com',url:site+'contact'}]);
+});
+
+test('an added site belongs to its owner alone, and a site that names another town is flagged',async()=>{
+  const {snapshot}=await readOwnerWebsite(site,{businessName:'Fictional Comfort Heating',licenseNo:'19HC777002',by:'A',reader});
+  const other=linkSources(record,{filings:[],websites:[snapshot],reviews:[],labels:[]});
+  assert.equal(other.website,undefined,'a site added for another owner is not matched by name');
+  const away=linkSources({...record,licenseNo:'19HC777002',city:'Fictionburg',zip:'07999'},{filings:[],websites:[snapshot],reviews:[],labels:[]});
+  assert.equal(away.website.basis,'Added by an advisor');
+  assert.match(away.notes[0],/does not mention Fictionburg or 07999\. Check it is the right business/);
+});
+
+test('a failed inner page is listed; a failed home page or a redirect to another domain stops the read',async()=>{
+  const partial=async url=>url.endsWith('heating')?Promise.reject(Error('Rate limited')):reader(url);
+  const r=await readOwnerWebsite(site,{businessName:'B',licenseNo:'L',by:'A',reader:partial});
+  assert.deepEqual([r.snapshot.pages.length,r.failed.map(f=>f.message)],[3,['Rate limited']]);
+  await assert.rejects(readOwnerWebsite('https://www.fictional-missing-kalling-test.com/',{businessName:'B',licenseNo:'L',by:'A',reader}),/could not be retrieved/);
+  const moved=async url=>({...(await reader(url)),url:'https://other-fictional-site.com/'});
+  await assert.rejects(readOwnerWebsite(site,{businessName:'B',licenseNo:'L',by:'A',reader:moved}),/different domain/);
+  await assert.rejects(readOwnerWebsite('http://fictional.test',{businessName:'B',licenseNo:'L',by:'A',reader}),/public HTTPS/);
+});
+
+test('the page reader split keeps the research capture unchanged',async()=>{
+  const body=JSON.stringify({code:200,data:{url:site,title:'Fictional Comfort Heating',content:'Fictional Comfort Heating offers residential and commercial heating services across New Jersey counties.'}});
+  const transport=async(url,init)=>{assert.equal(url,'https://r.jina.ai/'+site);assert.equal(init.credentials,'omit');return new Response(body,{status:200});};
+  const raw=await readerPage(site,undefined,transport);
+  assert.deepEqual([raw.url,raw.title],[site,'Fictional Comfort Heating']);
+  const captured=await fetchWebsitePage(site,undefined,transport);
+  assert.equal(captured.source.provider,'Jina Reader');assert.ok(captured.candidates.length>0);
+});
+
+test('menus of links are dropped and a heading never runs into the next sentence',async()=>{
+  const {snapshot}=await readOwnerWebsite(site,{businessName:'B',licenseNo:record.licenseNo,by:'A',reader});
+  assert.doesNotMatch(snapshot.pages[0].text,/About us|Privacy/);
+  const founded=linkSources(record,{filings:[],websites:[snapshot],reviews:[],labels:[]}).website.facts.find(f=>f.key==='founded');
+  assert.equal(founded?.quote,'Family owned since 1987.');
+});
+
+test('with no business name on record, the site\'s own title names the business',async()=>{
+  const r=async url=>({...(await reader(url)),title:url===site?'Fictional Comfort Heating | Edison NJ':'About'});
+  const {snapshot}=await readOwnerWebsite(site,{businessName:'',licenseNo:'L',by:'A',reader:r});
+  assert.equal(snapshot.businessName,'Fictional Comfort Heating');
+});
