@@ -1,0 +1,132 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {importRecords,emptySourcing,draftLetter,OPT_OUT} from '../lib/sourcing.ts';
+import {sampleSourcing,sampleSources} from '../lib/sourcingSample.ts';
+import {parseFilingList,parseCityLicenses,combineAnchors,readWebsite,linkSources,businessCase,nameKey,emptySources} from '../lib/prospectSources.ts';
+import {rankWithSignals,sizeBand,sizeRange,buyerInterest,revenuePerTechnician} from '../lib/prospects.ts';
+import {ownerBrief,letterDetails} from '../lib/ownerBrief.ts';
+
+const today='2026-12-16',at=new Date(today+'T12:00:00Z');
+const state=()=>{const {records,sources}=sampleSourcing(at);return {...importRecords(emptySourcing(),records,'Fictional sample lists'),sources};};
+const find=(xs,re)=>xs.find(p=>re.test(p.business+' '+p.record.name));
+
+test('state filings: New Jersey and New York shapes, with the columns that matter required',()=>{
+  const x=sampleSources(at);
+  const nj=parseFilingList(x.njFilingFile,'NJ','NJ file').filings,ny=parseFilingList(x.nyFilingFile,'NY','NY file').filings;
+  assert.equal(nj.length,10);assert.equal(ny.length,9);
+  const h=ny.find(f=>f.entityId==='1290001');
+  assert.deepEqual([h.name,h.principal,h.city,h.county,h.zip,h.state],['Harborview Heating & Cooling Corp','Nadia Kowalczyk','Brooklyn','Kings','11214','NY']);
+  assert.match(nj.find(f=>/Comfort Systems/.test(f.name)).status,/Revoked/);
+  assert.throws(()=>parseFilingList('Name,Status\nA,Active','NJ','x'),/entity ID/);
+  assert.throws(()=>parseFilingList('DOS ID,Current Entity Name\n1,A','NY','x'),/formed/);
+  assert.equal(businessCase('MASSAPEQUA MECHANICAL LLC'),'Massapequa Mechanical LLC');assert.equal(businessCase('Already Fine Inc'),'Already Fine Inc');
+  assert.equal(nameKey('Bayside Comfort Systems, Inc.'),nameKey('BAYSIDE COMFORT SYSTEMS INC'));
+});
+
+test('New York City licenses: only home improvement contractors with a heating or cooling name',()=>{
+  const x=sampleSources(at),{records,skipped}=parseCityLicenses(x.cityLicenseFile,'NYC file');
+  assert.deepEqual(records.map(r=>r.business),['Atlantic Fictional Heating & Cooling Inc','Bayside Comfort Systems Inc']);
+  assert.equal(skipped,2,'the kitchen remodeler and the deli are left out');
+  assert.equal(records[0].county,'Kings');assert.equal(records[0].kind,'NYC home improvement license');
+  assert.throws(()=>parseCityLicenses('License Number,Business Name\n1,A','x'),/business category/);
+});
+
+test('one owner per business: a New York filing already on the city list is not added twice; non-HVAC filings are not owners',()=>{
+  const {records}=sampleSourcing(at);
+  assert.equal(records.filter(r=>/Bayside/.test(r.business||'')).length,1);
+  assert.ok(!records.some(r=>/Bakery|Legal/.test(r.business||'')));
+  assert.equal(records.filter(r=>r.kind==='NY business filing').length,6);
+  assert.equal(combineAnchors([],[],[]).length,0);
+});
+
+test('websites: every fact keeps the exact sentence and page it came from',()=>{
+  const x=sampleSources(at);
+  for(const w of x.websites)for(const f of readWebsite(w)){
+    const page=w.pages.find(p=>p.url===f.url);assert.ok(page,'fact points at a page of this site');
+    assert.ok(page.text.replace(/\s+/g,' ').includes(f.quote),`quote is word for word: ${f.quote}`);
+  }
+  const ostrowski=readWebsite(x.websites[0]),k=key=>ostrowski.filter(f=>f.key===key).map(f=>f.value);
+  assert.deepEqual(k('technicians'),['8 technicians']);assert.deepEqual(k('founded'),['1986']);assert.deepEqual(k('copyright'),['2018']);
+  assert.deepEqual(k('area'),['Mercer and Middlesex Counties']);
+  assert.deepEqual(k('service'),['Installation and replacement','Repair','Boilers and hydronic heat','Maintenance plans']);
+  assert.equal(readWebsite(x.websites[1]).filter(f=>f.key==='successor').length,1,'"our son ... now oversees" is a successor');
+  assert.deepEqual(readWebsite(x.websites[4]).filter(f=>['trucks','hiring','copyright'].includes(f.key)).map(f=>f.value),['6 service vehicles','Hiring','2021']);
+  const latest=readWebsite({site:'https://a.example/',businessName:'A',pages:[{url:'https://a.example/',title:'',retrievedAt:today,text:'© 2015 A. More text here. Copyright 2019 A Heating.'}]}).filter(f=>f.key==='copyright');
+  assert.deepEqual(latest.map(f=>f.value),['2019'],'the latest copyright year counts');
+});
+
+test('matching: same address first, then the owner named in the filing; two candidates means none',()=>{
+  const s=state(),rec=re=>s.records.find(r=>re.test(r.name));
+  const byAddr=s.records.filter(r=>linkSources(r,s.sources).filing?.basis==='Same address');
+  assert.ok(byAddr.some(r=>/Vandermeer/.test(r.name)),'a filing with a registered agent, not the owner, matches by address');
+  const amb=linkSources(rec(/Zielinski/),s.sources);
+  assert.equal(amb.filing,undefined);assert.match(amb.notes[0],/2 state filings could belong to this owner/);
+  const tolliver=s.records.filter(r=>/Tolliver/.test(r.name)).map(r=>linkSources(r,s.sources)).find(l=>l.website);
+  assert.equal(tolliver.website.basis,'Address on the website');
+  assert.deepEqual(linkSources(s.records[0],emptySources()),{filing:undefined,website:undefined,reviews:undefined,notes:[]});
+});
+
+test('size: technicians or trucks times a named, sourced input; outside $1M to $5M is hidden unless asked',()=>{
+  const f=n=>({key:'technicians',value:n+' technicians',num:n,quote:'q',url:'https://a.example/',retrievedAt:today});
+  const b=sizeBand([f(8)]);assert.deepEqual([b.low,b.high,b.unit],[8*revenuePerTechnician.low,8*revenuePerTechnician.high,'technicians']);
+  assert.match(revenuePerTechnician.source.url,/^https:\/\//);
+  assert.equal(sizeRange(sizeBand([f(3)])),'Likely under $1M');assert.equal(sizeRange(sizeBand([f(40)])),'Likely over $5M');
+  assert.equal(sizeRange(sizeBand([f(30)])),'In range','a band that overlaps the range counts');assert.equal(sizeRange(null),'Size unknown');
+  const truck=sizeBand([{key:'trucks',value:'6 service vehicles',num:6,quote:'q',url:'https://a.example/',retrievedAt:today}]);
+  assert.deepEqual([truck.low,truck.high],[1740000,1860000]);
+  const s=state(),{prospects,hiddenBySize}=rankWithSignals(s,today),all=rankWithSignals(s,today,{size:'all'}).prospects;
+  assert.equal(hiddenBySize,2);assert.equal(all.length,prospects.length+2);
+  assert.ok(!prospects.some(p=>/Mechanical Services|Rasmussen Heating|Szabo Heating/.test(p.business)&&p.range!=='In range'&&p.range!=='Size unknown'));
+});
+
+test('ranking: every signal is sourced; a revoked filing means check first; a family successor costs points',()=>{
+  const {prospects}=rankWithSignals(state(),today);
+  for(const p of prospects)for(const x of p.signals){assert.ok(x.source.kind&&x.source.ref,`${x.key} has a source`);if(x.source.kind==='Company website'&&x.key!=='nosuccessor'&&x.key!=='nosite')assert.ok(x.source.quote,`${x.key} keeps its words`);}
+  const top=prospects[0];assert.equal(top.tier,'Contact first');assert.equal(top.business,'Ostrowski Heating & Cooling LLC');
+  const revoked=find(prospects,/Comfort Systems Inc Gloria/);assert.equal(revoked.tier,'Check first');
+  assert.ok(prospects.findIndex(p=>p.tier==='Check first')<prospects.findIndex(p=>p.tier==='Worth a letter'),'checks come right after first letters');
+  for(const re of [/Whitcombe & Sons/,/Delgado & Sons/]){const p=find(prospects,re);assert.ok(p.signals.some(x=>x.key==='successor'&&x.points===-20),re+' has a successor');}
+  const bayside=find(prospects,/Bayside/);assert.equal(bayside.record.name,'Peter Lindgren');assert.equal(bayside.ownerFromFiling,true);
+  assert.ok(prospects.some(p=>p.region==='New York City')&&prospects.some(p=>p.region==='Long Island'),'New York owners get New York regions');
+  assert.ok(rankWithSignals(state(),today,{region:'Long Island'}).prospects.every(p=>p.region==='Long Island'));
+});
+
+test('the brief: facts, size and buyer counts all cite numbered sources, and quotes are word for word',()=>{
+  const s=state(),{prospects}=rankWithSignals(s,today);
+  const buyers=[
+    {id:'b1',type:'Owner-operator',regions:['Central Jersey'],status:'Verified',timeline:'Ready now'},
+    {id:'b2',type:'Search fund',regions:['Central Jersey','North Jersey'],status:'Registered',timeline:'6 to 12 months'},
+    {id:'b3',type:'Strategic HVAC operator',regions:['Long Island'],status:'Verified',timeline:'Within 6 months'},
+    {id:'b4',type:'Owner-operator',regions:['Central Jersey'],status:'Restricted',timeline:'Ready now'},
+  ];
+  assert.deepEqual(buyerInterest(buyers,'Central Jersey'),{region:'Central Jersey',total:2,byType:{'Owner-operator':1,'Search fund':1},soon:1,verified:1});
+  const texts=s.sources.websites.flatMap(w=>w.pages.map(p=>p.text.replace(/\s+/g,' '))).concat(s.sources.reviews.flatMap(r=>r.excerpts.map(e=>e.text)));
+  for(const p of prospects){
+    const b=ownerBrief(p,buyers,today),n=b.sources.length;
+    for(const c of [...b.whyNow,...b.watch,...b.facts,...b.services,b.size,b.buyers])for(const i of c.src)assert.ok(i>=1&&i<=n,`${c.text||c.label} cites a real source`);
+    for(const src of b.sources)if(src.quote)assert.ok(texts.some(t=>t.includes(src.quote)),'quote found: '+src.quote);
+    assert.ok(b.questions.length>=2&&b.questions.length<=5);
+    assert.doesNotMatch(JSON.stringify(b),/--/);
+  }
+  const top=ownerBrief(prospects[0],buyers,today);
+  assert.match(top.size.text,/^About \$1\.2M to \$2M in revenue: 8 technicians on the website at \$150K to \$250K each/);
+  assert.equal(top.buyers.text,'2 registered buyers look in Central Jersey: 1 owner-operator and 1 search fund. 1 plans to buy within 6 months; 1 verified.');
+  assert.ok(top.watch.some(w=>/Customers name Maria in 4 of the last 5 reviews/.test(w.text)));
+  assert.ok(top.matching.includes('State filing matched by: same address.'));
+  const unknown=ownerBrief(prospects.find(p=>!p.size),[],today);
+  assert.match(unknown.size.text,/Not enough public information/);assert.ok(unknown.questions.some(q=>/technicians and trucks/.test(q)));
+});
+
+test('letters say only neutral public facts: the business, its years, the town; never what flagged the owner',()=>{
+  const {prospects}=rankWithSignals(state(),today),from={name:'Karan',firm:'Kalling',email:'karan@kalling.test'};
+  for(const p of prospects){
+    const d=letterDetails(p),l=draftLetter(p,from,d);
+    assert.ok(l.includes(OPT_OUT));assert.doesNotMatch(d.business?l.split(d.business).join('BUSINESS'):l,/--|review|website|successor|\bsons?\b|revoked|retire|\bage\b|\bold\b|technician|revenue/i);
+  }
+  const top=prospects[0],l=draftLetter(top,from,letterDetails(top));
+  assert.match(l,/^Dear Maria Ostrowski,/);
+  assert.match(l,/You've held your master HVACR license since 1987, and Ostrowski Heating & Cooling LLC has served Hamilton since 1986\./);
+  assert.ok(letterDetails(top).mentions.every(m=>/\(.+\)$/.test(m)),'every mention names its source');
+  const mass=find(prospects,/Massapequa/),ml=draftLetter(mass,from,letterDetails(mass));
+  assert.match(ml,/^Dear owner of Massapequa Mechanical LLC,/);assert.match(ml,/Massapequa Mechanical LLC has served Massapequa since 1979\./);
+  const atl=find(prospects,/Atlantic Fictional/);assert.match(draftLetter(atl,from,letterDetails(atl)),/has been licensed in New York City since 1997\./);
+});

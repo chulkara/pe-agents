@@ -4,10 +4,13 @@
 // and records what happened. Owners who ask not to be contacted are never shown again.
 import type {Region} from './brokerage.ts';
 
-export type LicenseRecord={licenseNo:string;name:string;address:string;city:string;state:string;zip:string;county:string;firstLicensed:string;expires:string;status:string};
+/** What a prospect rests on. New Jersey licenses master HVACR contractors statewide; New York has no statewide
+ *  HVAC license, so New York owners come from New York City's home improvement licenses and the state filings. */
+export type RecordKind='NJ master HVACR license'|'NYC home improvement license'|'NY business filing';
+export type LicenseRecord={licenseNo:string;name:string;address:string;city:string;state:string;zip:string;county:string;firstLicensed:string;expires:string;status:string;kind?:RecordKind;business?:string};
 export type ProspectStatus='New'|'Letter drafted'|'Letter approved'|'Mailed'|'Replied'|'Not interested'|'Do not contact';
 export type Decision={status:ProspectStatus;letter?:string;approvedBy?:string;approvedAt?:string;mailedAt?:string;note?:string;updatedBy?:string;updatedAt:string};
-export type SourcingState={source:string;importedAt:string;records:LicenseRecord[];decisions:Record<string,Decision>;doNotContact:string[]};
+export type SourcingState={source:string;importedAt:string;records:LicenseRecord[];decisions:Record<string,Decision>;doNotContact:string[];sources?:import('./prospectSources.ts').ProspectSources};
 export type SourcingDecisions=Pick<SourcingState,'decisions'|'doNotContact'>;
 export type Tier='Contact first'|'Worth a letter'|'Later';
 export type Prospect={record:LicenseRecord;region:Region|null;years:number;sharedAddress:number;renewalDue:boolean;score:number;tier:Tier;reason:string;decision?:Decision};
@@ -18,9 +21,20 @@ export const njCounties:Record<string,Region>={
   monmouth:'Jersey Shore',ocean:'Jersey Shore',
   atlantic:'South Jersey',burlington:'South Jersey',camden:'South Jersey','cape may':'South Jersey',cumberland:'South Jersey',gloucester:'South Jersey',salem:'South Jersey',
 };
+export const nyCounties:Record<string,Region>={
+  kings:'New York City',queens:'New York City','new york':'New York City',bronx:'New York City',richmond:'New York City',
+  nassau:'Long Island',suffolk:'Long Island',westchester:'Westchester & Rockland',rockland:'Westchester & Rockland',
+  putnam:'Hudson Valley',dutchess:'Hudson Valley',orange:'Hudson Valley',ulster:'Hudson Valley',sullivan:'Hudson Valley',columbia:'Hudson Valley',greene:'Hudson Valley',
+};
+export const regionOf=(r:Pick<LicenseRecord,'state'|'county'>):Region|null=>(r.state==='NJ'?njCounties:r.state==='NY'?nyCounties:{})[r.county.toLowerCase()]||null;
+/** How long the record shows the owner in business, in the record's own words. */
+export function tenurePhrase(r:LicenseRecord,years:number){
+  const y=r.firstLicensed.slice(0,4);
+  return r.kind==='NY business filing'?`In business since ${y} (${years} years), from the state filing`:r.kind==='NYC home improvement license'?`Licensed in New York City since ${y} (${years} years)`:`Licensed since ${y} (${years} years)`;
+}
 export const emptySourcing=():SourcingState=>({source:'',importedAt:'',records:[],decisions:{},doNotContact:[]});
-const clean=(s:unknown,max=200)=>String(s??'').replace(/\s+/g,' ').trim().slice(0,max);
-const titleCase=(s:string)=>s.toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\bMc([a-z])/g,(_,c)=>'Mc'+c.toUpperCase());
+export const clean=(s:unknown,max=200)=>String(s??'').replace(/\s+/g,' ').trim().slice(0,max);
+export const titleCase=(s:string)=>s.toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\bMc([a-z])/g,(_,c)=>'Mc'+c.toUpperCase());
 
 /** Dates as they appear in state files: MM/DD/YYYY, YYYY-MM-DD or MM-DD-YYYY. Returns YYYY-MM-DD or ''. */
 export function isoDate(s:string){
@@ -28,7 +42,7 @@ export function isoDate(s:string){
   m=t.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);if(m)return `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
   return '';
 }
-function splitLine(line:string,sep:string){
+export function splitLine(line:string,sep:string){
   if(sep==='\t')return line.split('\t');
   const out:string[]=[];let cur='',q=false;
   for(let i=0;i<line.length;i++){const ch=line[i];if(q){if(ch==='"'&&line[i+1]==='"'){cur+='"';i++;}else if(ch==='"')q=false;else cur+=ch;}else if(ch==='"')q=true;else if(ch===','){out.push(cur);cur='';}else cur+=ch;}
@@ -75,14 +89,14 @@ export function rankProspects(s:SourcingState,today=new Date().toISOString().sli
   for(const r of s.records){
     const d=s.decisions[r.licenseNo];
     if(dnc.has(r.licenseNo)||d?.status==='Do not contact'||inactive(r,today))continue;
-    const region=r.state==='NJ'?njCounties[r.county.toLowerCase()]||null:null;
+    const region=regionOf(r);
     if(filter.region&&region!==filter.region)continue;
     const years=Math.max(0,Math.floor((Date.parse(today)-Date.parse(r.firstLicensed))/(365.25*864e5)));
     const others=r.address?(shared.get(addrKey(r))||1)-1:0,renewalDue=!!r.expires&&r.expires<=soon;
     const tenure=years>=35?40:years>=30?35:years>=25?28:years>=20?20:years>=15?10:3;
     const score=tenure+(others===0?15:8)+(region?15:0)+(renewalDue?10:0);
     const tier:Tier=score>=70?'Contact first':score>=50?'Worth a letter':'Later';
-    const parts=[`Licensed since ${r.firstLicensed.slice(0,4)} (${years} years)`,others===0?'no other master HVACR licensee at the same address':`${others} other licensee${others===1?'':'s'} at the same address, so a handover may be easier`,
+    const parts=[tenurePhrase(r,years),others===0?(r.kind&&r.kind!=='NJ master HVACR license'?'no other licensee at the same address':'no other master HVACR licensee at the same address'):`${others} other licensee${others===1?'':'s'} at the same address, so a handover may be easier`,
       r.county?`${r.county} County${region?', '+region:''}`:'county not listed'];
     if(renewalDue)parts.push(`license renewal due ${fmt(r.expires)}`);
     out.push({record:r,region,years,sharedAddress:others,renewalDue,score,tier,reason:parts.join('; ')+'.',decision:d});
@@ -90,12 +104,22 @@ export function rankProspects(s:SourcingState,today=new Date().toISOString().sli
   return out.sort((a,b)=>b.score-a.score||b.years-a.years||a.record.name.localeCompare(b.record.name));
 }
 
+/** Facts a letter may mention, each from a public record. Signals such as succession, reviews or the state of the
+ *  website never go in a letter: they guide whom to write to, not what to say. */
+export type LetterDetails={business?:string;since?:string};
 /** A first letter built only from the public record. The advisor edits and approves it. */
-export function draftLetter(p:Pick<Prospect,'record'>,from:{name:string;firm:string;phone?:string;email?:string}){
+export function draftLetter(p:Pick<Prospect,'record'>,from:{name:string;firm:string;phone?:string;email?:string},details:LetterDetails={}){
   const r=p.record,town=r.city||'your area',contact=[from.phone,from.email].filter(Boolean).join(' or ');
-  return [`Dear ${r.name},`,'',
-    `My name is ${from.name}. I'm an advisor at ${from.firm}, a firm that helps owners of heating and cooling businesses in New Jersey plan what comes next: selling in a few years, bringing in a partner, or simply knowing what the business is worth today.`,'',
-    `You've held your master HVACR license since ${r.firstLicensed.slice(0,4)}. If you have started thinking about the future of your business in ${town}, it can help to know where you stand.`,'',
+  const business=details.business?.trim(),since=details.since&&/^(19|20)\d\d$/.test(details.since)?details.since:'';
+  const year=r.firstLicensed.slice(0,4),nj=!r.kind||r.kind==='NJ master HVACR license';
+  const record=nj?`You've held your master HVACR license since ${year}`+(business&&since?`, and ${business} has served ${town} since ${since}.`:business?`, and ${business} serves ${town}.`:'.')
+    :r.kind==='NYC home improvement license'?`${business||'Your business'} has been licensed in New York City since ${year}.`
+    :`${business||'Your business'} has served ${town} since ${since||year}.`;
+  // A business with no named owner is written to as its owner, never as "Dear Some Company LLC".
+  const salutation=r.business&&r.business.toLowerCase()===r.name.toLowerCase()?`Dear owner of ${r.business},`:`Dear ${r.name},`;
+  return [salutation,'',
+    `My name is ${from.name}. I'm an advisor at ${from.firm}, a firm that helps owners of heating and cooling businesses in New Jersey and New York plan what comes next: selling in a few years, bringing in a partner, or simply knowing what the business is worth today.`,'',
+    `${record} If you have started thinking about the future of your business${nj&&!business?` in ${town}`:''}, it can help to know where you stand.`,'',
     `We offer a free, private sale-ready check: what the business is worth today and the few things that would raise its value. There is no cost and no commitment, and nothing is shared without your permission.`,'',
     contact?`If you'd like one, reach me at ${contact}. ${OPT_OUT}`:`If you'd like one, reply to this letter. ${OPT_OUT}`,'',
     'Sincerely,',from.name,from.firm].join('\n');
@@ -138,7 +162,7 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
 export function importRecords(s:SourcingState,records:LicenseRecord[],source:string):SourcingState{
   return {...s,records,source:clean(source,120),importedAt:now()};
 }
-export function sourcingSummary(s:SourcingState,ranked:Prospect[]){
+export function sourcingSummary(s:SourcingState,ranked:{tier:string}[]){
   const count=(st:ProspectStatus)=>Object.values(s.decisions).filter(d=>d.status===st).length;
   return {ranked:ranked.length,first:ranked.filter(p=>p.tier==='Contact first').length,approved:count('Letter approved'),mailed:count('Mailed'),replied:count('Replied'),doNotContact:s.doNotContact.length};
 }
