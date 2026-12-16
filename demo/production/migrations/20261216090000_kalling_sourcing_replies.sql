@@ -19,13 +19,15 @@ alter table public.kalling_sourcing_decisions
  add column reply_by text check (reply_by in ('rules','person','local model')),
  add column follow_up_on date,
  add column letters integer not null default 0 check (letters between 0 and 50),
+ add column last_mailed text check (char_length(last_mailed) between 1 and 4000),
  add constraint kalling_sourcing_reply_complete check (
   (reply_text is null)=(reply_channel is null) and (reply_text is null)=(reply_on is null)
   and (reply_text is null)=(reply_kind is null) and (reply_text is null)=(reply_by is null)),
  add constraint kalling_sourcing_follow_up_dated check (status<>'Follow up later' or follow_up_on is not null);
 
 -- Letters already mailed count as one each. Opt-outs stay untouched: their rows can never change.
-update public.kalling_sourcing_decisions set letters=1 where mailed_at is not null and status<>'Do not contact';
+-- The letter already mailed is kept as the last mailed letter, so a withdrawn follow-up can always put it back.
+update public.kalling_sourcing_decisions set letters=1,last_mailed=letter where mailed_at is not null and status<>'Do not contact';
 
 -- The history keeps the exact letter each time one is mailed, and the reply each time one is recorded.
 alter table public.kalling_sourcing_events add column detail jsonb check (detail is null or jsonb_typeof(detail)='object');
@@ -154,9 +156,9 @@ begin
   raise exception 'The letter can only change when drafting or approving it.' using errcode='22023';
  elsif v_old.status in ('Follow-up drafted','Follow-up approved') and p_status<>'Mailed' then
   -- A reply arrived before the pending follow-up was mailed: that letter is withdrawn, and the record shows the last
-  -- letter actually mailed again, from the history. (Letters mailed before this update are not in the history; then
-  -- the withdrawn draft stays as the row's letter, and its status shows it was never mailed.)
-  v_letter=coalesce((select e.detail->>'letter' from public.kalling_sourcing_events e
+  -- letter actually mailed again: the row keeps it as last_mailed (filled in by this update for letters mailed before
+  -- it), with the history as a second source.
+  v_letter=coalesce(v_old.last_mailed,(select e.detail->>'letter' from public.kalling_sourcing_events e
    where e.license_no=v_license and e.to_status='Mailed' and e.detail ? 'letter' order by e.id desc limit 1),v_old.letter);
  else
   v_letter=v_old.letter;
@@ -192,6 +194,7 @@ begin
   approved_at=case when p_status in ('Letter approved','Follow-up approved') then v_at else v_old.approved_at end,
   mailed_at=case when p_status='Mailed' then v_at else v_old.mailed_at end,
   letters=case when p_status='Mailed' then v_old.letters+1 else v_old.letters end,
+  last_mailed=case when p_status='Mailed' then v_letter else v_old.last_mailed end,
   note=coalesce(p_note,v_old.note),
   reply_text=case when p_reply is null then v_old.reply_text else v_text end,
   reply_channel=case when p_reply is null then v_old.reply_channel else v_channel end,
