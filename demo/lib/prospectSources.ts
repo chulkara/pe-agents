@@ -41,6 +41,11 @@ function find(head:string[],...patterns:RegExp[]){for(const re of patterns){cons
 
 const STATES:Record<string,string>={ALABAMA:'AL',ALASKA:'AK',ARIZONA:'AZ',ARKANSAS:'AR',CALIFORNIA:'CA',COLORADO:'CO',CONNECTICUT:'CT',DELAWARE:'DE','DISTRICT OF COLUMBIA':'DC',FLORIDA:'FL',GEORGIA:'GA',HAWAII:'HI',IDAHO:'ID',ILLINOIS:'IL',INDIANA:'IN',IOWA:'IA',KANSAS:'KS',KENTUCKY:'KY',LOUISIANA:'LA',MAINE:'ME',MARYLAND:'MD',MASSACHUSETTS:'MA',MICHIGAN:'MI',MINNESOTA:'MN',MISSISSIPPI:'MS',MISSOURI:'MO',MONTANA:'MT',NEBRASKA:'NE',NEVADA:'NV','NEW HAMPSHIRE':'NH','NEW JERSEY':'NJ','NEW MEXICO':'NM','NEW YORK':'NY','NORTH CAROLINA':'NC','NORTH DAKOTA':'ND',OHIO:'OH',OKLAHOMA:'OK',OREGON:'OR',PENNSYLVANIA:'PA','RHODE ISLAND':'RI','SOUTH CAROLINA':'SC','SOUTH DAKOTA':'SD',TENNESSEE:'TN',TEXAS:'TX',UTAH:'UT',VERMONT:'VT',VIRGINIA:'VA',WASHINGTON:'WA','WEST VIRGINIA':'WV',WISCONSIN:'WI',WYOMING:'WY','PUERTO RICO':'PR'};
 const CODES=new Set(Object.values(STATES));
+/** The state a ZIP code belongs to, for the states around Kalling's market; '' for any other ZIP. */
+export function zipState(zip:string){
+  const z=Number(zip.replace(/\D/g,'').slice(0,3));if(!/^\d{5}/.test(zip.trim()))return '';
+  return z>=70&&z<=89?'NJ':z>=100&&z<=149?'NY':z>=150&&z<=196?'PA':z>=60&&z<=69?'CT':z>=10&&z<=27?'MA':'';
+}
 /** A US state as its two-letter code, from the code or the full name; '' when it is neither. */
 export function usState(s:string){const t=s.replace(/\s+/g,' ').trim().toUpperCase();return CODES.has(t)?t:STATES[t]||'';}
 
@@ -77,11 +82,12 @@ export function parseFilingList(text:string,state:'NJ'|'NY',source:string):{fili
     const entityId=g(r,c.id,40).toUpperCase(),name=g(r,c.name),formed=isoDate(g(r,c.formed));
     if(!entityId||!name||!formed||seen.has(entityId)){skipped++;continue;}
     seen.add(entityId);
-    // A complete address (street, town and ZIP) wins over a partial one, wherever it sits in the order.
-    const a=groups.find(x=>g(r,x.street)&&g(r,x.city)&&g(r,x.zip))||groups.find(x=>g(r,x.street))||{street:-1,city:-1,state:-1,zip:-1};
-    // The address's own state, as written. A blank state on an address is the filing's state only when the row has a
-    // town or ZIP of its own to go with it; anything unreadable stays unknown rather than borrowing the filing's state.
-    const addressState=usState(g(r,a.state,30))||(a.street>=0&&!g(r,a.state,30)&&(g(r,a.city)||g(r,a.zip))?state:'');
+    // A complete address wins over a partial one, wherever it sits in the order: street, town, ZIP and a state, written
+    // or settled by the ZIP code; then any with a street. A blank state is never the filing's
+    // state: "Boston, [blank], 02108" is Massachusetts by its ZIP (re-review of #108).
+    const stateOf=(x:typeof groups[number])=>usState(g(r,x.state,30))||(g(r,x.state,30)?'':zipState(g(r,x.zip,10)));
+    const a=groups.find(x=>g(r,x.street)&&g(r,x.city)&&g(r,x.zip)&&stateOf(x))||groups.find(x=>g(r,x.street))||{street:-1,city:-1,state:-1,zip:-1};
+    const addressState=a.street>=0?stateOf(a):'';
     filings.push({entityId,name:businessCase(name),type:g(r,c.type,80),formed,status:g(r,c.status,80)||'Active',state,agent:titleCase(g(r,c.agent,120)),principal:titleCase(g(r,c.principal,120)),
       address:titleCase(g(r,a.street)),city:titleCase(g(r,a.city,80)),zip:g(r,a.zip,10).slice(0,5),addressState,county:titleCase(g(r,c.county,60).replace(/\s+county$/i,'')),lastReport:isoDate(g(r,c.lastReport,40)),source:clean(source,120)});
   }
@@ -148,23 +154,32 @@ const YEAR=String.raw`((?:19|20)\d\d)\b`;
 /** The year a sentence says the business started, or ''. Only wording about the business itself counts: founded,
  *  established, in business, serving, family owned, "the neighborhood heating company since". A year that dates
  *  something else ("payment plans since 2020", "certified since 2015") is never a start date. */
-export function founding(s:string){
+export function founding(s:string,business=''){
   const start=[
     String.raw`\b(?:established|founded|est\.?|opened\s+(?:our|its|their)\s+doors|started\s+(?:the\s+business|out|our\s+business))(?:\s+in)?\s+`+YEAR,
     String.raw`\b(?:in\s+business|in\s+operation|operating|family[- ](?:owned|operated|run)(?:\s+and\s+operated)?|locally\s+owned(?:\s+and\s+operated)?|small\s+and\s+local|serving\b[^.,;]{0,60}?)\s+since\s+`+YEAR,
     String.raw`\b(?:company|business|contractor|firm|shop)\s+since\s+`+YEAR,
     String.raw`^since\s+`+YEAR+String.raw`,\s+[^.]{0,80}?\b(?:has|have)\s+(?:served|been\s+(?:serving|in\s+business|family[- ]owned|the\b))`,
   ];
-  for(const re of start){const m=s.match(new RegExp(re,'i'));if(m)return m[1];}
+  // The subject must be the business: no subject ("Founded in 2004"), we, our company, the business or its name. A
+  // supplier, partner or anyone else founded in some year is not this business (re-review of #108).
+  for(const re of start){
+    const m=s.match(new RegExp(re,'i'));if(!m)continue;
+    const before=s.slice(0,m.index).trim();
+    if(OTHER_PARTY.test(before))continue;
+    if(!before||/^(proudly|lovingly|family|locally|independently|and)\b/i.test(before)||/\b(we|we've|we're|we are|we were|we have|our (company|business|family business|shop|firm|team|family)|the (company|business|shop|firm)|it|it's|its)\b[^.]{0,30}$/i.test(before)
+      ||(business&&nameKey(before).includes(nameKey(business)))||/\b(is|are|was|has been|have been)$/i.test(before)||/\b(company|business|contractor|shop|firm)\b/i.test(m[0]))return m[1];
+  }
   return '';
 }
+const OTHER_PARTY=/\b(supplier|vendor|manufacturer|distributor|partner|parent company|brand|carrier|lender|bank|client|customer|they|their|his|her)\b/i;
 /** Facts a person can check on the page: the sentence each came from is kept word for word. */
 export function readWebsite(w:WebsiteSnapshot):WebFact[]{
   const out:WebFact[]=[];const add=(f:Omit<WebFact,'url'|'retrievedAt'>,p:WebsitePage)=>{if(!out.some(x=>x.key===f.key&&x.value===f.value))out.push({...f,url:p.url,retrievedAt:p.retrievedAt});};
   for(const p of w.pages)for(const raw of sentences(p.text)){const s=flat(raw),q=raw;
     let m=s.match(/(?:©|\(c\)|copyright)\s*(?:(?:19|20)\d\d\s*[-–]\s*)?((?:19|20)\d\d)/i);
     if(m)add({key:'copyright',value:m[1],num:+m[1],quote:q},p);
-    const started=founding(s);
+    const started=founding(s,w.businessName);
     if(started)add({key:'founded',value:started,num:+started,quote:q},p);
     if(/\bfamily[- ](owned|operated|run)\b/i.test(s))add({key:'family',value:'Family owned',quote:q},p);
     if(/(&|\band)\s+sons?\b|\b(second|third|next)[- ]generation\b|\b(my|our)\s+(son|daughter|nephew|niece)s?\b[^.]{0,80}\b(runs?|manages?|leads?|took over|will take over|is taking over|joined|now oversees)\b/i.test(s))add({key:'successor',value:'A family successor is mentioned',quote:q},p);
@@ -195,18 +210,32 @@ const hasRun=(hay:string[],needle:string[])=>needle.length>0&&hay.some((_,i)=>ne
 const sameAddress=(a:{address:string;zip:string},b:{address:string;zip:string})=>!!a.address&&!!b.address&&!!a.zip&&a.zip===b.zip&&words(a.address).join(' ')===words(b.address).join(' ');
 const inTown=(f:{zip:string;city:string},r:LicenseRecord)=>(!!f.zip&&f.zip===r.zip)||(!!f.city&&!!r.city&&f.city.toLowerCase()===r.city.toLowerCase());
 
+const OWN_PLACE=/\b(located|our (office|shop|showroom|address|headquarters|location|building)|offices? (is|are)|visit us|find us|address|headquarter(ed|s)|based in|come see us|stop by|mailing address)\b/i;
+const SERVED=/\b(serv(e|es|ed|ing)|service areas?|areas? we|we cover|coverage|nearby|surrounding)\b/i;
+const STREET_LINE=/\b\d{1,6}\s+[A-Za-z0-9.'-]+(\s+[A-Za-z0-9.'-]+){0,4},?\s+[A-Za-z .'-]+,\s*[A-Z]{2}\b/;
+const OWNER_ROLE=/\b(owner|owned|owns|founder|founded|president|proprietor|principal|started|runs|run by|ceo)\b/i;
+const MERE_MENTION=/\b(work(s|ed|ing)?|partner(s|ed|ing)?|team(s|ed)? up)\s+with\b|\bthanks? to\b|\brecommend/i;
+
 /** Finds the filing, website and review listing that belong to an owner. Every link needs two things that agree:
  *  an address and the owner or business named, or a name and the town. A shared address alone, a name alone, or two
  *  equally good candidates means no link, with a note for a person to check. */
 // Filings looked up by ID and by place, built once per list. Every tier below needs the same ZIP code or the same
 // town, so an owner is only ever compared with the filings there: 50,000 filings rank in moments, not minutes.
-type FilingIndex={byId:Map<string,FilingRecord>;byZip:Map<string,FilingRecord[]>;byCity:Map<string,FilingRecord[]>};
+// Filings looked up by ID, by address and by the names in them, built once per list with each name and address
+// tidied once. Every tier below needs one of those to agree, so an owner is compared only with the few filings that
+// could match: a list where thousands share one town still ranks in moments (third review of #112).
+type FilingIndex={byId:Map<string,FilingRecord>;byAddress:Map<string,FilingRecord[]>;byPerson:Map<string,FilingRecord[]>;byBusiness:Map<string,FilingRecord[]>};
 const indexes=new WeakMap<FilingRecord[],FilingIndex>();
+const addressKey=(state:string,zip:string,address:string)=>zip&&address?state+'|'+zip+'|'+words(address).join(' '):'';
 function filingIndex(fs:FilingRecord[]):FilingIndex{
   let x=indexes.get(fs);if(x)return x;
-  x={byId:new Map(),byZip:new Map(),byCity:new Map()};
-  const put=(m:Map<string,FilingRecord[]>,k:string,f:FilingRecord)=>{const l=m.get(k);if(l)l.push(f);else m.set(k,[f]);};
-  for(const f of fs){x.byId.set(f.entityId,f);if(f.zip)put(x.byZip,f.addressState+'|'+f.zip,f);if(f.city)put(x.byCity,f.addressState+'|'+f.city.toLowerCase(),f);}
+  x={byId:new Map(),byAddress:new Map(),byPerson:new Map(),byBusiness:new Map()};
+  const put=(m:Map<string,FilingRecord[]>,k:string,f:FilingRecord)=>{if(!k)return;const l=m.get(k);if(l){if(!l.includes(f))l.push(f);}else m.set(k,[f]);};
+  for(const f of fs){
+    x.byId.set(f.entityId,f);put(x.byAddress,addressKey(f.addressState,f.zip,f.address),f);
+    for(const n of [nameKey(f.agent),nameKey(f.principal)])if(n)put(x.byPerson,f.addressState+'|'+n,f);
+    const b=nameKey(f.name);if(b)put(x.byBusiness,f.addressState+'|'+b,f);
+  }
   indexes.set(fs,x);return x;
 }
 export function linkSources(r:LicenseRecord,src:ProspectSources):Linked{
@@ -214,9 +243,8 @@ export function linkSources(r:LicenseRecord,src:ProspectSources):Linked{
   const ix=filingIndex(src.filings);
   if(r.kind==='NY business filing'){const f=ix.byId.get(r.licenseNo.replace(/^NYDOS-/,''));if(f&&f.state==='NY')filing={record:f,basis:'Same filing'};}
   else{
-    const near=[...(r.zip?ix.byZip.get(r.state+'|'+r.zip)||[]:[]),...(r.city?ix.byCity.get(r.state+'|'+r.city.toLowerCase())||[]:[])];
-    const here=[...new Set(near)];
     const person=nameKey(r.name),business=nameKey(r.business||'');
+    const here=[...new Set([...(ix.byAddress.get(addressKey(r.state,r.zip,r.address))||[]),...(person?ix.byPerson.get(r.state+'|'+person)||[]:[]),...(business?ix.byBusiness.get(r.state+'|'+business)||[]:[])])];
     const names=(f:FilingRecord)=>!!person&&(nameKey(f.agent)===person||nameKey(f.principal)===person);
     const isBusiness=(f:FilingRecord)=>!!business&&nameKey(f.name)===business;
     const tiers:[FilingRecord[],LinkBasis][]=[
@@ -232,20 +260,24 @@ export function linkSources(r:LicenseRecord,src:ProspectSources):Linked{
   }
   const business=filing?.record.name||r.business||'';
   let website:Linked['website'];
-  // A site's own location: the owner's ZIP code, or the town written with its state ("Edison, NJ"). A town named only
-  // in a list of places served is not where the business is.
-  const town=(w:WebsiteSnapshot)=>w.pages.some(p=>{const t=words(p.text);return (!!r.zip&&t.includes(r.zip))||(!!r.city&&!!r.state&&hasRun(t,[...words(r.city),r.state.toLowerCase()]));});
-  // Who the site is: the same business name; the owner named in full on its pages; or, when no business name is on
-  // record, a site named after the owner's family ("Tolliver Home Comfort" for Thomas Tolliver).
+  // A site's own location: the owner's ZIP code, or the town with its state ("Edison, NJ"), in a sentence that says
+  // where the business is (an address, "visit us", "located in", "based in"). A place named only among places served
+  // is not where the business is (re-review of #108).
+  const place=(f:string)=>{const t=words(f);return (!!r.zip&&t.includes(r.zip))||(!!r.city&&!!r.state&&hasRun(t,[...words(r.city),r.state.toLowerCase()]));};
+  const ownSentences=(w:WebsiteSnapshot)=>w.pages.flatMap(p=>sentences(p.text).map(flat)).filter(f=>OWN_PLACE.test(f)||(STREET_LINE.test(f)&&!SERVED.test(f)));
+  const town=(w:WebsiteSnapshot)=>ownSentences(w).some(place);
+  // Who the site is: the same business name; a sentence that says the owner owns, founded or runs it (not a mention
+  // such as "we work with"); or, when no business name is on record, a site named after the owner's family.
   const person=words(r.name),surname=person.length>1?person[person.length-1]:'';
-  const same=(w:WebsiteSnapshot)=>(!!business&&nameKey(w.businessName)===nameKey(business))||(person.length>1&&w.pages.some(p=>hasRun(words(p.text),person)))
+  const ownerSays=(w:WebsiteSnapshot)=>person.length>1&&w.pages.some(p=>sentences(p.text).map(flat).some(f=>hasRun(words(f),person)&&OWNER_ROLE.test(f)&&!MERE_MENTION.test(f)));
+  const same=(w:WebsiteSnapshot)=>(!!business&&nameKey(w.businessName)===nameKey(business))||ownerSays(w)
     ||(!business&&surname.length>2&&words(w.businessName).includes(surname));
   // A site an advisor added for this owner is theirs; a site added for another owner is never matched to this one.
   const chosen=src.websites.find(w=>w.chosenFor===r.licenseNo);
   const open=src.websites.filter(w=>!w.chosenFor);
   const named=business?open.filter(w=>nameKey(w.businessName)===nameKey(business)):[];
   const byName=named.filter(town),street=words(r.address);
-  const atAddress=street.length>1&&r.zip?open.filter(w=>w.pages.some(p=>{const t=words(p.text);return hasRun(t,street)&&t.includes(r.zip);})):[];
+  const atAddress=street.length>1&&r.zip?open.filter(w=>ownSentences(w).some(f=>{const t=words(f);return hasRun(t,street)&&t.includes(r.zip);})):[];
   const byAddr=atAddress.filter(same);
   const strangers=atAddress.filter(w=>!same(w));
   if(strangers.length)notes.push(`${strangers.length===1?`The website ${strangers[0].site} is`:`${strangers.length} websites are`} at the same address but ${strangers.length===1?'names':'name'} a different business, so ${strangers.length===1?'it was':'they were'} not used.`);

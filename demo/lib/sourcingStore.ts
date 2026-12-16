@@ -60,7 +60,7 @@ type DecisionRow={
   updated_at:string;
   reply_text?:string|null;reply_channel?:ReplyRecord['channel']|null;reply_on?:string|null;reply_kind?:ReplyRecord['kind']|null;reply_evidence?:string|null;reply_by?:ReplyRecord['by']|null;
   follow_up_on?:string|null;letters?:number|null;last_mailed?:string|null;
-  channel?:Channel|null;email_to?:string|null;last_channel?:Channel|null;last_email_to?:string|null;
+  channel?:Channel|null;email_to?:string|null;last_channel?:Channel|null;last_email_to?:string|null;emailed_to?:string[]|null;
 };
 
 function decisionFromRow(row:DecisionRow):Decision{
@@ -81,6 +81,7 @@ function decisionFromRow(row:DecisionRow):Decision{
     ...(row.email_to?{emailTo:row.email_to}:{}),
     ...(row.last_channel?{lastChannel:row.last_channel}:{}),
     ...(row.last_email_to?{lastEmailTo:row.last_email_to}:{}),
+    ...(row.emailed_to?.length?{emailedTo:row.emailed_to}:{}),
   };
 }
 

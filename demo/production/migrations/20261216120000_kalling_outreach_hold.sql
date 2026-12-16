@@ -7,7 +7,8 @@
 -- To record the clearance once you have it in writing (SQL Editor, as the project owner):
 --   insert into kalling_private.outreach_clearance(covers,cleared_on,attorney,note)
 --   values (array['Letter','Email'],'2027-01-15','Name of the firm','What the opinion covers');
--- Use array['Letter'] if only printed letters are cleared.
+-- Use array['Letter'] if only printed letters are cleared. The latest row is the one in force: to withdraw email,
+-- insert a new row without it.
 begin;
 
 create table kalling_private.outreach_clearance(
@@ -36,7 +37,9 @@ declare v_channel text;
 begin
  if new.status in ('Letter approved','Follow-up approved','Mailed') and (tg_op='INSERT' or new.status is distinct from old.status) then
   v_channel=coalesce(new.channel,'Letter');
-  if not exists(select 1 from kalling_private.outreach_clearance c where v_channel=any(c.covers)) then
+  -- The latest clearance is the one in force, for reading and for this check alike: a newer, narrower clearance
+  -- withdraws what an older one allowed (third review of #112).
+  if not coalesce((select v_channel=any(c.covers) from kalling_private.outreach_clearance c order by c.id desc limit 1),false) then
    raise exception '%',case when exists(select 1 from kalling_private.outreach_clearance)
     then 'Kalling''s attorney has not cleared '||case v_channel when 'Email' then 'email' else 'printed letters' end||' yet. Draft it now; approving and sending wait.'
     else 'Approving and mailing wait until Kalling''s attorney clears outreach in New Jersey and New York. Draft letters now.' end

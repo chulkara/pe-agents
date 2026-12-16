@@ -1,6 +1,6 @@
 // Only fictional licenses are loaded here. The hosted store records decisions, not prospect records.
 import {useEffect,useMemo,useState} from 'react';
-import {importRecords,emptySourcing,draftLetter,sourcingSummary,type SourcingState,type ProspectStatus} from '../../lib/sourcing';
+import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,type SourcingState,type ProspectStatus} from '../../lib/sourcing';
 import {sampleSourcing} from '../../lib/sourcingSample';
 import {rankWithSignals,usd,type RichProspect,type Tier} from '../../lib/prospects';
 import {ownerBrief,letterDetails} from '../../lib/ownerBrief';
@@ -214,6 +214,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     try{
       const current=hosted?(await refreshDecisions()).decisions[p.record.licenseNo]:p.decision;
       if((current?.status!=='Letter approved'&&current?.status!=='Follow-up approved')||!current.letter)throw Error('This letter is no longer available to copy.');
+      if(current.channel==='Email'&&optedOutEmail(s,current.emailTo,p.record.licenseNo))throw Error('Someone at this email address asked not to be contacted since this email was approved. Do not send it.');
       if(!navigator.clipboard)throw Error('Copy did not work in this browser.');
       await navigator.clipboard.writeText(current.letter).catch(()=>{throw Error('Copy did not work in this browser.');});
       setMsg(current.channel==='Email'?'Email copied: subject first, then the message.':'Letter copied.');
@@ -256,7 +257,8 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
             <Button tone="quiet" aria-expanded={brief===no} onClick={()=>setBrief(b=>b===no?'':no)}>{brief===no?'Close brief':'Open brief'}</Button>
             {d?.status!=='Do not contact'&&<Button tone="quiet" aria-expanded={siteFor===no} disabled={busy} onClick={()=>{setSiteFor(f=>f===no?'':no);setSiteUrl(p.links.website?.basis==='Added by an advisor'?'https://'+p.links.website.snapshot.site:'');}}>{p.links.website?.basis==='Added by an advisor'?'Read website again':'Add website'}</Button>}
             {(!d||d.status==='New'||d.status==='Letter drafted')&&<Button tone="primary" disabled={busy} onClick={()=>void startLetter(p)}>{d?.letter?'Edit letter':'Draft letter'}</Button>}
-            {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&(d.channel==='Email'&&d.emailTo&&d.letter?<>
+            {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&d.channel==='Email'&&optedOutEmail(s,d.emailTo,no)&&<p className="error-banner src-email-to" role="alert">Someone at {d.emailTo} asked not to be contacted since this email was approved. Do not send it: mark this owner do not contact, or record a reply.</p>}
+            {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&!(d.channel==='Email'&&optedOutEmail(s,d.emailTo,no))&&(d.channel==='Email'&&d.emailTo&&d.letter?<>
               <PillLink arrow={false} href={mailto(d.emailTo,d.letter)} aria-disabled={busy||undefined}>Open in email app</PillLink>
               <Button disabled={busy} onClick={()=>void copy(p)}>Copy email</Button>
               {canApprove&&<Button tone="primary" disabled={busy||!!held('Email')} onClick={()=>void decide(p,'Mailed')}>Mark sent</Button>}</>

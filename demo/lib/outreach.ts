@@ -1,7 +1,7 @@
 // Outreach to real owners waits for Kalling's attorney (Dec 16). Letters and emails to owners found in real public
 // lists can be drafted, but not approved or mailed, until the attorney has reviewed New Jersey and New York rules for
-// unsolicited letters and email, the opt-out wording and the fee arrangement. Karan records the clearance here, in a
-// reviewed change, once he has it in writing. The fictional sample is never blocked in the local demo.
+// unsolicited letters and email, the opt-out wording and the fee arrangement. The value below is only the local demo's
+// setting (the fictional sample is never blocked there); it does not lift the hosted hold.
 // In the hosted app every approved letter is real outreach, so the database holds all of them until Karan records the
 // clearance there (migration 20261216120000); the app shows that same hold.
 export type OutreachClearance={clearedOn:string;by:string;covers:('Letter'|'Email')[];note:string};
