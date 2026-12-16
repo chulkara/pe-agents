@@ -50,7 +50,8 @@ export default function SellerPortal({store,portalId,preview=false,sample=false,
   const pages:PortalPage[]=isGated?['home','documents','messages']:['home','business','documents','buyers','messages'];
   const [page,setPage]=usePortalPage(portalId,pages,!sample&&!preview),[size,setSize]=useTextSize(!sample),[pending,setPending]=useState('');
   // An unsent message survives moving between pages; it clears when sent.
-  const [draft,setDraft]=useState('');
+  // The draft and its send live here, so switching pages mid-send neither loses the words nor allows a second send.
+  const [draft,setDraft]=useState(''),[sending,setSending]=useState(false),[sendError,setSendError]=useState('');
   useEffect(()=>{if(!pending)return;const t=requestAnimationFrame(()=>requestAnimationFrame(()=>{document.getElementById(pending)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setPending('');}));return()=>cancelAnimationFrame(t);},[pending,page]);
   if(!b)return <div className="portal-shell"><div className="portal-loading">{error?<p role="alert" className="error-banner">{error}</p>:<><Loader2 className="spin"/>Opening your portal…</>}</div></div>;
   const p=b.portal,prog=portalProgress(b),waiting=b.requests.filter(r=>['Open','In progress','Needs changes'].includes(r.status)),newMessages=unread(b);
@@ -122,7 +123,7 @@ export default function SellerPortal({store,portalId,preview=false,sample=false,
 
       {page==='messages'&&<>
         <h1 className="pp-title">{title}</h1>
-        <Messages b={b} store={store} readOnly={readOnly} refresh={refresh} draft={draft} setDraft={setDraft}/>
+        <Messages b={b} store={store} readOnly={readOnly} refresh={refresh} draft={draft} setDraft={setDraft} send={{busy:sending,setBusy:setSending,error:sendError,setError:setSendError}}/>
       </>}
     </div>
     {!preview&&<PortalMenu page={page} pages={pages} setPage={setPage} badges={badges} where="bottom"/>}
@@ -186,15 +187,17 @@ function RequestCard({r,b,store,readOnly,refresh,open,setOpen}:{r:DocRequest;b:P
   </article>;
 }
 
-export function Messages({b,store,readOnly,refresh,draft,setDraft}:{b:PortalBundle;store:PortalStore;readOnly:boolean;refresh:()=>Promise<void>;draft?:string;setDraft?:(s:string)=>void}){
-  const [own,setOwn]=useState(''),text=draft??own,setText=setDraft??setOwn;const [busy,setBusy]=useState(false),[error,setError]=useState('');const thread=useRef<HTMLDivElement>(null);
+type SendState={busy:boolean;setBusy:(b:boolean)=>void;error:string;setError:(e:string)=>void};
+export function Messages({b,store,readOnly,refresh,draft,setDraft,send}:{b:PortalBundle;store:PortalStore;readOnly:boolean;refresh:()=>Promise<void>;draft?:string;setDraft?:(s:string)=>void;send?:SendState}){
+  const [own,setOwn]=useState(''),text=draft??own,setText=setDraft??setOwn;const [ownBusy,setOwnBusy]=useState(false),[ownError,setOwnError]=useState('');
+  const busy=send?send.busy:ownBusy,setBusy=send?send.setBusy:setOwnBusy,error=send?send.error:ownError,setError=send?send.setError:setOwnError;const thread=useRef<HTMLDivElement>(null);
   // Keep the newest message in view by scrolling the thread itself, never the page.
   const me=b.side;useEffect(()=>{const t=thread.current;if(t)t.scrollTop=t.scrollHeight;},[b.messages.length]);
   return <section id="portal-messages" className="portal-section portal-messages"><h2>Messages</h2>
     <div ref={thread} className="portal-thread" aria-live="polite">{b.messages.map(m=><div key={m.id} className={'portal-msg '+(m.side===me?'mine ':'theirs ')+m.side}><p>{m.body}</p><small>{m.side===me?'You':m.author}, {new Date(m.createdAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></div>)}{!b.messages.length&&<p className="portal-empty">No messages yet. Ask anything and {b.portal.help.name.split(' ')[0]} will reply here.</p>}</div>
     {me==='seller'&&<p className="portal-contact"><span>Or reach {b.portal.help.name} directly:</span> <a href={'mailto:'+b.portal.help.email}>{b.portal.help.email}</a>{b.portal.help.phone&&<>, <a href={'tel:'+b.portal.help.phone.replace(/[^\d+]/g,'')}>{b.portal.help.phone}</a></>}</p>}
-    {!readOnly&&<form onSubmit={e=>{e.preventDefault();if(!text.trim())return;setBusy(true);setError('');void store.message(b.portal.id,text).then(async()=>{setText('');await store.seen(b.portal.id).catch(()=>{});await refresh();}).catch(err=>setError(err.message)).finally(()=>setBusy(false));}}>
-      <label className="sr-only" htmlFor={'msg-'+b.portal.id}>Message</label><textarea id={'msg-'+b.portal.id} rows={2} maxLength={4000} value={text} onChange={e=>setText(e.target.value)} placeholder={me==='seller'?'Write to '+b.portal.firmName+'…':'Write to '+b.portal.ownerName+'…'}/><button className="btn primary" disabled={busy||!text.trim()}><Send size={14}/>Send</button></form>}
+    {!readOnly&&<form onSubmit={e=>{e.preventDefault();if(busy||!text.trim())return;setBusy(true);setError('');void store.message(b.portal.id,text).then(async()=>{setText('');await store.seen(b.portal.id).catch(()=>{});await refresh();}).catch(err=>setError(err.message)).finally(()=>setBusy(false));}}>
+      <label className="sr-only" htmlFor={'msg-'+b.portal.id}>Message</label><textarea id={'msg-'+b.portal.id} rows={2} maxLength={4000} value={text} readOnly={busy} onChange={e=>setText(e.target.value)} placeholder={me==='seller'?'Write to '+b.portal.firmName+'…':'Write to '+b.portal.ownerName+'…'}/><button className="btn primary" disabled={busy||!text.trim()}><Send size={14}/>Send</button></form>}
     {error&&<p className="error-banner" role="alert">{error}</p>}
   </section>;
 }
