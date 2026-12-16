@@ -217,6 +217,7 @@ test('re-review of #114: an owner likely over $5M stays a later letter, even wit
   assert.equal(b.range,'Likely over $5M');assert.equal(b.tier,'Later');
   assert.ok(b.signals.some(x=>x.tone==='check'),'the filing check still shows');
   assert.ok(j<i,'the in-range owner comes first');
+});
 
 test('third re-review of #108: a site\'s own place and an owner statement; ZIP settles a blank state; a start year is the business\'s own',()=>{
   const r={licenseNo:'L3',name:'Fictional Owner',business:'Fictional Heating LLC',address:'12 Example Road',city:'Edison',state:'NJ',zip:'08817',county:'Middlesex',firstLicensed:'1990-01-01',expires:'2027-12-31',status:'Active'};
@@ -237,4 +238,16 @@ test('third re-review of #108: a site\'s own place and an owner statement; ZIP s
   assert.equal(founding('Our supplier was founded in 1948.'),'');assert.equal(founding('We were founded in 2004.'),'2004');
   const facts=readWebsite(site('Fictional Heating LLC','Our supplier was founded in 1948. We were founded in 2004. Visit us at 12 Example Rd, Edison, NJ 08817.'));
   assert.deepEqual(facts.filter(f=>f.key==='founded').map(f=>f.value),['2004']);
+});
+
+test('third review of #114: within one tier, an owner in range comes before a larger one with a higher score',()=>{
+  const rec=(no,name,business,address,first)=>({licenseNo:no,name,business,address,city:'Edison',state:'NJ',zip:'08817',county:'Middlesex',firstLicensed:first,expires:'2027-12-31',status:'Active'});
+  const big=rec('19HC990011','Fictional Bigowner','Fictional Big Air LLC','1 Example Road','1980-01-01'),small=rec('19HC990012','Fictional Smallowner','Fictional Small Air LLC','2 Example Road','2018-01-01');
+  const site=(name,addr,n)=>({site:name.toLowerCase().replace(/\W+/g,'')+'.example',businessName:name,pages:[{url:'https://x.example/',title:'',retrievedAt:'2026-12-01',text:`Visit ${name} at ${addr}, Edison, NJ 08817. Our ${n} technicians serve the county.`}]});
+  const s={...importRecords(emptySourcing(),[big,small],'x'),sources:{filings:[],websites:[site('Fictional Big Air LLC','1 Example Road',40),site('Fictional Small Air LLC','2 Example Road',20)],reviews:[],labels:[]}};
+  const {prospects}=rankWithSignals(s,today,{size:'stretch'});
+  const b=prospects.find(p=>p.record.licenseNo===big.licenseNo),sm=prospects.find(p=>p.record.licenseNo===small.licenseNo);
+  assert.equal(b.range,'Likely over $5M');assert.equal(sm.range,'In range');
+  assert.equal(b.tier,sm.tier,'both are later letters');assert.ok(b.score>sm.score,'the larger owner scores higher, so only size can put it second');
+  assert.ok(prospects.indexOf(sm)<prospects.indexOf(b),'the in-range owner comes first');
 });
