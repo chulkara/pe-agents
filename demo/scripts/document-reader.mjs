@@ -1,0 +1,79 @@
+// The research computer's document reader (Dec 16): one PDF in, its text page by page out, read with Docling on this
+// computer. The file is written to a private working folder for the read and deleted as soon as the read ends, whether
+// it worked or not. Nothing is sent anywhere.
+import {spawn} from 'node:child_process';
+import {mkdir,writeFile,rm} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+import {join,dirname} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+
+const here=dirname(fileURLToPath(import.meta.url));
+export const READER_VERSION='kalling-docling-1';
+export const MAX_PDF_BYTES=30*1024*1024;
+const MAX_PAGES=60,MAX_CHARS=400000;
+
+/** Python with Docling: KALLING_PYTHON, else the private environment in demo/.venv, else python3. */
+export function pythonPath(env=process.env){
+  if(env.KALLING_PYTHON)return env.KALLING_PYTHON;
+  const venv=join(here,'..','.venv','bin','python');
+  return existsSync(venv)?venv:'python3';
+}
+
+function run(cmd,args,{timeoutMs,signal}={}){
+  return new Promise((resolve,reject)=>{
+    const p=spawn(cmd,args,{stdio:['ignore','pipe','pipe']});let out='',err='',done=false;
+    const t=setTimeout(()=>{p.kill('SIGKILL');finish(Error('Reading took too long and was stopped.'));},timeoutMs);
+    const finish=(e,v)=>{if(done)return;done=true;clearTimeout(t);signal?.removeEventListener('abort',abort);e?reject(e):resolve(v);};
+    const abort=()=>{p.kill('SIGKILL');finish(Error('Reading was stopped.'));};
+    signal?.addEventListener('abort',abort,{once:true});
+    p.stdout.on('data',d=>{out+=d;if(out.length>8_000_000){p.kill('SIGKILL');finish(Error('The reader returned too much text.'));}});
+    p.stderr.on('data',d=>{err=(err+d).slice(-4000);});
+    p.on('error',e=>finish(Error(e.code==='ENOENT'?'Python was not found on this computer.':String(e.message))));
+    p.on('close',code=>code===0?finish(null,out):finish(Error((err.trim().split('\n').at(-1)||`The reader stopped (code ${code}).`).slice(0,300))));
+  });
+}
+
+/** The reader. Whether Docling is installed for the Python it uses is checked once, then remembered. */
+export function createDocumentReader({stateDir,command,env=process.env,timeoutMs=10*60*1000}={}){
+  const cmd=command||[pythonPath(env),join(here,'docling_read.py')];
+  let ready=null,busy=false;
+  async function check(){
+    if(command)return {ready:true,detail:'Test reader.'};
+    try{await run(cmd[0],['-c','import docling'],{timeoutMs:60000});return {ready:true,detail:'Docling is installed.'};}
+    catch(e){return {ready:false,detail:/No module named/.test(e.message)?'Docling is not installed for this Python. See the document reader steps in the PR.':e.message};}
+  }
+  return {
+    async status(){if(!ready)ready=await check();return ready;},
+    status0(){return ready||{ready:false,detail:'Not checked yet.'};},
+    /** Reads one PDF. One read at a time; a second request waits for the first to finish. */
+    async read(bytes,{signal}={}){
+      const bad=m=>Object.assign(Error(m),{status:400});
+      if(!(bytes instanceof Uint8Array)||!bytes.length)throw bad('Send a PDF file.');
+      if(bytes.length>MAX_PDF_BYTES)throw Object.assign(Error('This PDF is larger than 30 MB.'),{status:413});
+      if(Buffer.from(bytes.subarray(0,5)).toString('latin1')!=='%PDF-')throw bad('This file is not a PDF.');
+      if(busy)throw Object.assign(Error('Another document is being read. Try again in a minute.'),{status:429});
+      const s=await this.status();if(!s.ready)throw Object.assign(Error(s.detail),{status:503});
+      busy=true;
+      const dir=join(stateDir,'reading'),file=join(dir,randomUUID()+'.pdf');
+      try{
+        await mkdir(dir,{recursive:true,mode:0o700});
+        await writeFile(file,bytes,{mode:0o600});
+        const raw=await run(cmd[0],[...cmd.slice(1),file],{timeoutMs,signal});
+        return checkReading(JSON.parse(raw));
+      }finally{busy=false;await rm(file,{force:true});}
+    },
+  };
+}
+
+/** Only page numbers and text come back, within the same limits as the browser reader. */
+export function checkReading(r){
+  if(!r||!Array.isArray(r.pages))throw Error('The reader returned no pages.');
+  const pages=[];let chars=0;
+  for(const p of r.pages.slice(0,MAX_PAGES)){
+    const page=Number(p?.page),text=typeof p?.text==='string'?p.text.replace(/\u0000/g,'').trim():'';
+    if(!Number.isInteger(page)||page<1||page>10000)throw Error('The reader returned a page without a number.');
+    const room=Math.max(0,MAX_CHARS-chars);const t=text.slice(0,room);chars+=t.length;pages.push({page,text:t});
+  }
+  return {pages,engine:'docling',ocr:typeof r.ocr==='string'?r.ocr.slice(0,20):'',truncated:r.pages.length>MAX_PAGES||chars>=MAX_CHARS};
+}

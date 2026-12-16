@@ -8,6 +8,7 @@ import {runLocalResearch,runLocalOutreach,chooseModel,localRequest,localRunnerVe
 import {deployedCloudProject} from '../lib/cloudProject.ts';
 import {runLocalDraft} from './local-drafting.mjs';
 import {runLocalReply} from './local-reply.mjs';
+import {createDocumentReader,MAX_PDF_BYTES} from './document-reader.mjs';
 import {localModels,defaultModel,fallbackModel} from '../lib/agentProtocol.ts';
 
 export const workerVersion='kalling-worker-4';
@@ -65,7 +66,8 @@ export function describeProgress(kind,packet,event,counter){
   return {stage:'running',label,done:counter.done,total,calls:counter.calls,maxCalls:kind==='research'?14:2};
 }
 
-export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),model=defaultModel,fallback=fallbackModel,request=localRequest,cloudFactory=cloudClient,runners={research:runLocalResearch,outreach:runLocalOutreach,recast:runLocalDraft,teaser:runLocalDraft,cim:runLocalDraft,comps:runLocalDraft,execution:runLocalExecution,reply:runLocalReply},log=()=>{},timing={}}={}){
+export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),model=defaultModel,fallback=fallbackModel,request=localRequest,cloudFactory=cloudClient,runners={research:runLocalResearch,outreach:runLocalOutreach,recast:runLocalDraft,teaser:runLocalDraft,cim:runLocalDraft,comps:runLocalDraft,execution:runLocalExecution,reply:runLocalReply},reader,log=()=>{},timing={}}={}){
+  const documents=reader||createDocumentReader({stateDir});
   if(localSafetyPolicy!=='local-only-required-v2'||localRunnerVersion!=='local-playbooks-v2')throw Error('Worker safety versions do not match. Update the repository before starting.');
   const t={idle:5000,heartbeat:20000,renew:45000,modelOk:60000,modelRetry:15000,...timing};
   const localDir=join(stateDir,'local-jobs');
@@ -176,7 +178,9 @@ export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),m
 
   const api={
     state,
-    async start(){await mkdir(stateDir,{recursive:true,mode:0o700});await loadConfig(true);await loadLocal();log(`Kalling research computer started (${workerVersion}).`);loop=loop.then(tick).catch(e=>log('Worker loop error: '+e.message)).finally(schedule);return api;},
+    /** Reads a PDF with Docling on this computer (scanned pages included). Nothing is kept once the read ends. */
+    readDocument:(bytes,opts)=>documents.read(bytes,opts),
+    async start(){await mkdir(stateDir,{recursive:true,mode:0o700});await loadConfig(true);await loadLocal();void documents.status().catch(()=>{});log(`Kalling research computer started (${workerVersion}).`);loop=loop.then(tick).catch(e=>log('Worker loop error: '+e.message)).finally(schedule);return api;},
     async stop(){state.stopped=true;clearTimeout(timer);state.active?.abort();await loop;for(let i=0;i<100&&state.active;i++)await new Promise(r=>setTimeout(r,50));},
     tick:()=>loop=loop.then(tick),
     async idle(){await loop;while(state.active)await new Promise(r=>setTimeout(r,10));},
@@ -186,7 +190,7 @@ export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),m
         model:{ready:state.model.ready,name:active,detail:state.model.detail,models:Object.fromEntries(['recast','teaser','cim','comps','execution','reply'].map(k=>[k,modelFor(k)]))},kinds:Object.values(playbooks),
         cloud:{status:state.cloud.status,firmName:state.config.cloud?.firmName||state.cloud.firmName||'',name:state.config.cloud?.name||'',waiting:state.cloud.waiting,detail:state.cloud.detail,lastContact:state.cloud.lastContact?new Date(state.cloud.lastContact).toISOString():null},
         active:state.active?{source:state.active.source,kind:state.active.kind,company:state.active.company,progress:state.active.progress,startedAt:new Date(state.active.startedAt).toISOString()}:null,
-        local:{queued}};
+        local:{queued},reader:documents.status0()};
     },
     async pair(code,project=deployedCloudProject,{activate=true}={}){
       if(!/^[0-9A-Fa-f]{6}(-[0-9A-Fa-f]{6}){3}$/.test(String(code||'').trim()))throw new WorkerError('Enter the full connection code shown in Kalling.');
@@ -229,6 +233,12 @@ export function createLocalApi(worker,{port=localApiPort,origins=allowedOrigins}
     if(req.method==='OPTIONS')return send(204);
     if(!origin&&!(req.method==='GET'&&path==='/v1/status'))return send(403,{error:'Open Kalling to use this computer.'});
     try{
+      // A PDF to read: up to 30 MB, read on this computer only, never stored once read.
+      if(req.method==='POST'&&path==='/v1/read'){
+        if(!String(req.headers['content-type']||'').startsWith('application/pdf'))return send(415,{error:'Send a PDF file.'});
+        const chunks=[];let size=0;for await(const c of req){size+=c.length;if(size>MAX_PDF_BYTES)return send(413,{error:'This PDF is larger than 30 MB.'});chunks.push(c);}
+        return send(200,await worker.readDocument(new Uint8Array(Buffer.concat(chunks))));
+      }
       let body=null;
       if(req.method==='POST'){
         if(!String(req.headers['content-type']||'').startsWith('application/json'))return send(415,{error:'Use JSON.'});
@@ -243,7 +253,7 @@ export function createLocalApi(worker,{port=localApiPort,origins=allowedOrigins}
       if(req.method==='POST'&&m&&m[2]){const j=await worker.cancelLocal(m[1]);return j?send(200,j):send(404,{error:'Assignment not found on this computer.'});}
       if(req.method==='POST'&&path==='/v1/pair')return send(200,await worker.pair(body?.code));
       return send(404,{error:'Not found.'});
-    }catch(e){return send(e.status&&e.status<500?e.status:e instanceof SyntaxError?400:e instanceof WorkerError?400:500,{error:String(e.message||'Request failed').slice(0,300)});}
+    }catch(e){return send(e.status&&(e.status<500||e.status===503)?e.status:e instanceof SyntaxError?400:e instanceof WorkerError?400:500,{error:String(e.message||'Request failed').slice(0,300)});}
   });
   return {server,listen:()=>new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>{server.off('error',reject);resolve(server.address().port);});}),close:()=>new Promise(r=>server.close(()=>r()))};
 }

@@ -14,7 +14,7 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   const start=(args,env={})=>{const p=spawn(process.execPath,['--experimental-strip-types','--no-warnings',...args],{cwd:path.join(__dirname,'..'),env:{...process.env,...env},stdio:['ignore','pipe','pipe']});procs.push(p);p.stderr.on('data',d=>process.env.DEBUG&&process.stderr.write(d));return p;};
   const ready=(p,re)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(Error('process did not start')),20000);p.stdout.on('data',d=>{if(re.test(String(d))){clearTimeout(t);res();}});p.on('exit',c=>rej(Error('exited '+c)));});
   const ollama=start(['e2e/fake-ollama.mjs']);await ready(ollama,/fake ollama ready/);
-  const worker=start(['scripts/kalling-worker.mjs','start'],{KALLING_AGENT_HOME:home,HOME:home});await ready(worker,/Local Kalling demo connection ready/);
+  const worker=start(['scripts/kalling-worker.mjs','start'],{KALLING_AGENT_HOME:home,HOME:home,KALLING_PYTHON:path.join(__dirname,'fake-python')});await ready(worker,/Local Kalling demo connection ready/);
   const b=await chromium.launch(),ctx=await b.newContext({viewport:{width:1440,height:900}}),errs=[];
   const watch=(p,tag)=>{p.on('pageerror',e=>errs.push(tag+': '+e.message));};
   try{
@@ -34,7 +34,7 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
     await r.locator('.portal-attached > li').nth(files.length-1).waitFor();
     await r.getByRole('button',{name:'Send for review'}).click();
     await r.locator('.portal-request-title').getByText(/Sent for review/).waitFor();};
-  await up('Profit and loss statements',['pl-2023.pdf','pl-2024.pdf','pl-2025.pdf']);await up('Business tax returns',['tax-returns.pdf']);await up('Maintenance agreement list',['agreements.csv']);await up('Team overview',['team.xlsx']);
+  await up('Profit and loss statements',['pl-2023.pdf','pl-2024.pdf','pl-2025.pdf']);await up('Business tax returns',['tax-returns.pdf','scanned-license.pdf']);await up('Maintenance agreement list',['agreements.csv']);await up('Team overview',['team.xlsx']);
   // The business questions come one at a time; a short answer gets one follow-up, and answers land in the same fields as the form.
   const iv=owner.locator('#portal-about');assert.match(await iv.locator('.iv-now .iv-q').innerText(),/How did the business start/);
   await iv.locator('#iv-text').fill('Pat Russo started the business in 2007 out of his garage and added a second van in 2009.');await iv.locator('#iv-text').press('Enter');await owner.waitForSelector('text=Saved');
@@ -52,11 +52,17 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   const tab=async name=>{await adv.getByRole('tab',{name:new RegExp('^'+name)}).click();await adv.waitForTimeout(300);};
   await adv.reload();await adv.waitForSelector('.deal-head h1');await tab('Documents');
   for(let i=0;i<4;i++){const r=adv.locator('.portal-admin-request.submitted').first();await r.getByRole('button',{name:'Accept'}).click();await adv.waitForSelector('text=Reading',{state:'detached',timeout:30000}).catch(()=>{});await adv.waitForTimeout(500);}
-  await until(async()=>(await adv.locator('text=Text read').count())>=5);step(7,'documents accepted and read');
+  await until(async()=>(await adv.locator('text=Text read').count())>=5);
+  // Dec 16: a scanned return has no text in the browser; the research computer reads it (Docling, faked here).
+  const scan=adv.locator('.portal-attached > li').filter({hasText:'scanned-license.pdf'});
+  await scan.getByRole('button',{name:'Read on this Mac'}).click();
+  await scan.getByText(/Text read, 1 page/).waitFor({timeout:30000});
+  step(7,'documents accepted and read, the scanned return on the research computer');
 
   // 8. Recast from documents: skip one line, apply the rest.
   await tab('Valuation and recast');await adv.locator('.drf-panel').getByRole('button',{name:'Draft recast'}).click();
   await adv.waitForSelector('text=Apply accepted lines',{timeout:60000});await shot(adv,'recast-draft-1440');
+  assert.match(await adv.locator('.drf-forms').innerText(),/Form 1120-S for 2025, scanned-license\.pdf page 1: read by code, 7 figures\./);
   assert.match(await adv.locator('.drf-mismatch').innerText(),/2024: Net income against ordinary business income differ/);
   const spouse=adv.locator('.drf-props tr').filter({hasText:'spouse'});await adv.getByRole('button',{name:'Accept supported, skip the rest'}).click();
   assert.match(await spouse.getAttribute('class'),/skipped/);

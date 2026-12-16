@@ -24,6 +24,7 @@
     "e2e:email": "node e2e/sourcing-email.cjs",
     "e2e:lists": "node e2e/public-lists.cjs",
     "e2e:websites": "node e2e/owner-websites.cjs",
+    "reader:check": "node --experimental-strip-types scripts/reader-check.mjs",
     "e2e:reply-model": "node e2e/reply-model.cjs",
     "e2e:owner": "node e2e/owner-path.cjs",
     "e2e:type": "node e2e/typography.cjs",
