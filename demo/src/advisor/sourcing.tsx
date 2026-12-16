@@ -156,7 +156,9 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
         const drafted=await store.decide(licenseNo,{status:'Follow-up drafted',letter});
         setS(latest=>({...latest,decisions:{...latest.decisions,[licenseNo]:drafted}}));
       }
-      const saved=await store.decide(licenseNo,{status,letter,...extra});
+      // An approval carries what the approver sees on screen, so a change someone made meanwhile stops it.
+      const seen=status==='Letter approved'||status==='Follow-up approved'?{expect:{channel,...(channel==='Email'?{emailTo:emailTo.trim().toLowerCase()}:{})}}:{};
+      const saved=await store.decide(licenseNo,{status,letter,...extra,...seen});
       setReplying(current=>current===licenseNo?'':current);
       setS(latest=>({...latest,decisions:{...latest.decisions,[licenseNo]:saved},
         doNotContact:saved.status==='Do not contact'?[...new Set([...latest.doNotContact,licenseNo])]:latest.doNotContact}));
@@ -176,6 +178,8 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
         try{
           const latest=(await refreshDecisions()).decisions[licenseNo];
           if(latest&&!['New','Letter drafted','Follow-up drafted'].includes(latest.status))setOpen(current=>current===licenseNo?'':current);
+          // Show how the letter goes now, so the approver checks what changed before approving again.
+          else if(latest&&open===licenseNo){setChannelState(latest.channel||'Letter');setEmailTo(latest.emailTo||'');}
         }catch{/* The save error is the actionable message. */}
       }
     }finally{setBusy(false);}
