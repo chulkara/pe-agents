@@ -79,3 +79,12 @@ test('the browser turns a reading into a saved extract, and says what to do when
   const ok=await readOnComputer(pdf,{fetchImpl:async(url,init)=>{assert.equal(url,'http://127.0.0.1:47311/v1/read');assert.equal(init.headers['Content-Type'],'application/pdf');return new Response(JSON.stringify({pages:[{page:1,text:'x'}],engine:'docling',ocr:'',truncated:false}),{status:200});}});
   assert.equal(ok.pages.length,1);
 });
+
+test('the reader\'s Python: an explicit choice, else its own environment outside the repo, else python3',async()=>{
+  const {pythonPath}=await import('../scripts/document-reader.mjs');
+  const home=await tmp();
+  assert.equal(pythonPath({KALLING_PYTHON:'/opt/fictional/python'}),'/opt/fictional/python');
+  assert.equal(pythonPath({HOME:home}),'python3');
+  const {mkdir}=await import('node:fs/promises');await mkdir(join(home,'.kalling-reader','bin'),{recursive:true});await writeFile(join(home,'.kalling-reader','bin','python'),'');
+  assert.equal(pythonPath({HOME:home}),join(home,'.kalling-reader','bin','python'));
+});

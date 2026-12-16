@@ -7,17 +7,19 @@ import {existsSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
+import {homedir} from 'node:os';
 
 const here=dirname(fileURLToPath(import.meta.url));
 export const READER_VERSION='kalling-docling-1';
 export const MAX_PDF_BYTES=30*1024*1024;
 const MAX_PAGES=60,MAX_CHARS=400000;
 
-/** Python with Docling: KALLING_PYTHON, else the private environment in demo/.venv, else python3. */
+/** Python with Docling: KALLING_PYTHON, else the reader's own environment in ~/.kalling-reader (kept outside the repo
+ *  and the installed worker, so updates never touch it), else python3. */
 export function pythonPath(env=process.env){
   if(env.KALLING_PYTHON)return env.KALLING_PYTHON;
-  const venv=join(here,'..','.venv','bin','python');
-  return existsSync(venv)?venv:'python3';
+  const own=join(env.HOME||homedir(),'.kalling-reader','bin','python');
+  return existsSync(own)?own:'python3';
 }
 
 function run(cmd,args,{timeoutMs,signal}={}){
