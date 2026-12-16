@@ -49,12 +49,14 @@ export async function filterRows(stream:ReadableStream<Uint8Array>,keep:(line:st
   for(;;){
     const {value,done}=await reader.read();
     if(value)buf+=value;
-    let at:number;
-    while((at=buf.indexOf('\n'))>=0){
-      const piece=buf.slice(0,at+1);buf=buf.slice(at+1);
+    // Walk the chunk with a pointer and trim it once, so a long file is read in one pass, never copied line by line.
+    let at:number,pos=0;
+    while((at=buf.indexOf('\n',pos))>=0){
+      const piece=buf.slice(pos,at+1);pos=at+1;
       pending+=piece;for(let i=0;i<piece.length;i++)if(piece.charCodeAt(i)===34)quotes++;
       if(quotes%2===0){take(pending.replace(/\r?\n$/,''));pending='';quotes=0;}
     }
+    buf=buf.slice(pos);
     if(done)break;
   }
   if(buf||pending)take((pending+buf).replace(/\r?\n$/,''));

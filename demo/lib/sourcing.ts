@@ -19,6 +19,8 @@ export type Decision={status:ProspectStatus;letter?:string;approvedBy?:string;ap
   lastMailed?:string;
   /** How the next letter goes: on paper or as an email the advisor sends from their own email app. */
   channel?:Channel;emailTo?:string;
+  /** How the last letter actually went out. A withdrawn follow-up puts the channel and address back too. */
+  lastChannel?:Channel;lastEmailTo?:string;
   /** Letters mailed to this owner so far, first letter included. */
   letters?:number};
 export type SourcingState={source:string;importedAt:string;records:LicenseRecord[];decisions:Record<string,Decision>;doNotContact:string[];sources?:import('./prospectSources.ts').ProspectSources};
@@ -44,7 +46,9 @@ export function tenurePhrase(r:LicenseRecord,years:number){
   return r.kind==='NY business filing'?`In business since ${y} (${years} years), from the state filing`:r.kind==='NYC home improvement license'?`Licensed in New York City since ${y} (${years} years)`:`Licensed since ${y} (${years} years)`;
 }
 export const emptySourcing=():SourcingState=>({source:'',importedAt:'',records:[],decisions:{},doNotContact:[]});
-export const clean=(s:unknown,max=200)=>String(s??'').replace(/\s+/g,' ').trim().slice(0,max);
+/** Characters as people and the database count them (code points), so an emoji is one, never two. */
+export const chars=(s:string)=>[...s].length;
+export const clean=(s:unknown,max=200)=>{const t=String(s??'').replace(/\s+/g,' ').trim();return t.length<=max?t:[...t].slice(0,max).join('');};
 export const titleCase=(s:string)=>s.toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\bMc([a-z])/g,(_,c)=>'Mc'+c.toUpperCase());
 
 /** Dates as they appear in state files: MM/DD/YYYY, YYYY-MM-DD or MM-DD-YYYY. Returns YYYY-MM-DD or ''. */
@@ -52,6 +56,16 @@ export function isoDate(s:string){
   const t=clean(s,40);let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
   m=t.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);if(m)return `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
   return '';
+}
+/** Rows of a CSV or tab-separated file. A line break inside a quoted field stays in its row. */
+export function csvRows(text:string){
+  const out:string[]=[];let cur='',quotes=0;
+  for(const piece of text.replace(/^\uFEFF/,'').split(/\r?\n/)){
+    cur=quotes%2?cur+'\n'+piece:piece;for(let i=0;i<piece.length;i++)if(piece.charCodeAt(i)===34)quotes++;
+    if(quotes%2===0){if(cur.trim())out.push(cur);cur='';quotes=0;}
+  }
+  if(cur.trim())out.push(cur);
+  return out;
 }
 export function splitLine(line:string,sep:string){
   if(sep==='\t')return line.split('\t');
@@ -67,7 +81,7 @@ const want:Record<string,RegExp>={
 /** Reads a licensee list (CSV or tab-separated) with any of the usual column names. Keeps master HVACR
  *  contractors when the file covers several professions. */
 export function parseLicenseList(text:string,limit=50000):{records:LicenseRecord[];skipped:number}{
-  const lines=text.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());if(lines.length<2)throw Error('The file needs a header row and at least one licensee.');
+  const lines=csvRows(text);if(lines.length<2)throw Error('The file needs a header row and at least one licensee.');
   const sep=lines[0].includes('\t')?'\t':',',head=splitLine(lines[0],sep).map(h=>clean(h,80));
   const col:Record<string,number>={};for(const [k,re] of Object.entries(want)){const i=head.findIndex(h=>re.test(h)&&!(k==='firstLicensed'&&/last|renew|expir/i.test(h)));if(i>=0)col[k]=i;}
   if(col.licenseNo===undefined)throw Error('Could not find a license number column.');
@@ -177,10 +191,18 @@ export function setDecision(s:SourcingState,licenseNo:string,next:Partial<Decisi
   if(!s.records.some(r=>r.licenseNo===licenseNo))throw Error('That owner is not in the current list.');
   return {...s,...transitionDecision(s,licenseNo,next)};
 }
-export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Partial<Decision>&{status:ProspectStatus},today=new Date().toISOString().slice(0,10)):SourcingDecisions{
+/** An email address someone asked not to be written to, under any record but this one. */
+export function optedOutEmail(s:SourcingDecisions,email:string|undefined,licenseNo:string){
+  const e=(email||'').toLowerCase();
+  return !!e&&Object.entries(s.decisions).some(([no,d])=>no!==licenseNo&&(d.status==='Do not contact'||s.doNotContact.includes(no))&&[d.emailTo,d.lastEmailTo].some(x=>(x||'').toLowerCase()===e));
+}
+export const OPTED_OUT_EMAIL='Someone at this email address asked not to be contacted. Kalling will not write to it.';
+/** What the approver saw: how the letter goes, and to which address. Approval fails if either changed meanwhile. */
+export type ApprovalView={channel:Channel;emailTo?:string};
+export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Partial<Decision>&{status:ProspectStatus;expect?:ApprovalView},today=new Date().toISOString().slice(0,10)):SourcingDecisions{
   const prev=s.decisions[licenseNo],from:ProspectStatus=s.doNotContact.includes(licenseNo)?'Do not contact':prev?.status||'New';
   if(!next_[from].includes(next.status))throw Error(from==='Do not contact'?'This owner asked not to be contacted.':next.status==='Mailed'?'Approve the letter before marking it mailed.':`This owner is already at "${from}". Decisions only move forward.`);
-  if(next.letter!==undefined&&String(next.letter).length>4000)throw Error('Keep the letter under 4,000 characters.');
+  if(next.letter!==undefined&&chars(String(next.letter))>4000)throw Error('Keep the letter under 4,000 characters.');
   if(!drafting.has(next.status)&&next.letter!==undefined&&next.letter!==prev?.letter)throw Error('The letter can only change when drafting or approving it.');
   // A follow-up starts from a blank page, never from the letter already mailed; a reply withdraws a pending follow-up.
   const withdrawn=(from==='Follow-up drafted'||from==='Follow-up approved')&&!drafting.has(next.status)&&next.status!=='Mailed';
@@ -194,31 +216,39 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
     if(/--/.test(text))throw Error('Replace -- with - before approving.');
     if(/\[[^\]]{1,80}\]/.test(text))throw Error('Fill in the part in [brackets] before approving.');
     if(!text.includes(OPT_OUT))throw Error(`Keep Kalling's opt-out sentence word for word: "${OPT_OUT}"`);
+    const how=prev?.channel||'Letter';
+    if(next.expect&&(next.expect.channel!==how||(how==='Email'&&(next.expect.emailTo||'').toLowerCase()!==(prev?.emailTo||''))))
+      throw Error(`How this letter is sent changed while you were reading it. It now goes ${how==='Email'?'by email to '+(prev?.emailTo||'no address yet'):'as a printed letter'}. Check it and approve again.`);
+    if(how==='Email'&&optedOutEmail(s,prev?.emailTo,licenseNo))throw Error(OPTED_OUT_EMAIL);
     if(prev?.channel==='Email'){const problem=emailProblem(text,prev.emailTo);if(problem)throw Error(problem);}
     else if(/^Subject: /.test(text))throw Error('This draft is an email. Choose email as the way to send it, or turn it back into a letter.');
   }
   const reply=next.reply;
   if(reply){
     const t=clean(reply.text,4000);
-    if(!t||reply.text.length>2000)throw Error('Write down what they said, in 2,000 characters or fewer.');
+    if(!t||chars(reply.text)>2000)throw Error('Write down what they said, in 2,000 characters or fewer.');
     if(!replyChannels.includes(reply.channel))throw Error('Choose how they replied.');
     if(!replyClasses.includes(reply.kind))throw Error('Choose what kind of reply it is.');
     if(!isDate(reply.receivedOn)||reply.receivedOn>today)throw Error('Use the date the reply arrived, today or earlier.');
     const ev=clean(reply.evidence,100000);
-    if(ev.length>EVIDENCE_LIMIT)throw Error(`Quote ${EVIDENCE_LIMIT} characters or fewer from the reply.`);
+    if(chars(ev)>EVIDENCE_LIMIT)throw Error(`Quote ${EVIDENCE_LIMIT} characters or fewer from the reply.`);
     if(ev&&!t.includes(ev))throw Error('The quoted words must come from the reply itself.');
     if(!replyStatuses[reply.kind].includes(next.status))throw Error(reply.kind==='Remove me'?'A reply asking not to be contacted can only be saved as do not contact.':`A reply sorted as "${reply.kind.toLowerCase()}" cannot be saved as "${next.status}".`);
     if(!['rules','person','local model'].includes(reply.by))throw Error('Say who sorted the reply.');
   }
   const followUpOn=next.followUpOn??(next.status==='Follow up later'?undefined:prev?.followUpOn);
   if(next.status==='Follow up later'&&(!followUpOn||!isDate(followUpOn)||followUpOn<today))throw Error('Choose a follow-up date, today or later.');
-  const d:Decision={...prev,...next,letter,
+  const {expect:_seen,...fields}=next;void _seen;
+  const d:Decision={...prev,...fields,letter,
     ...(reply?{reply:{...reply,text:clean(reply.text,2000),evidence:clean(reply.evidence,EVIDENCE_LIMIT)}}:{}),
     followUpOn:next.status==='Follow up later'||next.followUpOn?followUpOn:prev?.followUpOn,
     letters:next.status==='Mailed'?(prev?.letters||0)+1:prev?.letters,
     lastMailed:next.status==='Mailed'?letter:prev?.lastMailed,
+    ...(next.status==='Mailed'?{lastChannel:prev?.channel||'Letter',lastEmailTo:prev?.channel==='Email'?prev.emailTo:undefined}:{}),
+    ...(withdrawn?{channel:prev?.lastChannel==='Email'?'Email' as const:undefined,emailTo:prev?.lastEmailTo}:{}),
     approvedAt:next.status==='Letter approved'||next.status==='Follow-up approved'?now():prev?.approvedAt,
     mailedAt:next.status==='Mailed'?now():prev?.mailedAt,updatedAt:now()};
+  for(const k of ['channel','emailTo','lastEmailTo'] as const)if(d[k]===undefined)delete d[k];
   if(d.letter===undefined)delete d.letter;if(d.lastMailed===undefined)delete d.lastMailed;if(d.followUpOn===undefined)delete d.followUpOn;if(d.letters===undefined)delete d.letters;
   const dnc=next.status==='Do not contact'&&!s.doNotContact.includes(licenseNo)?[...s.doNotContact,licenseNo]:s.doNotContact;
   return {decisions:{...s.decisions,[licenseNo]:d},doNotContact:dnc};
@@ -232,6 +262,7 @@ export function setChannel(s:SourcingDecisions,licenseNo:string,{channel,emailTo
   if(channel!=='Letter'&&channel!=='Email')throw Error('Send it as a letter or an email.');
   const to=clean(emailTo,254).toLowerCase();
   if(channel==='Email'&&to&&!isEmailAddress(to))throw Error('Use an email address like owner@example.com.');
+  if(channel==='Email'&&optedOutEmail(s,to||prev?.emailTo,licenseNo))throw Error(OPTED_OUT_EMAIL);
   const d:Decision={...(prev||{status:'New'}),channel,updatedAt:now()};
   if(channel==='Letter'){delete d.channel;delete d.emailTo;}else if(to)d.emailTo=to;
   return {...s,decisions:{...s.decisions,[licenseNo]:d}};

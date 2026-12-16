@@ -103,3 +103,38 @@ test('cloud: the channel goes to the server, comes back on the row, and an old d
   const old=cloudSourcingStore({async rpc(){return {data:null,error:{code:'PGRST202',message:'Missing'}};}});
   await assert.rejects(old.channel(license,{channel:'Email'}),/database update 20261216110000_kalling_sourcing_email/);
 });
+
+test('re-review of #111: approval names what the approver saw; an opted-out address is closed under every record; a withdrawn follow-up restores the channel',async()=>{
+  const store=localSourcingStore('Fictional Advisor'),email=toEmail(letter,{subject:'A check',postal});
+  await store.channel('L1',{channel:'Email',emailTo:'first@example.com'});
+  await store.decide('L1',{status:'Letter drafted',letter:email});
+  await store.channel('L1',{channel:'Email',emailTo:'second@example.com'});
+  await assert.rejects(store.decide('L1',{status:'Letter approved',expect:{channel:'Email',emailTo:'first@example.com'}}),/It now goes by email to second@example\.com/);
+  await assert.rejects(store.decide('L1',{status:'Letter approved',expect:{channel:'Letter'}}),/changed while you were reading it/);
+  await store.decide('L1',{status:'Letter approved',expect:{channel:'Email',emailTo:'Second@example.com'}});
+  const sent=await store.decide('L1',{status:'Mailed'});
+  assert.deepEqual([sent.lastChannel,sent.lastEmailTo],['Email','second@example.com']);
+  await store.channel('L1',{channel:'Letter'});
+  await store.decide('L1',{status:'Follow-up drafted',letter});
+  const back=await store.decide('L1',{status:'Replied',reply:{text:'Yes, call me.',channel:'Email',receivedOn:new Date().toISOString().slice(0,10),kind:'Interested',evidence:'Yes, call me.',by:'rules'}});
+  assert.deepEqual([back.letter,back.channel,back.emailTo],[email,'Email','second@example.com']);
+  // Opt-outs follow the address.
+  await store.channel('L2',{channel:'Email',emailTo:'stop@example.com'});await store.decide('L2',{status:'Do not contact'});
+  await assert.rejects(store.channel('L3',{channel:'Email',emailTo:'STOP@example.com'}),/asked not to be contacted/);
+  await store.channel('L4',{channel:'Email',emailTo:'later@example.com'});await store.decide('L4',{status:'Letter drafted',letter:email});
+  await store.channel('L5',{channel:'Email',emailTo:'later@example.com'});await store.decide('L5',{status:'Do not contact'});
+  await assert.rejects(store.decide('L4',{status:'Letter approved',expect:{channel:'Email',emailTo:'later@example.com'}}),/asked not to be contacted/);
+});
+
+test('re-review of #111: cloud approvals go through the checking function, and an old database without email says so',async()=>{
+  const row={license_no:license,status:'Letter approved',letter,approved_by:'A',approved_at:'2026-12-16T12:00:00Z',mailed_at:null,note:null,updated_by:'A',updated_at:'2026-12-16T12:00:00Z',channel:'Email',email_to:'owner@example.com'};
+  const calls=[];const store=cloudSourcingStore({async rpc(name,args){calls.push([name,args]);return {data:row,error:null};}});
+  await store.decide(license,{status:'Letter approved',expect:{channel:'Email',emailTo:'owner@example.com'}});
+  assert.deepEqual(calls,[['kalling_sourcing_approve',{p_license:license,p_status:'Letter approved',p_letter:null,p_note:null,p_channel:'Email',p_email:'owner@example.com'}]]);
+  const steps=[];const old=cloudSourcingStore({async rpc(name,args){steps.push(name);return name==='kalling_sourcing_approve'?{data:null,error:{code:'PGRST202',message:'Missing'}}:{data:{...row,channel:undefined,email_to:undefined,status:args.p_status},error:null};}});
+  assert.equal((await old.decide(license,{status:'Letter approved',expect:{channel:'Letter'}})).status,'Letter approved');
+  assert.deepEqual(steps,['kalling_sourcing_approve','kalling_sourcing_step']);
+  await assert.rejects(old.decide(license,{status:'Letter approved',expect:{channel:'Email',emailTo:'owner@example.com'}}),/database update 20261216110000/);
+  const refused=cloudSourcingStore({async rpc(){return {data:null,error:{code:'40001',message:'How this letter is sent changed while you were reading it.'}};}});
+  await assert.rejects(refused.decide(license,{status:'Letter approved',expect:{channel:'Letter'}}),/changed while you were reading it/);
+});
