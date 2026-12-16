@@ -135,3 +135,37 @@ test('re-review of #111: a reply that withdraws a follow-up restores how the las
   const back = await s.one(analyst.id, 'select public.kalling_sourcing_step($1,$2,$3,$4,$5,$6) as decision', [license, 'Replied', null, null, JSON.stringify(reply), null]);
   assert.deepEqual([back.letter, back.channel, back.email_to], [email(1), 'Email', 'withdraw@example.com'], 'the sent email, its channel and its address');
 });
+
+test('third review of #111: an opt-out covers every address a record ever emailed or named in its stop; an approved email is not sent after an opt-out', async () => {
+  // A record emails prior@, then later@, then is told to stop.
+  const a = 'FICTIONAL-HISTORY-A';
+  await channel(analyst.id, a, 'Email', 'h-prior@example.com');
+  await step(analyst.id, a, 'Letter drafted', email(1));
+  await approve(admin.id, a, 'Letter approved', null, 'Email', 'h-prior@example.com');
+  await step(s.owner, a, 'Mailed');
+  await channel(analyst.id, a, 'Email', 'h-later@example.com');
+  await step(analyst.id, a, 'Follow-up drafted', email(2));
+  await approve(admin.id, a, 'Follow-up approved', null, 'Email', 'h-later@example.com');
+  const sent = await step(s.owner, a, 'Mailed');
+  assert.deepEqual(sent.emailed_to, ['h-prior@example.com', 'h-later@example.com']);
+  await step(analyst.id, a, 'Do not contact');
+  await assert.rejects(channel(analyst.id, 'FICTIONAL-HISTORY-B', 'Email', 'h-prior@example.com'), /asked not to be contacted/, 'the earlier address is covered too');
+  // A stop that names an address covers it, even one the record never used.
+  const c = 'FICTIONAL-HISTORY-C';
+  await channel(analyst.id, c, 'Email', 'h-office@example.com');
+  await step(analyst.id, c, 'Letter drafted', email(1));
+  await approve(admin.id, c, 'Letter approved', null, 'Email', 'h-office@example.com');
+  await step(s.owner, c, 'Mailed');
+  const stop = {text: 'Please stop emailing owner.home@example.com and this office.', channel: 'Email', received_on: new Date().toISOString().slice(0, 10), kind: 'Remove me', evidence: 'Please stop emailing owner.home@example.com and this office.', by: 'person'};
+  await s.one(analyst.id, 'select public.kalling_sourcing_step($1,$2,$3,$4,$5,$6) as d', [c, 'Do not contact', null, null, JSON.stringify(stop), null]);
+  await assert.rejects(channel(analyst.id, 'FICTIONAL-HISTORY-D', 'Email', 'Owner.Home@example.com'), /asked not to be contacted/);
+  // An email approved before another record's opt-out is never marked sent after it.
+  const e = 'FICTIONAL-HISTORY-E', f = 'FICTIONAL-HISTORY-F';
+  await channel(analyst.id, e, 'Email', 'h-shared@example.com');
+  await step(analyst.id, e, 'Letter drafted', email(1));
+  await approve(admin.id, e, 'Letter approved', null, 'Email', 'h-shared@example.com');
+  await channel(analyst.id, f, 'Email', 'h-shared@example.com');
+  await step(analyst.id, f, 'Do not contact');
+  await assert.rejects(step(s.owner, e, 'Mailed'), /since this email was approved/);
+  assert.equal((await step(analyst.id, e, 'Do not contact')).status, 'Do not contact', 'it can still be closed');
+});
