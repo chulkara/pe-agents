@@ -97,6 +97,23 @@ const base=new URL(U);assert.ok(['127.0.0.1','localhost'].includes(base.hostname
       assert.equal(await g.getByRole('combobox',{name:/^Kind of reply/}).inputValue(),'Remove me','the earlier request never changes a stop');
       assert.deepEqual(posts,[],'the earlier request was never submitted');
       assert.equal(await g.locator('.src-model').count(),0);
+      // Third review of #110: two quick clicks while the fingerprint is made submit one assignment, once.
+      await g.getByLabel('What they said').fill('Got your note. My sister looks after the books now, ask her.');await g.getByRole('button',{name:'Sort reply'}).click();
+      await g.getByLabel(/it does not ask us to stop writing/).check();
+      await p.evaluate(()=>window.__hold());
+      await g.getByRole('button',{name:'Ask the local model'}).dblclick().catch(()=>{});
+      await p.evaluate(()=>window.__release());
+      await g.locator('.src-model [role=status]').filter({hasText:/^The local model reads it as/}).waitFor({timeout:60000});
+      assert.equal(posts.length,1,'one submission');posts.length=0;
+      // The advisor's own choice wins over an answer still on its way.
+      await g.getByLabel('What they said').fill('Got your letter. My wife handles the business side now, talk to her.');await g.getByRole('button',{name:'Sort reply'}).click();
+      await g.getByLabel(/it does not ask us to stop writing/).check();
+      await p.evaluate(()=>window.__hold());
+      await g.getByRole('button',{name:'Ask the local model'}).click();
+      await g.getByRole('combobox',{name:/^Kind of reply/}).selectOption('Remove me');
+      await p.evaluate(()=>window.__release());await p.waitForTimeout(3000);
+      assert.equal(await g.getByRole('combobox',{name:/^Kind of reply/}).inputValue(),'Remove me','the advisor\'s choice stays');
+      assert.deepEqual(posts,[],'the retired request was never submitted');
       // A failing research computer: one first ask, then one retry path, three assignments in all, each with its own ID.
       reject=true;
       await g.getByLabel('What they said').fill('Got your note. My brother runs things these days.');await g.getByRole('button',{name:'Sort reply'}).click();
