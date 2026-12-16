@@ -69,6 +69,47 @@ const base=new URL(U);assert.ok(['127.0.0.1','localhost'].includes(base.hostname
       }
       await ctx.close();
     }
+    // 4. Re-review of #110: an answer to an earlier version of a reply never lands on a newer one. The reply's
+    // fingerprint is held back while the advisor changes it to a stop request.
+    {
+      const ctx=await b.newContext({viewport:{width:390,height:900}}),p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+      await ctx.addInitScript(()=>{localStorage.setItem('kalling-cloud-disconnected-v1','true');
+        const real=crypto.subtle.digest.bind(crypto.subtle);let gate=null;
+        window.__hold=()=>{let open;gate=new Promise(r=>{open=r;});window.__release=()=>{gate=null;open();};};
+        crypto.subtle.digest=async(...a)=>{if(gate)await gate;return real(...a);};});
+      const posts=[];let reject=false;
+      await ctx.route('**/*',async route=>{const r=route.request(),u=new URL(r.url());
+        if(u.origin==='http://127.0.0.1:47311'&&u.pathname==='/v1/jobs'&&r.method()==='POST'){posts.push(JSON.parse(r.postData()||'{}').packet?.id);if(reject)return route.fulfill({status:500,contentType:'application/json',headers:{'access-control-allow-origin':base.origin},body:JSON.stringify({error:'Fictional failure'})});}
+        return u.origin===base.origin||u.origin==='http://127.0.0.1:47311'?route.continue():route.abort();});
+      await p.goto(U+'#advisor/sellers');await p.waitForSelector('.src');
+      await p.getByRole('button',{name:'Load fictional sample'}).click();await p.waitForSelector('.src-list li');
+      const li=p.locator('.src-list > li').filter({hasText:/Tarrytown Boiler & Furnace Co/});
+      await li.getByRole('button',{name:'Draft letter'}).click();await li.getByRole('button',{name:/^Approve as /}).click();await li.getByRole('button',{name:'Mark mailed'}).click();
+      await li.getByRole('button',{name:'Record a reply'}).click();
+      const g=li.getByRole('group',{name:/^Reply from /});
+      await g.getByLabel('What they said').fill('Got your letter. My wife handles the business side now, talk to her.');await g.getByRole('button',{name:'Sort reply'}).click();
+      await g.getByLabel(/it does not ask us to stop writing/).check();
+      await p.evaluate(()=>window.__hold());
+      await g.getByRole('button',{name:'Ask the local model'}).click();
+      await g.getByLabel('What they said').fill('Please stop.');await g.getByRole('button',{name:'Sort reply'}).click();
+      assert.equal(await g.getByRole('combobox',{name:/^Kind of reply/}).inputValue(),'Remove me');
+      await p.evaluate(()=>window.__release());await p.waitForTimeout(3000);
+      assert.equal(await g.getByRole('combobox',{name:/^Kind of reply/}).inputValue(),'Remove me','the earlier request never changes a stop');
+      assert.deepEqual(posts,[],'the earlier request was never submitted');
+      assert.equal(await g.locator('.src-model').count(),0);
+      // A failing research computer: one first ask, then one retry path, three assignments in all, each with its own ID.
+      reject=true;
+      await g.getByLabel('What they said').fill('Got your note. My brother runs things these days.');await g.getByRole('button',{name:'Sort reply'}).click();
+      await g.getByLabel(/it does not ask us to stop writing/).check();
+      await g.getByRole('button',{name:'Ask the local model'}).click();
+      for(let i=0;i<2;i++){await g.getByRole('button',{name:'Try again'}).click();await p.waitForTimeout(300);}
+      await g.getByText('Choose what it is yourself.').waitFor();
+      assert.equal(await g.getByRole('button',{name:'Ask the local model'}).count(),0,'the first button does not come back');
+      assert.equal(await g.getByRole('button',{name:'Try again'}).count(),0);
+      assert.equal(posts.length,3);assert.equal(new Set(posts).size,3,'three different assignment IDs');
+      assert.ok(/-1$/.test(posts[1])&&/-2$/.test(posts[2])&&!/-\d$/.test(posts[0]),posts.join(' '));
+      await ctx.close();
+    }
     // What reached the research computer: each reply and its date, nothing else.
     const files=[];const walk=d=>{for(const f of fs.readdirSync(d,{withFileTypes:true})){const x=path.join(d,f.name);if(f.isDirectory())walk(x);else if(f.name.endsWith('.json'))files.push(x);}};walk(home);
     const jobs=files.map(f=>{try{return JSON.parse(fs.readFileSync(f,'utf8'));}catch{return null;}}).filter(j=>j?.packet?.playbook==='local-reply-v1');

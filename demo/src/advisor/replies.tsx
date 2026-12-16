@@ -1,5 +1,5 @@
 // Record an owner's reply, see how it was sorted and the words it went by, and save the next step.
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {sortReply,followUpDate,replyClasses,replyChannels,nextStep,type ReplyClass,type ReplyChannel,type Sorted} from '../../lib/replies';
 import type {ProspectStatus,ReplyRecord} from '../../lib/sourcing';
 import {Button,Field} from '../design/ui';
@@ -32,26 +32,36 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
   const [asked,setAsked]=useState<ReplyPacket|null>(null),[reading,setReading]=useState<ModelReading|null>(null),[askErr,setAskErr]=useState('');
   // The person's check that the reply is not a request to stop, and which try this is: each try is a new assignment
   // with a fresh checkpoint on the research computer, never a resubmission of a failed one.
-  const [notStop,setNotStop]=useState(false),[attempt,setAttempt]=useState(0);
+  // `used` counts assignments already submitted for this reply (each try has its own ID); `rev` counts edits, so a
+  // request or answer that belongs to an earlier version of the reply is thrown away (re-review of #110).
+  const [notStop,setNotStop]=useState(false),[used,setUsed]=useState(0);
+  const rev=useRef(0);
   const {jobs}=useJobs(rt.backend,asked?[asked.id]:[]),job=asked?jobs[asked.id]:undefined;
   useEffect(()=>{
     if(!asked||!job||reading)return;
+    // Never let a model answer replace a stop request, or answer a reply that no longer needs it.
+    if(!sorted||!needsModel(sorted))return;
     if(job.status==='succeeded'){try{const r=readReplyResult(job.result,asked);setReading(r);setKind(r.kind);if(r.followUpOn)setFollow(r.followUpOn);}catch(e){setAskErr((e as Error).message);}}
     else if(job.status==='failed'||job.status==='cancelled')setAskErr(job.error||'The research computer could not sort this reply.');
-  },[asked,job,reading]);
-  async function ask(n=0){
+  },[asked,job,reading,sorted]);
+  async function ask(){
+    const mine=rev.current,n=used;
+    if(n>=MAX_ASKS)return;
     setAskErr('');
     try{
       if(!notStop)throw Error('Read the reply first and confirm it does not ask us to stop writing.');
       if(!rt.backend)throw Error('Connect a research computer in Accounts and cloud first.');
       if(computer.state==='unreachable'||computer.state==='not-connected')throw Error(computer.detail);
       if(computer.version&&!supportsReplies(computer.version))throw Error(`Update the worker on your Mac first: ${workerUpdateCommand}`);
-      const p=await replyPacket(text,on,n);setAttempt(n);setReading(null);setAsked(p);await rt.backend.submit('reply',p);
-    }catch(e){setAsked(null);setAskErr((e as Error).message);}
+      const p=await replyPacket(text,on,n);
+      if(rev.current!==mine)return; // The reply changed while its fingerprint was being made: this request is void.
+      setUsed(n+1);setReading(null);setAsked(p);
+      await rt.backend.submit('reply',p);
+    }catch(e){if(rev.current!==mine)return;setAsked(null);setAskErr((e as Error).message);}
   }
-  function sort(){const r=sortReply(text,on);setSorted(r);setKind(r.kind);setFollow(r.followUpOn||followUpDate(text,on).on);}
+  function sort(){rev.current++;const r=sortReply(text,on);setSorted(r);setKind(r.kind);setFollow(r.followUpOn||followUpDate(text,on).on);setAsked(null);setReading(null);setAskErr('');setUsed(0);}
   // Changing what they said means sorting again, and asking the model again.
-  const edit=(f:()=>void)=>{f();setSorted(null);setAsked(null);setReading(null);setAskErr('');setNotStop(false);setAttempt(0);};
+  const edit=(f:()=>void)=>{rev.current++;f();setSorted(null);setAsked(null);setReading(null);setAskErr('');setNotStop(false);setUsed(0);};
   const byModel=!!reading&&kind===reading.kind,byRules=!byModel&&!!sorted&&kind===sorted.kind;
   const asking=!!asked&&!reading&&!askErr;
   const action=saveAs(kind,follow);
@@ -73,13 +83,13 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
       {sorted.also.includes('Remove me')&&sorted.kind!=='Remove me'&&<p className="src-mixed" role="alert">It may also be asking not to be contacted. Read it again: if it is, choose “Remove me”.</p>}
       {sorted.also.filter(k=>k!=='Remove me').length>0&&<p className="src-mixed">It also reads as {joinAnd(sorted.also.filter(k=>k!=='Remove me').map(k=>k.toLowerCase()))}. Read it again before saving.</p>}
       {needsModel(sorted)&&<div className="src-model" aria-live="polite">
-        {!asked&&!reading&&<><p>The local model on your research computer can read it. It sees only this reply and its date, and quotes the words it goes by. You still choose.</p>
+        {!asked&&!reading&&used===0&&<><p>The local model on your research computer can read it. It sees only this reply and its date, and quotes the words it goes by. You still choose.</p>
           {/* A person reads the reply first: the model is never asked about a request to stop (review of #110). */}
           <label className="src-check"><input type="checkbox" checked={notStop} disabled={busy} onChange={e=>setNotStop(e.target.checked)}/> I read it, and it does not ask us to stop writing. If it does, choose “Remove me” instead.</label>
           <Button disabled={busy||!notStop} onClick={()=>void ask()}>Ask the local model</Button></>}
         {asking&&<p role="status">{job?.status==='running'?`Reading the reply on ${computer.name||'your research computer'}…`:computer.state==='offline'?'Waiting for your research computer to come online…':'Waiting for your research computer…'}</p>}
         {reading&&<p role="status"><strong>The local model reads it as: {reading.kind}.</strong>{reading.quote?<> It says “{reading.quote}”</>:''} {reading.reason}{reading.model?` (${reading.model}, on your computer)`:''}</p>}
-        {askErr&&<p className="src-mixed" role="alert">{askErr} {attempt+1<MAX_ASKS?<Button tone="quiet" disabled={busy} onClick={()=>void ask(attempt+1)}>Try again</Button>:'Choose what it is yourself.'}</p>}
+        {askErr&&<p className="src-mixed" role="alert">{askErr} {used===0?'':used<MAX_ASKS?<Button tone="quiet" disabled={busy} onClick={()=>void ask()}>Try again</Button>:'Choose what it is yourself.'}</p>}
       </div>}
       <Field label="Kind of reply" hint={byModel?'Suggested by the local model. Change it if you read it differently.':byRules?'Sorted by its words. Change it if you read it differently.':'Chosen by you.'}><select value={kind} disabled={busy} onChange={e=>setKind(e.target.value as ReplyClass)}>{replyClasses.map(k=><option key={k}>{k}</option>)}</select></Field>
       <p className="src-next">{nextStep[kind]}</p>
