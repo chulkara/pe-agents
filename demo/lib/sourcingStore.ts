@@ -1,7 +1,10 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {transitionDecision,type Decision,type ProspectStatus,type SourcingDecisions} from './sourcing.ts';
+import {transitionDecision,type Decision,type ProspectStatus,type ReplyRecord,type SourcingDecisions} from './sourcing.ts';
 
-export type SourcingDecisionInput={status:ProspectStatus;letter?:string;note?:string};
+export type SourcingDecisionInput={status:ProspectStatus;letter?:string;note?:string;reply?:ReplyRecord;followUpOn?:string};
+/** Statuses the first database version (Nov 27) knows. Replies and follow-ups need the Dec 16 update. */
+const firstVersion=new Set<ProspectStatus>(['New','Letter drafted','Letter approved','Mailed','Replied','Not interested','Do not contact']);
+export const followUpUpdate='20261216090000_kalling_sourcing_replies';
 export type SourcingDecisionStore={
   mode:'local'|'cloud';
   list():Promise<SourcingDecisions>;
@@ -13,15 +16,17 @@ export function localSourcingStore(actor:string):SourcingDecisionStore{
   return {
     mode:'local',
     async list(){return structuredClone(state);},
-    async decide(licenseNo,{status,letter,note}){
+    async decide(licenseNo,{status,letter,note,reply,followUpOn}){
       const license=licenseNo.replace(/\s+/g,' ').trim().toUpperCase();
       if(!license||[...license].length>40)throw Error('Enter a license number between 1 and 40 characters.');
       if(note!==undefined&&[...note].length>400)throw Error('Keep the note to 400 characters or fewer.');
       state=transitionDecision(state,license,{
         status,updatedBy:actor,
-        ...(status==='Letter approved'?{approvedBy:actor}:{}),
+        ...(status==='Letter approved'||status==='Follow-up approved'?{approvedBy:actor}:{}),
         ...(letter!==undefined?{letter}:{}),
         ...(note!==undefined?{note}:{}),
+        ...(reply?{reply}:{}),
+        ...(followUpOn?{followUpOn}:{}),
       });
       return {...state.decisions[license]};
     },
@@ -38,6 +43,8 @@ type DecisionRow={
   note:string|null;
   updated_by:string;
   updated_at:string;
+  reply_text?:string|null;reply_channel?:ReplyRecord['channel']|null;reply_on?:string|null;reply_kind?:ReplyRecord['kind']|null;reply_evidence?:string|null;reply_by?:ReplyRecord['by']|null;
+  follow_up_on?:string|null;letters?:number|null;
 };
 
 function decisionFromRow(row:DecisionRow):Decision{
@@ -50,6 +57,9 @@ function decisionFromRow(row:DecisionRow):Decision{
     note:row.note??undefined,
     updatedBy:row.updated_by,
     updatedAt:row.updated_at,
+    ...(row.reply_text&&row.reply_channel&&row.reply_on&&row.reply_kind&&row.reply_by?{reply:{text:row.reply_text,channel:row.reply_channel,receivedOn:row.reply_on,kind:row.reply_kind,evidence:row.reply_evidence||'',by:row.reply_by}}:{}),
+    ...(row.follow_up_on?{followUpOn:row.follow_up_on}:{}),
+    ...(row.letters?{letters:row.letters}:{}),
   };
 }
 
@@ -66,13 +76,18 @@ export function cloudSourcingStore(client:SupabaseClient):SourcingDecisionStore{
         doNotContact:rows.filter(row=>row.status==='Do not contact').map(row=>row.license_no),
       };
     },
-    async decide(licenseNo,{status,letter,note}){
-      const {data,error}=await client.rpc('kalling_sourcing_decide',{
-        p_license:licenseNo,
-        p_status:status,
-        p_letter:letter??null,
-        p_note:note??null,
+    async decide(licenseNo,{status,letter,note,reply,followUpOn}){
+      // The Dec 16 function handles every step. Before Karan applies that update, the first function still
+      // saves the steps it knows; replies and follow-ups say what is missing instead of failing quietly.
+      let {data,error}=await client.rpc('kalling_sourcing_step',{
+        p_license:licenseNo,p_status:status,p_letter:letter??null,p_note:note??null,
+        p_reply:reply?{text:reply.text,channel:reply.channel,received_on:reply.receivedOn,kind:reply.kind,evidence:reply.evidence,by:reply.by}:null,
+        p_follow_up:followUpOn??null,
       });
+      if(error?.code==='PGRST202'){
+        if(!firstVersion.has(status)||reply||followUpOn)throw Error(`Replies and follow-ups need the database update ${followUpUpdate}. Until Karan applies it, save the reply as a note.`);
+        ({data,error}=await client.rpc('kalling_sourcing_decide',{p_license:licenseNo,p_status:status,p_letter:letter??null,p_note:note??null}));
+      }
       if(error)throw Error(error.code==='PGRST202'?'Saved sourcing decisions are not available yet.':error.message);
       if(!data||data.status!==status)throw Error('Could not confirm the sourcing decision. Reload the list and try again.');
       return decisionFromRow(data);

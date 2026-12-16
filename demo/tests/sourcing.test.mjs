@@ -81,3 +81,12 @@ test('decisions only move forward, so nothing can undo a mailed letter or an opt
   s=setDecision(s,nb,{status:'Do not contact'});
   for(const st of ['New','Letter drafted','Letter approved','Mailed','Replied','Not interested','Do not contact'])assert.throws(()=>setDecision(s,nb,{status:st,letter,approvedBy:'Karan'}),/asked not to be contacted/,st);
 });
+
+test('an owner already being written to stays on the list after the license lapses, marked as expired',()=>{
+  let s=load();const p=rankProspects(s,today).find(x=>x.renewalDue),no=p.record.licenseNo;
+  s=setDecision(s,no,{status:'Letter approved',letter:draftLetter(p,{name:'Karan',firm:'Kalling'}),approvedBy:'Karan'});
+  s=setDecision(s,no,{status:'Mailed'});
+  const later='2027-06-01',again=rankProspects(s,later).find(x=>x.record.licenseNo===no);
+  assert.ok(again,'still listed');assert.match(again.reason,/license expired /);
+  assert.ok(!rankProspects(s,later).some(x=>x.record.licenseNo!==no&&x.record.expires&&x.record.expires<later),'lapsed owners with no letter are left out');
+});

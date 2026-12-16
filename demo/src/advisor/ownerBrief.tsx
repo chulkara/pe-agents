@@ -36,7 +36,7 @@ export function OwnerBriefView({brief}:{brief:OwnerBrief}){
         <section><h4>Questions for the first call</h4><ol>{b.questions.map(q=><li key={q}>{q}</li>)}</ol></section>
       </div>
       <section className="src-brief-sources"><h4>Sources</h4>
-        <ol>{b.sources.map(s=><li key={s.n} value={s.n}><span>{s.kind}: {s.url?<a href={s.url} target="_blank" rel="noreferrer">{s.label}</a>:s.label}{s.ref&&s.ref!==s.url?`, ${s.ref}`:''}{s.date?`, dated ${s.date}`:''}.</span>{s.quote&&<q>{s.quote}</q>}</li>)}</ol>
+        <ol>{b.sources.map(s=><li key={s.n} value={s.n}><span>{s.kind}: {s.url?<a href={s.url} target="_blank" rel="noreferrer">{s.label}</a>:s.label}{s.ref&&s.ref!==s.url?`, ${s.ref}`:''}{s.date?`, dated ${s.date}`:''}.</span>{s.quote&&<span className="src-quote">“{s.quote}”</span>}</li>)}</ol>
         {b.matching.length>0&&<p className="src-brief-match">{b.matching.join(' ')}</p>}
       </section>
     </div>
