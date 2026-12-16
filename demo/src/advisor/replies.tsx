@@ -35,7 +35,7 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
   // `used` counts assignments already submitted for this reply (each try has its own ID); `rev` counts edits, so a
   // request or answer that belongs to an earlier version of the reply is thrown away (re-review of #110).
   const [notStop,setNotStop]=useState(false),[used,setUsed]=useState(0);
-  const rev=useRef(0);
+  const rev=useRef(0),usedRef=useRef(0),inFlight=useRef(false),[preparing,setPreparing]=useState(false);
   const {jobs}=useJobs(rt.backend,asked?[asked.id]:[]),job=asked?jobs[asked.id]:undefined;
   useEffect(()=>{
     if(!asked||!job||reading)return;
@@ -45,25 +45,35 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
     else if(job.status==='failed'||job.status==='cancelled')setAskErr(job.error||'The research computer could not sort this reply.');
   },[asked,job,reading,sorted]);
   async function ask(){
-    const mine=rev.current,n=used;
-    if(n>=MAX_ASKS)return;
+    // One request at a time, and its attempt is taken before anything waits, so two quick clicks never share an ID.
+    if(inFlight.current||usedRef.current>=MAX_ASKS)return;
+    const mine=rev.current;
     setAskErr('');
     try{
       if(!notStop)throw Error('Read the reply first and confirm it does not ask us to stop writing.');
       if(!rt.backend)throw Error('Connect a research computer in Accounts and cloud first.');
       if(computer.state==='unreachable'||computer.state==='not-connected')throw Error(computer.detail);
       if(computer.version&&!supportsReplies(computer.version))throw Error(`Update the worker on your Mac first: ${workerUpdateCommand}`);
+    }catch(e){setAskErr((e as Error).message);return;}
+    const n=usedRef.current;usedRef.current=n+1;setUsed(n+1);inFlight.current=true;setPreparing(true);
+    try{
       const p=await replyPacket(text,on,n);
-      if(rev.current!==mine)return; // The reply changed while its fingerprint was being made: this request is void.
-      setUsed(n+1);setReading(null);setAsked(p);
+      if(rev.current!==mine)return; // The reply changed, or the advisor chose the kind, while it was prepared: void.
+      setReading(null);setAsked(p);
       await rt.backend.submit('reply',p);
     }catch(e){if(rev.current!==mine)return;setAsked(null);setAskErr((e as Error).message);}
+    finally{if(rev.current===mine){inFlight.current=false;setPreparing(false);}}
   }
-  function sort(){rev.current++;const r=sortReply(text,on);setSorted(r);setKind(r.kind);setFollow(r.followUpOn||followUpDate(text,on).on);setAsked(null);setReading(null);setAskErr('');setUsed(0);}
+  /** The advisor's own choice wins: any request still on its way is retired, and its answer is never applied. */
+  function choose(k:ReplyClass){
+    if(inFlight.current||(asked&&!reading)){rev.current++;inFlight.current=false;setPreparing(false);setAsked(null);}
+    setKind(k);
+  }
+  function sort(){rev.current++;inFlight.current=false;setPreparing(false);usedRef.current=0;const r=sortReply(text,on);setSorted(r);setKind(r.kind);setFollow(r.followUpOn||followUpDate(text,on).on);setAsked(null);setReading(null);setAskErr('');setUsed(0);}
   // Changing what they said means sorting again, and asking the model again.
-  const edit=(f:()=>void)=>{rev.current++;f();setSorted(null);setAsked(null);setReading(null);setAskErr('');setNotStop(false);setUsed(0);};
+  const edit=(f:()=>void)=>{rev.current++;inFlight.current=false;setPreparing(false);usedRef.current=0;f();setSorted(null);setAsked(null);setReading(null);setAskErr('');setNotStop(false);setUsed(0);};
   const byModel=!!reading&&kind===reading.kind,byRules=!byModel&&!!sorted&&kind===sorted.kind;
-  const asking=!!asked&&!reading&&!askErr;
+  const asking=(preparing||!!asked)&&!reading&&!askErr;
   const action=saveAs(kind,follow);
   const ready=!!action&&(kind!=='Not now'||(!!follow&&follow>=today));
   function save(){
@@ -86,12 +96,12 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
         {!asked&&!reading&&used===0&&<><p>The local model on your research computer can read it. It sees only this reply and its date, and quotes the words it goes by. You still choose.</p>
           {/* A person reads the reply first: the model is never asked about a request to stop (review of #110). */}
           <label className="src-check"><input type="checkbox" checked={notStop} disabled={busy} onChange={e=>setNotStop(e.target.checked)}/> I read it, and it does not ask us to stop writing. If it does, choose “Remove me” instead.</label>
-          <Button disabled={busy||!notStop} onClick={()=>void ask()}>Ask the local model</Button></>}
+          <Button disabled={busy||!notStop||preparing} onClick={()=>void ask()}>Ask the local model</Button></>}
         {asking&&<p role="status">{job?.status==='running'?`Reading the reply on ${computer.name||'your research computer'}…`:computer.state==='offline'?'Waiting for your research computer to come online…':'Waiting for your research computer…'}</p>}
         {reading&&<p role="status"><strong>The local model reads it as: {reading.kind}.</strong>{reading.quote?<> It says “{reading.quote}”</>:''} {reading.reason}{reading.model?` (${reading.model}, on your computer)`:''}</p>}
-        {askErr&&<p className="src-mixed" role="alert">{askErr} {used===0?'':used<MAX_ASKS?<Button tone="quiet" disabled={busy} onClick={()=>void ask()}>Try again</Button>:'Choose what it is yourself.'}</p>}
+        {askErr&&<p className="src-mixed" role="alert">{askErr} {used===0?'':used<MAX_ASKS?<Button tone="quiet" disabled={busy||preparing} onClick={()=>void ask()}>Try again</Button>:'Choose what it is yourself.'}</p>}
       </div>}
-      <Field label="Kind of reply" hint={byModel?'Suggested by the local model. Change it if you read it differently.':byRules?'Sorted by its words. Change it if you read it differently.':'Chosen by you.'}><select value={kind} disabled={busy} onChange={e=>setKind(e.target.value as ReplyClass)}>{replyClasses.map(k=><option key={k}>{k}</option>)}</select></Field>
+      <Field label="Kind of reply" hint={byModel?'Suggested by the local model. Change it if you read it differently.':byRules?'Sorted by its words. Change it if you read it differently.':'Chosen by you.'}><select value={kind} disabled={busy} onChange={e=>choose(e.target.value as ReplyClass)}>{replyClasses.map(k=><option key={k}>{k}</option>)}</select></Field>
       <p className="src-next">{nextStep[kind]}</p>
       {kind==='Not now'&&<Field label="Write again on" hint="From their own words when they gave a time; otherwise six months from the reply."><input type="date" value={follow} min={today} disabled={busy} onChange={e=>setFollow(e.target.value)}/></Field>}
       <div className="adv-buttons">

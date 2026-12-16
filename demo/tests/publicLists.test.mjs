@@ -97,3 +97,14 @@ test('re-review of #112: the hosted app shows the database\'s hold for every rec
   assert.equal(await cloudSourcingStore({async rpc(){return {data:null,error:{code:'PGRST202',message:'Missing'}};}}).clearance(),'missing');
   assert.deepEqual((await cloudSourcingStore({async rpc(n){assert.equal(n,'kalling_outreach_clearance');return {data:{covers:['Letter','Email'],cleared_on:'2027-01-15',attorney:'F'},error:null};}}).clearance()).covers,['Letter','Email']);
 });
+
+test('third review of #112: a mixed list clustered in one town and ZIP still ranks quickly',async()=>{
+  const read=async(kind,text)=>({kind,file:'f.csv',result:await filterRows(stream(text,65536),lineFilter[kind])});
+  const filing=i=>ny(i,'Fictional Heating '+i+' Corp','Fictional Ceo '+i);
+  const lic=i=>`${2000000+i}-DCA,Business,02/28/2028,Active,05/01/2004,Home Improvement Contractor,"Fictional Cooling ${i} Inc",,${i},Example Avenue,Queens,NY,11101,5550100,Queens`;
+  const built=buildFromLists([await read('ny-filings',[nyHead,...Array.from({length:5000},(_,i)=>filing(i+1))].join('\n')),await read('nyc-licenses',[nycHead,...Array.from({length:500},(_,i)=>lic(i+1))].join('\n'))]);
+  const {importRecords,emptySourcing}=await import('../lib/sourcing.ts'),{rankWithSignals}=await import('../lib/prospects.ts');
+  const t=Date.now();const r=rankWithSignals({...importRecords(emptySourcing(),built.records,'x'),sources:built.sources},'2026-12-16');
+  assert.equal(r.prospects.length+r.hiddenBySize,5500);
+  assert.ok(Date.now()-t<3000,`ranking took ${Date.now()-t} ms`);
+});

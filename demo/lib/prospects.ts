@@ -106,7 +106,10 @@ export function rankWithSignals(s:SourcingState,today=new Date().toISOString().s
   }
   // Owners to check sit right after the first letters: a quick look decides whether to write at all.
   const order:Record<Tier,number>={'Contact first':0,'Check first':1,'Worth a letter':2,'Later':3};
-  out.sort((a,b)=>order[a.tier]-order[b.tier]||b.score-a.score||b.years-a.years||a.record.name.localeCompare(b.record.name));
+  // Within a tier, owners in range (or of unknown size) come before larger ones, whatever their scores (third review
+  // of #114); then the score decides.
+  const big=(p:RichProspect)=>p.range==='Likely over $5M'||p.range==='Likely over $8M'?1:0;
+  out.sort((a,b)=>order[a.tier]-order[b.tier]||big(a)-big(b)||b.score-a.score||b.years-a.years||a.record.name.localeCompare(b.record.name));
   return {prospects:out,hiddenBySize:hidden};
 }
 

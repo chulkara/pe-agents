@@ -12,9 +12,13 @@ const stop=/(^|[.!?]\s*)(please\s+)?stop(\s+(it|this|now|please))?\s*[.!]*\s*($|
 // Words that make a stop a delay: "don't send anything until January" asks for a later letter, not for none.
 const delay=/\b(until|till|'til|before|for now|for the time being|for a (while|bit|few months)|for (the next|another) \w+|this (year|month|season|summer|winter)|right now|at the moment|after (the )?\w+)\b/i;
 // Words that make a stop permanent whatever else the sentence says: "never write to me again, even after the holidays".
-const forever=/\b(never|again|any ?more|ever|remove|unsubscribe|off (your|the|this) (list|mailing list)|leave (me|us) alone|cease and desist)\b/i;
+// Words that always make a stop permanent, and the start of a stop that never ends ("after today", "from now on").
+const forever=/\b(never|ever|remove|unsubscribe|off (your|the|this) (list|mailing list)|leave (me|us) alone|cease and desist|from now on|after (today|tonight|this (letter|one|email|note|message|time))|starting (today|now))\b/i;
+// "Again" and "any more" are permanent too, unless the same clause gives an end date: "no more letters until January".
+const weakForever=/\b(again|any ?more)\b/i;
+const untilDate=/\b(until|till|'til|before)\b/i;
 // "Please do not unsubscribe me" asks to stay on the list.
-const negated=/\b(do not|don'?t|not|never|no need to)\s+(please\s+)?$/i;
+const negated=/\b(do not|don'?t|not|never|no need to)\s+(please\s+)?(ever\s+)?$/i;
 const stopAll=new RegExp(stop.source,'gi');
 /** Every request to stop in a reply, each judged in its own clause: delayed only when its own clause gives a delay and
  *  no word that makes it permanent. */
@@ -26,7 +30,9 @@ function stops(flat:string){
     const before=flat.slice(0,at),after=flat.slice(at+len);
     const from=Math.max(...[...before.matchAll(/[.!?;,]|\b(and|but)\b/gi)].map(x=>x.index!+x[0].length),0);
     const stopAt=after.search(/[.!?;,]|\b(and|but)\b/i),clause=flat.slice(from,at+len+(stopAt<0?after.length:stopAt));
-    out.push({at,len,delayed:delay.test(clause)&&!forever.test(clause)});
+    // A start that never ends is not a delay: "after today" opens a permanent stop.
+    const timed=delay.test(clause.replace(new RegExp(forever.source,'gi'),' '));
+    out.push({at,len,delayed:timed&&!forever.test(clause)&&(!weakForever.test(clause)||untilDate.test(clause))});
   }
   return out;
 }

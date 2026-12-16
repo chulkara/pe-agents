@@ -90,3 +90,15 @@ test('re-review of #113: an address keeps its underscore; a contact page with "h
   assert.deepEqual(publishedEmails(snapshot),[{email:'service_team@fictional-underscore-kalling-test.com',url:home+'hvac-contact'}]);
   assert.match(snapshot.pages[1].text,/Boiler repair and maintenance plans\./,'emphasis is still cleaned');
 });
+
+test('third review of #113: emphasis around an address is not part of it; an explicit contact page beats a service-area page',async()=>{
+  const home='https://www.fictional-emphasis-kalling-test.com/';
+  const md={[home]:{title:'Fictional Air',markdown:'Fictional Air, 1 Example Street, Edison, NJ 08817.\n\n[Areas we serve](/service-area) [Contact us](/hvac-contact) [Services](/services)'},
+    [home+'services']:{title:'Services',markdown:'Boiler repair.'},[home+'service-area']:{title:'Areas',markdown:'We serve Middlesex County.'},
+    [home+'hvac-contact']:{title:'Contact',markdown:'Email _service_team@fictional-emphasis-kalling-test.com_ or **office@fictional-emphasis-kalling-test.com** or plain_name@fictional-emphasis-kalling-test.com.'}};
+  assert.deepEqual(ownerLinks(md[home].markdown,home),[home+'services',home+'hvac-contact']);
+  assert.deepEqual(ownerLinks('[Areas we serve](/service-area) [Services](/services)',home),[home+'services',home+'service-area'],'a service-area page fills the slot when there is no contact page');
+  const r=async url=>({url,requestedUrl:url,title:md[url].title,markdown:md[url].markdown});
+  const {snapshot}=await readOwnerWebsite(home,{businessName:'Fictional Air',licenseNo:'L',by:'A',reader:r});
+  assert.deepEqual(publishedEmails(snapshot).map(e=>e.email),['service_team@fictional-emphasis-kalling-test.com','office@fictional-emphasis-kalling-test.com','plain_name@fictional-emphasis-kalling-test.com']);
+});
