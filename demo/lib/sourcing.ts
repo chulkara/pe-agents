@@ -19,6 +19,8 @@ export type Decision={status:ProspectStatus;letter?:string;approvedBy?:string;ap
   lastMailed?:string;
   /** How the next letter goes: on paper or as an email the advisor sends from their own email app. */
   channel?:Channel;emailTo?:string;
+  /** How the last letter actually went out. A withdrawn follow-up puts the channel and address back too. */
+  lastChannel?:Channel;lastEmailTo?:string;
   /** Letters mailed to this owner so far, first letter included. */
   letters?:number};
 export type SourcingState={source:string;importedAt:string;records:LicenseRecord[];decisions:Record<string,Decision>;doNotContact:string[];sources?:import('./prospectSources.ts').ProspectSources};
@@ -179,7 +181,15 @@ export function setDecision(s:SourcingState,licenseNo:string,next:Partial<Decisi
   if(!s.records.some(r=>r.licenseNo===licenseNo))throw Error('That owner is not in the current list.');
   return {...s,...transitionDecision(s,licenseNo,next)};
 }
-export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Partial<Decision>&{status:ProspectStatus},today=new Date().toISOString().slice(0,10)):SourcingDecisions{
+/** An email address someone asked not to be written to, under any record but this one. */
+export function optedOutEmail(s:SourcingDecisions,email:string|undefined,licenseNo:string){
+  const e=(email||'').toLowerCase();
+  return !!e&&Object.entries(s.decisions).some(([no,d])=>no!==licenseNo&&(d.status==='Do not contact'||s.doNotContact.includes(no))&&[d.emailTo,d.lastEmailTo].some(x=>(x||'').toLowerCase()===e));
+}
+export const OPTED_OUT_EMAIL='Someone at this email address asked not to be contacted. Kalling will not write to it.';
+/** What the approver saw: how the letter goes, and to which address. Approval fails if either changed meanwhile. */
+export type ApprovalView={channel:Channel;emailTo?:string};
+export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Partial<Decision>&{status:ProspectStatus;expect?:ApprovalView},today=new Date().toISOString().slice(0,10)):SourcingDecisions{
   const prev=s.decisions[licenseNo],from:ProspectStatus=s.doNotContact.includes(licenseNo)?'Do not contact':prev?.status||'New';
   if(!next_[from].includes(next.status))throw Error(from==='Do not contact'?'This owner asked not to be contacted.':next.status==='Mailed'?'Approve the letter before marking it mailed.':`This owner is already at "${from}". Decisions only move forward.`);
   if(next.letter!==undefined&&chars(String(next.letter))>4000)throw Error('Keep the letter under 4,000 characters.');
@@ -196,6 +206,10 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
     if(/--/.test(text))throw Error('Replace -- with - before approving.');
     if(/\[[^\]]{1,80}\]/.test(text))throw Error('Fill in the part in [brackets] before approving.');
     if(!text.includes(OPT_OUT))throw Error(`Keep Kalling's opt-out sentence word for word: "${OPT_OUT}"`);
+    const how=prev?.channel||'Letter';
+    if(next.expect&&(next.expect.channel!==how||(how==='Email'&&(next.expect.emailTo||'').toLowerCase()!==(prev?.emailTo||''))))
+      throw Error(`How this letter is sent changed while you were reading it. It now goes ${how==='Email'?'by email to '+(prev?.emailTo||'no address yet'):'as a printed letter'}. Check it and approve again.`);
+    if(how==='Email'&&optedOutEmail(s,prev?.emailTo,licenseNo))throw Error(OPTED_OUT_EMAIL);
     if(prev?.channel==='Email'){const problem=emailProblem(text,prev.emailTo);if(problem)throw Error(problem);}
     else if(/^Subject: /.test(text))throw Error('This draft is an email. Choose email as the way to send it, or turn it back into a letter.');
   }
@@ -214,13 +228,17 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
   }
   const followUpOn=next.followUpOn??(next.status==='Follow up later'?undefined:prev?.followUpOn);
   if(next.status==='Follow up later'&&(!followUpOn||!isDate(followUpOn)||followUpOn<today))throw Error('Choose a follow-up date, today or later.');
-  const d:Decision={...prev,...next,letter,
+  const {expect:_seen,...fields}=next;void _seen;
+  const d:Decision={...prev,...fields,letter,
     ...(reply?{reply:{...reply,text:clean(reply.text,2000),evidence:clean(reply.evidence,EVIDENCE_LIMIT)}}:{}),
     followUpOn:next.status==='Follow up later'||next.followUpOn?followUpOn:prev?.followUpOn,
     letters:next.status==='Mailed'?(prev?.letters||0)+1:prev?.letters,
     lastMailed:next.status==='Mailed'?letter:prev?.lastMailed,
+    ...(next.status==='Mailed'?{lastChannel:prev?.channel||'Letter',lastEmailTo:prev?.channel==='Email'?prev.emailTo:undefined}:{}),
+    ...(withdrawn?{channel:prev?.lastChannel==='Email'?'Email' as const:undefined,emailTo:prev?.lastEmailTo}:{}),
     approvedAt:next.status==='Letter approved'||next.status==='Follow-up approved'?now():prev?.approvedAt,
     mailedAt:next.status==='Mailed'?now():prev?.mailedAt,updatedAt:now()};
+  for(const k of ['channel','emailTo','lastEmailTo'] as const)if(d[k]===undefined)delete d[k];
   if(d.letter===undefined)delete d.letter;if(d.lastMailed===undefined)delete d.lastMailed;if(d.followUpOn===undefined)delete d.followUpOn;if(d.letters===undefined)delete d.letters;
   const dnc=next.status==='Do not contact'&&!s.doNotContact.includes(licenseNo)?[...s.doNotContact,licenseNo]:s.doNotContact;
   return {decisions:{...s.decisions,[licenseNo]:d},doNotContact:dnc};
@@ -234,6 +252,7 @@ export function setChannel(s:SourcingDecisions,licenseNo:string,{channel,emailTo
   if(channel!=='Letter'&&channel!=='Email')throw Error('Send it as a letter or an email.');
   const to=clean(emailTo,254).toLowerCase();
   if(channel==='Email'&&to&&!isEmailAddress(to))throw Error('Use an email address like owner@example.com.');
+  if(channel==='Email'&&optedOutEmail(s,to||prev?.emailTo,licenseNo))throw Error(OPTED_OUT_EMAIL);
   const d:Decision={...(prev||{status:'New'}),channel,updatedAt:now()};
   if(channel==='Letter'){delete d.channel;delete d.emailTo;}else if(to)d.emailTo=to;
   return {...s,decisions:{...s.decisions,[licenseNo]:d}};
