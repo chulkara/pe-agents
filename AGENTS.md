@@ -4,7 +4,8 @@ Read this file before every task. It applies to Claude Code, Codex, and any othe
 Karan (chulkara) owns the product and approves every merge. You build; he decides.
 
 ## What Kalling is
-An AI-native brokerage for $1M to $5M HVAC companies in New Jersey and New York. Agents do the
+An AI-native brokerage for $1M to $5M HVAC companies in New Jersey and New York (up to $8M in revenue when an
+owner wants Kalling to run the sale; letters aim at $1M to $5M). Agents do the
 grunt work, people confirm. "The Apple of business brokerage": frictionless for owners who are not
 technical, without compromising security, legality or diligence. The app lives in `demo/`.
 The product record (strategy, ideas by priority, shipped updates) is the Google Doc

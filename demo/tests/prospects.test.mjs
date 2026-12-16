@@ -79,6 +79,12 @@ test('size: technicians or trucks times a named, sourced input; outside $1M to $
   const s=state(),{prospects,hiddenBySize}=rankWithSignals(s,today),all=rankWithSignals(s,today,{size:'all'}).prospects;
   assert.equal(hiddenBySize,2);assert.equal(all.length,prospects.length+2);
   assert.ok(!prospects.some(p=>/Mechanical Services|Rasmussen Heating|Szabo Heating/.test(p.business)&&p.range!=='In range'&&p.range!=='Size unknown'));
+  // Up to $8M when an owner wants Kalling to run the sale (Karan, Dec 16): shown on request, never first.
+  assert.equal(sizeRange(sizeBand([f(60)])),'Likely over $8M');
+  const stretch=rankWithSignals(s,today,{size:'stretch'});
+  assert.equal(stretch.hiddenBySize,1);
+  const big=stretch.prospects.filter(p=>p.range==='Likely over $5M');
+  assert.ok(big.length>=1);for(const p of big)assert.equal(p.tier,'Later');
 });
 
 test('ranking: every signal is sourced; a revoked filing means check first; a family successor costs points',()=>{
@@ -152,7 +158,7 @@ test('review of #108: no link on an address alone or inside a longer house numbe
   assert.equal(linkSources({...r,business:'Fictional Heating LLC'},src({websites:[page('Fictional Heating LLC, Edison NJ.')],reviews:[{businessName:'Fictional Heating LLC',zip:'08817',listing:'Maps',url:'https://maps.example/x',retrievedAt:'2026-12-01',count:3,rating:5,lastReview:'2026-11-01',excerpts:[]}]})).reviews.basis,'Same business name and town');
   const facts=readWebsite(page('We have 1,003 technicians.\nOur fleet\nof 12 vans covers Edison.'));
   assert.deepEqual(facts.filter(f=>f.key!=='service').map(f=>[f.key,f.num]),[['technicians',1003],['trucks',12]]);
-  assert.equal(sizeRange(sizeBand(facts)),'Likely over $5M','1,003 technicians is large, not small');
+  assert.equal(sizeRange(sizeBand(facts)),'Likely over $8M','1,003 technicians is large, not small');
   for(const f of facts)assert.ok(page('We have 1,003 technicians.\nOur fleet\nof 12 vans covers Edison.').pages[0].text.includes(f.quote),'the quote is the page\'s own text, line break included');
   assert.equal(readWebsite(page('Our 2.5 technicians.')).filter(f=>f.key==='technicians').length,0,'a decimal is not a count');
 });

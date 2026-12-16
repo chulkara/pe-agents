@@ -30,7 +30,8 @@ export function ownerBrief(p:RichProspect,buyers:Buyer[],today=new Date().toISOS
 
   const whyNow=p.signals.filter(s=>s.tone==='toward').map(s=>({text:s.text,src:[cite(s.source)]}));
   const watch=p.signals.filter(s=>s.tone==='against'||s.tone==='check'||(s.tone==='info'&&['owner-named','hiring','report','shared'].includes(s.key))).map(s=>({text:s.text,src:[cite(s.source)]}));
-  if(p.range==='Likely under $1M'||p.range==='Likely over $5M')watch.push({text:`${p.range} in revenue, outside Kalling's $1M to $5M range`,src:p.size?[cite(p.size.source)]:[]});
+  if(p.range==='Likely under $1M'||p.range==='Likely over $8M')watch.push({text:`${p.range} in revenue, outside the $1M to $8M Kalling takes on`,src:p.size?[cite(p.size.source)]:[]});
+  if(p.range==='Likely over $5M')watch.push({text:`Likely over $5M in revenue${p.size?` (about ${usd(p.size.low)} to ${usd(p.size.high)})`:''}: above Kalling's usual $1M to $5M. Kalling takes on up to $8M when the owner wants it to run the sale, so confirm the size on the first call.`,src:p.size?[cite(p.size.source)]:[]});
 
   const out:OwnerBrief['facts']=[];const add=(label:string,value:string,src:number[])=>{if(value)out.push({label,value,src});};
   add('Owner',r.name,[p.ownerFromFiling&&filingN?filingN:licN]);
