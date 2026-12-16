@@ -14,7 +14,7 @@ import {regions,type Region} from '../../lib/brokerage';
 import {Button,PillLink,StatusPill,Panel,EmptyState,Field} from '../design/ui';
 import {emailParts,mailto,subjectFor,toEmail,toLetter,type Channel,type EmailKind} from '../../lib/emails';
 import {buildFromLists,detectList,filterRows,lineFilter,listNames,reportLine,type ListKind,type ListReport} from '../../lib/publicLists';
-import {outreachBlock,type ListOrigin} from '../../lib/outreach';
+import {outreachBlock,type ListOrigin,type OutreachClearance} from '../../lib/outreach';
 
 const tone=(t:Tier)=>t==='Contact first'?'green':t==='Worth a letter'?'peri':t==='Check first'?'warn':'plain';
 // Kalling's postal address goes on every email. It is the firm's own address, kept in this browser for convenience.
@@ -29,9 +29,16 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
   const [s,setS]=useState<SourcingState>(emptySourcing),[region,setRegion]=useState<Region|''>(''),[size,setSize]=useState<'target'|'all'>('target'),[shown,setShown]=useState(10);
   const [brief,setBrief]=useState('');const buyers=useAdvisor().d?.buyers||[];
   const [open,setOpen]=useState(''),[mode,setMode]=useState<'first'|'follow'>('first'),[replying,setReplying]=useState(''),[draft,setDraft]=useState(''),[contact,setContact]=useState(''),[postal,setPostal]=useState(readPostal),[channel,setChannelState]=useState<Channel>('Letter'),[emailTo,setEmailTo]=useState(''),[kind,setKind]=useState<EmailKind>('first'),[err,setErr]=useState(''),[msg,setMsg]=useState('');
+  // The hosted database's clearance ('missing' before that update). Until it loads, nothing is approved.
+  const [dbClearance,setDbClearance]=useState<OutreachClearance|null|'missing'|'loading'>('loading');
   const [origin,setOrigin]=useState<ListOrigin>('sample'),[reports,setReports]=useState<ListReport[]>([]),[reading,setReading]=useState('');
   const [loadState,setLoadState]=useState<'loading'|'ready'|'failed'>('loading'),[loadAttempt,setLoadAttempt]=useState(0),[busy,setBusy]=useState(false);
   const today=new Date().toISOString().slice(0,10);
+  useEffect(()=>{let live=true;if(!store.clearance){setDbClearance('missing');return;}
+    void store.clearance().then(c=>{if(live)setDbClearance(c);}).catch(()=>{if(live)setDbClearance(null);});return ()=>{live=false;};},[store]);
+  /** Why approving or sending is held. Hosted: the database's clearance for every record; local: only real lists. */
+  const held=(ch:'Letter'|'Email'='Letter')=>dbClearance==='loading'?'Checking whether outreach is cleared…'
+    :hosted&&dbClearance!=='missing'?outreachBlock('hosted',ch,dbClearance):outreachBlock(origin,ch);
   const {prospects:ranked,hiddenBySize}=useMemo(()=>rankWithSignals(s,today,{region,size}),[s,today,region,size]),sum=sourcingSummary(s,ranked);
   const due=ranked.filter(p=>followUpDue(p.decision,today)?.due).length;
 
@@ -148,7 +155,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     const {licenseNo,name}=p.record;
     setBusy(true);setErr('');setMsg('');
     try{
-      const hold=['Letter approved','Follow-up approved','Mailed'].includes(status)?outreachBlock(origin,status==='Mailed'?p.decision?.channel||'Letter':channel):null;
+      const hold=['Letter approved','Follow-up approved','Mailed'].includes(status)?held(status==='Mailed'?p.decision?.channel||'Letter':channel):null;
       if(hold)throw Error(hold);
       if(letter!==undefined)await keepEmailTo(p);
       // A follow-up is saved as a draft before it is approved, so its history shows both steps.
@@ -200,7 +207,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
   return <Panel title="Find owners likely to sell">
     <div className="src">
       <p className="adv-muted">{origin==='sample'?'The fictional sample ranks heating and cooling owners in New Jersey and New York. It starts from license records and state filings, then adds what each business\'s website and reviews say.':'These owners come from the public lists you loaded. Websites and reviews are not read for them yet.'} Every reason links to its source. A firm owner or admin approves each letter. Your team mails approved letters by hand.</p>
-      {origin==='public lists'&&outreachBlock(origin)&&<p className="src-hold" role="note">{outreachBlock(origin)}</p>}
+      {held()&&(origin==='public lists'||hosted)&&dbClearance!=='loading'&&<p className="src-hold" role="note">{held()}</p>}
       <p className="adv-muted">{hosted?'Decisions are saved for your firm. Owners marked do not contact stay off future lists.':'In this demo, decisions are kept until you leave this page or reload.'}</p>
       {err&&<p className="error-banner" role="alert">{err}</p>}{msg&&<p className="src-ok" role="status">{msg}</p>}
       {loadState==='loading'&&<p role="status">Loading sourcing decisions…</p>}
@@ -234,8 +241,8 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&(d.channel==='Email'&&d.emailTo&&d.letter?<>
               <PillLink arrow={false} href={mailto(d.emailTo,d.letter)} aria-disabled={busy||undefined}>Open in email app</PillLink>
               <Button disabled={busy} onClick={()=>void copy(p)}>Copy email</Button>
-              {canApprove&&<Button tone="primary" disabled={busy||!!outreachBlock(origin,'Email')} onClick={()=>void decide(p,'Mailed')}>Mark sent</Button>}</>
-              :<><Button disabled={busy} onClick={()=>void copy(p)}>Copy letter</Button>{canApprove&&<Button tone="primary" disabled={busy||!!outreachBlock(origin,'Letter')} onClick={()=>void decide(p,'Mailed')}>Mark mailed</Button>}</>)}
+              {canApprove&&<Button tone="primary" disabled={busy||!!held('Email')} onClick={()=>void decide(p,'Mailed')}>Mark sent</Button>}</>
+              :<><Button disabled={busy} onClick={()=>void copy(p)}>Copy letter</Button>{canApprove&&<Button tone="primary" disabled={busy||!!held('Letter')} onClick={()=>void decide(p,'Mailed')}>Mark mailed</Button>}</>)}
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&d.channel==='Email'&&d.emailTo&&<p className="adv-muted src-email-to">To {d.emailTo}. Kalling never sends it: you send it from your own email, as approved.</p>}
             {d&&['Mailed','Follow up later','Follow-up drafted','Follow-up approved'].includes(d.status)&&<Button tone={followUpDue(d,today)?.due||d.status.startsWith('Follow-up')?'plain':'primary'} disabled={busy} onClick={()=>{setReplying(no);setOpen('');}}>Record a reply</Button>}
             {(()=>{const k=followUpKind(d),f=followUpDue(d,today);const ready=d?.status==='Follow-up drafted'||(k&&(d?.status==='Replied'||f?.due));
@@ -252,7 +259,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
             {channel==='Email'&&emailParts(draft)&&<p className="adv-muted">Subject: {emailParts(draft)!.subject}</p>}
             <div className="src-mentions"><p>This draft mentions only:</p><ul>{letterDetails(p).mentions.map(m=><li key={m}>{m}</li>)}</ul></div>
             <div className="adv-buttons">
-              {canApprove&&<Button tone="primary" disabled={busy||!draft.trim()||!!outreachBlock(origin,channel)} onClick={()=>void decide(p,mode==='follow'?'Follow-up approved':'Letter approved',draft)}>{hosted?`Approve ${channel==='Email'?'email':'letter'}`:`Approve as ${actor}`}</Button>}
+              {canApprove&&<Button tone="primary" disabled={busy||!draft.trim()||!!held(channel)} onClick={()=>void decide(p,mode==='follow'?'Follow-up approved':'Letter approved',draft)}>{hosted?`Approve ${channel==='Email'?'email':'letter'}`:`Approve as ${actor}`}</Button>}
               <Button disabled={busy} onClick={()=>void decide(p,mode==='follow'?'Follow-up drafted':'Letter drafted',draft)}>Save draft</Button>
               <Button tone="quiet" disabled={busy} onClick={()=>setOpen('')}>Cancel</Button></div>
           </div>}

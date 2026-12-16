@@ -57,6 +57,16 @@ export function isoDate(s:string){
   m=t.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);if(m)return `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
   return '';
 }
+/** Rows of a CSV or tab-separated file. A line break inside a quoted field stays in its row. */
+export function csvRows(text:string){
+  const out:string[]=[];let cur='',quotes=0;
+  for(const piece of text.replace(/^\uFEFF/,'').split(/\r?\n/)){
+    cur=quotes%2?cur+'\n'+piece:piece;for(let i=0;i<piece.length;i++)if(piece.charCodeAt(i)===34)quotes++;
+    if(quotes%2===0){if(cur.trim())out.push(cur);cur='';quotes=0;}
+  }
+  if(cur.trim())out.push(cur);
+  return out;
+}
 export function splitLine(line:string,sep:string){
   if(sep==='\t')return line.split('\t');
   const out:string[]=[];let cur='',q=false;
@@ -71,7 +81,7 @@ const want:Record<string,RegExp>={
 /** Reads a licensee list (CSV or tab-separated) with any of the usual column names. Keeps master HVACR
  *  contractors when the file covers several professions. */
 export function parseLicenseList(text:string,limit=50000):{records:LicenseRecord[];skipped:number}{
-  const lines=text.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());if(lines.length<2)throw Error('The file needs a header row and at least one licensee.');
+  const lines=csvRows(text);if(lines.length<2)throw Error('The file needs a header row and at least one licensee.');
   const sep=lines[0].includes('\t')?'\t':',',head=splitLine(lines[0],sep).map(h=>clean(h,80));
   const col:Record<string,number>={};for(const [k,re] of Object.entries(want)){const i=head.findIndex(h=>re.test(h)&&!(k==='firstLicensed'&&/last|renew|expir/i.test(h)));if(i>=0)col[k]=i;}
   if(col.licenseNo===undefined)throw Error('Could not find a license number column.');

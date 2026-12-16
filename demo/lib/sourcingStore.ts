@@ -1,5 +1,6 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 import type {Channel} from './emails.ts';
+import {clearanceFromRow,type OutreachClearance} from './outreach.ts';
 import {setChannel,transitionDecision,type ApprovalView,type Decision,type ProspectStatus,type ReplyRecord,type SourcingDecisions} from './sourcing.ts';
 
 /** `expect`: for an approval, how the letter goes and to whom as the approver saw it. */
@@ -15,6 +16,8 @@ export type SourcingDecisionStore={
   decide(licenseNo:string,input:SourcingDecisionInput):Promise<Decision>;
   /** How the next letter goes, and to which email address. Only before it is approved. */
   channel(licenseNo:string,input:ChannelInput):Promise<Decision>;
+  /** Hosted only: the attorney's clearance the database holds outreach to, or 'missing' before that update. */
+  clearance?():Promise<OutreachClearance|null|'missing'>;
 };
 
 export function localSourcingStore(actor:string):SourcingDecisionStore{
@@ -117,6 +120,11 @@ export function cloudSourcingStore(client:SupabaseClient):SourcingDecisionStore{
       if(error)throw Error(error.code==='PGRST202'?'Saved sourcing decisions are not available yet.':error.message);
       if(!data||data.status!==status)throw Error('Could not confirm the sourcing decision. Reload the list and try again.');
       return decisionFromRow(data);
+    },
+    async clearance(){
+      const {data,error}=await client.rpc('kalling_outreach_clearance');
+      if(error){if(error.code==='PGRST202')return 'missing';throw Error(error.message);}
+      return clearanceFromRow(data);
     },
     async channel(licenseNo,{channel,emailTo}){
       const {data,error}=await client.rpc('kalling_sourcing_channel',{p_license:licenseNo,p_channel:channel,p_email:emailTo??null});

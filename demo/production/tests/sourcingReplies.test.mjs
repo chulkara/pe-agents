@@ -37,6 +37,8 @@ async function mailFirst(license) {
 
 before(async () => {
   s = await executionFixture();
+  // Outreach is cleared for these tests; the hold itself is tested in outreachHold.test.mjs.
+  await s.db.query("insert into kalling_private.outreach_clearance(covers,cleared_on,attorney) values (array['Letter','Email'],'2026-12-01','Fictional Counsel LLP')");
   analyst = await staff('analyst');
   admin = await staff('admin');
   cpa = await account('cpa');
