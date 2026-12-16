@@ -1,7 +1,7 @@
 // The owner dashboard (Dec 15), built for older owners on phones and computers alike.
 // Checks: one next step on Home; five pages in a plain menu (top on a computer, bottom on a phone);
 // every page fits without sideways scroll; nothing smaller than 15px; every button at least 48px tall;
-// the text size buttons enlarge everything, are remembered on this device, and still fit at the largest size.
+// the text size buttons enlarge everything and still fit at the largest size; the sample keeps nothing in the browser.
 const {chromium}=require('playwright');const assert=require('node:assert/strict');const H=require('./helpers.cjs');
 const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
 const pages=[['Home','home'],['Your business','business'],['Documents','documents'],['Buyers and offers','buyers'],['Messages','messages']];
@@ -69,11 +69,14 @@ async function walk(p,where){
       assert.equal(await p.locator('.pp-body').evaluate(e=>getComputedStyle(e).zoom),'1.3',where+': largest is 130%');
       const after=await p.locator('.pp-body h1').evaluate(e=>e.getBoundingClientRect().height);
       assert.ok(after>before*1.2,where+': the heading grows');
+      // The sample keeps nothing in the browser, so a reload starts at the standard size. (Owner path checks that a
+      // real owner's portal remembers it.)
       await p.reload();await p.waitForSelector('.pp-body[data-page]');
-      assert.equal(await p.locator('.pp-size button').nth(2).getAttribute('aria-pressed'),'true',where+': the size is remembered');
+      assert.equal(await p.locator('.pp-size button').nth(0).getAttribute('aria-pressed'),'true',where+': the sample forgets the size on reload');
+      assert.deepEqual(await p.evaluate(()=>[...Object.keys(localStorage),...Object.keys(sessionStorage)]),[],where+': the sample saved nothing');
+      await p.locator('.pp-size button').nth(2).click();
       await walk(p,where+'-largest');
       await p.locator('.pp-size button').nth(0).click();
-      assert.equal(await p.evaluate(()=>localStorage.getItem('kalling-portal-text-size-v1')),null,where+': standard size leaves nothing saved');
 
       // Home's next step takes you straight to the thing to do.
       await H.ownerPage(p,'Home');await p.locator('.oh-next .btn.primary').click();await p.waitForTimeout(700);

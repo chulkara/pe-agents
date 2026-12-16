@@ -36,7 +36,8 @@ export function usePortal(store:PortalStore,portalId:string){
   return {b,error,refresh};
 }
 
-export default function SellerPortal({store,portalId,preview=false,top,room,pros,helpers}:{store:PortalStore;portalId:string;preview?:boolean;top?:ReactNode;room?:DataRoomStore;pros?:ProfessionalStore;helpers?:HelperStore}){
+/** `sample` is the public sample: nothing it does is saved in the browser, and Start over resets it all. */
+export default function SellerPortal({store,portalId,preview=false,sample=false,top,room,pros,helpers}:{store:PortalStore;portalId:string;preview?:boolean;sample?:boolean;top?:ReactNode;room?:DataRoomStore;pros?:ProfessionalStore;helpers?:HelperStore}){
   const {b,error,refresh}=usePortal(store,portalId);
   // The transaction, not the stored stage, says what happened after an offer was chosen.
   const [txs,setTxs]=useState<Transaction[]>([]);
@@ -47,7 +48,9 @@ export default function SellerPortal({store,portalId,preview=false,top,room,pros
   // only Home, Documents and Messages have anything in them. Hooks stay above the loading return.
   const isGated=!!b?.portal.requestsHidden&&b?.side==='seller';
   const pages:PortalPage[]=isGated?['home','documents','messages']:['home','business','documents','buyers','messages'];
-  const [page,setPage]=usePortalPage(portalId,pages),[size,setSize]=useTextSize(),[pending,setPending]=useState('');
+  const [page,setPage]=usePortalPage(portalId,pages,!sample&&!preview),[size,setSize]=useTextSize(!sample),[pending,setPending]=useState('');
+  // An unsent message survives moving between pages; it clears when sent.
+  const [draft,setDraft]=useState('');
   useEffect(()=>{if(!pending)return;const t=requestAnimationFrame(()=>requestAnimationFrame(()=>{document.getElementById(pending)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setPending('');}));return()=>cancelAnimationFrame(t);},[pending,page]);
   if(!b)return <div className="portal-shell"><div className="portal-loading">{error?<p role="alert" className="error-banner">{error}</p>:<><Loader2 className="spin"/>Opening your portal…</>}</div></div>;
   const p=b.portal,prog=portalProgress(b),waiting=b.requests.filter(r=>['Open','In progress','Needs changes'].includes(r.status)),newMessages=unread(b);
@@ -64,7 +67,7 @@ export default function SellerPortal({store,portalId,preview=false,top,room,pros
     {top}
     {preview&&<p className="portal-preview" role="status"><Lock size={14}/>Preview of what {p.ownerName} sees. Actions are disabled here.</p>}
     <div className="pp-head"><p className="pp-business"><strong>{p.businessName}</strong><span>Private to you and {possessive(p.firmName)} team</span></p><TextSizeControl size={size} setSize={setSize}/></div>
-    <PortalMenu page={page} pages={pages} setPage={setPage} badges={badges} where="top"/>
+    <PortalMenu page={page} pages={pages} setPage={setPage} badges={badges} where={preview?'preview':'top'}/>
     {error&&<p role="alert" className="error-banner">{error}</p>}
     <div className="pp-body" style={{zoom:textSizes[size].zoom}} data-page={page}>
       {page==='home'&&<>
@@ -119,7 +122,7 @@ export default function SellerPortal({store,portalId,preview=false,top,room,pros
 
       {page==='messages'&&<>
         <h1 className="pp-title">{title}</h1>
-        <Messages b={b} store={store} readOnly={readOnly} refresh={refresh}/>
+        <Messages b={b} store={store} readOnly={readOnly} refresh={refresh} draft={draft} setDraft={setDraft}/>
       </>}
     </div>
     {!preview&&<PortalMenu page={page} pages={pages} setPage={setPage} badges={badges} where="bottom"/>}
@@ -183,8 +186,8 @@ function RequestCard({r,b,store,readOnly,refresh,open,setOpen}:{r:DocRequest;b:P
   </article>;
 }
 
-export function Messages({b,store,readOnly,refresh}:{b:PortalBundle;store:PortalStore;readOnly:boolean;refresh:()=>Promise<void>}){
-  const [text,setText]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');const thread=useRef<HTMLDivElement>(null);
+export function Messages({b,store,readOnly,refresh,draft,setDraft}:{b:PortalBundle;store:PortalStore;readOnly:boolean;refresh:()=>Promise<void>;draft?:string;setDraft?:(s:string)=>void}){
+  const [own,setOwn]=useState(''),text=draft??own,setText=setDraft??setOwn;const [busy,setBusy]=useState(false),[error,setError]=useState('');const thread=useRef<HTMLDivElement>(null);
   // Keep the newest message in view by scrolling the thread itself, never the page.
   const me=b.side;useEffect(()=>{const t=thread.current;if(t)t.scrollTop=t.scrollHeight;},[b.messages.length]);
   return <section id="portal-messages" className="portal-section portal-messages"><h2>Messages</h2>

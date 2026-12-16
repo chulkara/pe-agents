@@ -70,11 +70,25 @@ async function phoneCheck(page,where,{shot}={}){
 
     // 4. Countersigned: requests stay open. Only sections with something in them show.
     await H.countersign(adv);await owner.reload();await owner.waitForSelector('.oh-next');
+    // Review of #107: the advisor's preview of the owner's pages keeps a visible menu on a phone.
+    await adv.setViewportSize(PHONE);
+    await adv.locator('.portal-admin-tabs').getByRole('button',{name:/Owner’s view/}).click();
+    const pv=adv.locator('.portal-preview-frame'),pm=pv.locator('.pp-menu-preview');await pm.waitFor();
+    assert.equal(await pm.locator('.pp-tab').locator('visible=true').count(),5,'five pages in the preview menu at 390px');
+    await pm.getByRole('button',{name:/^Messages(,|$)/}).click();assert.equal(await pv.locator('.pp-body').getAttribute('data-page'),'messages');
+    await pm.getByRole('button',{name:/^Home(,|$)/}).click();assert.equal(await pv.locator('.pp-body').getAttribute('data-page'),'home','the way back to Home stays on screen');
+    assert.equal(await adv.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scroll in the preview');
+    assert.equal(await adv.evaluate(()=>Object.keys(sessionStorage).filter(k=>k.startsWith('kalling-portal-page')).length),0,'the preview remembers nothing');
+    await adv.setViewportSize({width:1440,height:900});
     assert.match(await home.innerText(),/Your next step[\s\S]*Send your profit and loss statements/);
     assert.match(await home.innerText(),/Buyers and offers\nNo buyers yet/,'Home says plainly that no buyer is interested yet');
     await H.ownerPage(owner,'Messages');
     assert.match(await owner.locator('#portal-messages .portal-contact').innerText(),/Or reach Karan directly: team@local\.demo/);
     await owner.reload();await owner.waitForSelector('#portal-messages');assert.equal(await owner.locator('.pp-body').getAttribute('data-page'),'messages','a reload keeps the page you were on');
+    await owner.locator('.pp-size button').nth(2).click();await owner.reload();await owner.waitForSelector('.pp-body[data-page]');
+    assert.equal(await owner.locator('.pp-size button').nth(2).getAttribute('aria-pressed'),'true','a real owner\'s text size is remembered on this device');
+    await owner.locator('.pp-size button').nth(0).click();
+    assert.equal(await owner.evaluate(()=>localStorage.getItem('kalling-portal-text-size-v1')),null,'standard size leaves nothing saved');
     // Dec 15: Home's one next step replaces the old Upload shortcut: it opens Documents at a request that takes files.
     await H.ownerPage(owner,'Home');
     await home.locator('.oh-next').getByRole('button',{name:'Upload it'}).click();await owner.waitForTimeout(400);

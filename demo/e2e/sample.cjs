@@ -19,10 +19,16 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
   await H.ownerPage(p,'Your business');await p.waitForSelector('#portal-sale-ready');
   assert.match(await p.innerText('#portal-sale-ready'),/master HVACR license is only in your name/);
   assert.match(await p.innerText('#portal-sale-ready'),/9 buyers in Kalling’s directory fit your business today, 4 of them strongly: 4 owner-operators, 3 HVAC companies and 2 search funds\./);
+  // Review of #107: the largest text and an unsent message, kept in memory only.
+  await p.locator('.pp-size button').nth(2).click();
   await H.ownerPage(p,'Messages');
+  await p.locator('#portal-messages textarea').fill('A draft I have not sent yet.');
+  await H.ownerPage(p,'Documents');await H.ownerPage(p,'Messages');
+  assert.equal(await p.locator('#portal-messages textarea').inputValue(),'A draft I have not sent yet.','an unsent message survives switching pages');
   const msgs=p.locator('#portal-messages');await msgs.locator('textarea').fill('Is the license really the biggest thing?');await msgs.getByRole('button',{name:'Send',exact:true}).click();
   await p.getByText('Is the license really the biggest thing?').waitFor();
-  assert.deepEqual(await p.evaluate(()=>Object.keys(localStorage)),[],'nothing saved in the browser');
+  assert.equal(await p.locator('#portal-messages textarea').inputValue(),'','sending clears the draft');
+  assert.deepEqual(await p.evaluate(()=>[...Object.keys(localStorage),...Object.keys(sessionStorage)]),[],'nothing saved in the browser, not even the page or text size');
   await H.ownerPage(p,'Documents');
   // The new design on the owner's phone: add-someone expanders are tappable pills with no browser triangle,
   // the buyer-fit link sits on one line with its sentence or wraps cleanly, and no black rules divide sections.
@@ -34,6 +40,10 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
   if(OUT)await p.screenshot({path:OUT+'/sample.png'});
   await p.getByRole('button',{name:'Start over'}).click();await p.waitForSelector('.pp-body');await H.ownerPage(p,'Messages');
   assert.equal(await p.getByText('Is the license really the biggest thing?').count(),0,'Start over resets');
+  assert.equal(await p.locator('.pp-size button').nth(0).getAttribute('aria-pressed'),'true','Start over resets the text size');
+  await p.getByRole('button',{name:'Start over'}).click();await p.waitForSelector('.pp-body[data-page]');
+  assert.equal(await p.locator('.pp-body').getAttribute('data-page'),'home','Start over opens on Home');
+  assert.deepEqual(await p.evaluate(()=>[...Object.keys(localStorage),...Object.keys(sessionStorage)]),[]);
   // The public pages an owner reads first, on a phone: plain words and footer links big enough to tap.
   const sp=await b.newPage({...devices['iPhone 13']});sp.on('pageerror',e=>errs.push(e.message));
   await sp.addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});
