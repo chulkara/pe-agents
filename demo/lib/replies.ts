@@ -11,8 +11,26 @@ export type Sorted={kind:ReplyClass;evidence:string;also:ReplyClass[];followUpOn
 const stop=/(^|[.!?]\s*)(please\s+)?stop(\s+(it|this|now|please))?\s*[.!]*\s*($|[.!?])|\b(remove (me|us|my name|our name|our address|my address)|take (me|us|my name|our name|our address) off|unsubscribe|leave (me|us) alone|cease and desist|stop (writing|sending|contacting|mailing|calling|the letters)|never (contact|write|mail|send|call)|(do not|don'?t) (ever )?(contact|write|mail|send|call)( (to )?(me|us|anything|any more|anymore|again))*|no more (letters|mail|calls|contact)|(do not|don'?t) want (any more|anymore|more) (letters|mail|calls))\b/i;
 // Words that make a stop a delay: "don't send anything until January" asks for a later letter, not for none.
 const delay=/\b(until|till|'til|before|for now|for the time being|for a (while|bit|few months)|for (the next|another) \w+|this (year|month|season|summer|winter)|right now|at the moment|after (the )?\w+)\b/i;
+// Words that make a stop permanent whatever else the sentence says: "never write to me again, even after the holidays".
+const forever=/\b(never|again|any ?more|ever|remove|unsubscribe|off (your|the|this) (list|mailing list)|leave (me|us) alone|cease and desist)\b/i;
+// "Please do not unsubscribe me" asks to stay on the list.
+const negated=/\b(do not|don'?t|not|never|no need to)\s+(please\s+)?$/i;
+const stopAll=new RegExp(stop.source,'gi');
+/** Every request to stop in a reply, each judged in its own clause: delayed only when its own clause gives a delay and
+ *  no word that makes it permanent. */
+function stops(flat:string){
+  const out:{at:number;len:number;delayed:boolean}[]=[];
+  for(const m of flat.matchAll(stopAll)){
+    const at=m.index!+(m[1]?.length||0),len=m[0].length-(m[1]?.length||0),words=flat.slice(at,at+len);
+    if(/^(remove|take|unsubscribe|leave)/i.test(words)&&negated.test(flat.slice(Math.max(0,at-20),at)))continue;
+    const before=flat.slice(0,at),after=flat.slice(at+len);
+    const from=Math.max(...[...before.matchAll(/[.!?;,]|\b(and|but)\b/gi)].map(x=>x.index!+x[0].length),0);
+    const stopAt=after.search(/[.!?;,]|\b(and|but)\b/i),clause=flat.slice(from,at+len+(stopAt<0?after.length:stopAt));
+    out.push({at,len,delayed:delay.test(clause)&&!forever.test(clause)});
+  }
+  return out;
+}
 const rules:[ReplyClass,RegExp][]=[
-  ['Remove me',stop],
   ['Wrong person',/\b(sold (the|my|our) (business|company|shop)|no longer (own|the owner|in business|operating|run)|passed away|deceased|closed (the|my|our) (business|doors|company|shop)|wrong (person|address)|not the owner|went out of business)\b/i],
   ['Not now',/\b(not interested (right now|at (this|the) (time|moment)|yet)|not (right )?now|not yet|not ready|maybe (later|next year|someday|one day|in a (few|couple of) years)|in a (few|couple of|couple) years|next year|down the road|ask me again|check back|try (me )?again|reach out (again )?(later|next year|in)|write (me )?(again|back) (later|next year|in)|after (the )?(summer|winter|season|tax season|holidays|new year)|in \d+ (months?|years?)|in (the )?(spring|summer|fall|autumn|winter)|(in|by|until) (19|20)\d\d|(until|till|after|in) (january|february|march|april|may|june|july|august|september|october|november|december))\b/i],
   ['Not interested',/\b(not interested|no interest|no,? thanks?|no thank you|not for sale|not selling|never (sell|selling)|pass on this)\b/i],
@@ -63,16 +81,19 @@ export function followUpDate(text:string,receivedOn:string):{on:string;timing:st
 export function sortReply(text:string,receivedOn:string):Sorted{
   const t=text.trim();if(!t)return {kind:'Unclear',evidence:'',also:[],by:'rules'};
   const flat=t.replace(/\s+/g,' ');
-  const hits=rules.map(([kind,re])=>{const m=re.exec(flat);return m?{kind,evidence:quote(flat,m.index,m[0].length)}:null;}).filter((x):x is {kind:ReplyClass;evidence:string}=>!!x);
-  if(!hits.length)return {kind:'Unclear',evidence:'',also:[],by:'rules'};
-  let [top,...rest]=hits;
-  // "Don't send anything until January" asks for a later letter. It sorts as not now, still flagged as a possible
-  // request to stop, so a person reads it before anything permanent happens.
-  // The next reading wins ("don't call before 5pm, but yes" is interested); with none, it is not now.
-  if(top.kind==='Remove me'&&delay.test(top.evidence)){
-    const stopped=top,next=rest[0];
-    top=next||{kind:'Not now',evidence:stopped.evidence};rest=[stopped,...rest.slice(next?1:0)];
+  const others=rules.map(([kind,re])=>{const m=re.exec(flat);return m?{kind,evidence:quote(flat,m.index,m[0].length)}:null;}).filter((x):x is {kind:ReplyClass;evidence:string}=>!!x);
+  // Any request to stop that no delay qualifies wins outright, wherever it is in the reply.
+  const st=stops(flat),firm=st.find(x=>!x.delayed),later=st.find(x=>x.delayed);
+  if(!firm&&!later&&!others.length)return {kind:'Unclear',evidence:'',also:[],by:'rules'};
+  let top:{kind:ReplyClass;evidence:string},rest:{kind:ReplyClass;evidence:string}[];
+  if(firm){top={kind:'Remove me',evidence:quote(flat,firm.at,firm.len)};rest=others;}
+  else if(later){
+    // "Don't send anything until January" asks for a later letter. The next reading wins ("don't call before 5pm, but
+    // yes" is interested); with none, it is not now. The possible stop is still flagged for a person to read.
+    const stopped={kind:'Remove me' as ReplyClass,evidence:quote(flat,later.at,later.len)};
+    top=others[0]||{kind:'Not now',evidence:stopped.evidence};rest=[stopped,...others.slice(others.length?1:0)];
   }
+  else [top,...rest]=others;
   // "Interested, but call me next year" is a not-now; a question beside interest is answered on the call.
   // A possible request to stop is always shown.
   const also=rest.map(h=>h.kind).filter(k=>k==='Remove me'||(!(top.kind==='Interested'&&k==='Question')&&!(top.kind==='Not now'&&(k==='Interested'||k==='Not interested'||k==='Question'))));
@@ -83,9 +104,10 @@ export function sortReply(text:string,receivedOn:string):Sorted{
 /** The sentence around a match, from the reply word for word. A sentence longer than the database allows is cut to
  *  a window around the matched words, still word for word. */
 function quote(flat:string,at:number,len:number){
-  const s=sentence(flat,at);if(s.length<=EVIDENCE_MAX)return s;
-  const room=Math.max(0,EVIDENCE_MAX-len),from=Math.max(0,at-Math.floor(room/2));
-  return flat.slice(from,Math.min(flat.length,from+EVIDENCE_MAX)).trim();
+  // Counted in characters as the database counts them, so an emoji never splits or tips a quote over the limit.
+  const s=sentence(flat,at);if([...s].length<=EVIDENCE_MAX)return s;
+  const cps=[...flat],cpAt=[...flat.slice(0,at)].length,room=Math.max(0,EVIDENCE_MAX-[...flat.slice(at,at+len)].length),from=Math.max(0,cpAt-Math.floor(room/2));
+  return cps.slice(from,from+EVIDENCE_MAX).join('').trim();
 }
 
 /** Kalling's rule for owners who do not reply: a second letter 45 days after the first, a last one 6 months

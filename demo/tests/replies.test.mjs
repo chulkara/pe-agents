@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {sortReply,followUpDate,noReplyDue,followUpRule} from '../lib/replies.ts';
 import {followUpLetter,followUpKind,followUpDue} from '../lib/followUps.ts';
-import {transitionDecision,OPT_OUT} from '../lib/sourcing.ts';
+import {transitionDecision,OPT_OUT,chars} from '../lib/sourcing.ts';
 
 const on='2026-12-16';
 const kind=t=>sortReply(t,on).kind;
@@ -109,4 +109,27 @@ test('review of #109: a reply sorted as a stop is final, quotes follow the same 
   step({status:'Follow-up drafted',letter:letter(2)});step({status:'Follow-up approved',approvedBy:'Karan'});
   const back=step({status:'Replied',reply:{...nb,kind:'Interested',text:'Yes, call me.',evidence:'Yes, call me.'}});
   assert.equal(back.letter,letter(1),'the withdrawn follow-up gives way to the last letter mailed');assert.equal(back.letters,1);
+});
+
+test('re-review of #109: an unqualified stop wins wherever it is; a delay counts only in its own clause; "do not unsubscribe" is not a stop',()=>{
+  const on='2026-12-16';
+  for(const t of ['Never write to me again, even after the holidays.',"Please don't call until Friday, and never write to me again.",'Until January or ever, remove me from your list.'])
+    assert.equal(sortReply(t,on).kind,'Remove me',t);
+  assert.equal(sortReply("Please don't call until Friday, and never write to me again.",on).followUpOn,undefined,'no follow-up is proposed');
+  for(const t of ['Please do not unsubscribe me.',"Don't remove me, I want the check."])assert.notEqual(sortReply(t,on).kind,'Remove me',t);
+  assert.deepEqual([sortReply("Don't send anything until January.",on).kind,sortReply("Don't send anything until January.",on).also],['Not now',['Remove me']]);
+});
+
+test('re-review of #109: lengths are counted in characters, as the database counts them',()=>{
+  const lic='19HC000901',on='2026-12-16';
+  let s={decisions:{},doNotContact:[]};
+  s=transitionDecision(s,lic,{status:'Letter drafted',letter:'Dear Fictional Owner,\n\n'+OPT_OUT},on);
+  s=transitionDecision(s,lic,{status:'Letter approved',approvedBy:'A'},on);s=transitionDecision(s,lic,{status:'Mailed'},on);
+  const quote='a'.repeat(399)+'🙂';
+  const ok=transitionDecision(s,lic,{status:'Follow up later',followUpOn:'2027-06-01',reply:{text:quote+' Maybe next year.',channel:'Letter',receivedOn:on,kind:'Not now',evidence:quote,by:'person'}},on);
+  assert.equal(ok.decisions[lic].reply.evidence,quote,'399 letters and an emoji are 400 characters');
+  assert.throws(()=>transitionDecision(s,lic,{status:'Follow up later',followUpOn:'2027-06-01',reply:{text:'a'+quote,channel:'Letter',receivedOn:on,kind:'Not now',evidence:'a'+quote,by:'person'}},on),/400 characters or fewer/);
+  const long='🙂'.repeat(300)+' Not right now, maybe next year. '+'🙂'.repeat(300);
+  const sorted=sortReply(long,on);assert.ok([...sorted.evidence].length<=400&&!/�/.test(sorted.evidence)&&sorted.evidence.includes('maybe next year'),'the quote window never splits an emoji');
+  assert.equal(chars('a🙂'),2);
 });
