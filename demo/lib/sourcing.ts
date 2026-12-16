@@ -14,6 +14,8 @@ export type ProspectStatus='New'|'Letter drafted'|'Letter approved'|'Mailed'|'Re
 export type ReplyRecord={text:string;channel:ReplyChannel;receivedOn:string;kind:ReplyClass;evidence:string;by:'rules'|'person'|'local model'};
 export type Decision={status:ProspectStatus;letter?:string;approvedBy?:string;approvedAt?:string;mailedAt?:string;note?:string;updatedBy?:string;updatedAt:string;
   reply?:ReplyRecord;followUpOn?:string;
+  /** The last letter actually mailed, word for word. A withdrawn follow-up puts it back as the record's letter. */
+  lastMailed?:string;
   /** Letters mailed to this owner so far, first letter included. */
   letters?:number};
 export type SourcingState={source:string;importedAt:string;records:LicenseRecord[];decisions:Record<string,Decision>;doNotContact:string[];sources?:import('./prospectSources.ts').ProspectSources};
@@ -121,9 +123,11 @@ export function draftLetter(p:Pick<Prospect,'record'>,from:{name:string;firm:str
   const r=p.record,town=r.city||'your area',contact=[from.phone,from.email].filter(Boolean).join(' or ');
   const business=details.business?.trim(),since=details.since&&/^(19|20)\d\d$/.test(details.since)?details.since:'';
   const year=r.firstLicensed.slice(0,4),nj=!r.kind||r.kind==='NJ master HVACR license';
-  const record=nj?`You've held your master HVACR license since ${year}`+(business&&since?`, and ${business} has served ${town} since ${since}.`:business?`, and ${business} serves ${town}.`:'.')
+  // Each sentence says only what one source states: the license year from the license, "in business since" only from
+  // the business's own website, the filing year only as a filing. A town and a year from different records are never joined.
+  const record=nj?`You've held your master HVACR license since ${year}`+(business&&since?`, and ${business} has been in business since ${since}.`:'.')
     :r.kind==='NYC home improvement license'?`${business||'Your business'} has been licensed in New York City since ${year}.`
-    :`${business||'Your business'} has served ${town} since ${since||year}.`;
+    :since?`${business||'Your business'} has been in business since ${since}.`:`${business||'Your business'} has been registered in New York since ${year}.`;
   // A business with no named owner is written to as its owner, never as "Dear Some Company LLC".
   const salutation=r.business&&r.business.toLowerCase()===r.name.toLowerCase()?`Dear owner of ${r.business},`:`Dear ${r.name},`;
   return [salutation,'',
@@ -146,12 +150,25 @@ const next_:Record<ProspectStatus,ProspectStatus[]>={
   'Mailed':['Replied','Follow up later','Follow-up drafted','Not interested','Do not contact'],
   'Replied':['Follow up later','Follow-up drafted','Not interested','Do not contact'],
   'Follow up later':['Follow up later','Follow-up drafted','Replied','Not interested','Do not contact'],
-  'Follow-up drafted':['Follow-up drafted','Follow-up approved','Replied','Not interested','Do not contact'],
-  'Follow-up approved':['Mailed','Do not contact'],
+  // An owner can answer the last letter while the next one is still a draft or waiting to be mailed. Recording the
+  // reply withdraws that pending letter.
+  'Follow-up drafted':['Follow-up drafted','Follow-up approved','Replied','Follow up later','Not interested','Do not contact'],
+  'Follow-up approved':['Mailed','Replied','Follow up later','Not interested','Do not contact'],
   'Not interested':['Do not contact'],
   'Do not contact':[],
 };
 const drafting=new Set<ProspectStatus>(['Letter drafted','Letter approved','Follow-up drafted','Follow-up approved']);
+/** The steps each kind of reply may be saved with. A request to stop is final; a no or a wrong person ends the letters. */
+export const replyStatuses:Record<ReplyClass,ProspectStatus[]>={
+  'Remove me':['Do not contact'],
+  'Wrong person':['Not interested','Do not contact'],
+  'Not interested':['Not interested','Do not contact'],
+  'Not now':['Follow up later','Replied','Not interested','Do not contact'],
+  'Interested':['Replied','Follow up later','Not interested','Do not contact'],
+  'Question':['Replied','Follow up later','Not interested','Do not contact'],
+  'Unclear':['Replied','Follow up later','Not interested','Do not contact'],
+};
+export const EVIDENCE_LIMIT=400;
 const isDate=(d:string)=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!Number.isNaN(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
 export function setDecision(s:SourcingState,licenseNo:string,next:Partial<Decision>&{status:ProspectStatus}):SourcingState{
   if(!s.records.some(r=>r.licenseNo===licenseNo))throw Error('That owner is not in the current list.');
@@ -162,8 +179,9 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
   if(!next_[from].includes(next.status))throw Error(from==='Do not contact'?'This owner asked not to be contacted.':next.status==='Mailed'?'Approve the letter before marking it mailed.':`This owner is already at "${from}". Decisions only move forward.`);
   if(next.letter!==undefined&&String(next.letter).length>4000)throw Error('Keep the letter under 4,000 characters.');
   if(!drafting.has(next.status)&&next.letter!==undefined&&next.letter!==prev?.letter)throw Error('The letter can only change when drafting or approving it.');
-  // A follow-up starts from a blank page, never from the letter already mailed.
-  const letter=next.letter!==undefined?String(next.letter):next.status==='Follow-up drafted'&&!drafting.has(from)?undefined:prev?.letter;
+  // A follow-up starts from a blank page, never from the letter already mailed; a reply withdraws a pending follow-up.
+  const withdrawn=(from==='Follow-up drafted'||from==='Follow-up approved')&&!drafting.has(next.status)&&next.status!=='Mailed';
+  const letter=next.letter!==undefined?String(next.letter):next.status==='Follow-up drafted'&&!drafting.has(from)?undefined:withdrawn?prev?.lastMailed??prev?.letter:prev?.letter;
   if(next.status==='Follow-up drafted'&&!drafting.has(from)&&!clean(letter,4000))throw Error('Write the follow-up letter before saving it.');
   if(next.status==='Follow-up drafted'&&!(next.reply??prev?.reply)&&(prev?.letters||0)>=followUpRule.maxUnanswered)throw Error(`${followUpRule.maxUnanswered} letters without a reply is the limit. Close this owner instead.`);
   if(next.status==='Letter approved'||next.status==='Follow-up approved'){
@@ -181,18 +199,22 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
     if(!replyChannels.includes(reply.channel))throw Error('Choose how they replied.');
     if(!replyClasses.includes(reply.kind))throw Error('Choose what kind of reply it is.');
     if(!isDate(reply.receivedOn)||reply.receivedOn>today)throw Error('Use the date the reply arrived, today or earlier.');
-    if(reply.evidence&&!t.includes(clean(reply.evidence,400)))throw Error('The quoted words must come from the reply itself.');
+    const ev=clean(reply.evidence,100000);
+    if(ev.length>EVIDENCE_LIMIT)throw Error(`Quote ${EVIDENCE_LIMIT} characters or fewer from the reply.`);
+    if(ev&&!t.includes(ev))throw Error('The quoted words must come from the reply itself.');
+    if(!replyStatuses[reply.kind].includes(next.status))throw Error(reply.kind==='Remove me'?'A reply asking not to be contacted can only be saved as do not contact.':`A reply sorted as "${reply.kind.toLowerCase()}" cannot be saved as "${next.status}".`);
     if(!['rules','person','local model'].includes(reply.by))throw Error('Say who sorted the reply.');
   }
   const followUpOn=next.followUpOn??(next.status==='Follow up later'?undefined:prev?.followUpOn);
   if(next.status==='Follow up later'&&(!followUpOn||!isDate(followUpOn)||followUpOn<today))throw Error('Choose a follow-up date, today or later.');
   const d:Decision={...prev,...next,letter,
-    ...(reply?{reply:{...reply,text:clean(reply.text,2000),evidence:clean(reply.evidence,400)}}:{}),
+    ...(reply?{reply:{...reply,text:clean(reply.text,2000),evidence:clean(reply.evidence,EVIDENCE_LIMIT)}}:{}),
     followUpOn:next.status==='Follow up later'||next.followUpOn?followUpOn:prev?.followUpOn,
     letters:next.status==='Mailed'?(prev?.letters||0)+1:prev?.letters,
+    lastMailed:next.status==='Mailed'?letter:prev?.lastMailed,
     approvedAt:next.status==='Letter approved'||next.status==='Follow-up approved'?now():prev?.approvedAt,
     mailedAt:next.status==='Mailed'?now():prev?.mailedAt,updatedAt:now()};
-  if(d.letter===undefined)delete d.letter;if(d.followUpOn===undefined)delete d.followUpOn;if(d.letters===undefined)delete d.letters;
+  if(d.letter===undefined)delete d.letter;if(d.lastMailed===undefined)delete d.lastMailed;if(d.followUpOn===undefined)delete d.followUpOn;if(d.letters===undefined)delete d.letters;
   const dnc=next.status==='Do not contact'&&!s.doNotContact.includes(licenseNo)?[...s.doNotContact,licenseNo]:s.doNotContact;
   return {decisions:{...s.decisions,[licenseNo]:d},doNotContact:dnc};
 }

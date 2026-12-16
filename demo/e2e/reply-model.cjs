@@ -29,6 +29,9 @@ const base=new URL(U);assert.ok(['127.0.0.1','localhost'].includes(base.hostname
       let g=await reply(a,'Got your letter. My wife handles the business side now, talk to her.');
       assert.equal(await g.locator('.src-sorted > p[role=status]').innerText(),'Could not tell what this reply means.');
       assert.match(await g.locator('.src-model').innerText(),/It sees only this reply and its date/);
+      // A person reads it first: the button stays off until they confirm it is not a request to stop (review of #110).
+      assert.equal(await g.getByRole('button',{name:'Ask the local model'}).isDisabled(),true);
+      await g.getByLabel(/it does not ask us to stop writing/).check();
       await g.getByRole('button',{name:'Ask the local model'}).click();
       const read=g.locator('.src-model [role=status]').filter({hasText:/^The local model reads it as/});await read.waitFor({timeout:60000});
       assert.match(await read.innerText(),/^The local model reads it as: Wrong person\. It says “My wife handles the business side now, talk to her\.” The letter should go to someone else\. \(qwen3:4b, on your computer\)$/);
@@ -44,6 +47,7 @@ const base=new URL(U);assert.ok(['127.0.0.1','localhost'].includes(base.hostname
       const m=owner(/Massapequa Mechanical LLC/);await mail(m);
       g=await reply(m,'No thanks. Call me next week to talk?');
       assert.match(await g.locator('.src-mixed').first().innerText(),/It also reads as/);
+      await g.getByLabel(/it does not ask us to stop writing/).check();
       await g.getByRole('button',{name:'Ask the local model'}).click();
       await g.locator('.src-model [role=status]').filter({hasText:/^The local model reads it as: Unclear\./}).waitFor({timeout:60000});
       assert.equal(await g.getByRole('button',{name:'Choose what it is first'}).isDisabled(),true);
@@ -51,11 +55,18 @@ const base=new URL(U);assert.ok(['127.0.0.1','localhost'].includes(base.hostname
       await g.getByRole('button',{name:'Save reply'}).click();
       assert.match(await m.locator('.src-replied').innerText(),/Sorted by an advisor\.$/);
 
-      // 3. A request to stop never goes to the model.
+      // 3. A request to stop never goes to the model on its own. Every stop request in the test set either sorts as a
+      // stop (no model offered) or waits for a person to confirm it is not one (review of #110).
       const r=owner(/Vandermeer Heating/);await mail(r);
-      g=await reply(r,'Take me off your list. Maybe next year.');
-      assert.equal(await g.locator('.src-model').count(),0);
-      await g.getByRole('button',{name:'Cancel',exact:true}).click();
+      const stops=fs.readdirSync(path.join(__dirname,'..','evals','replies')).map(f=>JSON.parse(fs.readFileSync(path.join(__dirname,'..','evals','replies',f),'utf8'))).filter(c=>c.expect==='Remove me');
+      assert.equal(stops.length,5);
+      for(const text of ['Take me off your list. Maybe next year.','Please stop.',"Please don't send anything until January.",...stops.map(c=>c.text)]){
+        g=await reply(r,text);
+        const offered=await g.locator('.src-model').count();
+        if(offered){assert.equal(await g.getByRole('button',{name:'Ask the local model'}).isDisabled(),true,'not without a person\'s check: '+text);}
+        else assert.match(await g.locator('.src-sorted').innerText(),/Reads as: Remove me|may also be asking not to be contacted/,text);
+        await g.getByRole('button',{name:'Cancel',exact:true}).click();
+      }
       await ctx.close();
     }
     // What reached the research computer: each reply and its date, nothing else.

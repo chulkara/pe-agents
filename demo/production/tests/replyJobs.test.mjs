@@ -81,3 +81,42 @@ test('every other assignment still needs a company in the firm workspace', async
   await assert.rejects(s.one(analyst.id, enqueue, [s.firm, 'teaser', packet('sourcing')]), /Company not in this firm/);
   assert.ok(await s.one(analyst.id, enqueue, [s.firm, 'teaser', packet('c1')]));
 });
+
+test('review of #110: firm viewers cannot read reply rows, and still read every other assignment', async () => {
+  const p = await replyPacket('Got your letter. Fictional words only an advisor should read.', '2026-12-13');
+  const id = await s.one(analyst.id, enqueue, [s.firm, 'reply', JSON.stringify(p)]);
+  const other = await s.one(analyst.id, enqueue, [s.firm, 'teaser', JSON.stringify({version: 1, playbook: 'local-teaser-v1', id: 'fictional-teaser-viewer', company: {id: 'c1', name: 'Fictional'}})]);
+  const seen = async user => (await s.as(user, 'select id,kind,packet,result from public.kalling_agent_jobs where id = any($1)', [[id, other]])).map(r => r.kind).sort();
+  const v = await staff('viewer');
+  assert.deepEqual(await seen(v.id), ['teaser'], 'a viewer sees the teaser, not the reply');
+  assert.deepEqual(await seen(analyst.id), ['reply', 'teaser'], 'an advisor sees both');
+  assert.deepEqual(await seen(s.buyer), [], 'outsiders see neither');
+});
+
+test('review of #110: the reply must be a JSON string and the date a real calendar date', async () => {
+  const p = await replyPacket('A fictional reply for type checks.', '2026-12-15');
+  const bad = [
+    {...p, data: {...p.data, text: {nested: 'object'}}},
+    {...p, data: {...p.data, text: ['array']}},
+    {...p, data: {...p.data, receivedOn: '2026-02-30'}},
+    {...p, data: {...p.data, receivedOn: 20261215}},
+    {...p, version: '1'},
+  ];
+  for (const packet of bad) await assert.rejects(s.one(analyst.id, enqueue, [s.firm, 'reply', JSON.stringify(packet)]), /Unsupported reply assignment/);
+  const retry = await replyPacket('A fictional reply for type checks.', '2026-12-15', 2);
+  assert.notEqual(await s.one(analyst.id, enqueue, [s.firm, 'reply', JSON.stringify(retry)]), await s.one(analyst.id, enqueue, [s.firm, 'reply', JSON.stringify(p)]), 'a new try is a new assignment');
+});
+
+test('review of #110: a computer that restarts on an older worker never resumes a reply', async () => {
+  await s.db.query("update public.kalling_agent_jobs set status='cancelled' where status in ('queued','retry','running')");
+  const code = await s.one(s.owner, 'select public.kalling_agent_create_pairing($1,$2)', [s.firm, 'Fictional Mac that downgrades']);
+  const {token} = await s.one(null, 'select public.kalling_worker_pair($1,$2)', [code, 'kalling-worker-4'], 'anon');
+  const beat = version => s.one(null, 'select public.kalling_worker_heartbeat($1,$2,$3,$4,$5)', [token, 'ready', 'ok', version, 'qwen3:4b'], 'anon');
+  await beat('kalling-worker-4');
+  const id = await s.one(analyst.id, enqueue, [s.firm, 'reply', JSON.stringify(await replyPacket('A fictional reply claimed on worker 4.', '2026-12-15'))]);
+  assert.equal((await s.one(null, 'select public.kalling_worker_claim($1)', [token], 'anon')).id, id);
+  await beat('kalling-worker-3');
+  assert.equal(await s.one(null, 'select public.kalling_worker_claim($1)', [token], 'anon'), null, 'the running reply is not handed back to worker 3');
+  await beat('kalling-worker-4');
+  assert.equal((await s.one(null, 'select public.kalling_worker_claim($1)', [token], 'anon')).id, id, 'back on worker 4, it resumes');
+});

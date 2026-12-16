@@ -7,30 +7,47 @@ export type ReplyChannel='Letter'|'Email'|'Phone call'|'Voicemail';
 export const replyChannels:ReplyChannel[]=['Letter','Email','Phone call','Voicemail'];
 export type Sorted={kind:ReplyClass;evidence:string;also:ReplyClass[];followUpOn?:string;timing?:string;by:'rules'};
 
+// A request to stop, in any of the usual words. "Please stop." on its own counts; so does "never contact me again".
+const stop=/(^|[.!?]\s*)(please\s+)?stop(\s+(it|this|now|please))?\s*[.!]*\s*($|[.!?])|\b(remove (me|us|my name|our name|our address|my address)|take (me|us|my name|our name|our address) off|unsubscribe|leave (me|us) alone|cease and desist|stop (writing|sending|contacting|mailing|calling|the letters)|never (contact|write|mail|send|call)|(do not|don'?t) (ever )?(contact|write|mail|send|call)( (to )?(me|us|anything|any more|anymore|again))*|no more (letters|mail|calls|contact)|(do not|don'?t) want (any more|anymore|more) (letters|mail|calls))\b/i;
+// Words that make a stop a delay: "don't send anything until January" asks for a later letter, not for none.
+const delay=/\b(until|till|'til|before|for now|for the time being|for a (while|bit|few months)|for (the next|another) \w+|this (year|month|season|summer|winter)|right now|at the moment|after (the )?\w+)\b/i;
 const rules:[ReplyClass,RegExp][]=[
-  ['Remove me',/\b(remove me|take me off|unsubscribe|leave me alone|cease and desist|stop (writing|sending|contacting|mailing|calling)|do not (contact|write|mail|send|call) (me|us|again)|don'?t (contact|write|mail|send)( (me|us))?( (again|anymore|any more))?\b|don'?t call (me|us) (again|anymore)|no more (letters|mail|calls))/i],
+  ['Remove me',stop],
   ['Wrong person',/\b(sold (the|my|our) (business|company|shop)|no longer (own|the owner|in business|operating|run)|passed away|deceased|closed (the|my|our) (business|doors|company|shop)|wrong (person|address)|not the owner|went out of business)\b/i],
-  ['Not now',/\b(not interested (right now|at (this|the) (time|moment)|yet)|not (right )?now|not yet|not ready|maybe (later|next year|someday|one day|in a (few|couple of) years)|in a (few|couple of|couple) years|next year|down the road|ask me again|check back|try (me )?again|reach out (again )?(later|next year|in)|write (me )?(again|back) (later|next year|in)|after (the )?(summer|winter|season|tax season|holidays|new year)|in \d+ (months?|years?)|in (the )?(spring|summer|fall|autumn|winter)|(in|by|until) (19|20)\d\d)\b/i],
+  ['Not now',/\b(not interested (right now|at (this|the) (time|moment)|yet)|not (right )?now|not yet|not ready|maybe (later|next year|someday|one day|in a (few|couple of) years)|in a (few|couple of|couple) years|next year|down the road|ask me again|check back|try (me )?again|reach out (again )?(later|next year|in)|write (me )?(again|back) (later|next year|in)|after (the )?(summer|winter|season|tax season|holidays|new year)|in \d+ (months?|years?)|in (the )?(spring|summer|fall|autumn|winter)|(in|by|until) (19|20)\d\d|(until|till|after|in) (january|february|march|april|may|june|july|august|september|october|november|december))\b/i],
   ['Not interested',/\b(not interested|no interest|no,? thanks?|no thank you|not for sale|not selling|never (sell|selling)|pass on this)\b/i],
   ['Interested',/\b(i'?m interested|we'?re interested|interested in|yes,? please|call me|give me a call|please call|let'?s talk|like to (talk|meet|learn|hear|know)|sounds good|would like (one|the check|a check|to)|set up a (call|time|meeting)|happy to (talk|chat|meet))\b/i],
   ['Question',/\?|\b(how much|what (is|are|do|does|would)|how (does|do|long|would)|who (are|is)|why (do|did|would))\b/i],
 ];
+/** The longest quote the database accepts. Longer sentences are cut to a window around the words matched. */
+export const EVIDENCE_MAX=400;
 const sentence=(text:string,at:number)=>{
   const t=text.replace(/\s+/g,' ');const start=Math.max(t.lastIndexOf('.',at-1),t.lastIndexOf('!',at-1),t.lastIndexOf('?',at-1),t.lastIndexOf('\n',at-1))+1;
   const ends=[t.indexOf('.',at),t.indexOf('!',at),t.indexOf('?',at)].filter(i=>i>=0);const end=ends.length?Math.min(...ends)+1:t.length;
   return t.slice(start,end).trim();
 };
 
+/** A date some months on, kept inside the target month: Jan 31 plus one month is Feb 28, never Mar 3. */
+export function addMonths(isoDay:string,months:number){
+  const [y,m,d]=isoDay.slice(0,10).split('-').map(Number),target=new Date(Date.UTC(y,m-1+months,1,12));
+  const last=new Date(Date.UTC(target.getUTCFullYear(),target.getUTCMonth()+1,0,12)).getUTCDate();
+  target.setUTCDate(Math.min(d,last));return target.toISOString().slice(0,10);
+}
+
 /** When to write again, from the owner's own words. Computed here; a person can change it. */
 export function followUpDate(text:string,receivedOn:string):{on:string;timing:string}{
   const base=new Date(receivedOn+'T12:00:00Z'),y=base.getUTCFullYear(),iso=(d:Date)=>d.toISOString().slice(0,10);
-  const plus=(months:number)=>{const d=new Date(base);d.setUTCMonth(d.getUTCMonth()+months);return iso(d);};
+  const plus=(months:number)=>addMonths(receivedOn,months);
   const next=(month:number,day=15)=>{const d=new Date(Date.UTC(y,month,day,12));if(d<=base)d.setUTCFullYear(y+1);return iso(d);};
   const t=text.toLowerCase();let m;
   if((m=t.match(/\bin (\d+) (month|year)s?\b/)))return {on:plus(+m[1]*(m[2]==='year'?12:1)),timing:m[0]};
   if((m=t.match(/\b(a few|a couple of|a couple|couple of) years\b/)))return {on:plus(m[1]==='a few'?36:24),timing:m[0]};
   if((m=t.match(/\b(?:in|by|until) ((?:19|20)\d\d)\b/))&&+m[1]>y)return {on:`${m[1]}-01-15`,timing:m[0]};
   if((m=t.match(/\bnext year\b/)))return {on:plus(12),timing:m[0]};
+  if((m=t.match(/\b(?:until|till|after|in|by|before) (january|february|march|april|may|june|july|august|september|october|november|december)\b/)))
+  {const month=['january','february','march','april','may','june','july','august','september','october','november','december'].indexOf(m[1]),after=m[0].startsWith('after');
+    // "Until January" or "in January": mid-January. "After January": the start of February.
+    return {on:next(after?month+1:month,after?1:15),timing:m[0]};}
   if((m=t.match(/\bafter (?:the )?(holidays|new year)\b/)))return {on:next(0,15),timing:m[0]};
   if((m=t.match(/\bafter (?:the )?tax season\b/)))return {on:next(4,1),timing:m[0]};
   if((m=t.match(/\b(?:after (?:the )?|in (?:the )?)(spring|summer|fall|autumn|winter)\b/))){
@@ -46,14 +63,29 @@ export function followUpDate(text:string,receivedOn:string):{on:string;timing:st
 export function sortReply(text:string,receivedOn:string):Sorted{
   const t=text.trim();if(!t)return {kind:'Unclear',evidence:'',also:[],by:'rules'};
   const flat=t.replace(/\s+/g,' ');
-  const hits=rules.map(([kind,re])=>{const m=re.exec(flat);return m?{kind,evidence:sentence(flat,m.index)}:null;}).filter((x):x is {kind:ReplyClass;evidence:string}=>!!x);
+  const hits=rules.map(([kind,re])=>{const m=re.exec(flat);return m?{kind,evidence:quote(flat,m.index,m[0].length)}:null;}).filter((x):x is {kind:ReplyClass;evidence:string}=>!!x);
   if(!hits.length)return {kind:'Unclear',evidence:'',also:[],by:'rules'};
-  const [top,...rest]=hits;
+  let [top,...rest]=hits;
+  // "Don't send anything until January" asks for a later letter. It sorts as not now, still flagged as a possible
+  // request to stop, so a person reads it before anything permanent happens.
+  // The next reading wins ("don't call before 5pm, but yes" is interested); with none, it is not now.
+  if(top.kind==='Remove me'&&delay.test(top.evidence)){
+    const stopped=top,next=rest[0];
+    top=next||{kind:'Not now',evidence:stopped.evidence};rest=[stopped,...rest.slice(next?1:0)];
+  }
   // "Interested, but call me next year" is a not-now; a question beside interest is answered on the call.
-  const also=rest.map(h=>h.kind).filter(k=>!(top.kind==='Interested'&&k==='Question')&&!(top.kind==='Not now'&&(k==='Interested'||k==='Not interested'||k==='Question')));
-  const out:Sorted={kind:top.kind,evidence:top.evidence,also,by:'rules'};
+  // A possible request to stop is always shown.
+  const also=rest.map(h=>h.kind).filter(k=>k==='Remove me'||(!(top.kind==='Interested'&&k==='Question')&&!(top.kind==='Not now'&&(k==='Interested'||k==='Not interested'||k==='Question'))));
+  const out:Sorted={kind:top.kind,evidence:top.evidence,also:[...new Set(also)],by:'rules'};
   if(top.kind==='Not now'){const f=followUpDate(t,receivedOn);out.followUpOn=f.on;out.timing=f.timing;}
   return out;
+}
+/** The sentence around a match, from the reply word for word. A sentence longer than the database allows is cut to
+ *  a window around the matched words, still word for word. */
+function quote(flat:string,at:number,len:number){
+  const s=sentence(flat,at);if(s.length<=EVIDENCE_MAX)return s;
+  const room=Math.max(0,EVIDENCE_MAX-len),from=Math.max(0,at-Math.floor(room/2));
+  return flat.slice(from,Math.min(flat.length,from+EVIDENCE_MAX)).trim();
 }
 
 /** Kalling's rule for owners who do not reply: a second letter 45 days after the first, a last one 6 months
@@ -62,8 +94,8 @@ export const followUpRule={second:45,thirdMonths:6,maxUnanswered:3,label:'A seco
 export function noReplyDue(mailedAt:string,lettersMailed:number):string|null{
   if(lettersMailed>=followUpRule.maxUnanswered)return null;
   const d=new Date(mailedAt);
-  if(lettersMailed<=1)d.setUTCDate(d.getUTCDate()+followUpRule.second);else d.setUTCMonth(d.getUTCMonth()+followUpRule.thirdMonths);
-  return d.toISOString().slice(0,10);
+  if(lettersMailed<=1){d.setUTCDate(d.getUTCDate()+followUpRule.second);return d.toISOString().slice(0,10);}
+  return addMonths(d.toISOString().slice(0,10),followUpRule.thirdMonths);
 }
 
 /** What the advisor should do with each kind of reply. */

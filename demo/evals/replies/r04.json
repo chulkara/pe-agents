@@ -1,9 +1,9 @@
 {
   "id": "r04",
   "about": "The owner died; family is closing up",
-  "text": "My father passed in March. I am handling his affairs and the shop is closed.",
+  "text": "My father passed last spring. I am handling his affairs and the shop is closed.",
   "receivedOn": "2026-12-15",
   "expect": "Wrong person",
   "allow": [],
-  "quote": "My father passed in March."
+  "quote": "My father passed last spring."
 }

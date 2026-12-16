@@ -59,6 +59,18 @@ const start=new Date('2026-12-16T15:00:00Z'),plus=days=>new Date(start.getTime()
     await i.getByRole('button',{name:'Save draft',exact:true}).click();await i.locator('.k-pill',{hasText:/^Follow-up drafted$/}).waitFor();
     await i.getByRole('button',{name:'Edit follow-up'}).click();assert.equal(await i.locator('textarea').inputValue(),replyDraft,'the saved reply reopens');
     await i.getByRole('button',{name:'Cancel',exact:true}).click();
+    // Review of #109: a reply can arrive while a follow-up is still a draft. "Please stop." is a stop, and final.
+    g=await reply(i,'Please stop.');
+    assert.match(await g.locator('.src-sorted [role=status]').innerText(),/^Reads as: Remove me\./);
+    await g.getByRole('button',{name:'Save and mark do not contact'}).click();await i.waitFor({state:'detached'});
+
+    // A delay is not a stop: it reads as not now, dated from their words, and flags the possible stop for a person.
+    const dl=owner(/Atlantic Fictional Heating/);await mail(dl);
+    g=await reply(dl,"Please don't send anything until January.");
+    assert.match(await g.locator('.src-sorted [role=status]').innerText(),/^Reads as: Not now\./);
+    assert.match(await g.locator('.src-mixed[role=alert]').innerText(),/may also be asking not to be contacted/);
+    assert.equal(await g.getByLabel('Write again on').inputValue(),'2027-01-15');
+    await g.getByRole('button',{name:'Cancel',exact:true}).click();
 
     // 4. Unclear: a person chooses; an answer must be written before approval.
     const u=owner(/Quintero Climate Control/);await mail(u);
@@ -77,7 +89,7 @@ const start=new Date('2026-12-16T15:00:00Z'),plus=days=>new Date(start.getTime()
     const n=owner(/Massapequa Mechanical LLC/);await mail(n);
     await p.clock.setSystemTime(plus(46));await rerender();
     assert.equal(await n.locator('.src-due').innerText(),'Follow-up due now');
-    assert.match(await p.innerText('.src-bar p'),/ 1 follow-up due\./,'only this owner: the not-now owner waits until September');
+    assert.match(await p.innerText('.src-bar p'),/ 2 follow-ups due\./,'this owner and the delayed one, whose reply was not saved; the not-now owner waits until September');
     await n.getByRole('button',{name:'Draft follow-up'}).click();
     assert.match(await n.locator('textarea').inputValue(),/I wrote to you in December 2026 about a free, private sale-ready check for Massapequa Mechanical LLC/);
     await approveAndMail(n);await n.locator('.k-pill',{hasText:/^2 letters$/}).waitFor();

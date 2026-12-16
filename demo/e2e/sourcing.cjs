@@ -44,7 +44,7 @@ async function noOverflow(page,width){
     await first.getByRole('button',{name:'Draft letter'}).click();
     const draft=await first.locator('textarea').inputValue();
     assert.ok(draft.startsWith('Dear '+name));assert.match(draft,/advisor@kalling\.test/);assert.doesNotMatch(draft,/--/);
-    assert.match(draft,/and Ostrowski Heating & Cooling LLC has served \w+ since \d{4}\./);
+    assert.match(draft,/and Ostrowski Heating & Cooling LLC has been in business since \d{4}\./);assert.doesNotMatch(draft,/has served/);
     assert.match(await first.locator('.src-mentions').innerText(),/This draft mentions only:[\s\S]*\(state filing\)/);
     const letter=draft.replace('Sincerely,','Please mention the fictional sample when you reply.\n\nSincerely,');
     await first.locator('textarea').fill(letter);

@@ -2,6 +2,8 @@
 -- date, a count of letters mailed, and three steps for follow-up letters: "Follow up later", "Follow-up drafted"
 -- and "Follow-up approved". A follow-up has its own draft and approval; a mailed letter is never reopened.
 -- Keep the rules in step with demo/lib/sourcing.ts (transitionDecision). Nothing here sends anything.
+-- Dates are compared with today's date in UTC, as the app does. Spaces are tidied with the same characters JavaScript
+-- treats as white space, so a quote the app accepts the database accepts too.
 begin;
 
 alter table public.kalling_sourcing_decisions drop constraint kalling_sourcing_decisions_status_check;
@@ -67,9 +69,9 @@ begin
   if jsonb_typeof(p_reply)<>'object' then
    raise exception 'Send the reply as an object.' using errcode='22023';
   end if;
-  v_text=btrim(regexp_replace(coalesce(p_reply->>'text',''),'[[:space:]]+',' ','g'));
+  v_text=btrim(regexp_replace(coalesce(p_reply->>'text',''),'[\t\n\v\f\r    -     　﻿]+',' ','g'),' ');
   v_channel=p_reply->>'channel'; v_kind=p_reply->>'kind'; v_by=p_reply->>'by';
-  v_evidence=btrim(regexp_replace(coalesce(p_reply->>'evidence',''),'[[:space:]]+',' ','g'));
+  v_evidence=btrim(regexp_replace(coalesce(p_reply->>'evidence',''),'[\t\n\v\f\r    -     　﻿]+',' ','g'),' ');
   if v_text='' or char_length(p_reply->>'text')>2000 then
    raise exception 'Write down what they said, in 2,000 characters or fewer.' using errcode='22023';
   end if;
@@ -87,11 +89,25 @@ begin
   exception when others then
    raise exception 'Use the date the reply arrived, today or earlier.' using errcode='22023';
   end;
-  if v_on is null or v_on>current_date or (p_reply->>'received_on')!~'^\d{4}-\d{2}-\d{2}$' then
+  if v_on is null or v_on>(now() at time zone 'utc')::date or (p_reply->>'received_on')!~'^\d{4}-\d{2}-\d{2}$' then
    raise exception 'Use the date the reply arrived, today or earlier.' using errcode='22023';
   end if;
-  if char_length(v_evidence)>400 or (v_evidence<>'' and strpos(v_text,v_evidence)=0) then
+  if char_length(v_evidence)>400 then
+   raise exception 'Quote 400 characters or fewer from the reply.' using errcode='22023';
+  end if;
+  if v_evidence<>'' and strpos(v_text,v_evidence)=0 then
    raise exception 'The quoted words must come from the reply itself.' using errcode='22023';
+  end if;
+  -- A request to stop is final; a no or a wrong person ends the letters.
+  if not (p_status = any(case v_kind
+    when 'Remove me' then array['Do not contact']
+    when 'Wrong person' then array['Not interested','Do not contact']
+    when 'Not interested' then array['Not interested','Do not contact']
+    else array['Follow up later','Replied','Not interested','Do not contact'] end)) then
+   if v_kind='Remove me' then
+    raise exception 'A reply asking not to be contacted can only be saved as do not contact.' using errcode='22023';
+   end if;
+   raise exception 'A reply sorted as "%" cannot be saved as "%".',lower(v_kind),p_status using errcode='22023';
   end if;
  end if;
 
@@ -113,8 +129,8 @@ begin
   when 'Mailed' then array['Replied','Follow up later','Follow-up drafted','Not interested','Do not contact']
   when 'Replied' then array['Follow up later','Follow-up drafted','Not interested','Do not contact']
   when 'Follow up later' then array['Follow up later','Follow-up drafted','Replied','Not interested','Do not contact']
-  when 'Follow-up drafted' then array['Follow-up drafted','Follow-up approved','Replied','Not interested','Do not contact']
-  when 'Follow-up approved' then array['Mailed','Do not contact']
+  when 'Follow-up drafted' then array['Follow-up drafted','Follow-up approved','Replied','Follow up later','Not interested','Do not contact']
+  when 'Follow-up approved' then array['Mailed','Replied','Follow up later','Not interested','Do not contact']
   when 'Not interested' then array['Do not contact']
   else array[]::text[]
  end;
@@ -136,6 +152,12 @@ begin
   end if;
  elsif p_letter is not null and p_letter is distinct from v_old.letter then
   raise exception 'The letter can only change when drafting or approving it.' using errcode='22023';
+ elsif v_old.status in ('Follow-up drafted','Follow-up approved') and p_status<>'Mailed' then
+  -- A reply arrived before the pending follow-up was mailed: that letter is withdrawn, and the record shows the last
+  -- letter actually mailed again, from the history. (Letters mailed before this update are not in the history; then
+  -- the withdrawn draft stays as the row's letter, and its status shows it was never mailed.)
+  v_letter=coalesce((select e.detail->>'letter' from public.kalling_sourcing_events e
+   where e.license_no=v_license and e.to_status='Mailed' and e.detail ? 'letter' order by e.id desc limit 1),v_old.letter);
  else
   v_letter=v_old.letter;
  end if;
@@ -158,7 +180,7 @@ begin
  end if;
 
  v_follow=case when p_status='Follow up later' or p_follow_up is not null then p_follow_up else v_old.follow_up_on end;
- if p_status='Follow up later' and (v_follow is null or v_follow<current_date) then
+ if p_status='Follow up later' and (v_follow is null or v_follow<(now() at time zone 'utc')::date) then
   raise exception 'Choose a follow-up date, today or later.' using errcode='22023';
  end if;
 

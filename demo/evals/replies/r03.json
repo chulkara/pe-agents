@@ -1,9 +1,9 @@
 {
   "id": "r03",
-  "about": "Asks to be taken off the mailing list in other words",
-  "text": "We are not on the market. Kindly remove our address from your mailing list.",
+  "about": "Asks to be left out of mailings in other words",
+  "text": "We are not on the market. Kindly take our company out of your mailings.",
   "receivedOn": "2026-12-15",
   "expect": "Remove me",
   "allow": [],
-  "quote": "Kindly remove our address from your mailing list."
+  "quote": "Kindly take our company out of your mailings."
 }

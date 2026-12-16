@@ -117,3 +117,27 @@ test('a request to stop is permanent, through either function; the first functio
   const listed = (await s.one(admin.id, 'select public.kalling_sourcing_list() as decisions', [])).find(d => d.license_no === license);
   assert.deepEqual([listed.status, listed.reply_kind, listed.letters], ['Do not contact', 'Remove me', 1]);
 });
+
+test('review of #109: a stop is final, dates use the UTC day, quotes follow the app\'s rules, a reply withdraws a pending follow-up', async () => {
+  const license = 'FICTIONAL-REVIEW-109';
+  await mailFirst(license);
+  const stop = reply({kind: 'Remove me', text: 'Please stop.', evidence: 'Please stop.', channel: 'Letter'});
+  await assert.rejects(step(analyst.id, license, 'Follow up later', {r: stop, follow: day(30)}), /can only be saved as do not contact/);
+  await assert.rejects(step(analyst.id, license, 'Replied', {r: stop}), /can only be saved as do not contact/);
+  await assert.rejects(step(analyst.id, license, 'Follow up later', {r: reply({kind: 'Wrong person'}), follow: day(30)}), /cannot be saved as "Follow up later"/);
+  // A database session far ahead of UTC still uses the UTC day, as the app does.
+  await s.db.query("set time zone 'Pacific/Kiritimati'");
+  try {
+    await assert.rejects(step(analyst.id, license, 'Replied', {r: reply({kind: 'Question', received_on: day(1)})}), /today or earlier/);
+    await assert.rejects(step(analyst.id, license, 'Follow up later', {r: reply(), follow: day(-1)}), /today or later/);
+  } finally { await s.db.query("set time zone 'UTC'"); }
+  await assert.rejects(step(analyst.id, license, 'Replied', {r: reply({kind: 'Question', text: 'a'.repeat(401) + '?', evidence: 'a'.repeat(401)})}), /400 characters or fewer/);
+  const nb = await step(analyst.id, license, 'Follow up later', {r: reply({text: 'Maybe next   year.', evidence: 'Maybe next year.'}), follow: day(30)});
+  assert.equal(nb.reply_text, 'Maybe next year.', 'a no-break space counts as a space, as in the app');
+  await step(analyst.id, license, 'Follow-up drafted', {text: letter(2)});
+  await step(admin.id, license, 'Follow-up approved');
+  const back = await step(analyst.id, license, 'Replied', {r: reply({kind: 'Interested', text: 'Yes, call me.', evidence: 'Yes, call me.'})});
+  assert.deepEqual([back.status, back.letter, back.letters], ['Replied', letter(1), 1], 'the withdrawn follow-up gives way to the last letter mailed');
+  const done = await step(analyst.id, license, 'Do not contact', {r: stop});
+  assert.equal(done.reply_kind, 'Remove me');
+});

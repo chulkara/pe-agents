@@ -17,6 +17,10 @@ test('the assignment carries the reply and its date, nothing else, and the same 
   assert.throws(()=>validateReplyPacket({...a,data:{...a.data,name:'Fictional Owner'}}),/Only the reply and its date/);
   assert.throws(()=>validateReplyPacket({...a,id:'reply-'+'0'.repeat(40)}),/Unsupported/);
   await assert.rejects(replyPacket(' ','2026-12-15'),/Write down/);await assert.rejects(replyPacket('x'.repeat(2001),'2026-12-15'),/2,000/);
+  const again=await replyPacket('Got your letter. Talk to my wife.','2026-12-15',1);
+  assert.equal(again.id,a.id+'-1','each try is a new assignment with a fresh checkpoint');assert.ok(validateReplyPacket(again));
+  await assert.rejects(replyPacket('Got your letter.','2026-12-15',3),/No more tries/);
+  assert.throws(()=>validateReplyPacket({...a,id:a.id+'-0'}),/Unsupported/);
 });
 
 test('the model is asked only when the words cannot decide, and never about a request to stop',()=>{
@@ -26,6 +30,8 @@ test('the model is asked only when the words cannot decide, and never about a re
   assert.equal(needsModel(sortReply('Not interested, but maybe next year?',on)),false,'"not now" with its usual company is decided');
   assert.equal(needsModel(sortReply('No thanks. Call me next week to talk?',on)),true,'a real mix goes to the model');
   assert.equal(needsModel(sortReply('Take me off your list. Maybe next year.',on)),false,'a stop request is never second-guessed');
+  assert.equal(needsModel(sortReply("Please don't send anything until January.",on)),false,'a possible stop is never offered to the model either (review of #110)');
+  assert.equal(needsModel(sortReply('Please stop.',on)),false);
 });
 
 test('answers are checked: a known kind, a quote copied from the reply, one short reason',()=>{
@@ -36,6 +42,8 @@ test('answers are checked: a known kind, a quote copied from the reply, one shor
   assert.throws(()=>validateReplyAnswer({kind:'Interested',quote:'',reason:'x'},t),/must quote/);
   assert.throws(()=>validateReplyAnswer({kind:'Maybe',quote:'Got your letter.',reason:'x'},t),/reply kinds/);
   assert.equal(validateReplyAnswer({kind:'Unclear',quote:'',reason:'No clear ask.'},t).kind,'Unclear');
+  assert.equal(validateReplyAnswer({kind:'Interested',quote:'will call',reason:'x'},'İ will call on Monday.').quote,'will call','offsets never shift (review of #110)');
+  assert.equal(validateReplyAnswer({kind:'Interested',quote:'WILL CALL (maybe)',reason:'x'},'I will call (maybe) Monday.').quote,'will call (maybe)');
 });
 
 test('the research computer sorts a reply locally, retries a misquote, and the browser accepts only its own result',async()=>{

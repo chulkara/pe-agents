@@ -18,7 +18,7 @@ $$;
 
 -- Only the reply and its date may go to the model: no name, business, address or record.
 create function kalling_private.reply_job_input() returns trigger language plpgsql security definer set search_path='' as $$
-declare p jsonb; d jsonb; t text; key text;
+declare p jsonb; d jsonb; t text; key text; v_on date;
 begin
  if new.kind<>'reply' then return new; end if;
  begin p=new.packet::jsonb; exception when others then raise exception 'Unsupported reply assignment.' using errcode='22023'; end;
@@ -30,10 +30,21 @@ begin
  for key in select jsonb_object_keys(d) loop
   if key not in ('text','receivedOn') then raise exception 'Only the reply and its date may be sent.' using errcode='22023'; end if;
  end loop;
+ -- Each value must be the right JSON type, so structured data can never pass as the reply's text, and the date must
+ -- be a real calendar date (review of #110).
+ if jsonb_typeof(d->'text') is distinct from 'string' or jsonb_typeof(d->'receivedOn') is distinct from 'string'
+  or jsonb_typeof(p->'version') is distinct from 'number' or jsonb_typeof(p->'inputHash') is distinct from 'string' or jsonb_typeof(p->'id') is distinct from 'string' then
+  raise exception 'Unsupported reply assignment.' using errcode='22023';
+ end if;
  t=d->>'text';
+ begin
+  v_on=(d->>'receivedOn')::date;
+ exception when others then raise exception 'Unsupported reply assignment.' using errcode='22023';
+ end;
  if p->>'version' is distinct from '1' or p->>'kind' is distinct from 'reply' or p->>'scopeId' is distinct from 'sourcing'
-  or coalesce(p->>'inputHash','') !~ '^[0-9a-f]{64}$' or p->>'id' is distinct from 'reply-'||left(p->>'inputHash',40)
-  or t is null or char_length(t) not between 1 and 2000 or t !~ '[^[:space:]]' or coalesce(d->>'receivedOn','') !~ '^\d{4}-\d{2}-\d{2}$'
+  or coalesce(p->>'inputHash','') !~ '^[0-9a-f]{64}$' or coalesce(p->>'id','') !~ ('^reply-'||left(p->>'inputHash',40)||'(-[1-9])?$')
+  or t is null or char_length(t) not between 1 and 2000 or t !~ '[^[:space:]]'
+  or coalesce(d->>'receivedOn','') !~ '^\d{4}-\d{2}-\d{2}$' or to_char(v_on,'YYYY-MM-DD')<>d->>'receivedOn'
   or new.company_id<>'sourcing' then
   raise exception 'Unsupported reply assignment.' using errcode='22023';
  end if;
@@ -71,6 +82,39 @@ declare j uuid; d jsonb; a text; c text; lim integer; begin
   values(p_firm,p_kind,c,a,p_packet,auth.uid(),jsonb_build_object('stage','queued','at',now())) returning id into j;
  insert into public.kalling_audit(firm_id,actor_id,event,detail) values(p_firm,auth.uid(),'agent.queued',jsonb_build_object('job_id',j,'kind',p_kind,'company_id',c));
  return j;
+end $$;
+
+-- Reply rows hold an owner's own words. Only Kalling advisors may read them, as with the sourcing list; firm viewers
+-- keep reading every other assignment type as before (review of #110).
+drop policy agent_jobs_read on public.kalling_agent_jobs;
+create policy agent_jobs_read on public.kalling_agent_jobs for select to authenticated using(
+ kalling_private.role_for(firm_id) is not null
+ and (kind<>'reply' or (firm_id=kalling_private.house() and kalling_private.role_for(firm_id) in ('owner','admin','analyst'))));
+
+-- As in 007, plus one check: a computer resuming its own running assignment must still support that type, so a
+-- computer that restarts on an older worker never receives a reply it claimed on a newer one (review of #110).
+create or replace function public.kalling_worker_claim(p_token text) returns jsonb language plpgsql security definer set search_path='' as $$
+declare w public.kalling_agent_workers; j public.kalling_agent_jobs; begin
+ w=kalling_private.worker_auth(p_token);
+ update public.kalling_agent_jobs pending set status='cancelled',last_error='Requesting member no longer has write access',lease_token=null,lease_until=null,finished_at=now(),updated_at=now()
+  where pending.firm_id=w.firm_id and status in ('queued','retry','running') and not exists(select 1 from public.kalling_members m where m.firm_id=pending.firm_id and m.user_id=pending.requested_by and m.active and m.role in ('owner','admin','analyst'));
+ update public.kalling_agent_jobs set status='failed',lease_token=null,lease_until=null,finished_at=now(),updated_at=now(),last_error='The research computer stopped responding too many times',
+  progress=jsonb_build_object('stage','failed','at',now()) where firm_id=w.firm_id and status='running' and lease_until<now() and attempts>=max_attempts;
+ select * into j from public.kalling_agent_jobs where firm_id=w.firm_id and worker_id=w.id and status='running' and lease_until>=now()
+  and kalling_private.worker_supports(w.version,kind) order by started_at limit 1 for update;
+ if j.id is not null then
+  update public.kalling_agent_jobs set lease_until=now()+interval '3 minutes',updated_at=now() where id=j.id returning * into j;
+ else
+  select * into j from public.kalling_agent_jobs where firm_id=w.firm_id and ((status in ('queued','retry') and available_at<=now()) or (status='running' and lease_until<now())) and attempts<max_attempts
+   and kalling_private.worker_supports(w.version,kind) order by created_at for update skip locked limit 1;
+  if j.id is null then return null; end if;
+  update public.kalling_agent_jobs set status='running',attempts=attempts+1,worker_id=w.id,lease_token=gen_random_uuid(),lease_until=now()+interval '3 minutes',
+   started_at=coalesce(started_at,now()),updated_at=now(),progress=jsonb_build_object('stage','starting','at',now(),'worker',w.name) where id=j.id returning * into j;
+  insert into public.kalling_audit(firm_id,event,detail) values(j.firm_id,'agent.claimed',jsonb_build_object('job_id',j.id,'worker_id',w.id,'attempt',j.attempts));
+ end if;
+ update public.kalling_agent_workers set state='busy' where id=w.id;
+ delete from public.kalling_agent_jobs where firm_id=w.firm_id and status in ('succeeded','failed','cancelled') and updated_at<now()-interval '30 days';
+ return jsonb_build_object('id',j.id,'kind',j.kind,'packet',j.packet,'lease_token',j.lease_token,'attempts',j.attempts,'max_attempts',j.max_attempts);
 end $$;
 
 revoke all on function kalling_private.reply_job_input() from public,anon,authenticated;
