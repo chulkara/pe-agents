@@ -78,3 +78,35 @@ test('the decision rules: follow-ups get their own approval, three unanswered le
   step({status:'Follow-up drafted',letter:letter+'\nChecking in.'});assert.equal(s.decisions[lic].status,'Follow-up drafted','an owner who replied can be answered past the limit');
   step({status:'Do not contact'});assert.throws(()=>transitionDecision(s,lic,{status:'Follow-up drafted',letter},on),/asked not to be contacted/);
 });
+
+test('review of #109: plain stop requests, delays that are not stops, and month ends',async()=>{
+  const {addMonths}=await import('../lib/replies.ts');
+  for(const t of ['Please stop.','Stop.','Never contact me again.','Never write to us again, thanks.','Remove our address please.','No more letters.',"Don't ever write to me again."])
+    assert.equal(sortReply(t,on).kind,'Remove me',t);
+  const d=sortReply("Please don't send anything until January.",on);
+  assert.deepEqual([d.kind,d.also,d.followUpOn],['Not now',['Remove me'],'2027-01-15'],'a delay is not an opt-out, and is still flagged for a person');
+  const i=sortReply("Don't call me before 5pm, but yes, I'm interested.",on);assert.deepEqual([i.kind,i.also],['Interested',['Remove me']]);
+  assert.equal(sortReply('I will stop by the shop next week.',on).kind,'Unclear','"stop by" is not a stop');
+  const long='x'.repeat(500)+' please remove me from your list '+'y'.repeat(500),e=sortReply(long,on).evidence;
+  assert.ok(e.length<=400&&long.includes(e)&&/remove me/.test(e),'a long sentence is cut to a window around the words, still word for word');
+  assert.deepEqual([addMonths('2027-01-31',1),addMonths('2026-08-31',6),addMonths('2028-01-31',1),addMonths('2027-05-15',1)],['2027-02-28','2027-02-28','2028-02-29','2027-06-15']);
+  assert.equal(followUpDate('in 1 month','2027-01-31').on,'2027-02-28');assert.equal(noReplyDue('2026-08-31T15:00:00Z',2),'2027-02-28');
+  assert.equal(followUpDate('after March','2026-12-16').on,'2027-04-01');
+});
+
+test('review of #109: a reply sorted as a stop is final, quotes follow the same rules everywhere, and a reply withdraws a pending follow-up',()=>{
+  const lic='19HC000002',letter=n=>`Dear Fictional Owner,\n\nLetter ${n}.\n\n${OPT_OUT}`;
+  let s={decisions:{},doNotContact:[]};const step=n=>{s=transitionDecision(s,lic,n,on);return s.decisions[lic];};
+  step({status:'Letter approved',letter:letter(1),approvedBy:'Karan'});step({status:'Mailed'});
+  const stop={text:'Please stop.',channel:'Letter',receivedOn:on,kind:'Remove me',evidence:'Please stop.',by:'rules'};
+  assert.throws(()=>transitionDecision(s,lic,{status:'Follow up later',reply:stop,followUpOn:'2027-06-01'},on),/can only be saved as do not contact/);
+  assert.throws(()=>transitionDecision(s,lic,{status:'Replied',reply:stop},on),/can only be saved as do not contact/);
+  assert.throws(()=>transitionDecision(s,lic,{status:'Follow up later',reply:{...stop,kind:'Wrong person'},followUpOn:'2027-06-01'},on),/cannot be saved as "Follow up later"/);
+  const nb={text:'Maybe next   year.',channel:'Letter',receivedOn:on,kind:'Not now',evidence:'Maybe next year.',by:'rules'};
+  assert.doesNotThrow(()=>transitionDecision(s,lic,{status:'Follow up later',reply:nb,followUpOn:'2027-06-01'},on),'a no-break space counts as a space, as in the database');
+  const big='a'.repeat(401);
+  assert.throws(()=>transitionDecision(s,lic,{status:'Replied',reply:{...nb,kind:'Question',text:big+'?',evidence:big}},on),/400 characters or fewer/,'too long is refused, not cut short');
+  step({status:'Follow-up drafted',letter:letter(2)});step({status:'Follow-up approved',approvedBy:'Karan'});
+  const back=step({status:'Replied',reply:{...nb,kind:'Interested',text:'Yes, call me.',evidence:'Yes, call me.'}});
+  assert.equal(back.letter,letter(1),'the withdrawn follow-up gives way to the last letter mailed');assert.equal(back.letters,1);
+});

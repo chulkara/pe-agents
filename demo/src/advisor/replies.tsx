@@ -44,7 +44,8 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
     {!sorted&&<div className="adv-buttons"><Button tone="primary" disabled={busy||!text.trim()} onClick={sort}>Sort reply</Button><Button tone="quiet" disabled={busy} onClick={onCancel}>Cancel</Button></div>}
     {sorted&&<div className="src-sorted">
       <p role="status">{sorted.kind==='Unclear'?<strong>Could not tell what this reply means.</strong>:<><strong>Reads as: {sorted.kind}.</strong> It says “{sorted.evidence}”</>}</p>
-      {sorted.also.length>0&&<p className="src-mixed">It also reads as {joinAnd(sorted.also.map(k=>k.toLowerCase()))}. Read it again before saving.</p>}
+      {sorted.also.includes('Remove me')&&sorted.kind!=='Remove me'&&<p className="src-mixed" role="alert">It may also be asking not to be contacted. Read it again: if it is, choose “Remove me”.</p>}
+      {sorted.also.filter(k=>k!=='Remove me').length>0&&<p className="src-mixed">It also reads as {joinAnd(sorted.also.filter(k=>k!=='Remove me').map(k=>k.toLowerCase()))}. Read it again before saving.</p>}
       <Field label="Kind of reply" hint={byRules?'Sorted by its words. Change it if you read it differently.':'Chosen by you.'}><select value={kind} disabled={busy} onChange={e=>setKind(e.target.value as ReplyClass)}>{replyClasses.map(k=><option key={k}>{k}</option>)}</select></Field>
       <p className="src-next">{nextStep[kind]}</p>
       {kind==='Not now'&&<Field label="Write again on" hint="From their own words when they gave a time; otherwise six months from the reply."><input type="date" value={follow} min={today} disabled={busy} onChange={e=>setFollow(e.target.value)}/></Field>}
