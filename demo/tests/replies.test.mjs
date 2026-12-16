@@ -133,3 +133,13 @@ test('re-review of #109: lengths are counted in characters, as the database coun
   const sorted=sortReply(long,on);assert.ok([...sorted.evidence].length<=400&&!/�/.test(sorted.evidence)&&sorted.evidence.includes('maybe next year'),'the quote window never splits an emoji');
   assert.equal(chars('a🙂'),2);
 });
+
+test('third review of #109: "after today" starts a permanent stop; an end date beats "any more"; "do not ever unsubscribe" is not a stop',()=>{
+  const on='2026-12-16';
+  const a=sortReply("Please don't write to me after today.",on);assert.equal(a.kind,'Remove me');assert.equal(a.followUpOn,undefined);
+  for(const t of ["Please don't write to me from now on.","Don't send anything starting today."])assert.equal(sortReply(t,on).kind,'Remove me',t);
+  const b=sortReply("Please don't send any more letters until January.",on);assert.deepEqual([b.kind,b.followUpOn,b.also],['Not now','2027-01-15',['Remove me']]);
+  assert.equal(sortReply("Don't write to me again until the spring.",on).kind,'Not now');
+  assert.equal(sortReply("Don't write to me again.",on).kind,'Remove me');
+  const c=sortReply('Please do not ever unsubscribe me. I would like to talk.',on);assert.notEqual(c.kind,'Remove me');assert.ok(!c.also.includes('Remove me'));
+});
