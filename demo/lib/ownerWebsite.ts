@@ -16,7 +16,8 @@ export function ownerLinks(markdown:string,base:string){
     if(!sameBusinessSite(url,base)||url.replace(/\/$/,'')===base.replace(/\/$/,''))continue;
     const label=(m[1]+' '+new URL(url).pathname).toLowerCase();
     if(/privacy|terms|login|sign.?in|cart|checkout|blog|news|careers?|jobs|financ|coupon|review/.test(label))continue;
-    const score=/about|our.story|history|who.we.are|team/.test(label)?3:/service|heating|cooling|hvac|what.we.do/.test(label)?2:/contact|locations?|service.area/.test(label)?1:0;
+    // Contact pages first, so "/hvac-contact" is a contact page, not a services page; then about, then services.
+    const score=/contact|locations?|service.area|reach.us|get.in.touch/.test(label)?1:/about|our.story|history|who.we.are|team/.test(label)?3:/service|heating|cooling|hvac|what.we.do/.test(label)?2:0;
     if(score&&!out.some(x=>x.url===url))out.push({url,score});
   }
   const best=(n:number)=>out.filter(x=>x.score===n)[0]?.url;
@@ -41,8 +42,13 @@ export async function readOwnerWebsite(site:string,{businessName,licenseNo,by,si
   return {snapshot:{site:new URL(home).hostname.replace(/^www\./,''),businessName:name,pages,chosenFor:licenseNo,chosenBy:by},failed};
 }
 /** Plain text, one paragraph a line, without menus made only of links. */
+const EMAIL=/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 function toPage(p:{url:string;title:string;markdown:string}):WebsitePage{
-  return {url:p.url,title:p.title.slice(0,180),retrievedAt:new Date().toISOString(),text:p.markdown.split(/\n\s*\n/).filter(x=>!/^\s*(\[[^\]]*\]\([^)]*\)[\s|·•-]*)+$/.test(x)).map(cleanWebText).filter(Boolean).join('\n').slice(0,60000)};
+  // Email addresses are set aside before the markdown is cleaned, so "service_team@" keeps its underscore.
+  const kept:string[]=[],hold=(t:string)=>t.replace(EMAIL,m=>{kept.push(m);return `\u0001${kept.length-1}\u0001`;});
+  const back=(t:string)=>t.replace(/\u0001(\d+)\u0001/g,(_,i)=>kept[+i]);
+  const text=p.markdown.split(/\n\s*\n/).filter(x=>!/^\s*(\[[^\]]*\]\([^)]*\)[\s|·•-]*)+$/.test(x)).map(x=>back(cleanWebText(hold(x)))).filter(Boolean).join('\n').slice(0,60000);
+  return {url:p.url,title:p.title.slice(0,180),retrievedAt:new Date().toISOString(),text};
 }
 
 /** Email addresses the business published on its own pages, with the page each came from. */

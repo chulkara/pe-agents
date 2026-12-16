@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {importRecords,emptySourcing,draftLetter,OPT_OUT} from '../lib/sourcing.ts';
 import {sampleSourcing,sampleSources} from '../lib/sourcingSample.ts';
-import {parseFilingList,parseCityLicenses,combineAnchors,readWebsite,linkSources,businessCase,nameKey,emptySources} from '../lib/prospectSources.ts';
+import {parseFilingList,parseCityLicenses,combineAnchors,readWebsite,linkSources,businessCase,nameKey,emptySources,founding,usState} from '../lib/prospectSources.ts';
 import {rankWithSignals,sizeBand,sizeRange,buyerInterest,revenuePerTechnician} from '../lib/prospects.ts';
 import {ownerBrief,letterDetails} from '../lib/ownerBrief.ts';
 
@@ -152,15 +152,35 @@ test('review of #108: no link on an address alone or inside a longer house numbe
   assert.equal(shared.filing,undefined);assert.match(shared.notes[0],/names a different owner/);
   assert.equal(linkSources(r,src({filings:[filing({agent:'Fictional Owner'})]})).filing.basis,'Same address and owner');
   assert.equal(linkSources(r,src({websites:[page('Visit us at 112 Fictional Road, Edison, NJ 08817.')]})).website,undefined,'"12" is not part of "112"');
-  assert.equal(linkSources(r,src({websites:[page('Visit us at 12 Fictional Rd., Edison, NJ 08817.')]})).website.basis,'Address on the website');
+  const stranger=linkSources(r,src({websites:[page('Visit us at 12 Fictional Rd., Edison, NJ 08817.')]}));
+  assert.equal(stranger.website,undefined,'an address alone, under another name, is not this owner');assert.match(stranger.notes[0],/at the same address but names a different business/);
+  assert.equal(linkSources(r,src({websites:[page('Fictional Owner welcomes you. Visit us at 12 Fictional Rd., Edison, NJ 08817.')]})).website.basis,'Address on the website');
   const named=linkSources({...r,business:'Fictional Heating LLC'},src({websites:[page('Fictional Heating LLC serves Ohio.')]}));
-  assert.equal(named.website,undefined,'the same name in another town is not this business');assert.match(named.notes[0],/does not mention Edison or 08817/);
+  assert.equal(named.website,undefined,'the same name in another town is not this business');assert.match(named.notes[0],/does not give an address in Edison, NJ or 08817/);
   assert.equal(linkSources({...r,business:'Fictional Heating LLC'},src({websites:[page('Fictional Heating LLC, Edison NJ.')],reviews:[{businessName:'Fictional Heating LLC',zip:'08817',listing:'Maps',url:'https://maps.example/x',retrievedAt:'2026-12-01',count:3,rating:5,lastReview:'2026-11-01',excerpts:[]}]})).reviews.basis,'Same business name and town');
   const facts=readWebsite(page('We have 1,003 technicians.\nOur fleet\nof 12 vans covers Edison.'));
   assert.deepEqual(facts.filter(f=>f.key!=='service').map(f=>[f.key,f.num]),[['technicians',1003],['trucks',12]]);
   assert.equal(sizeRange(sizeBand(facts)),'Likely over $8M','1,003 technicians is large, not small');
   for(const f of facts)assert.ok(page('We have 1,003 technicians.\nOur fleet\nof 12 vans covers Edison.').pages[0].text.includes(f.quote),'the quote is the page\'s own text, line break included');
   assert.equal(readWebsite(page('Our 2.5 technicians.')).filter(f=>f.key==='technicians').length,0,'a decimal is not a count');
+});
+
+test('re-review of #108: a website needs the business named and a location of its own; start years only for the business',()=>{
+  const r={licenseNo:'L2',name:'Fictional Owner',business:'Fictional Heating LLC',address:'12 Fictional Road',city:'Edison',state:'NJ',zip:'08817',county:'Middlesex',firstLicensed:'1990-01-01',expires:'2027-12-31',status:'Active'};
+  const site=(name,text)=>({site:name.toLowerCase().replace(/\W+/g,'-')+'.example',businessName:name,pages:[{url:'https://x.example/',title:'',retrievedAt:'2026-12-01',text}]});
+  const electric=site('Fictional Electric Co','Fictional Electric Co, 12 Fictional Rd, Edison, NJ 08817.');
+  const review={businessName:'Fictional Electric Co',zip:'08817',listing:'Maps',url:'https://maps.example/e',retrievedAt:'2026-12-01',count:9,rating:4,lastReview:'2026-11-01',excerpts:[]};
+  const l=linkSources(r,{filings:[],websites:[electric],reviews:[review],labels:[]});
+  assert.equal(l.website,undefined,'a different company at the same address is not linked');assert.equal(l.reviews,undefined,'nor are its reviews');
+  const away=site('Fictional Heating LLC','Fictional Heating LLC, 4 Fictional Ave, Albany, NY 12207. Serving Edison and all of New Jersey.');
+  assert.equal(linkSources(r,{filings:[],websites:[away],reviews:[],labels:[]}).website,undefined,'a town in a service list is not where the business is');
+  const home=site('Fictional Heating LLC','Fictional Heating LLC is based in Edison, NJ.');
+  assert.equal(linkSources(r,{filings:[],websites:[home],reviews:[],labels:[]}).website.basis,'Same business name and town');
+  for(const [text,year] of [['We have offered payment plans since 2020.',''],['NATE certified since 2015.',''],['Since 2020, we have offered financing.',''],
+    ['In business since 1979.','1979'],['Family owned and operated since 1986.','1986'],['Established in 1991, we employ 20.','1991'],['Since 1995, Fictional Air has served homes.','1995'],['Your neighborhood heating company since 1988.','1988']])
+    assert.equal(founding(text),year,text);
+  const facts=readWebsite(site('Fictional Heating LLC','We have offered payment plans since 2020. Edison, NJ.'));
+  assert.equal(facts.find(f=>f.key==='founded'),undefined);
 });
 
 test('review of #108: New York addresses come from one complete group per row, with that group\'s state',()=>{
@@ -172,3 +192,16 @@ test('review of #108: New York addresses come from one complete group per row, w
   assert.deepEqual([b.address,b.city,b.zip],['7 Shore Rd','Rye','10580'],'the location wins when present');
   const [p]=combineAnchors([],[],parseFilingList(t,'NY','x').filings);assert.equal(p.state,'NJ','a New York filing located in New Jersey is a New Jersey owner');
 });
+test('re-review of #108: a complete address beats a partial one; a state is kept as written, or left unknown',()=>{
+  const t=['DOS ID\tCurrent Entity Name\tInitial DOS Filing Date\tLocation Address 1\tLocation City\tLocation State\tLocation Zip\tDOS Process Address 1\tDOS Process City\tDOS Process State\tDOS Process Zip',
+    '1\tA HEATING CORP\t01/01/1990\t9 PARTIAL ST\t\t\t\t5 MAIN ST\tEDISON\tNJ\t08817',
+    '2\tB COOLING INC\t01/01/1991\t7 HARBOR ST\tBOSTON\tMA\t02110\t\t\t\t',
+    '3\tC AIR INC\t01/01/1992\t8 ODD ST\tSOMEWHERE\tZZ\t99999\t\t\t\t'].join('\n');
+  const [a,b,c]=parseFilingList(t,'NY','x').filings;
+  assert.deepEqual([a.address,a.city,a.addressState],['5 Main St','Edison','NJ'],'the complete DOS Process address wins over a street with no town');
+  assert.deepEqual([b.city,b.addressState],['Boston','MA'],'Boston stays in Massachusetts');
+  assert.equal(c.addressState,'','an unreadable state stays unknown');
+  assert.deepEqual([usState('Massachusetts'),usState('ma'),usState('Nowhere')],['MA','MA','']);
+  const [owner]=combineAnchors([],[],[b]);assert.equal(owner.state,'MA','the owner keeps the filing address state');
+});
+

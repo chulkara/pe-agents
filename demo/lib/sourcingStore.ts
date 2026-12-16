@@ -1,8 +1,10 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 import type {Channel} from './emails.ts';
-import {setChannel,transitionDecision,type Decision,type ProspectStatus,type ReplyRecord,type SourcingDecisions} from './sourcing.ts';
+import {clearanceFromRow,type OutreachClearance} from './outreach.ts';
+import {setChannel,transitionDecision,type ApprovalView,type Decision,type ProspectStatus,type ReplyRecord,type SourcingDecisions} from './sourcing.ts';
 
-export type SourcingDecisionInput={status:ProspectStatus;letter?:string;note?:string;reply?:ReplyRecord;followUpOn?:string};
+/** `expect`: for an approval, how the letter goes and to whom as the approver saw it. */
+export type SourcingDecisionInput={status:ProspectStatus;letter?:string;note?:string;reply?:ReplyRecord;followUpOn?:string;expect?:ApprovalView};
 /** Statuses the first database version (Nov 27) knows. Replies and follow-ups need the Dec 16 update. */
 const firstVersion=new Set<ProspectStatus>(['New','Letter drafted','Letter approved','Mailed','Replied','Not interested','Do not contact']);
 export const followUpUpdate='20261216090000_kalling_sourcing_replies';
@@ -14,6 +16,8 @@ export type SourcingDecisionStore={
   decide(licenseNo:string,input:SourcingDecisionInput):Promise<Decision>;
   /** How the next letter goes, and to which email address. Only before it is approved. */
   channel(licenseNo:string,input:ChannelInput):Promise<Decision>;
+  /** Hosted only: the attorney's clearance the database holds outreach to, or 'missing' before that update. */
+  clearance?():Promise<OutreachClearance|null|'missing'>;
 };
 
 export function localSourcingStore(actor:string):SourcingDecisionStore{
@@ -21,7 +25,7 @@ export function localSourcingStore(actor:string):SourcingDecisionStore{
   return {
     mode:'local',
     async list(){return structuredClone(state);},
-    async decide(licenseNo,{status,letter,note,reply,followUpOn}){
+    async decide(licenseNo,{status,letter,note,reply,followUpOn,expect}){
       const license=licenseNo.replace(/\s+/g,' ').trim().toUpperCase();
       if(!license||[...license].length>40)throw Error('Enter a license number between 1 and 40 characters.');
       if(note!==undefined&&[...note].length>400)throw Error('Keep the note to 400 characters or fewer.');
@@ -32,6 +36,7 @@ export function localSourcingStore(actor:string):SourcingDecisionStore{
         ...(note!==undefined?{note}:{}),
         ...(reply?{reply}:{}),
         ...(followUpOn?{followUpOn}:{}),
+        ...(expect?{expect}:{}),
       });
       return {...state.decisions[license]};
     },
@@ -54,8 +59,8 @@ type DecisionRow={
   updated_by:string;
   updated_at:string;
   reply_text?:string|null;reply_channel?:ReplyRecord['channel']|null;reply_on?:string|null;reply_kind?:ReplyRecord['kind']|null;reply_evidence?:string|null;reply_by?:ReplyRecord['by']|null;
-  follow_up_on?:string|null;letters?:number|null;
-  channel?:Channel|null;email_to?:string|null;
+  follow_up_on?:string|null;letters?:number|null;last_mailed?:string|null;
+  channel?:Channel|null;email_to?:string|null;last_channel?:Channel|null;last_email_to?:string|null;
 };
 
 function decisionFromRow(row:DecisionRow):Decision{
@@ -71,8 +76,11 @@ function decisionFromRow(row:DecisionRow):Decision{
     ...(row.reply_text&&row.reply_channel&&row.reply_on&&row.reply_kind&&row.reply_by?{reply:{text:row.reply_text,channel:row.reply_channel,receivedOn:row.reply_on,kind:row.reply_kind,evidence:row.reply_evidence||'',by:row.reply_by}}:{}),
     ...(row.follow_up_on?{followUpOn:row.follow_up_on}:{}),
     ...(row.letters?{letters:row.letters}:{}),
+    ...(row.last_mailed?{lastMailed:row.last_mailed}:{}),
     ...(row.channel==='Email'?{channel:'Email' as const}:{}),
     ...(row.email_to?{emailTo:row.email_to}:{}),
+    ...(row.last_channel?{lastChannel:row.last_channel}:{}),
+    ...(row.last_email_to?{lastEmailTo:row.last_email_to}:{}),
   };
 }
 
@@ -89,7 +97,15 @@ export function cloudSourcingStore(client:SupabaseClient):SourcingDecisionStore{
         doNotContact:rows.filter(row=>row.status==='Do not contact').map(row=>row.license_no),
       };
     },
-    async decide(licenseNo,{status,letter,note,reply,followUpOn}){
+    async decide(licenseNo,{status,letter,note,reply,followUpOn,expect}){
+      // An approval names what the approver saw, so a change made meanwhile by someone else is caught (Dec 16 email
+      // update). Before that update there is no email, so a plain approval is the same thing.
+      if(expect&&(status==='Letter approved'||status==='Follow-up approved')){
+        const r=await client.rpc('kalling_sourcing_approve',{p_license:licenseNo,p_status:status,p_letter:letter??null,p_note:note??null,p_channel:expect.channel,p_email:expect.emailTo??null});
+        if(!r.error){if(!r.data||r.data.status!==status)throw Error('Could not confirm the sourcing decision. Reload the list and try again.');return decisionFromRow(r.data);}
+        if(r.error.code!=='PGRST202')throw Error(r.error.message);
+        if(expect.channel==='Email')throw Error(`Email drafts need the database update ${emailUpdate}. Until Karan applies it, letters go on paper.`);
+      }
       // The Dec 16 function handles every step. Before Karan applies that update, the first function still
       // saves the steps it knows; replies and follow-ups say what is missing instead of failing quietly.
       let {data,error}=await client.rpc('kalling_sourcing_step',{
@@ -104,6 +120,11 @@ export function cloudSourcingStore(client:SupabaseClient):SourcingDecisionStore{
       if(error)throw Error(error.code==='PGRST202'?'Saved sourcing decisions are not available yet.':error.message);
       if(!data||data.status!==status)throw Error('Could not confirm the sourcing decision. Reload the list and try again.');
       return decisionFromRow(data);
+    },
+    async clearance(){
+      const {data,error}=await client.rpc('kalling_outreach_clearance');
+      if(error){if(error.code==='PGRST202')return 'missing';throw Error(error.message);}
+      return clearanceFromRow(data);
     },
     async channel(licenseNo,{channel,emailTo}){
       const {data,error}=await client.rpc('kalling_sourcing_channel',{p_license:licenseNo,p_channel:channel,p_email:emailTo??null});

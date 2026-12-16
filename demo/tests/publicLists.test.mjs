@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {KEEP_LIMIT,buildFromLists,detectList,filterRows,lineFilter,reportLine} from '../lib/publicLists.ts';
-import {outreachBlock} from '../lib/outreach.ts';
+import {clearanceFromRow,outreachBlock} from '../lib/outreach.ts';
 
 // Dec 16: real public lists, tested with fictional rows in the same shapes. No real owner appears here.
 const nyHead='DOS ID,Current Entity Name,Initial DOS Filing Date,County,Jurisdiction,Entity Type,DOS Process Name,DOS Process Address 1,DOS Process City,DOS Process State,DOS Process Zip,CEO Name,CEO Address 1,CEO City,CEO State,CEO Zip,Location Name,Location Address 1,Location City,Location State,Location Zip';
@@ -70,4 +70,30 @@ test('owners from public lists wait for the attorney; the fictional sample never
   const letters={clearedOn:'2027-01-15',by:'Fictional Counsel LLP',covers:['Letter'],note:'Fictional'};
   assert.equal(outreachBlock('public lists','Letter',letters),null);
   assert.match(outreachBlock('public lists','Email',letters),/cleared printed letters only/);
+});
+
+test('re-review of #112: a quoted line break stays in its row through parsing; Business Name 2 counts; 50,000 filings rank quickly',async()=>{
+  const read=async(kind,text)=>({kind,file:'f.csv',result:await filterRows(stream(text,65536),lineFilter[kind])});
+  const one=buildFromLists([await read('ny-filings',[nyHead,ny(5,'Fictional\nHeating Corp')].join('\n'))]);
+  assert.deepEqual([one.reports[0].read,one.reports[0].skipped,one.records.length],[1,0,1]);
+  assert.equal(one.records[0].business,'Fictional Heating Corp');
+  const city=buildFromLists([await read('nyc-licenses',[nycHead,nyc('2001009-DCA','Fictional Builders Inc','Home Improvement Contractor','Fictional Heating & Cooling')].join('\n'))]);
+  assert.deepEqual(city.records.map(r=>r.business),['Fictional Heating & Cooling'],'the heating name in Business Name 2 keeps the owner');
+  const rows=Array.from({length:50000},(_,i)=>ny(i+1,'Fictional Heating '+i+' Corp','Fictional Ceo '+i));
+  const big=buildFromLists([await read('ny-filings',[nyHead,...rows].join('\n'))]);
+  const {importRecords,emptySourcing}=await import('../lib/sourcing.ts'),{rankWithSignals}=await import('../lib/prospects.ts');
+  const t=Date.now();const ranked=rankWithSignals({...importRecords(emptySourcing(),big.records,'x'),sources:big.sources},'2026-12-16');
+  assert.equal(ranked.prospects.length+ranked.hiddenBySize,50000);
+  assert.ok(Date.now()-t<8000,`ranking 50,000 owners took ${Date.now()-t} ms`);
+});
+
+test('re-review of #112: the hosted app shows the database\'s hold for every record',async()=>{
+  assert.match(outreachBlock('hosted','Letter',null),/In the hosted app every approved letter is real outreach/);
+  const cleared=clearanceFromRow({covers:['Letter'],cleared_on:'2027-01-15',attorney:'Fictional Counsel LLP'});
+  assert.deepEqual(cleared,{clearedOn:'2027-01-15',by:'Fictional Counsel LLP',covers:['Letter'],note:''});
+  assert.equal(outreachBlock('hosted','Letter',cleared),null);assert.match(outreachBlock('hosted','Email',cleared),/printed letters only/);
+  assert.equal(clearanceFromRow(null),null);
+  const {cloudSourcingStore}=await import('../lib/sourcingStore.ts');
+  assert.equal(await cloudSourcingStore({async rpc(){return {data:null,error:{code:'PGRST202',message:'Missing'}};}}).clearance(),'missing');
+  assert.deepEqual((await cloudSourcingStore({async rpc(n){assert.equal(n,'kalling_outreach_clearance');return {data:{covers:['Letter','Email'],cleared_on:'2027-01-15',attorney:'F'},error:null};}}).clearance()).covers,['Letter','Email']);
 });

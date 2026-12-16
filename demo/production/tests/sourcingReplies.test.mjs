@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {after, before, test} from 'node:test';
 import {executionFixture} from './execution-helpers.mjs';
+import {readFile} from 'node:fs/promises';
 
 // Dec 16: replies, follow-up dates and follow-up letters. Fictional data only.
 const optOut = "If you'd rather not hear from us, tell me and I won't write again.";
@@ -36,6 +37,8 @@ async function mailFirst(license) {
 
 before(async () => {
   s = await executionFixture();
+  // Outreach is cleared for these tests; the hold itself is tested in outreachHold.test.mjs.
+  await s.db.query("insert into kalling_private.outreach_clearance(covers,cleared_on,attorney) values (array['Letter','Email'],'2026-12-01','Fictional Counsel LLP')");
   analyst = await staff('analyst');
   admin = await staff('admin');
   cpa = await account('cpa');
@@ -140,4 +143,24 @@ test('review of #109: a stop is final, dates use the UTC day, quotes follow the 
   assert.deepEqual([back.status, back.letter, back.letters], ['Replied', letter(1), 1], 'the withdrawn follow-up gives way to the last letter mailed');
   const done = await step(analyst.id, license, 'Do not contact', {r: stop});
   assert.equal(done.reply_kind, 'Remove me');
+});
+
+test('re-review of #109: a letter mailed before this update comes back when a later follow-up is withdrawn; lengths count characters as people do', async () => {
+  const license = 'FICTIONAL-PRE-UPDATE';
+  // The row as it stood before the update: mailed, with no letter in the history and nothing counted yet.
+  await s.db.query("insert into public.kalling_sourcing_decisions(license_no,status,letter,approved_by,approved_at,mailed_at,updated_by,updated_at) values($1,'Mailed',$2,'Fictional Admin',now(),now(),'Fictional Admin',now())", [license, letter(1)]);
+  await s.db.query('update public.kalling_sourcing_decisions set letters=0,last_mailed=null where license_no=$1', [license]);
+  // The update's own backfill statement, as written in the migration file.
+  const sql = await readFile(new URL('../migrations/20261216090000_kalling_sourcing_replies.sql', import.meta.url), 'utf8');
+  const backfill = sql.match(/^update public\.kalling_sourcing_decisions set letters=1,last_mailed=letter[^;]*;/m)[0];
+  await s.db.query(backfill.replace("where mailed_at", "where license_no='" + license + "' and mailed_at"));
+  await step(analyst.id, license, 'Follow-up drafted', {text: letter(2)});
+  await step(admin.id, license, 'Follow-up approved');
+  const back = await step(analyst.id, license, 'Replied', {r: reply({kind: 'Interested', text: 'Yes, call me.', evidence: 'Yes, call me.'})});
+  assert.deepEqual([back.letter, back.last_mailed, back.letters], [letter(1), letter(1), 1], 'the withdrawn follow-up gives way to the letter mailed before the update');
+  // 399 letters and one emoji are 400 characters, in the database and in the app alike.
+  const quote = 'a'.repeat(399) + '🙂';
+  const ok = await step(analyst.id, license, 'Follow up later', {r: reply({kind: 'Not now', text: quote + ' Maybe next year.', evidence: quote}), follow: day(30)});
+  assert.equal([...ok.reply_evidence].length, 400);
+  await assert.rejects(step(analyst.id, license, 'Follow up later', {r: reply({kind: 'Not now', text: 'a' + quote + ' Later.', evidence: 'a' + quote}), follow: day(30)}), /400 characters or fewer/);
 });

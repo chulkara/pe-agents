@@ -44,7 +44,7 @@ test('an added site belongs to its owner alone, and a site that names another to
   assert.equal(other.website,undefined,'a site added for another owner is not matched by name');
   const away=linkSources({...record,licenseNo:'19HC777002',city:'Fictionburg',zip:'07999'},{filings:[],websites:[snapshot],reviews:[],labels:[]});
   assert.equal(away.website.basis,'Added by an advisor');
-  assert.match(away.notes[0],/does not mention Fictionburg or 07999\. Check it is the right business/);
+  assert.match(away.notes[0],/does not give an address in Fictionburg, NJ or 07999\. Check it is the right business/);
 });
 
 test('a failed inner page is listed; a failed home page or a redirect to another domain stops the read',async()=>{
@@ -77,4 +77,16 @@ test('with no business name on record, the site\'s own title names the business'
   const r=async url=>({...(await reader(url)),title:url===site?'Fictional Comfort Heating | Edison NJ':'About'});
   const {snapshot}=await readOwnerWebsite(site,{businessName:'',licenseNo:'L',by:'A',reader:r});
   assert.equal(snapshot.businessName,'Fictional Comfort Heating');
+});
+
+test('re-review of #113: an address keeps its underscore; a contact page with "hvac" in its path is still the contact page',async()=>{
+  const home='https://www.fictional-underscore-kalling-test.com/';
+  const md={[home]:{title:'Fictional Air',markdown:'Fictional Air, Edison, NJ 08817.\n\n[Services](/services) [Contact](/hvac-contact)'},
+    [home+'services']:{title:'Services',markdown:'Boiler repair and _maintenance_ plans.'},
+    [home+'hvac-contact']:{title:'Contact',markdown:'Write to [service_team@fictional-underscore-kalling-test.com](mailto:service_team@fictional-underscore-kalling-test.com).'}};
+  assert.deepEqual(ownerLinks(md[home].markdown,home),[home+'services',home+'hvac-contact']);
+  const r=async url=>({url,requestedUrl:url,title:md[url].title,markdown:md[url].markdown});
+  const {snapshot}=await readOwnerWebsite(home,{businessName:'Fictional Air',licenseNo:'L',by:'A',reader:r});
+  assert.deepEqual(publishedEmails(snapshot),[{email:'service_team@fictional-underscore-kalling-test.com',url:home+'hvac-contact'}]);
+  assert.match(snapshot.pages[1].text,/Boiler repair and maintenance plans\./,'emphasis is still cleaned');
 });
