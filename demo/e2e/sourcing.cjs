@@ -22,6 +22,16 @@ async function noOverflow(page,width){
     assert.equal(await p.locator('.src input[type=file]').count(),1,'public lists can be loaded beside the sample');
     assert.match(await p.innerText('.src-bar p'),/38 owners to consider from the fictional sample lists, 8 to contact first\..* 2 outside \$1M to \$5M in revenue are hidden\./);
     assert.match(await p.innerText('.src-ok'),/Loaded 44 fictional owners from 6 sample lists/);
+    // Up to $8M on request: the larger owner shows as a later letter with a note to confirm size.
+    await p.getByRole('combobox',{name:/^Size/}).selectOption('stretch');
+    assert.match(await p.innerText('.src-bar p'),/ 1 outside \$1M to \$8M in revenue is hidden\./);
+    while(await p.getByRole('button',{name:/^Show \d+ more$/}).count())await p.getByRole('button',{name:/^Show \d+ more$/}).click();
+    const big=p.locator('.src-list > li').filter({hasText:'Abernathy Mechanical Services Inc'});await big.waitFor();
+    assert.match(await big.innerText(),/Later/);
+    await big.getByRole('button',{name:'Open brief'}).click();
+    assert.match(await big.innerText(),/Likely over \$5M in revenue \(about \$6M to \$10M\)/);
+    await big.getByRole('button',{name:'Close brief'}).click();
+    await p.getByRole('combobox',{name:/^Size/}).selectOption('target');
     const first=p.locator('.src-list > li').first();const name=(await first.locator('strong').innerText()).trim();
     assert.match(await first.innerText(),/Contact first/);assert.match(await first.locator('.src-why').innerText(),/^Licensed since \d{4} \(\d+ years\)/);
     await noOverflow(p,width);
