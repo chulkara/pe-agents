@@ -219,13 +219,21 @@ const MERE_MENTION=/\b(work(s|ed|ing)?|partner(s|ed|ing)?|team(s|ed)? up)\s+with
  *  equally good candidates means no link, with a note for a person to check. */
 // Filings looked up by ID and by place, built once per list. Every tier below needs the same ZIP code or the same
 // town, so an owner is only ever compared with the filings there: 50,000 filings rank in moments, not minutes.
-type FilingIndex={byId:Map<string,FilingRecord>;byZip:Map<string,FilingRecord[]>;byCity:Map<string,FilingRecord[]>};
+// Filings looked up by ID, by address and by the names in them, built once per list with each name and address
+// tidied once. Every tier below needs one of those to agree, so an owner is compared only with the few filings that
+// could match: a list where thousands share one town still ranks in moments (third review of #112).
+type FilingIndex={byId:Map<string,FilingRecord>;byAddress:Map<string,FilingRecord[]>;byPerson:Map<string,FilingRecord[]>;byBusiness:Map<string,FilingRecord[]>};
 const indexes=new WeakMap<FilingRecord[],FilingIndex>();
+const addressKey=(state:string,zip:string,address:string)=>zip&&address?state+'|'+zip+'|'+words(address).join(' '):'';
 function filingIndex(fs:FilingRecord[]):FilingIndex{
   let x=indexes.get(fs);if(x)return x;
-  x={byId:new Map(),byZip:new Map(),byCity:new Map()};
-  const put=(m:Map<string,FilingRecord[]>,k:string,f:FilingRecord)=>{const l=m.get(k);if(l)l.push(f);else m.set(k,[f]);};
-  for(const f of fs){x.byId.set(f.entityId,f);if(f.zip)put(x.byZip,f.addressState+'|'+f.zip,f);if(f.city)put(x.byCity,f.addressState+'|'+f.city.toLowerCase(),f);}
+  x={byId:new Map(),byAddress:new Map(),byPerson:new Map(),byBusiness:new Map()};
+  const put=(m:Map<string,FilingRecord[]>,k:string,f:FilingRecord)=>{if(!k)return;const l=m.get(k);if(l){if(!l.includes(f))l.push(f);}else m.set(k,[f]);};
+  for(const f of fs){
+    x.byId.set(f.entityId,f);put(x.byAddress,addressKey(f.addressState,f.zip,f.address),f);
+    for(const n of [nameKey(f.agent),nameKey(f.principal)])if(n)put(x.byPerson,f.addressState+'|'+n,f);
+    const b=nameKey(f.name);if(b)put(x.byBusiness,f.addressState+'|'+b,f);
+  }
   indexes.set(fs,x);return x;
 }
 export function linkSources(r:LicenseRecord,src:ProspectSources):Linked{
@@ -233,9 +241,8 @@ export function linkSources(r:LicenseRecord,src:ProspectSources):Linked{
   const ix=filingIndex(src.filings);
   if(r.kind==='NY business filing'){const f=ix.byId.get(r.licenseNo.replace(/^NYDOS-/,''));if(f&&f.state==='NY')filing={record:f,basis:'Same filing'};}
   else{
-    const near=[...(r.zip?ix.byZip.get(r.state+'|'+r.zip)||[]:[]),...(r.city?ix.byCity.get(r.state+'|'+r.city.toLowerCase())||[]:[])];
-    const here=[...new Set(near)];
     const person=nameKey(r.name),business=nameKey(r.business||'');
+    const here=[...new Set([...(ix.byAddress.get(addressKey(r.state,r.zip,r.address))||[]),...(person?ix.byPerson.get(r.state+'|'+person)||[]:[]),...(business?ix.byBusiness.get(r.state+'|'+business)||[]:[])])];
     const names=(f:FilingRecord)=>!!person&&(nameKey(f.agent)===person||nameKey(f.principal)===person);
     const isBusiness=(f:FilingRecord)=>!!business&&nameKey(f.name)===business;
     const tiers:[FilingRecord[],LinkBasis][]=[
