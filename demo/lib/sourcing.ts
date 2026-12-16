@@ -41,7 +41,9 @@ export function tenurePhrase(r:LicenseRecord,years:number){
   return r.kind==='NY business filing'?`In business since ${y} (${years} years), from the state filing`:r.kind==='NYC home improvement license'?`Licensed in New York City since ${y} (${years} years)`:`Licensed since ${y} (${years} years)`;
 }
 export const emptySourcing=():SourcingState=>({source:'',importedAt:'',records:[],decisions:{},doNotContact:[]});
-export const clean=(s:unknown,max=200)=>String(s??'').replace(/\s+/g,' ').trim().slice(0,max);
+/** Characters as people and the database count them (code points), so an emoji is one, never two. */
+export const chars=(s:string)=>[...s].length;
+export const clean=(s:unknown,max=200)=>{const t=String(s??'').replace(/\s+/g,' ').trim();return t.length<=max?t:[...t].slice(0,max).join('');};
 export const titleCase=(s:string)=>s.toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\bMc([a-z])/g,(_,c)=>'Mc'+c.toUpperCase());
 
 /** Dates as they appear in state files: MM/DD/YYYY, YYYY-MM-DD or MM-DD-YYYY. Returns YYYY-MM-DD or ''. */
@@ -177,7 +179,7 @@ export function setDecision(s:SourcingState,licenseNo:string,next:Partial<Decisi
 export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Partial<Decision>&{status:ProspectStatus},today=new Date().toISOString().slice(0,10)):SourcingDecisions{
   const prev=s.decisions[licenseNo],from:ProspectStatus=s.doNotContact.includes(licenseNo)?'Do not contact':prev?.status||'New';
   if(!next_[from].includes(next.status))throw Error(from==='Do not contact'?'This owner asked not to be contacted.':next.status==='Mailed'?'Approve the letter before marking it mailed.':`This owner is already at "${from}". Decisions only move forward.`);
-  if(next.letter!==undefined&&String(next.letter).length>4000)throw Error('Keep the letter under 4,000 characters.');
+  if(next.letter!==undefined&&chars(String(next.letter))>4000)throw Error('Keep the letter under 4,000 characters.');
   if(!drafting.has(next.status)&&next.letter!==undefined&&next.letter!==prev?.letter)throw Error('The letter can only change when drafting or approving it.');
   // A follow-up starts from a blank page, never from the letter already mailed; a reply withdraws a pending follow-up.
   const withdrawn=(from==='Follow-up drafted'||from==='Follow-up approved')&&!drafting.has(next.status)&&next.status!=='Mailed';
@@ -195,12 +197,12 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
   const reply=next.reply;
   if(reply){
     const t=clean(reply.text,4000);
-    if(!t||reply.text.length>2000)throw Error('Write down what they said, in 2,000 characters or fewer.');
+    if(!t||chars(reply.text)>2000)throw Error('Write down what they said, in 2,000 characters or fewer.');
     if(!replyChannels.includes(reply.channel))throw Error('Choose how they replied.');
     if(!replyClasses.includes(reply.kind))throw Error('Choose what kind of reply it is.');
     if(!isDate(reply.receivedOn)||reply.receivedOn>today)throw Error('Use the date the reply arrived, today or earlier.');
     const ev=clean(reply.evidence,100000);
-    if(ev.length>EVIDENCE_LIMIT)throw Error(`Quote ${EVIDENCE_LIMIT} characters or fewer from the reply.`);
+    if(chars(ev)>EVIDENCE_LIMIT)throw Error(`Quote ${EVIDENCE_LIMIT} characters or fewer from the reply.`);
     if(ev&&!t.includes(ev))throw Error('The quoted words must come from the reply itself.');
     if(!replyStatuses[reply.kind].includes(next.status))throw Error(reply.kind==='Remove me'?'A reply asking not to be contacted can only be saved as do not contact.':`A reply sorted as "${reply.kind.toLowerCase()}" cannot be saved as "${next.status}".`);
     if(!['rules','person','local model'].includes(reply.by))throw Error('Say who sorted the reply.');
