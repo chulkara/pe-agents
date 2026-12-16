@@ -95,7 +95,10 @@ export function rankWithSignals(s:SourcingState,today=new Date().toISOString().s
     if(filter.size!=='all'&&outside){hidden++;continue;}
     const score=p.score+signals.reduce((n,x)=>n+x.points,0);
     const base:BaseTier=score>=70?'Contact first':score>=50?'Worth a letter':'Later';
-    const tier:Tier=signals.some(x=>x.tone==='check')?'Check first':range==='In range'||range==='Size unknown'?base:'Later';
+    // Size first: an owner likely outside $1M to $5M is a later letter even with a filing to check, so the larger
+    // owners in the "Up to $8M" view never rank ahead of owners in range (review of #114). The check still shows.
+    const inRange=range==='In range'||range==='Size unknown';
+    const tier:Tier=!inRange?'Later':signals.some(x=>x.tone==='check')?'Check first':base;
     const business=links.filing?.record.name||links.website?.snapshot.businessName||p.record.business||'';
     const principal=links.filing?.record.principal||'',namesOnlyBusiness=!!p.record.business&&p.record.name.toLowerCase()===p.record.business.toLowerCase();
     const ownerFromFiling=namesOnlyBusiness&&!!principal;

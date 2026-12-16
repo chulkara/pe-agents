@@ -205,3 +205,16 @@ test('re-review of #108: a complete address beats a partial one; a state is kept
   const [owner]=combineAnchors([],[],[b]);assert.equal(owner.state,'MA','the owner keeps the filing address state');
 });
 
+
+test('re-review of #114: an owner likely over $5M stays a later letter, even with a filing to check',()=>{
+  const rec=(no,name,business,address)=>({licenseNo:no,name,business,address,city:'Edison',state:'NJ',zip:'08817',county:'Middlesex',firstLicensed:'1985-01-01',expires:'2027-12-31',status:'Active'});
+  const big=rec('19HC990001','Fictional Bigowner','Fictional Big Heating LLC','1 Example Road'),small=rec('19HC990002','Fictional Smallowner','','2 Example Road');
+  const filing={entityId:'E9',name:'Fictional Big Heating LLC',type:'',formed:'1985-01-01',status:'Revoked',state:'NJ',addressState:'NJ',agent:'Fictional Bigowner',principal:'',address:'1 Example Rd',city:'Edison',zip:'08817',county:'',lastReport:'',source:'x'};
+  const site={site:'big.example',businessName:'Fictional Big Heating LLC',pages:[{url:'https://big.example/',title:'',retrievedAt:'2026-12-01',text:'Fictional Big Heating LLC, Edison, NJ 08817. Our 40 technicians serve the county.'}]};
+  const s={...importRecords(emptySourcing(),[big,small],'x'),sources:{filings:[filing],websites:[site],reviews:[],labels:[]}};
+  const {prospects}=rankWithSignals(s,today,{size:'stretch'});
+  const b=prospects.find(p=>p.record.licenseNo===big.licenseNo),i=prospects.findIndex(p=>p.record.licenseNo===big.licenseNo),j=prospects.findIndex(p=>p.record.licenseNo===small.licenseNo);
+  assert.equal(b.range,'Likely over $5M');assert.equal(b.tier,'Later');
+  assert.ok(b.signals.some(x=>x.tone==='check'),'the filing check still shows');
+  assert.ok(j<i,'the in-range owner comes first');
+});
