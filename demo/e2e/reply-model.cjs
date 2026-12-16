@@ -1,0 +1,69 @@
+// The local model sorts replies the word rules cannot (Dec 16). Starts a fake Ollama on 127.0.0.1:11434 and the
+// Kalling worker on 127.0.0.1:47311 in a temporary folder, like seller-flow. Fictional owners only.
+const {chromium}=require('playwright');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const os=require('node:os');const {spawn}=require('node:child_process');
+const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
+const base=new URL(U);assert.ok(['127.0.0.1','localhost'].includes(base.hostname),'requires a loopback server');
+
+(async()=>{
+  const home=fs.mkdtempSync(path.join(os.tmpdir(),'kalling-reply-e2e-')),procs=[];
+  const start=(args,env={})=>{const p=spawn(process.execPath,['--experimental-strip-types','--no-warnings',...args],{cwd:path.join(__dirname,'..'),env:{...process.env,...env},stdio:['ignore','pipe','pipe']});procs.push(p);p.stderr.on('data',d=>process.env.DEBUG&&process.stderr.write(d));return p;};
+  const ready=(p,re)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(Error('process did not start')),20000);p.stdout.on('data',d=>{if(re.test(String(d))){clearTimeout(t);res();}});p.on('exit',c=>rej(Error('exited '+c)));});
+  const ollama=start(['e2e/fake-ollama.mjs']);await ready(ollama,/fake ollama ready/);
+  const worker=start(['scripts/kalling-worker.mjs','start'],{KALLING_AGENT_HOME:home,HOME:home});await ready(worker,/Local Kalling demo connection ready/);
+  const b=await chromium.launch(),errs=[];
+  try{
+    for(const width of [1440,390]){
+      const ctx=await b.newContext({viewport:{width,height:900}}),p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+      await ctx.addInitScript(()=>localStorage.setItem('kalling-cloud-disconnected-v1','true'));
+      // Only this site and the research computer on this machine; nothing else leaves the browser.
+      await ctx.route('**/*',route=>{const u=new URL(route.request().url());return u.origin===base.origin||u.origin==='http://127.0.0.1:47311'?route.continue():route.abort();});
+      await p.goto(U+'#advisor/sellers');await p.waitForSelector('.src');
+      await p.getByRole('button',{name:'Load fictional sample'}).click();await p.waitForSelector('.src-list li');
+      await p.getByLabel('Your phone or email, for letters',{exact:true}).fill('advisor@kalling.test');
+      const owner=re=>p.locator('.src-list > li').filter({hasText:re});
+      const mail=async li=>{await li.getByRole('button',{name:'Draft letter'}).click();await li.getByRole('button',{name:/^Approve as /}).click();await li.getByRole('button',{name:'Mark mailed'}).click();await li.locator('.k-pill',{hasText:/^Mailed$/}).waitFor();};
+      const reply=async(li,text)=>{await li.getByRole('button',{name:'Record a reply'}).click();const g=li.getByRole('group',{name:/^Reply from /});await g.getByLabel('What they said').fill(text);await g.getByRole('button',{name:'Sort reply'}).click();return g;};
+
+      // 1. The words alone cannot tell; the local model reads it and quotes it; the advisor saves.
+      const a=owner(/Tarrytown Boiler & Furnace Co/);await mail(a);
+      let g=await reply(a,'Got your letter. My wife handles the business side now, talk to her.');
+      assert.equal(await g.locator('.src-sorted > p[role=status]').innerText(),'Could not tell what this reply means.');
+      assert.match(await g.locator('.src-model').innerText(),/It sees only this reply and its date/);
+      await g.getByRole('button',{name:'Ask the local model'}).click();
+      const read=g.locator('.src-model [role=status]').filter({hasText:/^The local model reads it as/});await read.waitFor({timeout:60000});
+      assert.match(await read.innerText(),/^The local model reads it as: Wrong person\. It says “My wife handles the business side now, talk to her\.” The letter should go to someone else\. \(qwen3:4b, on your computer\)$/);
+      assert.equal(await g.getByRole('combobox',{name:/^Kind of reply/}).inputValue(),'Wrong person');
+      assert.match(await g.innerText(),/Suggested by the local model\. Change it if you read it differently\./);
+      if(OUT)await a.screenshot({path:`${OUT}/reply-model-${width}.png`});
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scroll');
+      await g.getByRole('button',{name:'Save and close'}).click();
+      await a.locator('.k-pill',{hasText:/^Not interested$/}).waitFor();
+      assert.match(await a.locator('.src-replied').innerText(),/^Wrong person, by letter on .*: “My wife handles the business side now, talk to her\.” Suggested by the local model, confirmed by an advisor\.$/);
+
+      // 2. A mixed reply goes to the model too; when the model cannot tell either, the advisor chooses.
+      const m=owner(/Massapequa Mechanical LLC/);await mail(m);
+      g=await reply(m,'No thanks. Call me next week to talk?');
+      assert.match(await g.locator('.src-mixed').first().innerText(),/It also reads as/);
+      await g.getByRole('button',{name:'Ask the local model'}).click();
+      await g.locator('.src-model [role=status]').filter({hasText:/^The local model reads it as: Unclear\./}).waitFor({timeout:60000});
+      assert.equal(await g.getByRole('button',{name:'Choose what it is first'}).isDisabled(),true);
+      await g.getByRole('combobox',{name:/^Kind of reply/}).selectOption('Interested');
+      await g.getByRole('button',{name:'Save reply'}).click();
+      assert.match(await m.locator('.src-replied').innerText(),/Sorted by an advisor\.$/);
+
+      // 3. A request to stop never goes to the model.
+      const r=owner(/Vandermeer Heating/);await mail(r);
+      g=await reply(r,'Take me off your list. Maybe next year.');
+      assert.equal(await g.locator('.src-model').count(),0);
+      await g.getByRole('button',{name:'Cancel',exact:true}).click();
+      await ctx.close();
+    }
+    // What reached the research computer: each reply and its date, nothing else.
+    const files=[];const walk=d=>{for(const f of fs.readdirSync(d,{withFileTypes:true})){const x=path.join(d,f.name);if(f.isDirectory())walk(x);else if(f.name.endsWith('.json'))files.push(x);}};walk(home);
+    const jobs=files.map(f=>{try{return JSON.parse(fs.readFileSync(f,'utf8'));}catch{return null;}}).filter(j=>j?.packet?.playbook==='local-reply-v1');
+    assert.ok(jobs.length>=2,'reply assignments were run');
+    for(const j of jobs){assert.deepEqual(Object.keys(j.packet).sort(),['data','id','inputHash','kind','playbook','scopeId','version']);assert.deepEqual(Object.keys(j.packet.data).sort(),['receivedOn','text']);
+      assert.doesNotMatch(JSON.stringify(j.packet),/Walter|Brandt|Tarrytown|Massapequa|Vandermeer|DOS ID/);}
+    assert.deepEqual(errs,[]);console.log('reply model: passed at 1440px and 390px');
+  }finally{await b.close();for(const x of procs)x.kill();await new Promise(r=>setTimeout(r,500));try{fs.rmSync(home,{recursive:true,force:true,maxRetries:5,retryDelay:200});}catch{/* a temporary folder */}}
+})().catch(e=>{console.error(e);process.exit(1);});

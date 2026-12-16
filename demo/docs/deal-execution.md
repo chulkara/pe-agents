@@ -75,7 +75,7 @@ Reports group compatible price, earnings and accounting definitions, show sample
 
 ## Optional local-only preparation
 
-Execution uses the existing runner and queue, not a separate agent service. Worker `kalling-worker-3` can prepare a status summary, follow-up questions, LOI questions, case-study outline or comparable explanation from an expressly reviewed minimal packet of cited passages. Restricted lender documents and full original files are excluded. Claims must match exact excerpts; unanswered questions remain proposals. The result cannot send, approve, close, change access or give legal advice.
+Execution uses the existing runner and queue, not a separate agent service. Workers from `kalling-worker-3` on can prepare a status summary, follow-up questions, LOI questions, case-study outline or comparable explanation from an expressly reviewed minimal packet of cited passages. Restricted lender documents and full original files are excluded. Claims must match exact excerpts; unanswered questions remain proposals. The result cannot send, approve, close, change access or give legal advice.
 
 The same local-only Ollama check, budgets, checkpoints, leases, cancellation and recovery apply. A changed transaction fences stale jobs/results. No hosted model fallback is configured. The M1 pilot can keep `qwen3:4b`; a larger paid service is not required. Core tracking, approvals and closing controls work while the Mac is offline. See [research computer](research-computer.md) for the administrator's update command.
 

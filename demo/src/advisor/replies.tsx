@@ -1,8 +1,11 @@
 // Record an owner's reply, see how it was sorted and the words it went by, and save the next step.
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {sortReply,followUpDate,replyClasses,replyChannels,nextStep,type ReplyClass,type ReplyChannel,type Sorted} from '../../lib/replies';
 import type {ProspectStatus,ReplyRecord} from '../../lib/sourcing';
 import {Button,Field} from '../design/ui';
+import {useAgentRuntime,useComputer,useJobs} from '../AgentRuntime';
+import {replyPacket,readReplyResult,needsModel,supportsReplies,type ReplyPacket,type ModelReading} from '../../lib/replyModel';
+import {workerUpdateCommand} from '../../lib/drafting';
 
 const joinAnd=(xs:string[])=>xs.length<2?xs.join(''):xs.slice(0,-1).join(', ')+' and '+xs.at(-1);
 const nice=(iso:string)=>new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
@@ -24,15 +27,34 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
   const today=new Date().toISOString().slice(0,10);
   const [text,setText]=useState(''),[channel,setChannel]=useState<ReplyChannel>('Letter'),[on,setOn]=useState(today);
   const [sorted,setSorted]=useState<Sorted|null>(null),[kind,setKind]=useState<ReplyClass>('Unclear'),[follow,setFollow]=useState('');
+  // The local model, asked only when the words alone cannot decide (lib/replyModel.ts).
+  const rt=useAgentRuntime(),computer=useComputer(rt.backend).view;
+  const [asked,setAsked]=useState<ReplyPacket|null>(null),[reading,setReading]=useState<ModelReading|null>(null),[askErr,setAskErr]=useState('');
+  const {jobs}=useJobs(rt.backend,asked?[asked.id]:[]),job=asked?jobs[asked.id]:undefined;
+  useEffect(()=>{
+    if(!asked||!job||reading)return;
+    if(job.status==='succeeded'){try{const r=readReplyResult(job.result,asked);setReading(r);setKind(r.kind);if(r.followUpOn)setFollow(r.followUpOn);}catch(e){setAskErr((e as Error).message);}}
+    else if(job.status==='failed'||job.status==='cancelled')setAskErr(job.error||'The research computer could not sort this reply.');
+  },[asked,job,reading]);
+  async function ask(){
+    setAskErr('');
+    try{
+      if(!rt.backend)throw Error('Connect a research computer in Accounts and cloud first.');
+      if(computer.state==='unreachable'||computer.state==='not-connected')throw Error(computer.detail);
+      if(computer.version&&!supportsReplies(computer.version))throw Error(`Update the worker on your Mac first: ${workerUpdateCommand}`);
+      const p=await replyPacket(text,on);setReading(null);setAsked(p);await rt.backend.submit('reply',p);
+    }catch(e){setAsked(null);setAskErr((e as Error).message);}
+  }
   function sort(){const r=sortReply(text,on);setSorted(r);setKind(r.kind);setFollow(r.followUpOn||followUpDate(text,on).on);}
-  // Changing what they said means sorting again.
-  const edit=(f:()=>void)=>{f();setSorted(null);};
-  const byRules=!!sorted&&kind===sorted.kind;
+  // Changing what they said means sorting again, and asking the model again.
+  const edit=(f:()=>void)=>{f();setSorted(null);setAsked(null);setReading(null);setAskErr('');};
+  const byModel=!!reading&&kind===reading.kind,byRules=!byModel&&!!sorted&&kind===sorted.kind;
+  const asking=!!asked&&!reading&&!askErr;
   const action=saveAs(kind,follow);
   const ready=!!action&&(kind!=='Not now'||(!!follow&&follow>=today));
   function save(){
     if(!action||!ready)return;
-    onSave({status:action.status,reply:{text,channel,receivedOn:on,kind,evidence:byRules?sorted!.evidence:'',by:byRules?'rules':'person'},
+    onSave({status:action.status,reply:{text,channel,receivedOn:on,kind,evidence:byModel?reading!.quote:byRules?sorted!.evidence:'',by:byModel?'local model':byRules?'rules':'person'},
       ...(kind==='Not now'?{followUpOn:follow}:{}),...(action.note?{note:action.note}:{})});
   }
   return <div className="src-reply" role="group" aria-label={`Reply from ${name}`}>
@@ -45,7 +67,14 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
     {sorted&&<div className="src-sorted">
       <p role="status">{sorted.kind==='Unclear'?<strong>Could not tell what this reply means.</strong>:<><strong>Reads as: {sorted.kind}.</strong> It says “{sorted.evidence}”</>}</p>
       {sorted.also.length>0&&<p className="src-mixed">It also reads as {joinAnd(sorted.also.map(k=>k.toLowerCase()))}. Read it again before saving.</p>}
-      <Field label="Kind of reply" hint={byRules?'Sorted by its words. Change it if you read it differently.':'Chosen by you.'}><select value={kind} disabled={busy} onChange={e=>setKind(e.target.value as ReplyClass)}>{replyClasses.map(k=><option key={k}>{k}</option>)}</select></Field>
+      {needsModel(sorted)&&<div className="src-model" aria-live="polite">
+        {!asked&&!reading&&<><p>The local model on your research computer can read it. It sees only this reply and its date, and quotes the words it goes by. You still choose.</p>
+          <Button disabled={busy} onClick={()=>void ask()}>Ask the local model</Button></>}
+        {asking&&<p role="status">{job?.status==='running'?`Reading the reply on ${computer.name||'your research computer'}…`:computer.state==='offline'?'Waiting for your research computer to come online…':'Waiting for your research computer…'}</p>}
+        {reading&&<p role="status"><strong>The local model reads it as: {reading.kind}.</strong>{reading.quote?<> It says “{reading.quote}”</>:''} {reading.reason}{reading.model?` (${reading.model}, on your computer)`:''}</p>}
+        {askErr&&<p className="src-mixed" role="alert">{askErr} <Button tone="quiet" disabled={busy} onClick={()=>{setAsked(null);void ask();}}>Try again</Button></p>}
+      </div>}
+      <Field label="Kind of reply" hint={byModel?'Suggested by the local model. Change it if you read it differently.':byRules?'Sorted by its words. Change it if you read it differently.':'Chosen by you.'}><select value={kind} disabled={busy} onChange={e=>setKind(e.target.value as ReplyClass)}>{replyClasses.map(k=><option key={k}>{k}</option>)}</select></Field>
       <p className="src-next">{nextStep[kind]}</p>
       {kind==='Not now'&&<Field label="Write again on" hint="From their own words when they gave a time; otherwise six months from the reply."><input type="date" value={follow} min={today} disabled={busy} onChange={e=>setFollow(e.target.value)}/></Field>}
       <div className="adv-buttons">
@@ -58,5 +87,5 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
 
 /** One line on the reply already recorded. */
 export function ReplySummary({reply}:{reply:ReplyRecord}){
-  return <p className="src-replied"><strong>{reply.kind}</strong>, by {reply.channel.toLowerCase()} on {nice(reply.receivedOn)}{reply.evidence?<>: “{reply.evidence}”</>:'.'}{reply.by==='person'?' Sorted by an advisor.':''}</p>;
+  return <p className="src-replied"><strong>{reply.kind}</strong>, by {reply.channel.toLowerCase()} on {nice(reply.receivedOn)}{reply.evidence?<>: “{reply.evidence}”</>:'.'}{reply.by==='person'?' Sorted by an advisor.':reply.by==='local model'?' Suggested by the local model, confirmed by an advisor.':''}</p>;
 }

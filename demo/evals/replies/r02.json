@@ -1,0 +1,9 @@
+{
+  "id": "r02",
+  "about": "\"Please stop\" with nothing after it",
+  "text": "Please stop. I've had three of these this month.",
+  "receivedOn": "2026-12-15",
+  "expect": "Remove me",
+  "allow": [],
+  "quote": "Please stop."
+}

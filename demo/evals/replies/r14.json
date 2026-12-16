@@ -1,0 +1,12 @@
+{
+  "id": "r14",
+  "about": "No thanks, then call me",
+  "text": "No thanks. Call me next week to talk?",
+  "receivedOn": "2026-12-15",
+  "expect": "Interested",
+  "allow": [
+    "Question",
+    "Unclear"
+  ],
+  "quote": "Call me next week to talk?"
+}

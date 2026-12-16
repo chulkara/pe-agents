@@ -1,0 +1,9 @@
+{
+  "id": "r01",
+  "about": "A polite stop request with none of the usual words",
+  "text": "Thanks, but I'd appreciate it if this were the last letter I get from your firm.",
+  "receivedOn": "2026-12-15",
+  "expect": "Remove me",
+  "allow": [],
+  "quote": "I'd appreciate it if this were the last letter I get from your firm."
+}
