@@ -16,12 +16,13 @@ export function ownerLinks(markdown:string,base:string){
     if(!sameBusinessSite(url,base)||url.replace(/\/$/,'')===base.replace(/\/$/,''))continue;
     const label=(m[1]+' '+new URL(url).pathname).toLowerCase();
     if(/privacy|terms|login|sign.?in|cart|checkout|blog|news|careers?|jobs|financ|coupon|review/.test(label))continue;
-    // Contact pages first, so "/hvac-contact" is a contact page, not a services page; then about, then services.
-    const score=/contact|locations?|service.area|reach.us|get.in.touch/.test(label)?1:/about|our.story|history|who.we.are|team/.test(label)?3:/service|heating|cooling|hvac|what.we.do/.test(label)?2:0;
+    // Contact pages are recognised first, so "/hvac-contact" is a contact page, not a services page. An explicit
+    // contact page beats a service-area or locations page for the contact slot (third review of #113).
+    const score=/contact|reach.us|get.in.touch/.test(label)?1:/locations?|service.area|areas?.we.serve/.test(label)?0.5:/about|our.story|history|who.we.are|team/.test(label)?3:/service|heating|cooling|hvac|what.we.do/.test(label)?2:0;
     if(score&&!out.some(x=>x.url===url))out.push({url,score});
   }
   const best=(n:number)=>out.filter(x=>x.score===n)[0]?.url;
-  return [best(3),best(2),best(1)].filter((u):u is string=>!!u);
+  return [best(3),best(2),best(1)||best(0.5)].filter((u):u is string=>!!u);
 }
 
 /** Reads the site. Pages that fail are listed, not fatal, unless the home page itself fails. */
@@ -45,7 +46,11 @@ export async function readOwnerWebsite(site:string,{businessName,licenseNo,by,si
 const EMAIL=/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 function toPage(p:{url:string;title:string;markdown:string}):WebsitePage{
   // Email addresses are set aside before the markdown is cleaned, so "service_team@" keeps its underscore.
-  const kept:string[]=[],hold=(t:string)=>t.replace(EMAIL,m=>{kept.push(m);return `\u0001${kept.length-1}\u0001`;});
+  // Markdown emphasis around an address (_name@site.com_ or *name@site.com*) is not part of it (third review of #113).
+  const kept:string[]=[],hold=(t:string)=>t.replace(EMAIL,(m,at:number,all:string)=>{
+    const lead=m.match(/^[_*]+/)?.[0]||'',after=all.slice(at+m.length,at+m.length+lead.length);
+    const addr=lead&&after===lead.split('').reverse().join('')?m.slice(lead.length):m;
+    kept.push(addr);return `${addr===m?'':lead}\u0001${kept.length-1}\u0001`;});
   const back=(t:string)=>t.replace(/\u0001(\d+)\u0001/g,(_,i)=>kept[+i]);
   const text=p.markdown.split(/\n\s*\n/).filter(x=>!/^\s*(\[[^\]]*\]\([^)]*\)[\s|·•-]*)+$/.test(x)).map(x=>back(cleanWebText(hold(x)))).filter(Boolean).join('\n').slice(0,60000);
   return {url:p.url,title:p.title.slice(0,180),retrievedAt:new Date().toISOString(),text};

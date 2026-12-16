@@ -37,3 +37,14 @@ test('a clearance for letters only lets letters through, never email', async () 
   await clear(['Letter', 'Email']);
   assert.equal((await s.one(s.owner, 'select public.kalling_sourcing_approve($1,$2,$3,$4,$5,$6)', ['FICTIONAL-HOLD-3', 'Letter approved', null, null, 'Email', 'hold@example.com'])).status, 'Letter approved');
 });
+
+test('the latest clearance is the one in force: a narrower one withdraws email', async () => {
+  await clear(['Letter']);
+  assert.deepEqual((await s.one(s.owner, 'select public.kalling_outreach_clearance()')).covers, ['Letter']);
+  await s.one(s.owner, 'select public.kalling_sourcing_channel($1,$2,$3)', ['FICTIONAL-HOLD-4', 'Email', 'hold4@example.com']);
+  await step(s.owner, 'FICTIONAL-HOLD-4', 'Letter drafted', email);
+  await assert.rejects(s.one(s.owner, 'select public.kalling_sourcing_approve($1,$2,$3,$4,$5,$6)', ['FICTIONAL-HOLD-4', 'Letter approved', null, null, 'Email', 'hold4@example.com']), /has not cleared email yet/);
+  await assert.rejects(step(s.owner, 'FICTIONAL-HOLD-3', 'Mailed'), /has not cleared email yet/, 'an email approved under the older clearance is not sent under the newer one');
+  await step(s.owner, 'FICTIONAL-HOLD-5', 'Letter drafted', letter);
+  assert.equal((await step(s.owner, 'FICTIONAL-HOLD-5', 'Letter approved')).status, 'Letter approved', 'letters still go');
+});

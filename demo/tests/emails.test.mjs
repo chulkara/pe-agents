@@ -138,3 +138,19 @@ test('re-review of #111: cloud approvals go through the checking function, and a
   const refused=cloudSourcingStore({async rpc(){return {data:null,error:{code:'40001',message:'How this letter is sent changed while you were reading it.'}};}});
   await assert.rejects(refused.decide(license,{status:'Letter approved',expect:{channel:'Letter'}}),/changed while you were reading it/);
 });
+
+test('third review of #111: an opt-out covers every address a record emailed or named; an approved email is not sent after it',async()=>{
+  const store=localSourcingStore('Fictional Advisor'),email=toEmail(letter,{subject:'A check',postal}),on=new Date().toISOString().slice(0,10);
+  const sendTo=async(no,addr,status='Letter')=>{await store.channel(no,{channel:'Email',emailTo:addr});await store.decide(no,{status:`${status} drafted`,letter:email});await store.decide(no,{status:`${status} approved`,expect:{channel:'Email',emailTo:addr}});return store.decide(no,{status:'Mailed'});};
+  await sendTo('H1','h-prior@example.com');await store.channel('H1',{channel:'Email',emailTo:'h-later@example.com'});
+  const second=await sendTo('H1','h-later@example.com','Follow-up');assert.deepEqual(second.emailedTo,['h-prior@example.com','h-later@example.com']);
+  await store.decide('H1',{status:'Do not contact'});
+  await assert.rejects(store.channel('H2',{channel:'Email',emailTo:'h-prior@example.com'}),/asked not to be contacted/);
+  await sendTo('H3','h-office@example.com');
+  await store.decide('H3',{status:'Do not contact',reply:{text:'Please stop emailing owner.home@example.com too.',channel:'Email',receivedOn:on,kind:'Remove me',evidence:'Please stop emailing owner.home@example.com too.',by:'person'}});
+  await assert.rejects(store.channel('H4',{channel:'Email',emailTo:'owner.home@example.com'}),/asked not to be contacted/);
+  await store.channel('H5',{channel:'Email',emailTo:'h-shared@example.com'});await store.decide('H5',{status:'Letter drafted',letter:email});
+  await store.decide('H5',{status:'Letter approved',expect:{channel:'Email',emailTo:'h-shared@example.com'}});
+  await store.channel('H6',{channel:'Email',emailTo:'h-shared@example.com'});await store.decide('H6',{status:'Do not contact'});
+  await assert.rejects(store.decide('H5',{status:'Mailed'}),/since this email was approved/);
+});
