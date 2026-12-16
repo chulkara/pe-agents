@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import {after, before, test} from 'node:test';
+import {executionFixture} from './execution-helpers.mjs';
+
+// Dec 16: letters by email. Kalling never sends; an approved email is marked sent like a letter. Fictional data only.
+const optOut = "If you'd rather not hear from us, tell me and I won't write again.";
+const solicitation = 'This email is a business solicitation from Kalling.';
+const postal = '12 Example Road, Edison, NJ 08817';
+const letter = n => `Dear Fictional Owner,\n\nLetter ${n}.\n\n${optOut}\n\nFictional Advisor`;
+const email = (n, {subject = 'A free sale-ready check for Fictional HVAC', address = postal} = {}) =>
+  `Subject: ${subject}\n\n${letter(n)}\n\n${solicitation} Kalling, ${address}.`;
+const stepSql = 'select public.kalling_sourcing_step($1,$2,$3,$4,$5,$6) as decision';
+const channelSql = 'select public.kalling_sourcing_channel($1,$2,$3) as decision';
+const permissionDenied = {code: '42501'};
+let s, analyst, admin;
+
+const step = (user, license, status, text = null) => s.one(user, stepSql, [license, status, text, null, null, null]);
+const channel = (user, license, how, to = null, role = 'authenticated') => s.one(user, channelSql, [license, how, to], role);
+const events = async license =>
+  (await s.db.query('select to_status,detail from public.kalling_sourcing_events where license_no=$1 order by id', [license])).rows;
+
+async function staff(role) {
+  const id = crypto.randomUUID(), mail = `fictional-email-${role}@marketplace.invalid`;
+  await s.db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())', [id, mail]);
+  const token = await s.one(s.owner, 'select public.kalling_invite_member($1,$2,$3)', [s.firm, mail, role]);
+  await s.one(id, 'select public.kalling_accept_invite($1)', [token]);
+  return {id, email: mail};
+}
+
+before(async () => {
+  s = await executionFixture();
+  analyst = await staff('analyst');
+  admin = await staff('admin');
+});
+after(async () => s?.db.close());
+
+test('only house-firm advisors choose how a letter goes; the address is checked and stored in lower case', async () => {
+  const license = 'FICTIONAL-EMAIL-ACCESS';
+  for (const [user, role] of [[s.buyer, 'authenticated'], [s.seller, 'authenticated'], [s.outsider, 'authenticated'], [null, 'anon'], [null, 'service_role']])
+    await assert.rejects(channel(user, license, 'Email', 'owner@example.com', role), permissionDenied);
+  await assert.rejects(channel(analyst.id, license, 'Fax'), /letter or an email/);
+  await assert.rejects(channel(analyst.id, license, 'Email', 'not an address'), /owner@example.com/);
+  const set = await channel(analyst.id, license, 'Email', '  Owner@Example.COM ');
+  assert.deepEqual([set.status, set.channel, set.email_to], ['New', 'Email', 'owner@example.com']);
+  const keep = await channel(analyst.id, license, 'Email', null);
+  assert.equal(keep.email_to, 'owner@example.com', 'choosing email again keeps the address');
+  const back = await channel(analyst.id, license, 'Letter', 'owner@example.com');
+  assert.deepEqual([back.channel, back.email_to], ['Letter', null], 'a letter keeps no email address');
+  await assert.rejects(s.as(analyst.id, "update public.kalling_sourcing_decisions set channel='Email' where license_no=$1", [license]));
+});
+
+test('an email is approved only with the address, subject, opt-out, solicitation line and postal address', async () => {
+  const license = 'FICTIONAL-EMAIL-RULES';
+  await channel(analyst.id, license, 'Email');
+  await step(analyst.id, license, 'Letter drafted', email(1));
+  await assert.rejects(step(admin.id, license, 'Letter approved'), /owner's email address/);
+  await channel(analyst.id, license, 'Email', 'owner@example.com');
+  await assert.rejects(step(admin.id, license, 'Letter approved', letter(1)), /subject line/);
+  await assert.rejects(step(admin.id, license, 'Letter approved', email(1, {subject: 'Hi'})), /subject line/);
+  await assert.rejects(step(admin.id, license, 'Letter approved', email(1, {subject: 'x'.repeat(121)})), /subject line/);
+  await assert.rejects(step(admin.id, license, 'Letter approved', email(1).replace(solicitation, 'From Kalling.')), /solicitation/);
+  await assert.rejects(step(admin.id, license, 'Letter approved', email(1, {address: 'Edison, NJ'})), /postal address/);
+  await assert.rejects(step(admin.id, license, 'Letter approved', email(1).replace(optOut, '')), /opt-out sentence/);
+  await assert.rejects(step(admin.id, license, 'Letter approved', email(1, {address: "[Kalling's postal address]"})), /\[brackets\]/);
+  const ok = await step(admin.id, license, 'Letter approved', email(1, {address: 'PO Box 41, Edison, NJ 08818-0041'}));
+  assert.equal(ok.status, 'Letter approved');
+  await assert.rejects(channel(analyst.id, license, 'Letter'), /already approved/);
+  await assert.rejects(s.db.query("update public.kalling_sourcing_decisions set email_to='other@example.com' where license_no=$1", [license]), /approved/);
+  const sent = await step(s.owner, license, 'Mailed');
+  assert.equal(sent.letters, 1);
+  const mailed = (await events(license)).filter(e => e.to_status === 'Mailed');
+  assert.deepEqual([mailed[0].detail.channel, mailed[0].detail.email_to], ['Email', 'owner@example.com']);
+  assert.match(mailed[0].detail.letter, /^Subject: /);
+});
+
+test('a letter cannot be approved with an email draft; follow-ups can switch channel before approval', async () => {
+  const license = 'FICTIONAL-EMAIL-SWITCH';
+  await step(analyst.id, license, 'Letter drafted', email(1));
+  await assert.rejects(step(admin.id, license, 'Letter approved'), /This draft is an email/);
+  await step(admin.id, license, 'Letter approved', letter(1));
+  await step(s.owner, license, 'Mailed');
+  assert.equal((await events(license)).at(-1).detail.channel, undefined, 'a paper letter carries no channel note');
+  await channel(analyst.id, license, 'Email', 'owner@example.com');
+  await step(analyst.id, license, 'Follow-up drafted', email(2));
+  const approved = await step(admin.id, license, 'Follow-up approved');
+  assert.deepEqual([approved.channel, approved.email_to], ['Email', 'owner@example.com']);
+  await step(s.owner, license, 'Mailed');
+  await step(analyst.id, license, 'Do not contact');
+  await assert.rejects(channel(analyst.id, license, 'Letter'), /asked not to be contacted/);
+  const row = await s.one(s.owner, 'select public.kalling_sourcing_list() as d').then(d => d.find(x => x.license_no === license));
+  assert.equal(row.email_to, 'owner@example.com', 'an opt-out keeps the address so it is never written to again');
+});

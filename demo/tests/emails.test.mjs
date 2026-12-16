@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {OPT_OUT,transitionDecision} from '../lib/sourcing.ts';
+import {SOLICITATION,emailParts,emailProblem,isEmailAddress,mailto,subjectFor,toEmail,toLetter} from '../lib/emails.ts';
+import {followUpLetter} from '../lib/followUps.ts';
+import {cloudSourcingStore,localSourcingStore} from '../lib/sourcingStore.ts';
+
+// Dec 16: letters as emails. Fictional data only.
+const postal='12 Example Road, Edison, NJ 08817';
+const letter=`Dear Fictional Owner,\n\nIf you'd like one, reply to this letter. ${OPT_OUT}\n\nFictional Advisor`;
+const license='19HC009001';
+
+test('an email keeps the letter word for word and adds a subject, the solicitation line and the postal address',()=>{
+  const email=toEmail(letter,{subject:subjectFor('first','Fictional Air'),postal:postal+'.'});
+  assert.equal(email,`Subject: A free sale-ready check for Fictional Air\n\nDear Fictional Owner,\n\nIf you'd like one, reply to this email. ${OPT_OUT}\n\nFictional Advisor\n\n${SOLICITATION} Kalling, ${postal}.`);
+  assert.equal(toEmail(email,{subject:'Other',postal}),email,'an email is never wrapped twice');
+  assert.equal(toLetter(email),letter,'turning it back gives the same letter');
+  assert.equal(toLetter(letter),letter);
+  assert.deepEqual(emailParts(email).subject,'A free sale-ready check for Fictional Air');
+  assert.equal(emailParts(letter),null);
+  assert.match(toEmail(letter,{subject:'S',postal:''}),/\[Kalling's postal address\]/,'a missing address stays a blank to fill in');
+});
+
+test('each kind of letter has its own plain subject; a follow-up email reads as an email',()=>{
+  for(const k of ['first','second','last','not now','interested','question'])assert.ok(subjectFor(k,'Fictional Air').length<=120);
+  assert.equal(subjectFor('second',' '),'Following up: a free sale-ready check for your business');
+  const r={licenseNo:license,name:'Fictional Owner',business:'Fictional Air'};
+  const last=followUpLetter('last',r,{name:'Fictional Advisor',firm:'Kalling'},{business:'Fictional Air'});
+  const email=toEmail(last,{subject:subjectFor('last','Fictional Air'),postal});
+  assert.match(email,/This is my last email about/);
+  assert.match(email,/You can reply to this email\./);
+  assert.equal(emailProblem(email,'owner@example.com'),null);
+  assert.equal(toLetter(email),last.trimEnd());
+});
+
+test('an email needs an address, a subject, the opt-out, the solicitation line and a postal address before approval',()=>{
+  const ok=toEmail(letter,{subject:'A free sale-ready check',postal});
+  assert.equal(emailProblem(ok,'owner@example.com'),null);
+  assert.equal(emailProblem(toEmail(letter,{subject:'A check',postal:'PO Box 41, Edison, NJ 08818-0041'}),'owner@example.com'),null);
+  assert.match(emailProblem(ok,undefined),/email address/);
+  assert.match(emailProblem(ok,'owner at example'),/email address/);
+  assert.match(emailProblem(letter,'owner@example.com'),/subject line/);
+  assert.match(emailProblem(ok.replace(/^Subject: [^\n]*/,'Subject: '+'x'.repeat(121)),'owner@example.com'),/subject line/);
+  assert.match(emailProblem(ok.replace(OPT_OUT,''),'owner@example.com'),/opt-out/);
+  assert.match(emailProblem(ok.replace(SOLICITATION,'From Kalling.'),'owner@example.com'),/solicitation/);
+  assert.match(emailProblem(toEmail(letter,{subject:'S12',postal:'Edison, NJ'}),'owner@example.com'),/postal address/);
+  for(const good of ['owner@example.com','first.last+tag@sub.example.org'])assert.ok(isEmailAddress(good),good);
+  for(const bad of ['owner@example','owner@@example.com','a b@example.com','owner@example.com,other@example.com','<owner@example.com>'])assert.ok(!isEmailAddress(bad),bad);
+});
+
+test('mailto opens the advisor\'s own email app with the approved words; nothing is sent by Kalling',()=>{
+  const email=toEmail(letter,{subject:'A check & more',postal});
+  const link=mailto('owner@example.com',email);
+  assert.match(link,/^mailto:owner%40example\.com\?subject=A%20check%20%26%20more&body=Dear%20Fictional%20Owner/);
+  assert.equal(decodeURIComponent(link.split('&body=')[1]),emailParts(email).body);
+  assert.equal(mailto('owner@example.com',letter),'');
+});
+
+test('the channel changes only before approval, and approval checks the email rules',async()=>{
+  const store=localSourcingStore('Fictional Advisor');
+  await assert.rejects(store.channel(license,{channel:'Email',emailTo:'not an address'}),/owner@example.com/);
+  const set=await store.channel(license,{channel:'Email',emailTo:' Owner@Example.com '});
+  assert.deepEqual([set.status,set.channel,set.emailTo],['New','Email','owner@example.com']);
+  await store.decide(license,{status:'Letter drafted',letter});
+  await assert.rejects(store.decide(license,{status:'Letter approved'}),/subject line/);
+  const email=toEmail(letter,{subject:'A free sale-ready check',postal});
+  await assert.rejects(store.decide(license,{status:'Letter approved',letter:toEmail(letter,{subject:'A check',postal:''})}),/\[brackets\]/);
+  const approved=await store.decide(license,{status:'Letter approved',letter:email});
+  assert.deepEqual([approved.channel,approved.emailTo,approved.letter],['Email','owner@example.com',email]);
+  await assert.rejects(store.channel(license,{channel:'Letter'}),/already approved/);
+  const sent=await store.decide(license,{status:'Mailed'});
+  assert.equal(sent.lastMailed,email);
+  const back=await store.channel(license,{channel:'Letter'});
+  assert.deepEqual([back.channel,back.emailTo],[undefined,undefined]);
+  await store.decide(license,{status:'Follow-up drafted',letter:email});
+  await assert.rejects(store.decide(license,{status:'Follow-up approved'}),/This draft is an email/);
+  await store.decide(license,{status:'Do not contact'});
+  await assert.rejects(store.channel(license,{channel:'Email'}),/asked not to be contacted/);
+});
+
+test('a plain transition keeps the channel and address; a letter approval with an email draft is refused',()=>{
+  let s={decisions:{},doNotContact:[]};
+  s=transitionDecision(s,license,{status:'Letter drafted',letter:toEmail(letter,{subject:'A check',postal})});
+  assert.throws(()=>transitionDecision(s,license,{status:'Letter approved',approvedBy:'A'}),/This draft is an email/);
+  s={...s,decisions:{[license]:{...s.decisions[license],channel:'Email',emailTo:'owner@example.com'}}};
+  s=transitionDecision(s,license,{status:'Letter approved',approvedBy:'A'});
+  s=transitionDecision(s,license,{status:'Mailed'});
+  assert.deepEqual([s.decisions[license].channel,s.decisions[license].emailTo],['Email','owner@example.com']);
+});
+
+test('cloud: the channel goes to the server, comes back on the row, and an old database says what is missing',async()=>{
+  const at='2026-12-16T12:00:00.000Z';
+  const row={license_no:license,status:'Letter drafted',letter,approved_by:null,approved_at:null,mailed_at:null,note:null,updated_by:'A',updated_at:at,channel:'Email',email_to:'owner@example.com'};
+  let sent;const store=cloudSourcingStore({async rpc(name,args){sent=[name,args];return {data:name==='kalling_sourcing_list'?[row]:row,error:null};}});
+  const d=await store.channel(license,{channel:'Email',emailTo:'owner@example.com'});
+  assert.deepEqual(sent,['kalling_sourcing_channel',{p_license:license,p_channel:'Email',p_email:'owner@example.com'}]);
+  assert.deepEqual([d.channel,d.emailTo],['Email','owner@example.com']);
+  assert.equal((await store.list()).decisions[license].channel,'Email');
+  const letterRow={...row,channel:'Letter',email_to:null};
+  const paper=cloudSourcingStore({async rpc(){return {data:letterRow,error:null};}});
+  assert.equal((await paper.channel(license,{channel:'Letter'})).channel,undefined);
+  await assert.rejects(paper.channel(license,{channel:'Email'}),/Could not confirm how this letter is sent/);
+  const old=cloudSourcingStore({async rpc(){return {data:null,error:{code:'PGRST202',message:'Missing'}};}});
+  await assert.rejects(old.channel(license,{channel:'Email'}),/database update 20261216110000_kalling_sourcing_email/);
+});

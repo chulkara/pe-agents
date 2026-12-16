@@ -291,5 +291,7 @@
 .src-sorted select,.src-sorted input[type=date]{max-width:320px}
 .src-model{display:grid;gap:8px;padding:10px 12px;border-left:3px solid var(--k-purple);background:#fff}
 .src-model p{margin:0;font-size:14.5px;line-height:1.5}
+.src-channel{border:0;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}.src-channel legend{font-weight:600;font-size:14.5px;padding:0;margin-bottom:6px;width:100%}.src-channel label{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer;min-height:44px}.src-channel input{width:20px;height:20px}
+.src-email-to{flex-basis:100%;margin:2px 0 0;overflow-wrap:anywhere}
 .src-check{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.5;cursor:pointer}
 .src-check input{width:20px;height:20px;margin-top:2px;flex:none}

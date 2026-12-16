@@ -4,6 +4,7 @@
 // and records what happened. Owners who ask not to be contacted are never shown again.
 import type {Region} from './brokerage.ts';
 import {replyChannels,replyClasses,followUpRule,type ReplyChannel,type ReplyClass} from './replies.ts';
+import {emailProblem,isEmailAddress,type Channel} from './emails.ts';
 
 /** What a prospect rests on. New Jersey licenses master HVACR contractors statewide; New York has no statewide
  *  HVAC license, so New York owners come from New York City's home improvement licenses and the state filings. */
@@ -16,6 +17,8 @@ export type Decision={status:ProspectStatus;letter?:string;approvedBy?:string;ap
   reply?:ReplyRecord;followUpOn?:string;
   /** The last letter actually mailed, word for word. A withdrawn follow-up puts it back as the record's letter. */
   lastMailed?:string;
+  /** How the next letter goes: on paper or as an email the advisor sends from their own email app. */
+  channel?:Channel;emailTo?:string;
   /** Letters mailed to this owner so far, first letter included. */
   letters?:number};
 export type SourcingState={source:string;importedAt:string;records:LicenseRecord[];decisions:Record<string,Decision>;doNotContact:string[];sources?:import('./prospectSources.ts').ProspectSources};
@@ -191,6 +194,8 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
     if(/--/.test(text))throw Error('Replace -- with - before approving.');
     if(/\[[^\]]{1,80}\]/.test(text))throw Error('Fill in the part in [brackets] before approving.');
     if(!text.includes(OPT_OUT))throw Error(`Keep Kalling's opt-out sentence word for word: "${OPT_OUT}"`);
+    if(prev?.channel==='Email'){const problem=emailProblem(text,prev.emailTo);if(problem)throw Error(problem);}
+    else if(/^Subject: /.test(text))throw Error('This draft is an email. Choose email as the way to send it, or turn it back into a letter.');
   }
   const reply=next.reply;
   if(reply){
@@ -218,6 +223,20 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
   const dnc=next.status==='Do not contact'&&!s.doNotContact.includes(licenseNo)?[...s.doNotContact,licenseNo]:s.doNotContact;
   return {decisions:{...s.decisions,[licenseNo]:d},doNotContact:dnc};
 }
+/** Steps where the way to send the next letter, and to whom, may change: before it is approved, never after. */
+export const channelSteps:ProspectStatus[]=['New','Letter drafted','Mailed','Replied','Follow up later','Follow-up drafted'];
+export function setChannel(s:SourcingDecisions,licenseNo:string,{channel,emailTo}:{channel:Channel;emailTo?:string}):SourcingDecisions{
+  const prev=s.decisions[licenseNo],from:ProspectStatus=s.doNotContact.includes(licenseNo)?'Do not contact':prev?.status||'New';
+  if(from==='Do not contact')throw Error('This owner asked not to be contacted.');
+  if(!channelSteps.includes(from))throw Error(from==='Letter approved'||from==='Follow-up approved'?'This letter is already approved, so how it is sent cannot change now.':`This owner is at "${from}": nothing more is sent.`);
+  if(channel!=='Letter'&&channel!=='Email')throw Error('Send it as a letter or an email.');
+  const to=clean(emailTo,254).toLowerCase();
+  if(channel==='Email'&&to&&!isEmailAddress(to))throw Error('Use an email address like owner@example.com.');
+  const d:Decision={...(prev||{status:'New'}),channel,updatedAt:now()};
+  if(channel==='Letter'){delete d.channel;delete d.emailTo;}else if(to)d.emailTo=to;
+  return {...s,decisions:{...s.decisions,[licenseNo]:d}};
+}
+
 /** Replaces the list but keeps every decision and the do-not-contact list. */
 export function importRecords(s:SourcingState,records:LicenseRecord[],source:string):SourcingState{
   return {...s,records,source:clean(source,120),importedAt:now()};

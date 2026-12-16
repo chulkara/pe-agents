@@ -1,14 +1,19 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {transitionDecision,type Decision,type ProspectStatus,type ReplyRecord,type SourcingDecisions} from './sourcing.ts';
+import type {Channel} from './emails.ts';
+import {setChannel,transitionDecision,type Decision,type ProspectStatus,type ReplyRecord,type SourcingDecisions} from './sourcing.ts';
 
 export type SourcingDecisionInput={status:ProspectStatus;letter?:string;note?:string;reply?:ReplyRecord;followUpOn?:string};
 /** Statuses the first database version (Nov 27) knows. Replies and follow-ups need the Dec 16 update. */
 const firstVersion=new Set<ProspectStatus>(['New','Letter drafted','Letter approved','Mailed','Replied','Not interested','Do not contact']);
 export const followUpUpdate='20261216090000_kalling_sourcing_replies';
+export const emailUpdate='20261216110000_kalling_sourcing_email';
+export type ChannelInput={channel:Channel;emailTo?:string};
 export type SourcingDecisionStore={
   mode:'local'|'cloud';
   list():Promise<SourcingDecisions>;
   decide(licenseNo:string,input:SourcingDecisionInput):Promise<Decision>;
+  /** How the next letter goes, and to which email address. Only before it is approved. */
+  channel(licenseNo:string,input:ChannelInput):Promise<Decision>;
 };
 
 export function localSourcingStore(actor:string):SourcingDecisionStore{
@@ -30,6 +35,11 @@ export function localSourcingStore(actor:string):SourcingDecisionStore{
       });
       return {...state.decisions[license]};
     },
+    async channel(licenseNo,input){
+      const license=licenseNo.replace(/\s+/g,' ').trim().toUpperCase();
+      state=setChannel(state,license,input);
+      return {...state.decisions[license]};
+    },
   };
 }
 
@@ -45,6 +55,7 @@ type DecisionRow={
   updated_at:string;
   reply_text?:string|null;reply_channel?:ReplyRecord['channel']|null;reply_on?:string|null;reply_kind?:ReplyRecord['kind']|null;reply_evidence?:string|null;reply_by?:ReplyRecord['by']|null;
   follow_up_on?:string|null;letters?:number|null;
+  channel?:Channel|null;email_to?:string|null;
 };
 
 function decisionFromRow(row:DecisionRow):Decision{
@@ -60,6 +71,8 @@ function decisionFromRow(row:DecisionRow):Decision{
     ...(row.reply_text&&row.reply_channel&&row.reply_on&&row.reply_kind&&row.reply_by?{reply:{text:row.reply_text,channel:row.reply_channel,receivedOn:row.reply_on,kind:row.reply_kind,evidence:row.reply_evidence||'',by:row.reply_by}}:{}),
     ...(row.follow_up_on?{followUpOn:row.follow_up_on}:{}),
     ...(row.letters?{letters:row.letters}:{}),
+    ...(row.channel==='Email'?{channel:'Email' as const}:{}),
+    ...(row.email_to?{emailTo:row.email_to}:{}),
   };
 }
 
@@ -90,6 +103,12 @@ export function cloudSourcingStore(client:SupabaseClient):SourcingDecisionStore{
       }
       if(error)throw Error(error.code==='PGRST202'?'Saved sourcing decisions are not available yet.':error.message);
       if(!data||data.status!==status)throw Error('Could not confirm the sourcing decision. Reload the list and try again.');
+      return decisionFromRow(data);
+    },
+    async channel(licenseNo,{channel,emailTo}){
+      const {data,error}=await client.rpc('kalling_sourcing_channel',{p_license:licenseNo,p_channel:channel,p_email:emailTo??null});
+      if(error)throw Error(error.code==='PGRST202'?`Email drafts need the database update ${emailUpdate}. Until Karan applies it, letters go on paper.`:error.message);
+      if(!data||(data.channel??'Letter')!==channel)throw Error('Could not confirm how this letter is sent. Reload the list and try again.');
       return decisionFromRow(data);
     },
   };
