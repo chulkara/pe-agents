@@ -453,3 +453,22 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-deadline{border:1px solid var(--ink);border-radius:var(--r);padding:18px 20px;margin:32px 0 8px}
 .ks-listing-main .ks-deadline h2{margin:0 0 6px}.ks-deadline p{margin:6px 0 0}
 .ks-deadline.closed{border-color:var(--line);background:var(--mist)}
+/* License check (Dec 14): questions left, the plan right on wide screens; stacked on a phone */
+.ks-lc-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:start;padding-bottom:72px}
+.ks-lc-form{display:grid;gap:28px}
+.ks-lc-q{border:0;margin:0;padding:0;min-width:0}.ks-lc-q legend{font-size:17px;font-weight:500;color:var(--ink);margin-bottom:6px;padding:0}
+.ks-lc-hint{margin:0 0 10px;font-size:14px;color:var(--ink3)}
+.ks-lc-options{display:grid;gap:8px}
+.ks-lc-option{display:flex;gap:12px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;font-size:16px}
+.ks-lc-option input{width:20px;height:20px;margin:0;accent-color:var(--purple);flex-shrink:0}
+.ks-lc-option:has(input:checked){border-color:var(--purple);box-shadow:inset 0 0 0 1px var(--purple)}
+.ks-lc-option:has(input:focus-visible){outline:2px solid #000;outline-offset:2px}
+.ks-lc-plan{position:sticky;top:96px;padding:28px;border:1px solid var(--ink);border-radius:20px;background:#fff}
+.ks-lc-plan h2{margin:0 0 12px}.ks-lc-jump{display:none;justify-self:start}.ks-lc-waiting{color:var(--ink3);margin:0 0 16px}
+.ks-lc-section{margin-bottom:20px}.ks-lc-section h3{margin:0 0 6px}
+.ks-lc-section ul{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.55}
+.ks-lc-section li.ks-lc-line-option{margin-left:18px;list-style:circle}
+.ks-lc-section li.ks-lc-line-warning{list-style:none;margin-left:-20px;padding:12px 14px;border-radius:12px;background:var(--mist)}
+.ks-lc-confirm{font-weight:500;margin:0 0 16px}
+.ks-lc-sources{margin-top:20px;font-size:14px}.ks-lc-sources h3{margin:0 0 6px;font-size:15px}.ks-lc-sources ol{margin:0;padding-left:20px;display:grid;gap:4px}
+@media (max-width:860px){.ks-lc-body{grid-template-columns:minmax(0,1fr);gap:32px}.ks-lc-plan{position:static;padding:20px;scroll-margin-top:80px}.ks-lc-jump{display:inline-flex}}

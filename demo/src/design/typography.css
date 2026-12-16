@@ -65,6 +65,9 @@ body{font-family:var(--k-font-ui)}
 :root .ks h3,:root .kh h3,:root .ks-door-title,:root .ks-acc-t{font:var(--k-type-card);letter-spacing:var(--k-track-card)!important}
 /* The offer deadline on a listing is a card, not a section */
 :root .ks .ks-deadline h2{font:var(--k-type-card);letter-spacing:var(--k-track-card)!important}
+/* The license check's plan is a card too (Dec 14) */
+:root .ks .ks-lc-plan h2{font:var(--k-type-card);letter-spacing:var(--k-track-card)!important}
+:root .ks .ks-lc-plan h3{font:var(--k-type-ui-label);letter-spacing:0!important;color:var(--k-grey-1)}
 /* The footer's column names and small headings are labels */
 :root .ks-footer h2{font:var(--k-type-ui-label);letter-spacing:0!important;color:var(--k-grey-1)}
 /* Navigation and actions are Manrope */

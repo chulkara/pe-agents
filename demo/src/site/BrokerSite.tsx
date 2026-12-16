@@ -1,4 +1,5 @@
 import {PressPage} from './Press';
+import {LicenseCheckPage} from './LicenseCheck';
 import {PublicStories} from '../execution/PublicStories';
 import {SpecialistPortal} from '../execution/SpecialistPortal';
 import {ProfessionalPage} from '../pro/Professionals';
@@ -67,6 +68,7 @@ export default function BrokerSite(){
   else if(a==='resources'&&b)page=<ArticlePage slug={b}/>;
   else if(a==='resources')page=<ResourcesPage key={route.query.toString()} route={route}/>;
   else if(a==='press')page=<PressPage/>;
+  else if(a==='license-check')page=<LicenseCheckPage/>;
   // A new link (new carried-over answers) starts a fresh page, so the inputs always match what it says.
   else if(a==='value')page=<ValuePage key={route.query.toString()}/>;
   else if(a==='listings'&&b)page=<ListingPage id={b}/>;
@@ -77,7 +79,7 @@ export default function BrokerSite(){
   else if(a==='professional')page=<ProfessionalPage token={route.token}/>;
   else if(a==='account')page=<AccountPage route={route}/>;
   else page=<section className="ks-wrap ks-notfound"><h1>That page isn’t here.</h1><p><a href={href('/')}>Go to the home page</a> or <a href={href('/listings')}>browse listings</a>.</p></section>;
-  useEffect(()=>{document.title=({'':'Kalling: sell or buy an HVAC company in New Jersey and New York',sell:'Sell your HVAC company | Kalling',guide:'Selling an HVAC company in NJ and NY: the guide | Kalling',resources:'Resources for HVAC owners and buyers | Kalling',press:'Press | Kalling',value:'What is my HVAC company worth? | Kalling',listings:'HVAC companies for sale in NJ and NY | Kalling',buy:'Buy an HVAC company | Kalling',account:'Your buyer account | Kalling'} as Record<string,string>)[a||'']||'Kalling';},[a]);
+  useEffect(()=>{document.title=({'':'Kalling: sell or buy an HVAC company in New Jersey and New York',sell:'Sell your HVAC company | Kalling',guide:'Selling an HVAC company in NJ and NY: the guide | Kalling',resources:'Resources for HVAC owners and buyers | Kalling',press:'Press | Kalling','license-check':'Who holds the license after you sell? | Kalling',value:'What is my HVAC company worth? | Kalling',listings:'HVAC companies for sale in NJ and NY | Kalling',buy:'Buy an HVAC company | Kalling',account:'Your buyer account | Kalling'} as Record<string,string>)[a||'']||'Kalling';},[a]);
   if(checked&&connectionError&&['account','listings','value','unsubscribe','deal-invite','deal-room','stories','professional'].includes(a))page=<section className="ks-wrap ks-page-head"><h1>Online marketplace unavailable</h1><p role="alert">{connectionError} Contact Kalling before submitting real information.</p><button className="ks-btn ks-btn-primary" onClick={chooseDemo}>Explore fictional demo</button></section>;
   return <Ctx.Provider value={session}><div className="ks" onClick={followLink}>
     <a className="ks-skip" href="#ks-main" onClick={e=>{e.preventDefault();document.getElementById('ks-main')?.focus();}}>Skip to content</a>
@@ -89,7 +91,7 @@ export default function BrokerSite(){
 
 // The main navigation, after Sana: logo left, two audiences in the middle with a small menu each, actions right.
 const navGroups:{key:string;label:string;pages:string[];items:[string,string,string][]}[]=[
-  {key:'sellers',label:'For sellers',pages:['sell','value','guide','resources'],items:[['/sell','How selling works','Five steps, what to gather and how your name stays private'],['/guide','Guide to selling in NJ and NY','Licenses, state filings and financing, with sources'],['/resources','Resources','Every guide and tool for owners and buyers'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['/sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
+  {key:'sellers',label:'For sellers',pages:['sell','value','guide','license-check','resources'],items:[['/sell','How selling works','Five steps, what to gather and how your name stays private'],['/guide','Guide to selling in NJ and NY','Licenses, state filings and financing, with sources'],['/license-check','License check','Who holds the license after you sell, in four questions'],['/resources','Resources','Every guide and tool for owners and buyers'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['/sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
   {key:'buyers',label:'For buyers',pages:['buy','listings','account'],items:[['/buy','How buying works','Profiles, confidentiality agreements and approval'],['/listings','Companies for sale','Anonymous HVAC listings in New Jersey and New York'],['/resources','Resources','Every guide and tool for owners and buyers']]},
 ];
 const itemHref=(to:string)=>to.startsWith('#')?privateHref(to):href(to);
