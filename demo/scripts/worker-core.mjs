@@ -186,6 +186,7 @@ export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),m
     state,
     /** Reads a PDF with Docling on this computer (scanned pages included). Nothing is kept once the read ends. */
     readDocument:(bytes,opts)=>documents.read(bytes,opts),
+    readerStatus:()=>documents.status(),
     readerAllows:key=>documents.allows(key),readerKey:()=>documents.key(),
     async start(){await mkdir(stateDir,{recursive:true,mode:0o700});await documents.cleanup();await loadConfig(true);await loadLocal();void documents.status().catch(()=>{});void documents.key().catch(()=>{});log(`Kalling research computer started (${workerVersion}).`);loop=loop.then(tick).catch(e=>log('Worker loop error: '+e.message)).finally(schedule);return api;},
     async stop(){state.stopped=true;clearTimeout(timer);state.active?.abort();await loop;for(let i=0;i<100&&state.active;i++)await new Promise(r=>setTimeout(r,50));},
@@ -242,6 +243,13 @@ export function createLocalApi(worker,{port=localApiPort,origins=allowedOrigins,
     if(req.method==='OPTIONS')return send(204);
     if(!origin&&!(req.method==='GET'&&path==='/v1/status'))return send(403,{error:'Open Kalling to use this computer.'});
     try{
+      // Which reader takes this page's key, asked before any PDF is sent, so a document goes only to the reader that will
+      // read it (fifth review of #115).
+      if(req.method==='POST'&&path==='/v1/read/check'){
+        if(!reader.includes(origin))return send(403,{error:'Only Kalling may ask this computer to read a document.'});
+        if(!await worker.readerAllows(req.headers['x-kalling-reader-key']))return send(401,{error:'Enter this Mac\'s reader key to read documents here.',needsKey:true});
+        return send(200,{reader:await worker.readerStatus()});
+      }
       // A PDF to read: up to 30 MB, read on this computer only, never stored once read.
       if(req.method==='POST'&&path==='/v1/read'){
         if(!reader.includes(origin))return send(403,{error:'Only Kalling may ask this computer to read a document.'});

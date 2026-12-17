@@ -14,12 +14,26 @@ export class ReaderKeyNeeded extends Error{}
 /** The reader key is kept only in this page's memory, never in browser storage shared with other pages (review of
  *  #115): the advisor enters it once per visit, from `kalling-worker reader-key` on the Mac. */
 export async function readOnComputer(bytes:Uint8Array,{key='',fetchImpl=fetch,signal}:{key?:string;fetchImpl?:typeof fetch;signal?:AbortSignal}={}):Promise<Reading>{
-  let r:Response|null=null;
-  for(const url of READER_URLS){
-    try{r=await fetchImpl(url,{method:'POST',headers:{'Content-Type':'application/pdf','X-Kalling-Reader-Key':key},body:bytes as BodyInit,signal,credentials:'omit'});break;}
-    catch{/* try the next port */}
+  // First find the reader that takes this key and is ready; only then is the PDF sent, and only to it. The demo's worker
+  // and the hosted pilot can run side by side with different keys (fifth review of #115).
+  const headers={'X-Kalling-Reader-Key':key};
+  let url='',keyRefused='',notReady='';
+  for(const u of READER_URLS){
+    let c:Response;try{c=await fetchImpl(u+'/check',{method:'POST',headers,signal,credentials:'omit'});}catch{continue;}
+    let body:unknown=null;try{body=await c.json();}catch{/* no body */}
+    if(c.status===401){keyRefused=String((body as {error?:string})?.error||'');continue;}
+    const ready=(body as {reader?:{ready?:boolean;detail?:string}})?.reader;
+    if(c.ok&&ready?.ready){url=u;break;}
+    if(c.ok)notReady=String(ready?.detail||'');
   }
-  if(!r)throw Error('Start the Kalling research computer on this Mac, then try again. Scanned files are read there, never online.');
+  if(!url){
+    if(keyRefused)throw new ReaderKeyNeeded(keyRefused||'Enter this Mac\'s reader key.');
+    if(notReady)throw Error(('The document reader on this Mac is not ready: '+notReady).slice(0,300));
+    throw Error('Start the Kalling research computer on this Mac, then try again. Scanned files are read there, never online.');
+  }
+  let r:Response;
+  try{r=await fetchImpl(url,{method:'POST',headers:{...headers,'Content-Type':'application/pdf'},body:bytes as BodyInit,signal,credentials:'omit'});}
+  catch{throw Error('The research computer stopped answering. Check it is running, then try again.');}
   let body:unknown=null;try{body=await r.json();}catch{/* no body */}
   if(r.status===401)throw new ReaderKeyNeeded(String((body as {error?:string})?.error||'Enter this Mac\'s reader key.'));
   if(!r.ok)throw Error(String((body as {error?:string})?.error||`The research computer could not read this file (${r.status}).`).slice(0,300));

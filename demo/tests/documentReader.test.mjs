@@ -79,9 +79,15 @@ test('the browser turns a reading into a saved extract, and says what to do when
   assert.equal(empty.status,'scanned');
   await assert.rejects(readOnComputer(pdf,{fetchImpl:async()=>{throw TypeError('Failed to fetch');}}),/Start the Kalling research computer on this Mac/);
   const tried=[];await assert.rejects(readOnComputer(pdf,{key:'k',fetchImpl:async(url,init)=>{tried.push([url,init.headers['X-Kalling-Reader-Key']]);if(url.includes('47311'))throw TypeError('refused');return new Response(JSON.stringify({error:'Enter this Mac\'s reader key.',needsKey:true}),{status:401});}}),ReaderKeyNeeded);
-  assert.deepEqual(tried,[['http://127.0.0.1:47311/v1/read','k'],['http://127.0.0.1:47312/v1/read','k']],'the local demo port first, then the pilot reader');
-  await assert.rejects(readOnComputer(pdf,{fetchImpl:async()=>new Response(JSON.stringify({error:'Docling is not installed for this Python.'}),{status:503})}),/Docling is not installed/);
-  const ok=await readOnComputer(pdf,{fetchImpl:async(url,init)=>{assert.equal(url,'http://127.0.0.1:47311/v1/read');assert.equal(init.headers['Content-Type'],'application/pdf');return new Response(JSON.stringify({pages:[{page:1,text:'x'}],engine:'docling',ocr:'',truncated:false}),{status:200});}});
+  assert.deepEqual(tried,[['http://127.0.0.1:47311/v1/read/check','k'],['http://127.0.0.1:47312/v1/read/check','k']],'the local demo port first, then the pilot reader; no PDF sent to either');
+  const notReady=async(url)=>url.endsWith('/check')?new Response(JSON.stringify({reader:{ready:false,detail:'Docling is not installed for this Python.'}}),{status:200}):new Response('{}',{status:500});
+  await assert.rejects(readOnComputer(pdf,{fetchImpl:notReady}),/Docling is not installed/);
+  const ok=await readOnComputer(pdf,{fetchImpl:async(url,init)=>{if(url.endsWith('/check'))return new Response(JSON.stringify({reader:{ready:true}}),{status:200});assert.equal(url,'http://127.0.0.1:47311/v1/read');assert.equal(init.headers['Content-Type'],'application/pdf');return new Response(JSON.stringify({pages:[{page:1,text:'x'}],engine:'docling',ocr:'',truncated:false}),{status:200});}});
+  // Fifth review of #115: the demo's worker refuses the pilot's key, the pilot takes it, and only the pilot gets the PDF.
+  const sent=[];const pilot=await readOnComputer(pdf,{key:'pilot',fetchImpl:async(url,init)=>{
+    if(url.endsWith('/check'))return url.includes('47311')?new Response(JSON.stringify({needsKey:true}),{status:401}):new Response(JSON.stringify({reader:{ready:true}}),{status:200});
+    sent.push(url);return new Response(JSON.stringify({pages:[{page:1,text:'p'}],engine:'docling',ocr:'',truncated:false}),{status:200});}});
+  assert.deepEqual(sent,['http://127.0.0.1:47312/v1/read']);assert.equal(pilot.pages[0].text,'p');
   assert.equal(ok.pages.length,1);
 });
 
@@ -131,4 +137,27 @@ test('the reader key is made once, even when the worker and a page ask for it at
   // A second reader on the same folder (the reader-key command) finds the same key, never a new one.
   assert.equal(await createDocumentReader({stateDir:dir,command:[process.execPath,'-e','']}).key(),keys[0]);
   assert.equal(await reader.allows(keys[0]),true);
+});
+
+test('fifth review of #115: separate processes agree on one key, even racing; a damaged key is replaced; the check endpoint',async()=>{
+  const dir=await tmp(),mk=()=>createDocumentReader({stateDir:dir,command:[process.execPath,'-e','']});
+  // Ten readers, as if ten processes, start at once: each keeps the key that is on disk.
+  const keys=await Promise.all(Array.from({length:10},()=>mk().key()));
+  const disk=(await readFile(join(dir,'reader-key'),'utf8')).trim();
+  assert.deepEqual([...new Set(keys)],[disk]);
+  assert.deepEqual((await readdir(dir)).filter(f=>f.endsWith('.tmp')),[],'no temporary files left');
+  // A second process launched by a separate node binary agrees too.
+  const {execFileSync}=await import('node:child_process');
+  const other=execFileSync(process.execPath,['--input-type=module','-e',`import {createDocumentReader} from ${JSON.stringify(new URL('../scripts/document-reader.mjs',import.meta.url).href)};console.log(await createDocumentReader({stateDir:${JSON.stringify(dir)},command:['x']}).key());`]).toString().trim();
+  assert.equal(other,disk);
+  const bad=await tmp();await writeFile(join(bad,'reader-key'),'half');
+  const fixed=await createDocumentReader({stateDir:bad,command:['x']}).key();
+  assert.match(fixed,/^[0-9a-f]{64}$/);assert.equal((await readFile(join(bad,'reader-key'),'utf8')).trim(),fixed);
+  const s=await setup();
+  try{
+    const check=(key,origin='https://kalling.co')=>fetch(s.base+'/v1/read/check',{method:'POST',headers:{Origin:origin,'X-Kalling-Reader-Key':key}});
+    const ok=await check(s.key);assert.equal(ok.status,200);assert.equal((await ok.json()).reader.ready,true);
+    assert.equal((await check('0'.repeat(64))).status,401);
+    assert.equal((await check(s.key,'https://evil.example')).status,403);
+  }finally{await s.api.close();await s.w.stop();}
 });
