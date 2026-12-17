@@ -114,6 +114,15 @@ const base=new URL(U);assert.ok(['127.0.0.1','localhost'].includes(base.hostname
       await p.evaluate(()=>window.__release());await p.waitForTimeout(3000);
       assert.equal(await g.getByRole('combobox',{name:/^Kind of reply/}).inputValue(),'Remove me','the advisor\'s choice stays');
       assert.deepEqual(posts,[],'the retired request was never submitted');
+      // Fourth review of #110: choosing Remove me withdraws an earlier check, and nothing can be sent while it is chosen.
+      await g.getByLabel('What they said').fill('Got your note. My cousin runs the shop now.');await g.getByRole('button',{name:'Sort reply'}).click();
+      await g.getByLabel(/it does not ask us to stop writing/).check();
+      await g.getByRole('combobox',{name:/^Kind of reply/}).selectOption('Remove me');
+      assert.equal(await g.getByRole('button',{name:'Ask the local model'}).count(),0,'no ask while Remove me is chosen');
+      await g.getByRole('combobox',{name:/^Kind of reply/}).selectOption('Unclear');
+      assert.equal(await g.getByLabel(/it does not ask us to stop writing/).isChecked(),false,'the check is withdrawn');
+      assert.equal(await g.getByRole('button',{name:'Ask the local model'}).isDisabled(),true);
+      await p.waitForTimeout(500);assert.deepEqual(posts,[],'nothing was submitted');
       // A failing research computer: one first ask, then one retry path, three assignments in all, each with its own ID.
       reject=true;
       await g.getByLabel('What they said').fill('Got your note. My brother runs things these days.');await g.getByRole('button',{name:'Sort reply'}).click();
