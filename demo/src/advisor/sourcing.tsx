@@ -1,6 +1,6 @@
 // Only fictional licenses are loaded here. The hosted store records decisions, not prospect records.
 import {useEffect,useMemo,useState} from 'react';
-import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,type SourcingState,type ProspectStatus} from '../../lib/sourcing';
+import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,releasableLetter,type SourcingState,type ProspectStatus} from '../../lib/sourcing';
 import {sampleSourcing} from '../../lib/sourcingSample';
 import {rankWithSignals,usd,type RichProspect,type Tier} from '../../lib/prospects';
 import {ownerBrief,letterDetails} from '../../lib/ownerBrief';
@@ -11,7 +11,7 @@ import {followUpRule} from '../../lib/replies';
 import {useAdvisor} from './data';
 import {localSourcingStore,type SourcingDecisionStore} from '../../lib/sourcingStore';
 import {regions,type Region} from '../../lib/brokerage';
-import {Button,PillLink,StatusPill,Panel,EmptyState,Field} from '../design/ui';
+import {Button,StatusPill,Panel,EmptyState,Field} from '../design/ui';
 import {emailParts,mailto,subjectFor,toEmail,toLetter,type Channel,type EmailKind} from '../../lib/emails';
 
 const tone=(t:Tier)=>t==='Contact first'?'green':t==='Worth a letter'?'peri':t==='Check first'?'warn':'plain';
@@ -158,15 +158,28 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     }finally{setBusy(false);}
   }
 
+  /** The approved letter or email as it stands now: refreshed from the firm's decisions first, and refused if this owner
+   *  moved on or anyone at the address has since asked not to be contacted (fourth review of #111). */
+  async function releasable(p:RichProspect){
+    return releasableLetter(hosted?await refreshDecisions():s,p.record.licenseNo);
+  }
   async function copy(p:RichProspect){
     setBusy(true);setErr('');setMsg('');
     try{
-      const current=hosted?(await refreshDecisions()).decisions[p.record.licenseNo]:p.decision;
-      if((current?.status!=='Letter approved'&&current?.status!=='Follow-up approved')||!current.letter)throw Error('This letter is no longer available to copy.');
-      if(current.channel==='Email'&&optedOutEmail(s,current.emailTo,p.record.licenseNo))throw Error('Someone at this email address asked not to be contacted since this email was approved. Do not send it.');
+      const current=await releasable(p);
       if(!navigator.clipboard)throw Error('Copy did not work in this browser.');
-      await navigator.clipboard.writeText(current.letter).catch(()=>{throw Error('Copy did not work in this browser.');});
+      await navigator.clipboard.writeText(current.letter!).catch(()=>{throw Error('Copy did not work in this browser.');});
       setMsg(current.channel==='Email'?'Email copied: subject first, then the message.':'Letter copied.');
+    }catch(error){setErr((error as Error).message);}
+    finally{setBusy(false);}
+  }
+  /** Opens the advisor's own email app with the approved email, after the same check as Copy. Kalling never sends it. */
+  async function openEmail(p:RichProspect){
+    setBusy(true);setErr('');setMsg('');
+    try{
+      const current=await releasable(p);
+      if(current.channel!=='Email'||!current.emailTo)throw Error('This letter is no longer an email.');
+      const a=document.createElement('a');a.href=mailto(current.emailTo,current.letter!);a.click();
     }catch(error){setErr((error as Error).message);}
     finally{setBusy(false);}
   }
@@ -202,7 +215,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
             {(!d||d.status==='New'||d.status==='Letter drafted')&&<Button tone="primary" disabled={busy} onClick={()=>void startLetter(p)}>{d?.letter?'Edit letter':'Draft letter'}</Button>}
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&d.channel==='Email'&&optedOutEmail(s,d.emailTo,no)&&<p className="error-banner src-email-to" role="alert">Someone at {d.emailTo} asked not to be contacted since this email was approved. Do not send it: mark this owner do not contact, or record a reply.</p>}
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&!(d.channel==='Email'&&optedOutEmail(s,d.emailTo,no))&&(d.channel==='Email'&&d.emailTo&&d.letter?<>
-              <PillLink arrow={false} href={mailto(d.emailTo,d.letter)} aria-disabled={busy||undefined}>Open in email app</PillLink>
+              <Button disabled={busy} onClick={()=>void openEmail(p)}>Open in email app</Button>
               <Button disabled={busy} onClick={()=>void copy(p)}>Copy email</Button>
               {canApprove&&<Button tone="primary" disabled={busy} onClick={()=>void decide(p,'Mailed')}>Mark sent</Button>}</>
               :<><Button disabled={busy} onClick={()=>void copy(p)}>Copy letter</Button>{canApprove&&<Button tone="primary" disabled={busy} onClick={()=>void decide(p,'Mailed')}>Mark mailed</Button>}</>)}

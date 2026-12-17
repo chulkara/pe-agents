@@ -45,8 +45,11 @@ const postal='12 Example Road, Edison, NJ 08817';
     await a.getByRole('button',{name:/^Approve as /}).click();
     assert.match(await p.innerText('.src-ok'),/Email to .* approved by .*Send it from your own email app, then mark it sent\. Kalling does not send email\./);
     await a.locator('.k-pill',{hasText:/^Email$/}).waitFor();
-    const open=a.getByRole('link',{name:'Open in email app'});
-    const href=await open.getAttribute('href');
+    // The button checks the decisions again, then hands the email to the advisor's own email app (recorded here).
+    await p.evaluate(()=>{HTMLAnchorElement.prototype.click=function(){window.__mailto=this.href;};});
+    await a.getByRole('button',{name:'Open in email app'}).click();
+    await p.waitForFunction(()=>!!window.__mailto);
+    const href=await p.evaluate(()=>window.__mailto);
     assert.match(href,/^mailto:owner%40example\.com\?subject=A%20free%20sale-ready%20check%20for%20Tarrytown%20Boiler%20%26%20Furnace%20Co&body=Dear%20/);
     assert.doesNotMatch(decodeURIComponent(href.split('&body=')[1]),/^Subject:/,'the subject is not repeated in the body');
     assert.match(await a.innerText(),/To owner@example\.com\. Kalling never sends it/);
@@ -61,7 +64,7 @@ const postal='12 Example Road, Edison, NJ 08817';
     assert.equal(await b2.getByRole('radio',{name:'A printed letter'}).isChecked(),true);
     await b2.getByRole('button',{name:/^Approve as /}).click();
     await b2.getByRole('button',{name:'Mark mailed'}).waitFor();
-    assert.equal(await b2.getByRole('link',{name:'Open in email app'}).count(),0);
+    assert.equal(await b2.getByRole('button',{name:'Open in email app'}).count(),0);
 
     // 4. The follow-up goes the same way as the first email, with its own subject.
     await p.clock.setSystemTime(plus(46));await rerender();
