@@ -43,6 +43,8 @@ const CODES=new Set(Object.values(STATES));
 /** The state a ZIP code belongs to, for the states around Kalling's market; '' for any other ZIP. */
 export function zipState(zip:string){
   const z=Number(zip.replace(/\D/g,'').slice(0,3));if(!/^\d{5}/.test(zip.trim()))return '';
+  // ZIP codes that cross a state line: Fishers Island, NY uses 06390, and 005 is New York (Holtsville).
+  const five=zip.trim().slice(0,5);if(five==='06390')return 'NY';if(z===5)return 'NY';
   return z>=70&&z<=89?'NJ':z>=100&&z<=149?'NY':z>=150&&z<=196?'PA':z>=60&&z<=69?'CT':z>=10&&z<=27?'MA':'';
 }
 /** A US state as its two-letter code, from the code or the full name; '' when it is neither. */
@@ -166,7 +168,7 @@ export function founding(s:string,business=''){
     const before=s.slice(0,m.index).trim();
     if(OTHER_PARTY.test(before))continue;
     if(!before||/^(proudly|lovingly|family|locally|independently|and)\b/i.test(before)||/\b(we|we've|we're|we are|we were|we have|our (company|business|family business|shop|firm|team|family)|the (company|business|shop|firm)|it|it's|its)\b[^.]{0,30}$/i.test(before)
-      ||(business&&nameKey(before).includes(nameKey(business)))||/\b(is|are|was|has been|have been)$/i.test(before)||/\b(company|business|contractor|shop|firm)\b/i.test(m[0]))return m[1];
+      ||(business&&nameKey(before).includes(nameKey(business)))||ownSubject(before,business)||/\b(company|business|contractor|shop|firm)\b/i.test(m[0]))return m[1];
   }
   return '';
 }
@@ -212,6 +214,30 @@ const OWN_PLACE=/\b(located|our (office|shop|showroom|address|headquarters|locat
 const SERVED=/\b(serv(e|es|ed|ing)|service areas?|areas? we|we cover|coverage|nearby|surrounding)\b/i;
 const STREET_LINE=/\b\d{1,6}\s+[A-Za-z0-9.'-]+(\s+[A-Za-z0-9.'-]+){0,4},?\s+[A-Za-z .'-]+,\s*[A-Z]{2}\b/;
 const OWNER_ROLE=/\b(owner|owned|owns|founder|founded|president|proprietor|principal|started|runs|run by|ceo)\b/i;
+// Clauses within a sentence: an office address and a list of places served are separate claims.
+const clauses=(f:string)=>f.split(/;|\s+(?:and|but|while|plus|as well as|also)\s+/i).map(x=>x.trim()).filter(Boolean);
+const ROLE_NOUN=/\b(owner|founder|co-founder|president|proprietor|principal|ceo)\b/i;
+const ROLE_VERB=/\b(owns|owned|founded|started|runs|run by|opened)\b\s+(.{0,60})/i;
+const OWN_REF=/^(the (shop|company|business|firm)|this (shop|company|business|firm)|our\b|us\b|it\b|the place\b)/i;
+const BUSINESS_WORD=/\b(heating|cooling|air|hvac|plumbing|electric|mechanical|llc|inc|co|company|corp|services?|contractors?)\b/i;
+/** A sentence about who owns the site's own business: the owner named with a title and no other business, or as
+ *  owning, founding or running "the company", "our…", or the site's own name (fourth review of #108). */
+function ownsThis(f:string,person:string[],siteName:string){
+  return clauses(f).some(c=>{
+    if(!hasRun(words(c),person)||MERE_MENTION.test(c))return false;
+    const v=c.match(ROLE_VERB);
+    if(v){const obj=v[2].trim();return OWN_REF.test(obj)||(!!siteName&&nameKey(obj).startsWith(nameKey(siteName)))||!BUSINESS_WORD.test(obj);}
+    if(!ROLE_NOUN.test(c))return false;
+    const rest=c.replace(new RegExp(person.join('\\W+'),'i'),'');
+    return !BUSINESS_WORD.test(rest.replace(new RegExp(siteName.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),''))||(!!siteName&&nameKey(rest).includes(nameKey(siteName)));
+  });
+}
+/** The subject before "is", "was" or "has been" names this business, or no one else (fourth review of #108). */
+function ownSubject(before:string,business:string){
+  const m=before.match(/^(.*?)\s*\b(is|are|was|has been|have been)$/i);if(!m)return false;
+  const subj=m[1].trim();
+  return !subj||/^(we|it|our [a-z ]+|the (company|business|shop|firm|family business))$/i.test(subj)||(!!business&&nameKey(subj).includes(nameKey(business)));
+}
 const MERE_MENTION=/\b(work(s|ed|ing)?|partner(s|ed|ing)?|team(s|ed)? up)\s+with\b|\bthanks? to\b|\brecommend/i;
 
 /** Finds the filing, website and review listing that belong to an owner. Every link needs two things that agree:
@@ -242,12 +268,13 @@ export function linkSources(r:LicenseRecord,src:ProspectSources):Linked{
   // where the business is (an address, "visit us", "located in", "based in"). A place named only among places served
   // is not where the business is (re-review of #108).
   const place=(f:string)=>{const t=words(f);return (!!r.zip&&t.includes(r.zip))||(!!r.city&&!!r.state&&hasRun(t,[...words(r.city),r.state.toLowerCase()]));};
-  const ownSentences=(w:WebsiteSnapshot)=>w.pages.flatMap(p=>sentences(p.text).map(flat)).filter(f=>OWN_PLACE.test(f)||(STREET_LINE.test(f)&&!SERVED.test(f)));
+  // Matched clause by clause, so "our office is in Trenton, NJ 08608, and we serve Edison" places the business in Trenton.
+  const ownSentences=(w:WebsiteSnapshot)=>w.pages.flatMap(p=>sentences(p.text).map(flat).flatMap(clauses)).filter(f=>!SERVED.test(f)&&(OWN_PLACE.test(f)||STREET_LINE.test(f)));
   const town=(w:WebsiteSnapshot)=>ownSentences(w).some(place);
   // Who the site is: the same business name; a sentence that says the owner owns, founded or runs it (not a mention
   // such as "we work with"); or, when no business name is on record, a site named after the owner's family.
   const person=words(r.name),surname=person.length>1?person[person.length-1]:'';
-  const ownerSays=(w:WebsiteSnapshot)=>person.length>1&&w.pages.some(p=>sentences(p.text).map(flat).some(f=>hasRun(words(f),person)&&OWNER_ROLE.test(f)&&!MERE_MENTION.test(f)));
+  const ownerSays=(w:WebsiteSnapshot)=>person.length>1&&w.pages.some(p=>sentences(p.text).map(flat).some(f=>ownsThis(f,person,w.businessName)));
   const same=(w:WebsiteSnapshot)=>(!!business&&nameKey(w.businessName)===nameKey(business))||ownerSays(w)
     ||(!business&&surname.length>2&&words(w.businessName).includes(surname));
   const named=business?src.websites.filter(w=>nameKey(w.businessName)===nameKey(business)):[];
