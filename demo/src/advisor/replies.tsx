@@ -36,11 +36,13 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
   // request or answer that belongs to an earlier version of the reply is thrown away (re-review of #110).
   const [notStop,setNotStop]=useState(false),[used,setUsed]=useState(0);
   const rev=useRef(0),usedRef=useRef(0),inFlight=useRef(false),[preparing,setPreparing]=useState(false);
+  // The advisor's current choice, read at the moment of asking and of applying an answer (fourth review of #110).
+  const kindRef=useRef<ReplyClass>('Unclear');kindRef.current=kind;
   const {jobs}=useJobs(rt.backend,asked?[asked.id]:[]),job=asked?jobs[asked.id]:undefined;
   useEffect(()=>{
     if(!asked||!job||reading)return;
     // Never let a model answer replace a stop request, or answer a reply that no longer needs it.
-    if(!sorted||!needsModel(sorted))return;
+    if(!sorted||!needsModel(sorted)||kindRef.current==='Remove me')return;
     if(job.status==='succeeded'){try{const r=readReplyResult(job.result,asked);setReading(r);setKind(r.kind);if(r.followUpOn)setFollow(r.followUpOn);}catch(e){setAskErr((e as Error).message);}}
     else if(job.status==='failed'||job.status==='cancelled')setAskErr(job.error||'The research computer could not sort this reply.');
   },[asked,job,reading,sorted]);
@@ -50,6 +52,7 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
     const mine=rev.current;
     setAskErr('');
     try{
+      if(kindRef.current==='Remove me')throw Error('This reply is marked “Remove me”. The model is not asked about a request to stop.');
       if(!notStop)throw Error('Read the reply first and confirm it does not ask us to stop writing.');
       if(!rt.backend)throw Error('Connect a research computer in Accounts and cloud first.');
       if(computer.state==='unreachable'||computer.state==='not-connected')throw Error(computer.detail);
@@ -58,7 +61,7 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
     const n=usedRef.current;usedRef.current=n+1;setUsed(n+1);inFlight.current=true;setPreparing(true);
     try{
       const p=await replyPacket(text,on,n);
-      if(rev.current!==mine)return; // The reply changed, or the advisor chose the kind, while it was prepared: void.
+      if(rev.current!==mine||(kindRef.current as ReplyClass)==='Remove me')return; // The reply changed, or the advisor chose the kind, while it was prepared: void.
       setReading(null);setAsked(p);
       await rt.backend.submit('reply',p);
     }catch(e){if(rev.current!==mine)return;setAsked(null);setAskErr((e as Error).message);}
@@ -67,7 +70,9 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
   /** The advisor's own choice wins: any request still on its way is retired, and its answer is never applied. */
   function choose(k:ReplyClass){
     if(inFlight.current||(asked&&!reading)){rev.current++;inFlight.current=false;setPreparing(false);setAsked(null);}
-    setKind(k);
+    // Choosing "Remove me" withdraws the check that it is not a request to stop: nothing can then be sent to the model.
+    if(k==='Remove me'){rev.current++;setNotStop(false);}
+    kindRef.current=k;setKind(k);
   }
   function sort(){rev.current++;inFlight.current=false;setPreparing(false);usedRef.current=0;const r=sortReply(text,on);setSorted(r);setKind(r.kind);setFollow(r.followUpOn||followUpDate(text,on).on);setAsked(null);setReading(null);setAskErr('');setUsed(0);}
   // Changing what they said means sorting again, and asking the model again.
@@ -92,7 +97,7 @@ export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean
       <p role="status">{sorted.kind==='Unclear'?<strong>Could not tell what this reply means.</strong>:<><strong>Reads as: {sorted.kind}.</strong> It says “{sorted.evidence}”</>}</p>
       {sorted.also.includes('Remove me')&&sorted.kind!=='Remove me'&&<p className="src-mixed" role="alert">It may also be asking not to be contacted. Read it again: if it is, choose “Remove me”.</p>}
       {sorted.also.filter(k=>k!=='Remove me').length>0&&<p className="src-mixed">It also reads as {joinAnd(sorted.also.filter(k=>k!=='Remove me').map(k=>k.toLowerCase()))}. Read it again before saving.</p>}
-      {needsModel(sorted)&&<div className="src-model" aria-live="polite">
+      {needsModel(sorted)&&kind!=='Remove me'&&<div className="src-model" aria-live="polite">
         {!asked&&!reading&&used===0&&<><p>The local model on your research computer can read it. It sees only this reply and its date, and quotes the words it goes by. You still choose.</p>
           {/* A person reads the reply first: the model is never asked about a request to stop (review of #110). */}
           <label className="src-check"><input type="checkbox" checked={notStop} disabled={busy} onChange={e=>setNotStop(e.target.checked)}/> I read it, and it does not ask us to stop writing. If it does, choose “Remove me” instead.</label>

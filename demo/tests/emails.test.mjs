@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {OPT_OUT,transitionDecision} from '../lib/sourcing.ts';
+import {OPT_OUT,transitionDecision,releasableLetter,emailsIn} from '../lib/sourcing.ts';
 import {SOLICITATION,emailParts,emailProblem,isEmailAddress,mailto,subjectFor,toEmail,toLetter} from '../lib/emails.ts';
 import {followUpLetter} from '../lib/followUps.ts';
 import {cloudSourcingStore,localSourcingStore} from '../lib/sourcingStore.ts';
@@ -153,4 +153,22 @@ test('third review of #111: an opt-out covers every address a record emailed or 
   await store.decide('H5',{status:'Letter approved',expect:{channel:'Email',emailTo:'h-shared@example.com'}});
   await store.channel('H6',{channel:'Email',emailTo:'h-shared@example.com'});await store.decide('H6',{status:'Do not contact'});
   await assert.rejects(store.decide('H5',{status:'Mailed'}),/since this email was approved/);
+});
+
+test('fourth review of #111: whole addresses only, and both handoffs check the decisions as they stand at the click',async()=>{
+  assert.deepEqual(emailsIn('Please stop emailing BackOffice@Example.com. Thanks.'),['backoffice@example.com']);
+  const store=localSourcingStore('Fictional Advisor'),email=toEmail(letter,{subject:'A check',postal}),on=new Date().toISOString().slice(0,10);
+  await store.channel('S1',{channel:'Email',emailTo:'s-main@example.com'});
+  await store.decide('S1',{status:'Do not contact',reply:{text:'Please stop emailing backoffice@example.com.',channel:'Email',receivedOn:on,kind:'Remove me',evidence:'Please stop emailing backoffice@example.com.',by:'person'}});
+  await store.channel('S2',{channel:'Email',emailTo:'office@example.com'});
+  await store.decide('S2',{status:'Letter drafted',letter:email});
+  await store.decide('S2',{status:'Letter approved',expect:{channel:'Email',emailTo:'office@example.com'}});
+  assert.equal(releasableLetter(await store.list(),'S2').emailTo,'office@example.com','a suffix of a stopped address is a different mailbox');
+  // A tab opened before another record's opt-out: the refreshed decisions refuse the handoff.
+  const before=await store.list();
+  await store.channel('S3',{channel:'Email',emailTo:'office@example.com'});await store.decide('S3',{status:'Do not contact'});
+  assert.equal(releasableLetter(before,'S2').status,'Letter approved','the old snapshot would still release it');
+  const now=await store.list();
+  assert.throws(()=>releasableLetter(now,'S2'),/since this email was approved/);
+  assert.throws(()=>releasableLetter(now,'NONE'),/no longer available/);
 });

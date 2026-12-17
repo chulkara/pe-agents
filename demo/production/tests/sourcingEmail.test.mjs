@@ -171,3 +171,16 @@ test('third review of #111: an opt-out covers every address a record ever emaile
   await assert.rejects(step(s.owner, e, 'Mailed'), /since this email was approved/);
   assert.equal((await step(analyst.id, e, 'Do not contact')).status, 'Do not contact', 'it can still be closed');
 });
+
+test('fourth review of #111: a stop that names an address covers that whole address only, never one it ends with', async () => {
+  const a = 'FICTIONAL-SUFFIX-A';
+  await channel(analyst.id, a, 'Email', 'sfx-main@example.com');
+  await step(analyst.id, a, 'Letter drafted', email(1));
+  await approve(admin.id, a, 'Letter approved', null, 'Email', 'sfx-main@example.com');
+  await step(s.owner, a, 'Mailed');
+  const stop = {text: 'Please stop emailing backoffice-sfx@example.com.', channel: 'Email', received_on: new Date().toISOString().slice(0, 10), kind: 'Remove me', evidence: 'Please stop emailing backoffice-sfx@example.com.', by: 'person'};
+  await s.one(analyst.id, 'select public.kalling_sourcing_step($1,$2,$3,$4,$5,$6) as d', [a, 'Do not contact', null, null, JSON.stringify(stop), null]);
+  assert.ok(await channel(analyst.id, 'FICTIONAL-SUFFIX-B', 'Email', 'office-sfx@example.com'), 'a different mailbox that is a suffix is not blocked');
+  assert.ok(await channel(analyst.id, 'FICTIONAL-SUFFIX-C', 'Email', 'sfx@example.com'), 'a shorter suffix is not blocked either');
+  await assert.rejects(channel(analyst.id, 'FICTIONAL-SUFFIX-D', 'Email', 'BackOffice-sfx@example.com'), /asked not to be contacted/, 'the address written in the stop is');
+});
