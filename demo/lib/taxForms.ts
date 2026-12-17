@@ -9,7 +9,8 @@ import type {ExtractedLine,RecastField,DocInput} from './drafting.ts';
 export type TaxForm='1120-S'|'1065'|'Schedule C'|'941';
 export type TaxKey='revenue'|'grossReceipts'|'returns'|'cogs'|'grossProfit'|'officers'|'partners'|'interest'|'depreciation'|'income'|'employees'|'wages';
 export type TaxFigure={form:TaxForm;year:number;key:TaxKey;line:string;label:string;amount:number;fileId:string;name:string;page:number;excerpt:string};
-export type TaxPage={form:TaxForm;year:number;fileId:string;name:string;page:number;figures:TaxFigure[];missing:string[]};
+/** `unread`: lines printed on the page whose amount could not be read; never taken as zero (sixth review of #115). */
+export type TaxPage={form:TaxForm;year:number;fileId:string;name:string;page:number;figures:TaxFigure[];missing:string[];unread?:TaxKey[]};
 
 type LineDef={key:TaxKey;label:RegExp;name:string;count?:boolean};
 const common:LineDef[]=[
@@ -65,6 +66,10 @@ export function lineAmount(rest:string,line:string,count=false):{amount:number;t
   if(!token&&line){const m=rest.match(new RegExp(String.raw`\b${line}\s+(\(?-?\d{1,3}\)?)\.?\s*$`,'i'));if(m)token=m[1];}
   // A count is the number after the repeated line number ("1 ... 1  14"); a lone trailing number that is the line number
   // itself is a blank field, never a count of one (review of #115).
+  // "1b Returns and allowances 50": a small amount after the label, when the line number leads and is not repeated
+  // (sixth review of #115). The line number itself, or a number after "line" or "form", is never the amount.
+  if(!token&&line&&!count){const m=rest.match(/(?:^|\s)(\(?-?\$?\d{1,3}(?:\.\d{2})?\)?)\s*\.?\s*$/);
+    if(m&&m[1]!==line&&!/(form|line|lines|section|schedule|sec\.|part)\s*$/i.test(rest.slice(0,m.index!+m[0].indexOf(m[1]))))token=m[1];}
   if(!token&&count){const m=line?rest.match(new RegExp(String.raw`\b${line}\s+(\d{1,6})\s*\.?\s*$`,'i')):rest.match(/(\d{1,6})\s*\.?\s*$/);if(m&&m[1]!==line)token=m[1];}
   if(!token)return null;
   const neg=/^\(.*\)$/.test(token.trim())||/^\(?-/.test(token.trim());
@@ -82,23 +87,27 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
     const figures:TaxFigure[]=[],missing:string[]=[];
     // Matched with table bars and runs of spaces tidied; quoted as the page prints it.
     const lines=p.text.split('\n').map(raw=>({raw:raw.trim(),flat:raw.replace(/\|/g,' ').replace(/[ \t]+/g,' ').trim()})).filter(l=>l.flat);
+    const unread:TaxKey[]=[];
     for(const d of def.lines){
-      let hit=false;
+      let hit=false,seen=false,seenRest='';
       for(const {raw,flat} of lines){
         // "Line 21 Ordinary business income (loss) ...", "21 Ordinary ...", "c Balance ..." or the label alone.
         const m=flat.match(new RegExp(String.raw`^(?:line\s+)?(\d{1,2}[a-c]?|[a-c](?=\s))?\.?\s*(?:`+d.label.source+')','i'));
         if(!m)continue;
+        seen=true;seenRest=flat.slice(m[0].length);
         const lead=m[1]&&/^\d/.test(m[1])?m[1]:'';
         let rest=flat.slice(m[0].length);
         // A table row from Docling keeps its cells: the amount is the last cell, and an empty last cell, or one that is
         // only the line number, is a blank field (review of #115).
         // Cells keep their places: only the bars at the very start and end of the row are dropped, so an empty amount
         // cell stays empty and a small amount ("50") is never taken for a line number (fifth review of #115).
-        let a:{amount:number;token:string}|null=null;
+        let a:{amount:number;token:string}|null=null,tableLine='';
         if(raw.includes('|')){
           const cells=raw.split('|').map(c=>c.trim());if(raw.startsWith('|'))cells.shift();if(raw.endsWith('|'))cells.pop();
           const at=cells.findIndex(c=>d.label.test(c));if(at<0)continue;
           const after=cells.slice(at+1),last=after.at(-1)||'';
+          // The printed line in its own cell before the amount ("| c | Balance | 2c | 850,000 |") is kept for the citation.
+          if(after.length>=2&&/^\d{1,2}[a-c]?$/i.test(after.at(-2)!))tableLine=after.at(-2)!;
           // [label, 2b]: the only cell after the label is the line number when it has a letter or repeats the leading one.
           if(!last||(after.length===1&&(/^\d{1,2}[a-c]$/i.test(last)||last===lead)))continue;
           const m=last.match(/^\(?-?\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d{2})?\)?$/);if(!m)continue;
@@ -109,13 +118,16 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
         if(!a)continue;
         // The line as printed: the number before the label, or the one repeated beside the amount ("c Balance ... 1c").
         const tail=rest.match(new RegExp(String.raw`\b(\d{1,2}[a-c]?)\s+`+a.token.replace(/[.*+?^${}()|[\]\\$]/g,'\\$&')+String.raw`\s*\.?\s*$`));
-        const line=lead||tail?.[1]||'';
+        const line=lead||tableLine||tail?.[1]||'';
         figures.push({form:def.form,year,key:d.key,line,label:d.name,amount:a.amount,fileId:doc.fileId,name:doc.name,page:p.page,excerpt:raw.slice(0,300)});
         hit=true;break;
       }
+      // Printed but unreadable: something other than the line number, dot leaders and the form's own instructions sits
+      // where the amount goes ("(illegible)", a smudge). A line left blank is not unread.
+      if(!hit&&seen&&seenRest.replace(/\((see|attach)[^)]*\)/gi,'').replace(/\b(subtract|add|line|lines|from|through|and|enter|here|the|of|to|form)\b/gi,'').replace(/\b\d{1,4}[a-c]?\b/gi,'').replace(/[-.\s$|_,:;()]/g,''))unread.push(d.key);
       if(!hit&&d.key!=='revenue')missing.push(d.name);
     }
-    out.push({form:def.form,year,fileId:doc.fileId,name:doc.name,page:p.page,figures,missing});
+    out.push({form:def.form,year,fileId:doc.fileId,name:doc.name,page:p.page,figures,missing,...(unread.length?{unread}:{})});
   }
   return out;
 }
@@ -130,7 +142,7 @@ export function taxRecastLines(pages:TaxPage[]):ExtractedLine[]{
     // Gross receipts stand in for revenue only when nothing was returned: with returns on the page and no balance read,
     // revenue is left for a person rather than overstated (review of #115).
     const returns=tp.figures.find(f=>f.key==='returns')?.amount||0;
-    const figs=tp.figures.filter(f=>!(f.key==='grossReceipts'&&(tp.figures.some(g=>g.key==='revenue')||returns!==0)));
+    const figs=tp.figures.filter(f=>!(f.key==='grossReceipts'&&(tp.figures.some(g=>g.key==='revenue')||returns!==0||tp.unread?.includes('returns'))));
     for(const f of figs){
       const field=toField[f.key];if(!field)continue;
       if(out.some(l=>l.year===f.year&&l.field===field))continue;
