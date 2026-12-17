@@ -13,7 +13,9 @@ const stop=/(^|[.!?]\s*)(please\s+)?stop(\s+(it|this|now|please))?\s*[.!]*\s*($|
 const delay=/\b(until|till|'til|before|for now|for the time being|for a (while|bit|few months)|for (the next|another) \w+|this (year|month|season|summer|winter)|right now|at the moment|after (the )?\w+)\b/i;
 // Words that make a stop permanent whatever else the sentence says: "never write to me again, even after the holidays".
 // Words that always make a stop permanent, and the start of a stop that never ends ("after today", "from now on").
-const forever=/\b(never|ever|remove|unsubscribe|off (your|the|this) (list|mailing list)|leave (me|us) alone|cease and desist|from now on|after (today|tonight|this (letter|one|email|note|message|time))|starting (today|now))\b/i;
+// "Until further notice" and the like are a condition, not a date: the stop holds until the owner says otherwise
+// (sixth review of #109).
+const forever=/\b(never|ever|remove|unsubscribe|off (your|the|this) (list|mailing list)|leave (me|us) alone|cease and desist|from now on|after (today|tonight|this (letter|one|email|note|message|time))|starting (today|now)|until (further notice|(i|we) (say so|say otherwise|tell you|let you know|contact you|reach out|get in touch|call you|change (my|our) mind)|you hear (back )?from (me|us))|indefinitely)\b/i;
 // "Again" and "any more" are permanent too, unless the same clause gives an end date: "no more letters until January".
 const weakForever=/\b(again|any ?more)\b/i;
 const untilDate=/\b(until|till|'til|before)\b/i;
