@@ -77,6 +77,7 @@ export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),m
   if(localSafetyPolicy!=='local-only-required-v2'||localRunnerVersion!=='local-playbooks-v2')throw Error('Worker safety versions do not match. Update the repository before starting.');
   const t={idle:5000,heartbeat:20000,renew:45000,modelOk:60000,modelRetry:15000,...timing};
   const localDir=join(stateDir,'local-jobs');
+  let keyReady=Promise.resolve();
   const state={config:{},configMtime:0,model:{ready:false,detail:'Checking the local model…',checkedAt:0,digest:''},cloud:{status:'not-connected',detail:'',lastContact:0,waiting:0},active:null,local:new Map(),started:Date.now(),beat:0,stopped:false};
   let timer=null,loop=Promise.resolve(),cloud=null;
   /** A larger local model can be set per kind in worker.json, for example {"models":{"cim":"qwen3:14b"}}. */
@@ -188,8 +189,9 @@ export function createWorker({stateDir,configPath=join(stateDir,'worker.json'),m
     readDocument:(bytes,opts)=>documents.read(bytes,opts),
     readerStatus:()=>documents.status(),
     readerAllows:key=>documents.allows(key),readerKey:()=>documents.key(),
-    async start(){await mkdir(stateDir,{recursive:true,mode:0o700});await documents.cleanup();await loadConfig(true);await loadLocal();void documents.status().catch(()=>{});void documents.key().catch(()=>{});log(`Kalling research computer started (${workerVersion}).`);loop=loop.then(tick).catch(e=>log('Worker loop error: '+e.message)).finally(schedule);return api;},
-    async stop(){state.stopped=true;clearTimeout(timer);state.active?.abort();await loop;for(let i=0;i<100&&state.active;i++)await new Promise(r=>setTimeout(r,50));},
+    async start(){await mkdir(stateDir,{recursive:true,mode:0o700});await documents.cleanup();await loadConfig(true);await loadLocal();void documents.status().catch(()=>{});keyReady=documents.key().catch(()=>{});log(`Kalling research computer started (${workerVersion}).`);loop=loop.then(tick).catch(e=>log('Worker loop error: '+e.message)).finally(schedule);return api;},
+    // Stopping waits for the reader key to be saved, so nothing is still writing in the worker's folder afterwards.
+    async stop(){state.stopped=true;clearTimeout(timer);state.active?.abort();await loop;await keyReady;for(let i=0;i<100&&state.active;i++)await new Promise(r=>setTimeout(r,50));},
     tick:()=>loop=loop.then(tick),
     async idle(){await loop;while(state.active)await new Promise(r=>setTimeout(r,10));},
     status(){
