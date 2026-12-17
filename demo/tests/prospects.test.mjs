@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {importRecords,emptySourcing,draftLetter,OPT_OUT} from '../lib/sourcing.ts';
 import {sampleSourcing,sampleSources} from '../lib/sourcingSample.ts';
-import {parseFilingList,parseCityLicenses,combineAnchors,readWebsite,linkSources,businessCase,nameKey,emptySources,founding,usState} from '../lib/prospectSources.ts';
+import {parseFilingList,parseCityLicenses,combineAnchors,readWebsite,linkSources,businessCase,nameKey,emptySources,founding,usState,zipState} from '../lib/prospectSources.ts';
 import {rankWithSignals,sizeBand,sizeRange,buyerInterest,revenuePerTechnician} from '../lib/prospects.ts';
 import {ownerBrief,letterDetails} from '../lib/ownerBrief.ts';
 
@@ -218,5 +218,23 @@ test('third re-review of #108: a site\'s own place and an owner statement; ZIP s
   assert.deepEqual([b.city,b.addressState],['Albany','NY'],'an address with no state to be had gives way to the complete one');
   assert.equal(founding('Our supplier was founded in 1948.'),'');assert.equal(founding('We were founded in 2004.'),'2004');
   const facts=readWebsite(site('Fictional Heating LLC','Our supplier was founded in 1948. We were founded in 2004. Visit us at 12 Example Rd, Edison, NJ 08817.'));
+  assert.deepEqual(facts.filter(f=>f.key==='founded').map(f=>f.value),['2004']);
+});
+
+test('fourth review of #108: clause by clause for place and ownership; Fishers Island stays New York; another named business\'s year is skipped',()=>{
+  const r={licenseNo:'L4',name:'Fictional Owner',business:'Fictional Heating LLC',address:'12 Example Road',city:'Edison',state:'NJ',zip:'08817',county:'Middlesex',firstLicensed:'1990-01-01',expires:'2027-12-31',status:'Active'};
+  const site=(name,text)=>({site:'x.example',businessName:name,pages:[{url:'https://x.example/',title:'',retrievedAt:'2026-12-01',text}]});
+  const src=w=>({filings:[],websites:[w],reviews:[],labels:[]});
+  assert.equal(linkSources(r,src(site('Fictional Heating LLC','Our office is in Trenton, NJ 08608, and we serve Edison, NJ 08817.'))).website,undefined);
+  const next=site('Fictional Electric Co','Visit us at 12 Example Rd, Edison, NJ 08817. Fictional Owner founded Fictional Heating next door.');
+  assert.equal(linkSources({...r,business:''},src(next)).website,undefined,'founding another business is not owning this one');
+  for(const t of ['Fictional Owner founded the company in 1990.','Fictional Owner, owner and president.','Fictional Owner owns Fictional Electric Co.'])
+    assert.equal(linkSources({...r,business:''},src(site('Fictional Electric Co','Visit us at 12 Example Rd, Edison, NJ 08817. '+t))).website?.basis,'Address on the website',t);
+  assert.deepEqual([zipState('06390'),zipState('06101'),zipState('00501')],['NY','CT','NY']);
+  const t=['DOS ID\tCurrent Entity Name\tInitial DOS Filing Date\tLocation Address 1\tLocation City\tLocation State\tLocation Zip','1\tA HEATING CORP\t01/01/1990\t12 EXAMPLE ROAD\tFISHERS ISLAND\t\t06390'].join('\n');
+  assert.equal(parseFilingList(t,'NY','x').filings[0].addressState,'NY');
+  assert.equal(founding('Fictional Electric was founded in 1948.','Fictional Heating LLC'),'');
+  assert.equal(founding('Fictional Heating was founded in 1977.','Fictional Heating LLC'),'1977');
+  const facts=readWebsite(site('Fictional Heating LLC','Fictional Electric was founded in 1948. We were founded in 2004.'));
   assert.deepEqual(facts.filter(f=>f.key==='founded').map(f=>f.value),['2004']);
 });
