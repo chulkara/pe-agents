@@ -172,3 +172,8 @@ test('fourth review of #111: whole addresses only, and both handoffs check the d
   assert.throws(()=>releasableLetter(now,'S2'),/since this email was approved/);
   assert.throws(()=>releasableLetter(now,'NONE'),/no longer available/);
 });
+
+test('fifth review of #111: an apostrophe or plus in the mailbox is part of the address',()=>{
+  assert.deepEqual(emailsIn("Please stop emailing o'connor@example.com. Thanks."),["o'connor@example.com"]);
+  assert.deepEqual(emailsIn("Write to 'office@example.com' or +sales@example.com instead"),['office@example.com','+sales@example.com']);
+});
