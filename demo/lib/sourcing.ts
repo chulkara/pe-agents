@@ -195,8 +195,10 @@ export function setDecision(s:SourcingState,licenseNo:string,next:Partial<Decisi
 }
 /** An email address someone asked not to be written to, under any record but this one. */
 /** Every complete email address written in a text, so "backoffice@example.com" never stands for "office@example.com". */
-export const EMAIL_IN_TEXT=/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-export const emailsIn=(text:string)=>(text.match(EMAIL_IN_TEXT)||[]).map(x=>x.toLowerCase());
+// The local part takes every character an address may have (o'connor@, +office@), as the recipient check does; a
+// quote mark before it is punctuation (fifth review of #111). The database's email_opted_out reads replies the same way.
+export const EMAIL_IN_TEXT=/[A-Za-z0-9._%+'!#$&*\/=?^`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+export const emailsIn=(text:string)=>(text.match(EMAIL_IN_TEXT)||[]).map(x=>x.replace(/^['`]+/,'').toLowerCase());
 export function optedOutEmail(s:SourcingDecisions,email:string|undefined,licenseNo:string){
   const e=(email||'').toLowerCase();
   return !!e&&Object.entries(s.decisions).some(([no,d])=>no!==licenseNo&&(d.status==='Do not contact'||s.doNotContact.includes(no))

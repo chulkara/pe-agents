@@ -220,7 +220,9 @@ const OWNER_ROLE=/\b(owner|owned|owns|founder|founded|president|proprietor|princ
 const clauses=(f:string)=>f.split(/;|\s+(?:and|but|while|plus|as well as|also)\s+/i).map(x=>x.trim()).filter(Boolean);
 const ROLE_NOUN=/\b(owner|founder|co-founder|president|proprietor|principal|ceo)\b/i;
 const ROLE_VERB=/\b(owns|owned|founded|started|runs|run by|opened)\b\s+(.{0,60})/i;
-const OWN_REF=/^(the (shop|company|business|firm)|this (shop|company|business|firm)|our\b|us\b|it\b|the place\b)/i;
+// The business as a whole: never "the property", "our installation division" or "it" (fifth review of #108).
+const WHOLE='(the|this|our) (family )?(shop|company|business|firm)';
+const OWN_REF=new RegExp(`^${WHOLE}\\b`,'i');
 const BUSINESS_WORD=/\b(heating|cooling|air|hvac|plumbing|electric|mechanical|llc|inc|co|company|corp|services?|contractors?)\b/i;
 /** A sentence about who owns the site's own business: the owner named with a title and no other business, or as
  *  owning, founding or running "the company", "our…", or the site's own name (fourth review of #108). */
@@ -228,8 +230,12 @@ function ownsThis(f:string,person:string[],siteName:string){
   return clauses(f).some(c=>{
     if(!hasRun(words(c),person)||MERE_MENTION.test(c))return false;
     const v=c.match(ROLE_VERB);
-    if(v){const obj=v[2].trim();return OWN_REF.test(obj)||(!!siteName&&nameKey(obj).startsWith(nameKey(siteName)))||!BUSINESS_WORD.test(obj);}
+    // The object of owning, founding or running must name this business: the site's name, or the company as a whole.
+    const names=(obj:string)=>OWN_REF.test(obj)||(!!siteName&&nameKey(obj).startsWith(nameKey(siteName)));
+    if(v)return names(v[2].trim());
     if(!ROLE_NOUN.test(c))return false;
+    const of=c.match(/\b(owner|founder|co-founder|president|proprietor|principal|ceo)\s+(of|at)\s+(.{0,60})/i);
+    if(of)return names(of[3].trim());
     const rest=c.replace(new RegExp(person.join('\\W+'),'i'),'');
     return !BUSINESS_WORD.test(rest.replace(new RegExp(siteName.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),''))||(!!siteName&&nameKey(rest).includes(nameKey(siteName)));
   });
@@ -238,7 +244,7 @@ function ownsThis(f:string,person:string[],siteName:string){
 function ownSubject(before:string,business:string){
   const m=before.match(/^(.*?)\s*\b(is|are|was|has been|have been)$/i);if(!m)return false;
   const subj=m[1].trim();
-  return !subj||/^(we|it|our [a-z ]+|the (company|business|shop|firm|family business))$/i.test(subj)||(!!business&&nameKey(subj).includes(nameKey(business)));
+  return !subj||/^we$/i.test(subj)||new RegExp(`^${WHOLE}$`,'i').test(subj)||(!!business&&nameKey(subj).includes(nameKey(business)));
 }
 const MERE_MENTION=/\b(work(s|ed|ing)?|partner(s|ed|ing)?|team(s|ed)? up)\s+with\b|\bthanks? to\b|\brecommend/i;
 

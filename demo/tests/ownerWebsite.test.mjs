@@ -111,3 +111,10 @@ test('fourth review of #113: an address behind an ordinary mail link is kept, wi
   assert.deepEqual(publishedEmails(snapshot),[{email:'office@fictional-hvac-kalling-test.com',url:contact},{email:'service@fictional-hvac-kalling-test.com',url:contact}]);
   assert.match(snapshot.pages[1].text,/To schedule a visit, email our office \(office@fictional-hvac-kalling-test\.com\)\./);
 });
+
+test('fifth review of #113: an encoded link to +office@ suggests +office@, whole',async()=>{
+  const home='https://fictional-hvac-kalling-test.com/';
+  const pages={[home]:{url:home,title:'Fictional HVAC',markdown:"[Write to us](mailto:%2Boffice%40fictional-hvac-kalling-test.com?subject=Hi)\n\nOr o'connor@fictional-hvac-kalling-test.com."}};
+  const {snapshot}=await readOwnerWebsite(home,{businessName:'Fictional HVAC',licenseNo:'L',by:'A',reader:async u=>pages[u]});
+  assert.deepEqual(publishedEmails(snapshot).map(x=>x.email),['+office@fictional-hvac-kalling-test.com',"o'connor@fictional-hvac-kalling-test.com"]);
+});
