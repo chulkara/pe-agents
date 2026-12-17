@@ -45,16 +45,23 @@ export function createDocumentReader({stateDir,command,env=process.env,timeoutMs
     try{await run(cmd[0],['-c','import docling'],{timeoutMs:60000});return {ready:true,detail:'Docling is installed.'};}
     catch(e){return {ready:false,detail:/No module named/.test(e.message)?'Docling is not installed for this Python. See the document reader steps in the PR.':e.message};}
   }
+  let keyMade=null;
   return {
     async status(){if(!ready)ready=await check();return ready;},
     /** Removes working copies left by a read that never finished (the worker was stopped or the Mac shut down). Run at
      *  every start, before anything is served (review of #115). */
     async cleanup(){await rm(join(stateDir,'reading'),{recursive:true,force:true});},
     /** This Mac's reader key: random, made once, kept in the worker's private folder. A page must send it to read. */
-    async key(){
-      const file=join(stateDir,'reader-key');
-      try{const k=(await readFile(file,'utf8')).trim();if(/^[0-9a-f]{64}$/.test(k))return k;}catch{/* made below */}
-      const k=randomBytes(32).toString('hex');await mkdir(stateDir,{recursive:true,mode:0o700});await writeFile(file,k+'\n',{mode:0o600});return k;
+    /** Made once: concurrent first calls share one key, and a key another process just wrote is never overwritten. */
+    key(){
+      return keyMade??=(async()=>{
+        const file=join(stateDir,'reader-key');
+        const existing=async()=>{try{const k=(await readFile(file,'utf8')).trim();return /^[0-9a-f]{64}$/.test(k)?k:'';}catch{return '';}};
+        const had=await existing();if(had)return had;
+        const k=randomBytes(32).toString('hex');await mkdir(stateDir,{recursive:true,mode:0o700});
+        try{await writeFile(file,k+'\n',{mode:0o600,flag:'wx'});return k;}
+        catch(e){if(e.code!=='EEXIST')throw e;const other=await existing();if(other)return other;await writeFile(file,k+'\n',{mode:0o600});return k;}
+      })().catch(e=>{keyMade=null;throw e;});
     },
     async allows(given){
       const k=await this.key(),a=createHash('sha256').update(String(given||'')).digest(),b=createHash('sha256').update(k).digest();

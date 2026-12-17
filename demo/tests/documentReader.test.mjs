@@ -123,3 +123,12 @@ test('review of #115: the hosted pilot\'s reader-only port reads documents and n
     const st=await (await fetch(base+'/v1/status')).json();assert.deepEqual(Object.keys(st),['reader']);
   }finally{await api.close();await s.w.stop();}
 });
+
+test('the reader key is made once, even when the worker and a page ask for it at the same moment',async()=>{
+  const dir=await tmp(),reader=createDocumentReader({stateDir:dir,command:[process.execPath,'-e','']});
+  const keys=await Promise.all([reader.key(),reader.key(),reader.key()]);
+  assert.equal(new Set(keys).size,1);assert.equal((await readFile(join(dir,'reader-key'),'utf8')).trim(),keys[0]);
+  // A second reader on the same folder (the reader-key command) finds the same key, never a new one.
+  assert.equal(await createDocumentReader({stateDir:dir,command:[process.execPath,'-e','']}).key(),keys[0]);
+  assert.equal(await reader.allows(keys[0]),true);
+});
