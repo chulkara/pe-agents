@@ -140,6 +140,8 @@ export const weeklySummary=(db:FullDb,listingId:string,since=Date.now()-7*864e5)
 /** A starting folder and tier for an owner document. The advisor can change both. */
 export function suggestPlacement(name:string,requests:string[]=[]):{folder:Folder;tier:Tier}{
   const t=(name+' '+requests.join(' ')).toLowerCase();
+  // Bank statements are financial records shared only after an LOI, whatever else the name says (review of #116).
+  if(classifyDoc(name,requests)==='bank')return {folder:'Financials',tier:'After LOI'};
   if(/memorandum|\bcim\b|teaser/.test(t))return {folder:'Overview',tier:'After NDA'};
   if(/licen[cs]e|insurance|lease|contract|legal|permit|certificate/.test(t))return {folder:'Legal and licenses',tier:'After LOI'};
   if(/fleet|vehicle|equipment|software|vendor|supplier/.test(t))return {folder:'Operations',tier:'After NDA'};

@@ -55,22 +55,42 @@ export function formTies(pages:TaxPage[]):Tie[]{
 }
 
 // ── Statements: rows, items, totals and results ────────────────────────────────────────────────
-export type Row={label:string;amounts:number[];fileId:string;name:string;page:number;raw:string;i:number};
-const AMT=/^\(?-?\$?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?\)?$/,YEAR=/^(?:19|20)\d\d$/;
+/** A row of a statement. `blank` marks empty table cells (kept in place, counted as zero); `years` names each column
+ *  when the page's heading row does; `aligned` is false when a row has fewer amounts than the page has year columns,
+ *  so which year each amount is for cannot be told (review of #116). */
+export type Row={label:string;amounts:number[];blank:boolean[];years:number[]|null;aligned:boolean;fileId:string;name:string;page:number;raw:string;i:number};
+const AMT=/^\(?-?\$?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?\)?$/,YEAR=/^(?:19|20)\d\d$/,PCT=/^-?\d+(?:\.\d+)?\s?%$/;
 const toAmount=(t:string)=>{const n=Number(t.replace(/[^\d.]/g,''));return /^\(.*\)$/.test(t)||t.startsWith('-')?-n:n;};
 /** Each line of a statement as a label and the amounts at its end, one per column. Notes in brackets ("46,000 (40,000
- *  one-time settlement)") and percentages are not columns; a year is a heading, never an amount. */
+ *  one-time settlement)") and percentages are not columns; a year is a heading, never an amount. In a table, an empty
+ *  cell keeps its column. A heading row ending in years ("2024 2025") names the columns below it. */
 export function statementRows(doc:Pick<Doc,'fileId'|'name'|'pages'>):Row[]{
   const out:Row[]=[];
+  const tidy=(s:string)=>s.replace(/\((?=[^)]*\d)(?=[^)]*[A-Za-z])[^)]*\)/g,' ').replace(/-?\d+(?:\.\d+)?\s?%/g,' ').replace(/\$\s+/g,'$').replace(/\s+/g,' ').trim();
+  let colYears:number[]=[];
   for(const p of doc.pages)for(const line of p.text.split('\n')){
     const raw=line.trim();if(!raw)continue;
-    const tidy=(s:string)=>s.replace(/\((?=[^)]*\d)(?=[^)]*[A-Za-z])[^)]*\)/g,' ').replace(/-?\d+(?:\.\d+)?\s?%/g,' ').replace(/\$\s+/g,'$').replace(/\s+/g,' ').trim();
-    const toks=raw.includes('|')?raw.split('|').map(tidy).filter(Boolean):tidy(raw).split(' ');
-    const amounts:number[]=[];
-    while(toks.length&&AMT.test(toks[toks.length-1])&&!YEAR.test(toks[toks.length-1]))amounts.unshift(toAmount(toks.pop()!));
-    const label=toks.join(' ').replace(/[\s.:$]+$/,'').trim();
-    if(!label)continue;
-    out.push({label,amounts,fileId:doc.fileId,name:doc.name,page:p.page,raw:raw.slice(0,300),i:out.length});
+    let toks:string[];
+    if(raw.includes('|')){
+      const cells=raw.split('|').map(c=>c.trim());if(raw.startsWith('|'))cells.shift();if(raw.endsWith('|'))cells.pop();
+      toks=cells.filter(c=>!PCT.test(c)).map(tidy);
+    }else toks=tidy(raw).split(' ');
+    const amounts:number[]=[],blank:boolean[]=[];
+    while(toks.length&&((AMT.test(toks[toks.length-1])&&!YEAR.test(toks[toks.length-1]))||(raw.includes('|')&&toks[toks.length-1]===''))){
+      const t=toks.pop()!;amounts.unshift(t?toAmount(t):0);blank.unshift(!t);
+    }
+    const label=toks.filter(Boolean).join(' ').replace(/[\s.:$]+$/,'').trim();
+    if(!label&&!blank.length)continue;
+    const filled=blank.some(b=>!b);
+    if(!filled){
+      // A heading: years at its end name the columns below.
+      const ys=label.split(' ');let k=ys.length;while(k>0&&YEAR.test(ys[k-1]))k--;
+      if(k<ys.length)colYears=ys.slice(k).map(Number);
+      if(!label)continue;
+      out.push({label,amounts:[],blank:[],years:null,aligned:true,fileId:doc.fileId,name:doc.name,page:p.page,raw:raw.slice(0,300),i:out.length});continue;
+    }
+    const years=colYears.length===amounts.length?colYears:null,aligned=colYears.length<=1||!!years;
+    out.push({label,amounts,blank,years,aligned,fileId:doc.fileId,name:doc.name,page:p.page,raw:raw.slice(0,300),i:out.length});
   }
   return out;
 }
@@ -80,8 +100,8 @@ const REV=/^(total )?(income|revenues?|sales)\b/,COGS=/^(total )?(cost of goods 
 const plus=(l:string)=>/income|revenue|sales|gain/.test(l)&&!/expense|loss|cost/.test(l);
 const rowCite=(r:Row):Citation=>({fileId:r.fileId,name:r.name,page:r.page,excerpt:r.raw});
 /** Column by column, when every row has the same columns; null when they cannot be lined up. */
-function columns(rows:{amounts:number[];sign:number}[],n:number){
-  if(!rows.length||rows.some(r=>r.amounts.length!==n))return null;
+function columns(rows:{amounts:number[];aligned?:boolean;sign:number}[],n:number){
+  if(!rows.length||rows.some(r=>r.amounts.length!==n||r.aligned===false))return null;
   return Array.from({length:n},(_,c)=>rows.reduce((s,r)=>s+r.sign*r.amounts[c],0));
 }
 const showCols=(xs:number[])=>xs.map(usd).join(' and ');
@@ -111,7 +131,7 @@ export function statementTies(doc:Doc):Tie[]{
       const name=k.replace(/^total /,'');let at=-1;
       for(let i=stack.length-1;i>0;i--)if(stack[i].label===name){at=i;break;}
       const n=r.amounts.length,tol=(m:number)=>1+0.5*m;
-      const sumOf=(items:Row[])=>columns(items.map(x=>({amounts:x.amounts,sign:1})),n);
+      const sumOf=(items:Row[])=>columns(items.map(x=>({amounts:x.amounts,aligned:x.aligned,sign:1})),n);
       const fits=(items:Row[])=>{const s=sumOf(items);return !!s&&s.every((v,c)=>near(v,r.amounts[c],tol(items.length)));};
       let items:Row[];
       if(at>0){items=stack.slice(at).flatMap(g=>g.items);stack.length=at;}
@@ -136,15 +156,15 @@ export function statementTies(doc:Doc):Tie[]{
         const before=rows.slice(0,r.i).filter(x=>x.amounts.length===n);
         const pick=(re:RegExp)=>{const m=before.filter(x=>re.test(key(x.label)));return m.filter(x=>TOTAL.test(key(x.label))).at(-1)||m.at(-1);};
         const rev=pick(REV),cogs=pick(COGS);
-        if(rev&&cogs)push(r,`“${r.label}”`,columns([{amounts:rev.amounts,sign:1},{amounts:cogs.amounts,sign:-1}],n),
+        if(rev&&cogs)push(r,`“${r.label}”`,columns([{amounts:rev.amounts,aligned:rev.aligned,sign:1},{amounts:cogs.amounts,aligned:cogs.aligned,sign:-1}],n),
           `“${rev.label}” less “${cogs.label}” is ${showCols(r.amounts)}, as “${r.label}” shows.`,e=>`“${rev.label}” less “${cogs.label}” is ${showCols(e)}, but “${r.label}” shows ${showCols(r.amounts)}.`);
         lastMain=r;
       }else if(NET_OTHER.test(k)){
-        if(open.length)push(r,`“${r.label}”`,columns(open.map(x=>({amounts:x.amounts,sign:plus(key(x.label))?1:-1})),n),
+        if(open.length)push(r,`“${r.label}”`,columns(open.map(x=>({amounts:x.amounts,aligned:x.aligned,sign:plus(key(x.label))?1:-1})),n),
           `Other income less other expenses is ${showCols(r.amounts)}, as “${r.label}” shows.`,e=>`Other income less other expenses is ${showCols(e)}, but “${r.label}” shows ${showCols(r.amounts)}.`);
         side=r;
       }else{
-        const parts=[...(lastMain?[{amounts:lastMain.amounts,sign:1}]:[]),...open.map(x=>({amounts:x.amounts,sign:plus(key(x.label))?1:-1})),...(side?[{amounts:side.amounts,sign:1}]:[])];
+        const parts=[...(lastMain?[{amounts:lastMain.amounts,aligned:lastMain.aligned,sign:1}]:[]),...open.map(x=>({amounts:x.amounts,aligned:x.aligned,sign:plus(key(x.label))?1:-1})),...(side?[{amounts:side.amounts,aligned:side.aligned,sign:1}]:[])];
         const from=lastMain?`“${lastMain.label}”`:'Income';
         if(parts.length>1||(!lastMain&&parts.length))push(r,`“${r.label}”`,columns(parts,n),
           `${from}${open.length?` less the ${open.length} line${open.length===1?'':'s'} between`:''}${side?` plus “${side.label}”`:''} is ${showCols(r.amounts)}, as “${r.label}” shows.`,
@@ -172,7 +192,8 @@ export function balanceTies(doc:Doc):Tie[]{
     const right=le?`“${le.label}”`:`“${l!.label}” plus “${e!.label}”`;
     out.push({id:tid('balance',doc.fileId,a.page,a.i),kind:'balance',year:rowYear(doc,a.page),ok,what:`${doc.name}, page ${a.page}: the balance sheet balances`,
       detail:ok?`“${a.label}” and ${right} are both ${showCols(a.amounts)}.`:`“${a.label}” is ${showCols(a.amounts)}, but ${right} ${le?'is':'come to'} ${showCols(other)}. The balance sheet does not balance.`,
-      cites:[rowCite(a),rowCite(le||l!)],pages:[`${doc.fileId}#${a.page}`],fields:[]});
+      // Every row the arithmetic used is cited, wherever it is in the document (review of #116).
+      cites:le?[rowCite(a),rowCite(le)]:[rowCite(a),rowCite(l!),rowCite(e!)],pages:[`${doc.fileId}#${a.page}`],fields:[]});
   }
   return out;
 }
@@ -192,9 +213,19 @@ export function figureTies(lines:ExtractedLine[],docs:Doc[]):Tie[]{
     // A total names the figure when there is one: "Total income", never one of the lines above it.
     if(m.some(r=>TOTAL.test(key(r.label))))m=m.filter(r=>TOTAL.test(key(r.label)));
     if(!m.length)continue;
-    const hit=m.find(r=>r.amounts.some(a=>Math.round(a*100)===Math.round(l.amount*100))),ok=!!hit;
+    // The amount in this year's column: named by the page's year heading, or the only column there is. Several columns
+    // with no year heading cannot be told apart, so a person checks which one is this year (review of #116).
+    const cell=(r:Row):number|null|undefined=>{
+      if(r.years){const c=r.years.indexOf(l.year);return c<0||r.blank[c]?null:r.amounts[c];}
+      return r.amounts.length===1&&r.aligned?r.amounts[0]:undefined;
+    };
+    const same=(a:number)=>Math.round(a*100)===Math.round(l.amount*100);
+    const hit=m.find(r=>{const c=cell(r);return c!=null&&same(c);}),ok=!!hit,r0=m[0],c0=cell(r0);
+    const why=c0===undefined?`the statement’s “${r0.label}” line has ${r0.amounts.length} columns and the page does not say which is ${l.year}. Check the ${l.year} column`
+      :c0===null?`the statement’s “${r0.label}” line has no ${l.year} column${r0.years?` (its columns are ${r0.years.join(' and ')})`:''}`
+      :`the statement’s “${r0.label}” line shows ${usd(c0)} for ${l.year}`;
     out.push({id:tid('figure',l.fileId,l.page,l.year,l.field),kind:'figure',year:l.year,ok,what:`${rule.name} for ${l.year}, ${d.name} page ${l.page}`,
-      detail:ok?`The proposed ${usd(l.amount)} is the statement’s “${hit!.label}” line.`:`The model proposed ${usd(l.amount)}, but the statement’s “${m[0].label}” line shows ${showCols(m[0].amounts)}.`,
+      detail:ok?`The proposed ${usd(l.amount)} is the statement’s “${hit!.label}” line${hit!.years&&hit!.years.length>1?`, ${l.year} column`:''}.`:`The model proposed ${usd(l.amount)}, but ${why}.`,
       cites:[{fileId:l.fileId,name:l.name,page:l.page,excerpt:(hit||m[0]).raw}],pages:[],fields:ok?[]:[{year:l.year,field:l.field}]});
   }
   return out;
@@ -202,14 +233,21 @@ export function figureTies(lines:ExtractedLine[],docs:Doc[]):Tie[]{
 
 // ── The return against the books ───────────────────────────────────────────────────────────────
 /** "Net income (loss) per books", the first line of the return's own reconciliation (Schedule M-1), by year. */
+/** Schedule M-1, the return's own reconciliation of book income to tax income: its first line ("Net income (loss) per
+ *  books") and its last ("Income (loss)", Schedule K or the Analysis of Net Income), by year. */
 export function booksIncome(docs:Doc[]){
-  const out=new Map<number,{amount:number;cite:Citation}>();
+  const out=new Map<number,{amount:number;cite:Citation;end?:{amount:number;cite:Citation}}>();
   for(const d of docs.filter(x=>x.kind==='tax'))for(const p of d.pages){
     const year=pageYear(p.text);if(!year||out.has(year))continue;
+    let start:{amount:number;cite:Citation}|undefined,end:{amount:number;cite:Citation}|undefined;
     for(const raw of p.text.split('\n')){
-      const flat=raw.replace(/\|/g,' ').replace(/\s+/g,' ').trim(),m=flat.match(/^(?:(\d{1,2})\s+)?net income \(loss\) per books\b/i);if(!m)continue;
-      const a=lineAmount(flat.slice(m[0].length),m[1]||'');if(a){out.set(year,{amount:a.amount,cite:{fileId:d.fileId,name:d.name,page:p.page,excerpt:raw.trim().slice(0,300)}});break;}
+      const flat=raw.replace(/\|/g,' ').replace(/\s+/g,' ').trim(),cite={fileId:d.fileId,name:d.name,page:p.page,excerpt:raw.trim().slice(0,300)};
+      const s1=flat.match(/^(?:(\d{1,2})\s+)?net income \(loss\) per books\b/i);
+      if(s1&&!start){const a=lineAmount(flat.slice(s1[0].length),s1[1]||'');if(a)start={amount:a.amount,cite};continue;}
+      const e1=flat.match(/^(?:(\d{1,2})\s+)?income \(loss\)\s*\((?:schedule k|analysis of net income)[^)]*\)[^\d(-]*/i);
+      if(e1&&start&&!end){const a=lineAmount(flat.slice(e1[0].length),e1[1]||'');if(a)end={amount:a.amount,cite};}
     }
+    if(start)out.set(year,{...start,end});
   }
   return out;
 }
@@ -233,8 +271,10 @@ export function bookTies(lines:ExtractedLine[],docs:Doc[]):Tie[]{
       const bd=S(y,'depreciation'),td=T(y,'depreciation');
       if(ni&&ti&&bd&&td&&pct(ni.amount+bd.amount,ti.amount+td.amount)<=TIE_RULES.books*100)
         return `Depreciation explains it: ${usd(bd.amount)} in the books and ${usd(td.amount)} on the return. Before depreciation they agree within ${TIE_RULES.books*100}%.`;
+      // Schedule M-1 explains the gap only when it starts from the books' net income and reaches the return's figure
+      // (review of #116).
       const m=m1.get(y);
-      if(ni&&m&&near(m.amount,ni.amount))return `The return’s own reconciliation (Schedule M-1) starts from the same ${usd(ni.amount)} net income per books (${m.cite.name}, page ${m.cite.page}).`;
+      if(ni&&ti&&m?.end&&near(m.amount,ni.amount)&&near(m.end.amount,ti.amount))return `The return’s own reconciliation (Schedule M-1) starts from the same ${usd(ni.amount)} net income per books and ends at ${usd(ti.amount)} (${m.cite.name}, page ${m.cite.page}).`;
       return null;
     });
     pair('ownerSalary','Owner salary against officer compensation',S(y,'ownerSalary'),T(y,'taxOfficerComp'));
@@ -270,7 +310,16 @@ export function bankDeposits(doc:Doc):Deposit[]{
   return out;
 }
 export function bankTies(lines:ExtractedLine[],docs:Doc[]):Tie[]{
-  const deps=docs.filter(d=>d.kind==='bank').flatMap(bankDeposits),out:Tie[]=[];
+  // One deposit total per account and month across every statement: a statement uploaded twice counts once, and two
+  // copies that disagree go to a person (review of #116).
+  const out:Tie[]=[],deps:Deposit[]=[];
+  for(const d of docs.filter(x=>x.kind==='bank').flatMap(bankDeposits)){
+    const same=deps.find(x=>x.account===d.account&&x.year===d.year&&x.month===d.month);
+    if(!same){deps.push(d);continue;}
+    if(!near(same.amount,d.amount,0.005)&&!out.some(t=>t.id===tid('bank-copy',d.account,d.year,d.month)))
+      out.push({id:tid('bank-copy',d.account,d.year,d.month),kind:'bank',year:d.year,ok:false,what:`Two statements for ${d.account?`account ending ${d.account}`:'the same account'}, ${MONTHS[d.month-1][0].toUpperCase()+MONTHS[d.month-1].slice(1)} ${d.year}`,
+        detail:`One shows deposits of ${usd(same.amount)} and the other ${usd(d.amount)}. Ask the owner which is the statement the bank sent.`,cites:[same.cite,d.cite],pages:[],fields:[{year:d.year,field:'revenue'}]});
+  }
   const kind=(id:string)=>docs.find(d=>d.fileId===id)?.kind;
   for(const y of [...new Set(deps.map(d=>d.year))].sort()){
     const mine=deps.filter(d=>d.year===y),months=new Set(mine.map(d=>d.month)).size,sum=mine.reduce((n,d)=>n+d.amount,0);

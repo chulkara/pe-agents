@@ -2,8 +2,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {formTies,statementRows,statementTies,balanceTies,figureTies,bookTies,bankDeposits,bankTies,accountingTies,untied,TIE_RULES} from '../lib/ties.ts';
 import {readTaxPages,taxRecastLines} from '../lib/taxForms.ts';
-import {proposals} from '../lib/recastDraft.ts';
+import {proposals,liveDecisions,tiesSeen} from '../lib/recastDraft.ts';
 import {classifyDoc} from '../lib/drafting.ts';
+import {suggestPlacement} from '../lib/dataRoom.ts';
 
 const doc=(fileId,kind,...pages)=>({fileId,name:fileId+'.pdf',kind,pages:pages.map((text,i)=>({page:i+1,text}))});
 const line=(fileId,year,field,amount,page=1,excerpt=String(amount))=>({year,field,label:field,amount,fileId,name:fileId+'.pdf',page,excerpt,confidence:'high'});
@@ -87,21 +88,21 @@ test('figures the model proposed: the amount must be on the line it claims to be
   const d=doc('pl25','pl',quickbooks());
   const ties=figureTies([line('pl25',2025,'revenue',2000000),line('pl25',2025,'netIncome',227000),line('pl25',2025,'cogs',1000000)],[d]);
   assert.deepEqual(ties.map(t=>[t.what,t.ok]),[['Revenue for 2025, pl25.pdf page 1',true],['Net income for 2025, pl25.pdf page 1',false],['Cost of goods sold for 2025, pl25.pdf page 1',true]]);
-  assert.match(ties[1].detail,/The model proposed \$227,000, but the statement’s “Net Income” line shows \$212,000\./);
+  assert.match(ties[1].detail,/The model proposed \$227,000, but the statement’s “Net Income” line shows \$212,000 for 2025\./);
   assert.deepEqual(ties[1].fields,[{year:2025,field:'netIncome'}]);
   // A single revenue line, when that is all there is, is the revenue; one of several is not.
   assert.equal(figureTies([line('pl25',2025,'revenue',1200000)],[d])[0].ok,false,'a line above the total is not the total');
 });
 
 test('the return against the books: within 2%, or explained by depreciation or Schedule M-1; otherwise to a person',()=>{
-  const docs=[doc('pl','pl','x'),doc('tax','tax','Form 1120-S (2024) Page 5\nSchedule M-1 Reconciliation of Income (Loss) per Books With Income (Loss) per Return\n1 Net income (loss) per books 1 300,000')];
+  const docs=[doc('pl','pl','x'),doc('tax','tax','Form 1120-S (2024) Page 5\nSchedule M-1 Reconciliation of Income (Loss) per Books With Income (Loss) per Return\n1 Net income (loss) per books 1 300,000\n8 Income (loss) (Schedule K, line 18). Subtract line 7 from line 6 8 250,000')];
   const L=(...xs)=>xs.map(([f,y,field,a])=>line(f,y,field,a));
   const within=bookTies(L(['pl',2025,'netIncome',243000],['tax',2025,'taxIncome',239000]),docs);
   assert.deepEqual(within.map(t=>[t.what,t.ok]),[['Net income against ordinary business income',true]]);
   const dep=bookTies(L(['pl',2025,'netIncome',200000],['pl',2025,'depreciation',40000],['tax',2025,'taxIncome',180000],['tax',2025,'depreciation',60000]),docs);
   assert.equal(dep[0].ok,true);assert.match(dep[0].detail,/Depreciation explains it: \$40,000 in the books and \$60,000 on the return/);
   const m1=bookTies(L(['pl',2024,'netIncome',300000],['tax',2024,'taxIncome',250000]),docs);
-  assert.equal(m1[0].ok,true);assert.match(m1[0].detail,/Schedule M-1\) starts from the same \$300,000 net income per books \(tax\.pdf, page 1\)/);
+  assert.equal(m1[0].ok,true);assert.match(m1[0].detail,/Schedule M-1\) starts from the same \$300,000 net income per books and ends at \$250,000 \(tax\.pdf, page 1\)/);
   const no=bookTies(L(['pl',2023,'netIncome',300000],['tax',2023,'taxIncome',250000],['pl',2023,'revenue',2000000],['tax',2023,'revenue',2300000],['pl',2023,'ownerSalary',150000],['tax',2023,'taxOfficerComp',150000]),docs);
   assert.deepEqual(no.map(t=>[t.what,t.ok]),[['Revenue against gross receipts on the return',false],['Net income against ordinary business income',false],['Owner salary against officer compensation',true]]);
   assert.match(no[1].detail,/^The two differ by 16\.7% \(\$300,000 against \$250,000\), and no known difference explains it\.$/);
@@ -138,4 +139,51 @@ test('what does not tie goes to a person: the proposals it touches are marked, a
   assert.deepEqual(proposals(lines,[d]).filter(p=>untied(p,clean).length),[]);
   assert.ok(clean.every(t=>t.ok!==false));
   assert.deepEqual(accountingTies(lines,[doc('pl25','pl',quickbooks())],[2024]).filter(t=>t.year===2025),[],'other years are left out');
+});
+
+test('review of #116: year columns, blank cells, duplicate statements, Schedule M-1 that does not reach the return, every page cited',()=>{
+  // A comparative P&L: the 2025 proposal must be in the 2025 column.
+  const cmp=doc('cmp','pl',['| | 2025 | 2024 |','| Total income | 110,000 | 90,000 |','| Net income | 20,000 | 15,000 |'].join('\n'));
+  const f=figureTies([line('cmp',2025,'revenue',90000),line('cmp',2025,'netIncome',20000)],[cmp]);
+  assert.deepEqual(f.map(t=>t.ok),[false,true]);
+  assert.match(f[0].detail,/“Total income” line shows \$110,000 for 2025/);
+  // Several columns and no year heading: a person checks which column is the year.
+  const bare=doc('bare','pl',['Income','Total income 110,000 90,000'].join('\n'));
+  const fb=figureTies([line('bare',2025,'revenue',110000)],[bare]);
+  assert.equal(fb[0].ok,false);assert.match(fb[0].detail,/has 2 columns and the page does not say which is 2025/);
+  // Blank cells keep their column: a 2024 sale does not add up to a 2025 total.
+  const blank=doc('bl','pl',['| | 2024 | 2025 |','| Income | | |','| Sale | 10,000 | |','| Total income | | 10,000 |'].join('\n'));
+  assert.deepEqual(statementTies(blank).map(t=>t.ok),[false]);
+  // In plain text, a row with fewer amounts than the year columns is not lined up, so it is not checked.
+  const short=doc('sh','pl',['Profit and loss 2024 2025','Income','Sale 10,000','Total income 10,000'].join('\n'));
+  assert.deepEqual(statementTies(short),[]);
+  // The same twelve statements uploaded twice count once; two copies that disagree go to a person.
+  const months=Array.from({length:12},(_,i)=>stmt(i+1,'5,000.00'));
+  const docs=[doc('pl','pl','x'),doc('b1','bank',...months),doc('b2','bank',...months)];
+  const once=bankTies([line('pl',2025,'revenue',120000)],docs);
+  assert.deepEqual(once.map(t=>[t.ok,t.detail.slice(0,59)]),[[false,'Deposits across 12 statements total $60,000, 50% of revenue']]);
+  const conflict=bankTies([line('pl',2025,'revenue',60000)],[...docs,doc('b3','bank',stmt(3,'9,000.00'))]);
+  assert.deepEqual(conflict.map(t=>[t.what,t.ok]),[['Two statements for account ending 4321, Mar 2025',false],['Bank deposits for 2025 against revenue',true]]);
+  // Schedule M-1 that starts from the books but does not reach the return explains nothing.
+  const m1=doc('tax','tax','Form 1120-S (2025) Page 5\n1 Net income (loss) per books 1 100,000\n8 Income (loss) (Schedule K, line 18). Subtract line 7 from line 6 8 120,000');
+  const b=bookTies([line('pl',2025,'netIncome',100000),line('tax',2025,'taxIncome',200000)],[doc('pl','pl','x'),m1]);
+  assert.equal(b[0].ok,false);
+  // Assets, liabilities and equity on three pages: all three are cited.
+  const three=doc('bs3','balance','TOTAL ASSETS 500,000','Total Liabilities 200,000','Total Equity 300,000');
+  assert.deepEqual(balanceTies(three)[0].cites.map(c=>c.page),[1,2,3]);
+  // File names with hyphens; bank statements are bank statements first, in the data room too.
+  assert.equal(classifyDoc('bank-statement-year-to-date.pdf',['Profit and loss statements']),'bank');
+  assert.deepEqual(suggestPlacement('Bank statement - equipment reserve.pdf'),{folder:'Financials',tier:'After LOI'});
+});
+
+test('review of #116: a line accepted in bulk that newly fails a check waits for a fresh decision',()=>{
+  const lines=[line('pl25',2025,'revenue',2000000)],d=doc('pl25','pl',quickbooks());
+  const before=proposals(lines,[d]).map(p=>({...p,ties:[]}));
+  const dec={[before[0].id]:{decision:'accept',seen:tiesSeen(before[0])}};
+  assert.equal(Object.keys(liveDecisions(before,dec)).length,1);
+  // A year of bank statements arrives and the revenue no longer ties.
+  const after=before.map(p=>({...p,ties:['2025: Bank deposits for 2025 against revenue']}));
+  assert.deepEqual(liveDecisions(after,dec),{},'the bulk acceptance no longer counts');
+  const again={[after[0].id]:{decision:'accept',seen:tiesSeen(after[0])}};
+  assert.equal(Object.keys(liveDecisions(after,again)).length,1,'a decision made with the failure showing counts');
 });

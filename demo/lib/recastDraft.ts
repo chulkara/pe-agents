@@ -83,3 +83,11 @@ export function applyProposals(current:Pick<Recast,'inputs'|'addBacks'|'askingPr
   const kept=current.addBacks.filter(a=>!fromDraft.some(d=>d.item===a.item&&d.evidence===a.evidence));
   return {inputs,addBacks:[...kept,...fromDraft],askingPrice:current.askingPrice,reviewedLines};
 }
+
+/** What the advisor decided, kept only where the accounting checks on that line are the same as when they decided:
+ *  a line that newly fails (or clears) a check waits for a fresh decision, bulk or not (review of #116). */
+export type HeldDecision={decision:Decision;amount?:number;seen:string};
+export const tiesSeen=(p:Pick<Proposal,'ties'>)=>(p.ties||[]).join('|');
+export function liveDecisions(props:Proposal[],dec:Record<string,HeldDecision>):Record<string,HeldDecision>{
+  return Object.fromEntries(props.filter(p=>dec[p.id]&&dec[p.id].seen===tiesSeen(p)).map(p=>[p.id,dec[p.id]]));
+}

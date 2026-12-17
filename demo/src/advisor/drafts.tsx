@@ -3,7 +3,7 @@ import {useContext,useEffect,useMemo,useRef,useState} from 'react';
 import type {Company,Workspace} from '../../lib/domain';
 import {makePacket,checkedRecastLines,classifyDoc,supportsDrafting,workerUpdateCommand,validateTeaser,type DraftKind,type DraftPacket,type DocInput,type ExtractedLine} from '../../lib/drafting';
 import {materialsOf,recordDraft,updateDraft,latestDraft,isStale,useAnyway,type DraftRecord} from '../../lib/materials';
-import {recastTable,proposals,applyProposals,trend,type Proposal,type Decision} from '../../lib/recastDraft';
+import {recastTable,proposals,applyProposals,trend,liveDecisions,tiesSeen,type Proposal,type Decision,type HeldDecision} from '../../lib/recastDraft';
 import {saveRecast,type DealCompany} from '../../lib/deals';
 import {acceptedInputs,type Extract} from '../../lib/extract';
 import {readTaxPages,taxRecastLines,claimedPages,withoutClaimed,formName,checkOnly} from '../../lib/taxForms';
@@ -65,7 +65,7 @@ export function DraftStatus({d,job,stale,onUseAnyway,onRetry}:{d?:DraftRecord;jo
 export function RecastDraftPanel({c,w,commit,actor,readOnly}:{c:Company;w:Workspace;commit:(n:Workspace)=>Promise<boolean>;actor:string;readOnly:boolean}){
   const dc=c as DealCompany,{docs,bundle,store}=useInputs(c),D=useDrafts(c,w,commit,actor);
   const usable=docs.filter(d=>['pl','tax','ledger'].includes(d.kind)&&d.pages.length);
-  const [packet,setPacket]=useState<DraftPacket|null>(null),[err,setErr]=useState(''),[busy,setBusy]=useState(false),[dec,setDec]=useState<Record<string,{decision:Decision;amount?:number}>>({}),[msg,setMsg]=useState('');
+  const [packet,setPacket]=useState<DraftPacket|null>(null),[err,setErr]=useState(''),[busy,setBusy]=useState(false),[dec,setDec]=useState<Record<string,HeldDecision>>({}),[msg,setMsg]=useState('');
   const years=lastFullYears(new Date());
   // Tax forms are read here, by code, line by line; the model sees only the pages no form reader claimed (Dec 16).
   const hashes=usable.map(d=>d.textHash).join();
@@ -87,6 +87,10 @@ export function RecastDraftPanel({c,w,commit,actor,readOnly}:{c:Company;w:Worksp
   const allHashes=docs.map(x=>x.textHash).join();
   const ties=useMemo(()=>res?accountingTies(res.lines,docs.filter(x=>x.pages.length),years):[],[res,allHashes]);// eslint-disable-line react-hooks/exhaustive-deps
   const props=useMemo(()=>res?proposals(res.lines,docs).map(p=>({...p,ties:untied(p,ties).map(t=>t.year?`${t.year}: ${t.what}`:t.what)})):[],[res,ties]);// eslint-disable-line react-hooks/exhaustive-deps
+  // A decision holds only for the checks it was made under: when a check newly fails or clears (a bank statement or
+  // balance sheet arrives, say), the line waits for a fresh decision, bulk or not (review of #116).
+  const sig=tiesSeen,live=liveDecisions(props,dec);
+  const decided=props.filter(p=>live[p.id]);
   const tr=trend(table);const baseline=w.firm.draftBaselines?.recast;
   // With every page read by a form reader there is nothing for the model: the draft is ready at once.
   const onlyForms=!!packet&&modelDocs.length===0&&formLines.length>0;
@@ -94,9 +98,9 @@ export function RecastDraftPanel({c,w,commit,actor,readOnly}:{c:Company;w:Worksp
     if(onlyForms){const nw=updateDraft(recordDraft(w,c.id,{id:packet.id,kind:'recast',inputHash:packet.inputHash,forms},actor),c.id,packet.id,{status:'ready',result:{lines:[],rejected:0},model:'form readers'});await commit(nw);}
     else await D.start(packet,forms);setDec({});}catch(e){setErr((e as Error).message);}finally{setBusy(false);}}
   async function apply(){if(!d)return;setBusy(true);setErr('');try{const cur=dc.recast||{inputs:{...(await import('../../lib/deals')).defaultInputs},addBacks:[],askingPrice:0,updatedAt:'',updatedBy:''};
-    const next=applyProposals(cur,props,dec);let nw=saveRecast(w,c.id,{...next,sourceDraftId:d.id},actor,'draft',`From draft ${d.id.slice(-8)}`);nw=updateDraft(nw,c.id,d.id,{status:'applied',decidedAt:new Date().toISOString(),decidedBy:actor});
+    const next=applyProposals(cur,props,live);let nw=saveRecast(w,c.id,{...next,sourceDraftId:d.id},actor,'draft',`From draft ${d.id.slice(-8)}`);nw=updateDraft(nw,c.id,d.id,{status:'applied',decidedAt:new Date().toISOString(),decidedBy:actor});
     if(await commit(nw))setMsg(`Applied ${Object.values(dec).filter(x=>x.decision==='accept').length} lines to the recast.${baseline?` This draft saved you about ${baseline} minutes.`:''}`);}catch(e){setErr((e as Error).message);}finally{setBusy(false);}}
-  const decided=props.filter(p=>dec[p.id]);
+
   return <Panel title="Draft from documents" className="drf-panel" action={d&&<StatusPill tone={d.status==='ready'?'purple':d.status==='applied'?'green':d.status==='failed'?'warn':'peri'}>{d.status==='ready'?'Ready for review':d.status==='queued'?'Drafting':d.status[0].toUpperCase()+d.status.slice(1)}</StatusPill>}>
     <p className="adv-muted">Code reads federal tax forms line by line. The research computer reads the profit and loss statements and anything else, and proposes each figure with its page. Code does the arithmetic. Nothing changes the recast until you apply the lines you accept.</p>
     {formPages.length>0&&<ul className="drf-forms">{formPages.map(f=><li key={f.fileId+f.page}>{formName(f.form)} for {f.year}, {f.name} page {f.page}: read by code, {f.figures.filter(x=>!checkOnly(x.key)).length} figure{f.figures.filter(x=>!checkOnly(x.key)).length===1?'':'s'}.{f.missing.length>0&&` Not found: ${f.missing.join(', ').toLowerCase()}.`}</li>)}</ul>}
@@ -111,9 +115,9 @@ export function RecastDraftPanel({c,w,commit,actor,readOnly}:{c:Company;w:Worksp
       <TiesPanel ties={ties} open={(f,pg)=>void openCitation(store,bundle?.files||[],f,pg)}/>
       <h3 className="deal-sub">Proposed lines for {props[0]?.year}</h3>
       <div className="adv-table-wrap"><table className="adv-table drf-props"><thead><tr><th>Line</th><th>Amount</th><th>Reason</th><th>Source</th><th>Confidence</th><th><span className="sr-only">Decision</span></th></tr></thead><tbody>
-        {props.map(p=><PropRow key={p.id} p={p} dec={dec[p.id]} readOnly={readOnly||d?.status!=='ready'} set={v=>setDec(s=>({...s,[p.id]:v}))} open={()=>void openCitation(store,bundle?.files||[],p.citation.fileId,p.citation.page)}/>)}
+        {props.map(p=><PropRow key={p.id} p={p} dec={live[p.id]} readOnly={readOnly||d?.status!=='ready'} set={v=>setDec(s=>({...s,[p.id]:{...v,seen:sig(p)}}))} open={()=>void openCitation(store,bundle?.files||[],p.citation.fileId,p.citation.page)}/>)}
       </tbody></table></div>
-      {!readOnly&&d?.status==='ready'&&<div className="adv-buttons"><Button onClick={()=>{const left=props.filter(p=>p.ties?.length);setDec(s=>({...Object.fromEntries(left.filter(p=>s[p.id]).map(p=>[p.id,s[p.id]])),...Object.fromEntries(props.filter(p=>!p.ties?.length).map(p=>[p.id,{decision:p.support==='Supported'?'accept':'skip' as Decision}]))}));
+      {!readOnly&&d?.status==='ready'&&<div className="adv-buttons"><Button onClick={()=>{const left=props.filter(p=>p.ties?.length);setDec(s=>({...Object.fromEntries(left.filter(p=>live[p.id]).map(p=>[p.id,s[p.id]])),...Object.fromEntries(props.filter(p=>!p.ties?.length).map(p=>[p.id,{decision:p.support==='Supported'?'accept':'skip' as Decision,seen:sig(p)}]))}));
           setMsg(left.length?`${left.length} line${left.length===1?' does':'s do'} not tie. Decide ${left.length===1?'it':'them'} yourself: open the source, then accept, edit or skip.`:'');}}>Accept supported, skip the rest</Button><Button tone="primary" disabled={busy||!props.length||decided.length<props.length||stale} onClick={()=>void apply()}>Apply accepted lines</Button><span className="adv-muted">{decided.length} of {props.length} decided{stale?'. Inputs changed: run a fresh draft or use this one anyway.':''}</span></div>}
       <p className="adv-muted" role="status" aria-live="polite">{msg}</p>
     </>}

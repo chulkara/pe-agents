@@ -30,10 +30,12 @@ const str=(v:unknown,max:number)=>typeof v==='string'?v.trim().slice(0,max):'';
 export type DocKind='pl'|'tax'|'ledger'|'balance'|'bank'|'agreements'|'team'|'mix'|'other';
 export type DocInput={fileId:string;name:string;kind:DocKind;textHash:string;pages:{page:number;text:string}[]};
 export function classifyDoc(name:string,requestTitles:string[]=[]):DocKind{
-  const t=(name+' '+requestTitles.join(' ')).toLowerCase();
+  // Hyphens, underscores and dots read as spaces, so "bank-statement-year-to-date.pdf" is a bank statement (review of #116).
+  const t=(name+' '+requestTitles.join(' ')).toLowerCase().replace(/[-_.]+/g,' ');
   // Bank statements and balance sheets are read by code for the accounting checks (lib/ties.ts), never by the model.
-  if(/bank statement|\bbank[-_ ]stmt|statement of account/.test(t))return 'bank';
-  if(/profit and loss|p&l|\bpl[-_ ]|income statement|year-to-date/.test(t))return 'pl';
+  // A bank statement is one whatever else its name says.
+  if(/\bbank (statement|stmt)|statement of account/.test(t))return 'bank';
+  if(/profit and loss|p&l|\bpl |income statement|year to date/.test(t))return 'pl';
   if(/balance sheet/.test(t))return 'balance';
   if(/tax return|1120|1065|schedule c/.test(t))return 'tax';
   if(/general ledger|ledger/.test(t))return 'ledger';
