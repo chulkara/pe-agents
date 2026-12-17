@@ -62,3 +62,33 @@ test('pages read by code are taken out of what the model sees',()=>{
   const docs=[...c.documents,{fileId:'pl',name:'P&L.pdf',kind:'pl',textHash:'x',pages:[{page:1,text:'Revenue 1'}]}];
   assert.deepEqual(withoutClaimed(docs,claimedPages(pages)).map(d=>d.fileId),['pl']);
 });
+
+test('review of #115: a blank count is not one employee; a renumbered balance is read; returns keep gross receipts out; a fiscal year is left for a person',()=>{
+  const blank=['| Form 941 for 2025: Employer\'s QUARTERLY Federal Tax Return |','Report for this Quarter of 2025',
+    '| 1 | Number of employees who received wages, tips, or other compensation for the pay period | 1 |  |','| 2 | Wages, tips, and other compensation | 2 | |'].join('\n');
+  const [p]=readTaxPages(doc(blank));
+  assert.deepEqual(p.figures,[]);assert.deepEqual(p.missing,['Number of employees who received wages','Wages, tips, and other compensation']);
+  const flat=["Form 941 for 2025: Employer's QUARTERLY Federal Tax Return",'Report for this Quarter of 2025','1 Number of employees who received wages, tips, or other compensation for the pay period . . . 1'].join('\n');
+  assert.equal(readTaxPages(doc(flat))[0].figures.length,0,'the repeated line number alone is a blank field');
+  const renumbered=['Form 1065 U.S. Return of Partnership Income','For calendar year 2025, or tax year beginning , 2025, ending , 20 .',
+    '2a Gross receipts or sales . . . 2a 900,000','b Returns and allowances . . . 2b 50,000','c Balance. Subtract line 2b from line 2a . . . 2c 850,000'].join('\n');
+  const lines=taxRecastLines(readTaxPages(doc(renumbered)));
+  assert.deepEqual(lines.filter(l=>l.field==='revenue').map(l=>[l.amount,l.label]),[[850000,'Form 1065 (2025), line 2c: Balance (gross receipts less returns)']]);
+  const noBalance=renumbered.split('\n').slice(0,4).join('\n');
+  assert.equal(taxRecastLines(readTaxPages(doc(noBalance))).find(l=>l.field==='revenue'),undefined,'with returns and no balance, revenue waits for a person');
+  const fiscal=['Form 1120-S U.S. Income Tax Return for an S Corporation','For calendar year 2024 or tax year beginning July 1, 2025, ending June 30, 2026',
+    '21 Ordinary business income (loss) . . . 21 100,000'].join('\n');
+  assert.deepEqual(readTaxPages(doc(fiscal)),[]);
+  assert.equal(pageYear('For calendar year 2024 or tax year beginning 07/01/2024, ending 06/30/2025'),0);
+});
+
+test('review of #115: the draft is bound to the form figures; changed figures make a new draft, and the review keeps the old ones',async()=>{
+  const {makePacket}=await import('../lib/drafting.ts'),{recordDraft,latestDraft,materialsOf}=await import('../lib/materials.ts');
+  const company={id:'c1',name:'Fictional Air',region:'',state:'NJ',industry:'HVAC'};
+  const v1=[[2024,'revenue',850000,'f1',1,'2c Balance 850,000']],v2=[[2024,'revenue',950000,'f1',1,'2c Balance 950,000']];
+  const a=await makePacket('recast',company,{documents:[],years:[2024],forms:v1,formPages:['f1#1']}),b=await makePacket('recast',company,{documents:[],years:[2024],forms:v2,formPages:['f1#1']});
+  assert.notEqual(a.id,b.id);assert.notEqual(a.inputHash,b.inputHash);
+  const forms={lines:[{year:2024,field:'revenue',amount:850000,fileId:'f1',name:'r.pdf',page:1,excerpt:'2c Balance 850,000',label:'x',confidence:'high'}],pages:['f1#1']};
+  const w2=recordDraft({firm:{},companies:[{id:'c1',name:'Fictional Air'}]},'c1',{id:a.id,kind:'recast',inputHash:a.inputHash,forms},'Fictional Advisor');
+  assert.deepEqual(latestDraft(materialsOf(w2.companies[0]),'recast').forms,forms,'the draft keeps the figures it was made from');
+});

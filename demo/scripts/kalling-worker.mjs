@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // One-time setup by the pilot administrator. Sellers never install or operate this service.
-import {createWorker,createLocalApi,localApiPort,workerVersion} from './worker-core.mjs';
+import {createWorker,createLocalApi,localApiPort,readerPort,workerVersion} from './worker-core.mjs';
 import {localRequest} from './local-agent-runner.mjs';
 import {localModels,defaultModel,fallbackModel} from '../lib/agentProtocol.ts';
 import {mkdir,stat,appendFile,rename} from 'node:fs/promises';
@@ -20,6 +20,7 @@ const help=`Kalling research computer (${workerVersion}), local models only
   restart --profile pilot   Restart only an idle managed service
   uninstall --profile pilot  Remove the login item; retain private credentials and checkpoints
   start --profile pilot     Foreground troubleshooting (refuses a second process)
+  reader-key --profile pilot  Show this Mac's reader key, to enter once per visit for "Read on this Mac"
 
 Prefix these commands with: node --experimental-strip-types scripts/kalling-worker.mjs
 The default profile retains ~/.kalling-agent. The pilot uses separate private state and logs.
@@ -46,6 +47,10 @@ async function start(){
     if(profile==='default'){
       api=createLocalApi(worker);try{await api.listen();await log('Local Kalling demo connection ready on 127.0.0.1:'+localApiPort+'.');}
       catch(e){await log(e.code==='EADDRINUSE'?'Local demo port is already in use. Hosted work remains available.':'Local demo connection unavailable.');}
+    }else{
+      // The hosted pilot serves only "Read on this Mac", on its own port, for Kalling's site and with the reader key.
+      api=createLocalApi(worker,{port:readerPort,readerOnly:true});try{await api.listen();await log('Document reader ready on 127.0.0.1:'+readerPort+'.');}
+      catch(e){await log(e.code==='EADDRINUSE'?'Document reader port is already in use. Hosted work remains available.':'Document reader unavailable.');}
     }
     process.once('SIGINT',()=>void stop());process.once('SIGTERM',()=>void stop());
   }catch(e){clearInterval(timer);await worker?.stop();await lock.release();throw e;}
@@ -55,6 +60,7 @@ try{
   if(!localModels.includes(model))throw Error('Use a supported local model: '+localModels.join(', ')+'.');
   if(command==='help'||command==='--help')console.log(help);
   else if(command==='start')await start();
+  else if(command==='reader-key'){const worker=createWorker({stateDir:paths.stateDir,model});console.log(await worker.readerKey());}
   else if(command==='pair'){
     const code=args.shift();if(!code)throw Error('Use the connection code from Kalling Settings, Research computer.');
     const worker=createWorker({stateDir:paths.stateDir,model});const s=await worker.pair(code,undefined,{activate:false});

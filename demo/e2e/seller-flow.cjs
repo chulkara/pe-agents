@@ -14,7 +14,7 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   const start=(args,env={})=>{const p=spawn(process.execPath,['--experimental-strip-types','--no-warnings',...args],{cwd:path.join(__dirname,'..'),env:{...process.env,...env},stdio:['ignore','pipe','pipe']});procs.push(p);p.stderr.on('data',d=>process.env.DEBUG&&process.stderr.write(d));return p;};
   const ready=(p,re)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(Error('process did not start')),20000);p.stdout.on('data',d=>{if(re.test(String(d))){clearTimeout(t);res();}});p.on('exit',c=>rej(Error('exited '+c)));});
   const ollama=start(['e2e/fake-ollama.mjs']);await ready(ollama,/fake ollama ready/);
-  const worker=start(['scripts/kalling-worker.mjs','start'],{KALLING_AGENT_HOME:home,HOME:home,KALLING_PYTHON:path.join(__dirname,'fake-python')});await ready(worker,/Local Kalling demo connection ready/);
+  const worker=start(['scripts/kalling-worker.mjs','start'],{KALLING_AGENT_HOME:home,HOME:home,KALLING_PYTHON:path.join(__dirname,'fake-python'),KALLING_DEV_ORIGINS:'1'});await ready(worker,/Local Kalling demo connection ready/);
   const b=await chromium.launch(),ctx=await b.newContext({viewport:{width:1440,height:900}}),errs=[];
   const watch=(p,tag)=>{p.on('pageerror',e=>errs.push(tag+': '+e.message));};
   try{
@@ -56,7 +56,13 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   // Dec 16: a scanned return has no text in the browser; the research computer reads it (Docling, faked here).
   const scan=adv.locator('.portal-attached > li').filter({hasText:'scanned-license.pdf'});
   await scan.getByRole('button',{name:'Read on this Mac'}).click();
+  // The Mac asks for its reader key first; it is kept only in the page's memory.
+  const keyForm=adv.locator('form.reader-key');await keyForm.waitFor();
+  const readerKey=fs.readFileSync(path.join(home,'reader-key'),'utf8').trim();
+  await keyForm.getByLabel("This Mac's reader key").fill(readerKey);
+  await keyForm.getByRole('button',{name:'Read on this Mac'}).click();
   await scan.getByText(/Text read, 1 page/).waitFor({timeout:30000});
+  assert.ok(!(await adv.evaluate(()=>JSON.stringify({...localStorage})+JSON.stringify({...sessionStorage}))).includes(readerKey),'the reader key is not kept in browser storage');
   step(7,'documents accepted and read, the scanned return on the research computer');
 
   // 8. Recast from documents: skip one line, apply the rest.

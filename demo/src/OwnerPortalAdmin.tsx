@@ -3,7 +3,7 @@ import {Copy,ExternalLink,Eye,Plus,Check,X,Pencil,Users,FileText,ListChecks,Sett
 import type {Company} from '../lib/domain';
 import {hvacRequestTemplates,dataRoomSharing} from '../lib/engagement';
 import {extractText,type Extract} from '../lib/extract';
-import {readOnComputer,readingToExtract} from '../lib/documentReader';
+import {readOnComputer,readingToExtract,ReaderKeyNeeded} from '../lib/documentReader';
 import {possessive,buyerStages,portalProgress,unread,type Contact,type DocRequest,type Portal,type BuyerStage,type NextStep} from '../lib/portal';
 import {inviteLink,type PortalStore,type RequestInput} from '../lib/portalStore';
 import SellerPortal,{usePortal,FileRow,Messages,fmtDate} from './SellerPortal';
@@ -73,19 +73,24 @@ type Bundle=NonNullable<ReturnType<typeof usePortal>['b']>;
 function RequestsAdmin({b,store,act,busy,w}:{b:Bundle;store:PortalStore;act:ActFn;busy:boolean;w:boolean}){
   const [editing,setEditing]=useState<DocRequest|'new'|null>(null),[template,setTemplate]=useState(-1),[notes,setNotes]=useState<Record<string,string>>({});
   const p=b.portal,sharing=dataRoomSharing;
-  const [ex,setEx]=useState<Record<string,Extract>>({}),[reading,setReading]=useState(''),[readErr,setReadErr]=useState('');
+  const [ex,setEx]=useState<Record<string,Extract>>({}),[reading,setReading]=useState(''),[readErr,setReadErr]=useState(''),[readerKey,setReaderKey]=useState(''),[keyFor,setKeyFor]=useState('');
   const loadEx=async()=>{try{setEx(Object.fromEntries((await store.extracts(p.id)).map(e=>[e.fileId,e])));}catch{/* not available */}};
   useEffect(()=>{void loadEx();},[p.id,b.requests.length,b.files.length]);// eslint-disable-line react-hooks/exhaustive-deps
   /** Accepted files are read in this browser so drafts can cite their pages. */
   /** A scanned PDF, read on the research computer on this Mac (Docling with Apple text recognition). */
   async function readOnMac(id:string){const f=b.files.find(x=>x.id===id);if(!f)return;setReading(f.name);setReadErr('');
-    try{const blob=await store.download(f);const r=await readOnComputer(new Uint8Array(await blob.arrayBuffer()));await store.saveExtract(p.id,await readingToExtract(f.id,r));}
-    catch(e){setReadErr(`${f.name}: ${(e as Error).message}`);}finally{setReading('');await loadEx();}}
+    try{const blob=await store.download(f);const r=await readOnComputer(new Uint8Array(await blob.arrayBuffer()),{key:readerKey});await store.saveExtract(p.id,await readingToExtract(f.id,r));setKeyFor('');}
+    catch(e){if(e instanceof ReaderKeyNeeded){setKeyFor(id);setReadErr(readerKey?'That reader key did not match this Mac. Check it and try again.':'');}else setReadErr(`${f.name}: ${(e as Error).message}`);}finally{setReading('');await loadEx();}}
   async function readFiles(ids:string[]){for(const id of ids){const f=b.files.find(x=>x.id===id);if(!f)continue;setReading(f.name);try{const blob=await store.download(f);await store.saveExtract(p.id,await extractText(f.id,new Uint8Array(await blob.arrayBuffer()),f.name,f.mime));}catch(e){await store.saveExtract(p.id,{fileId:f.id,status:'failed',pages:[],textHash:'0'.repeat(64),extractor:'kalling-extract-1',chars:0,note:'Could not read this file: '+(e as Error).message,extractedAt:new Date().toISOString()});}}setReading('');await loadEx();}
   const templates=hvacRequestTemplates({today:new Date()}),t=template>=0?{...templates[template],needed:templates[template].guidance?templates[template].needed+' '+templates[template].guidance:templates[template].needed}:undefined,base=editing&&editing!=='new'?editing:undefined;
   return <div className="portal-admin-body">
     {reading&&<p className="adv-note" role="status" aria-live="polite">Reading {reading}…</p>}
     {readErr&&<p className="error-banner" role="alert">{readErr}</p>}
+    {keyFor&&<form className="adv-note reader-key" onSubmit={e=>{e.preventDefault();void readOnMac(keyFor);}}>
+      <label>This Mac's reader key<input type="password" autoComplete="off" value={readerKey} onChange={e=>setReaderKey(e.target.value.trim())}/></label>
+      <span className="adv-muted">On this Mac, run <code>kalling-worker reader-key</code> (see the research computer guide) and paste the key. It is kept only until you leave this page.</span>
+      <button className="text-link" type="submit" disabled={!readerKey||!!reading}>Read on this Mac</button>
+    </form>}
     {w&&!editing&&<div className="button-row"><button className="btn primary" onClick={()=>{setTemplate(-1);setEditing('new');}}><Plus size={15}/>Request a document</button></div>}
     {editing&&<form key={(base?.id||'new')+template} className="portal-form portal-request-form" onSubmit={e=>{e.preventDefault();const d=v(e);const input:RequestInput={id:base?.id,title:d.title,needed:d.needed,why:d.why,sharing:d.sharing,contact:{name:d.contactName,email:d.contactEmail,phone:d.contactPhone},due:d.due};void act(async()=>{await store.saveRequest(p.id,input);setEditing(null);});}}>
       {!base&&<label className="field"><span>Start from a common request</span><select value={template} onChange={e=>setTemplate(Number(e.target.value))}><option value={-1}>Write my own</option>{(['First round','Second round'] as const).map(g=><optgroup key={g} label={g}>{templates.map((x,i)=>x.round===g?<option key={x.key} value={i}>{x.title}</option>:null)}</optgroup>)}</select></label>}

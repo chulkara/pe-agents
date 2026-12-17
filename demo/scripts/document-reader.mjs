@@ -2,10 +2,10 @@
 // computer. The file is written to a private working folder for the read and deleted as soon as the read ends, whether
 // it worked or not. Nothing is sent anywhere.
 import {spawn} from 'node:child_process';
-import {mkdir,writeFile,rm} from 'node:fs/promises';
+import {mkdir,writeFile,rm,readFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {join,dirname} from 'node:path';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,randomBytes,timingSafeEqual,createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {homedir} from 'node:os';
 
@@ -47,6 +47,19 @@ export function createDocumentReader({stateDir,command,env=process.env,timeoutMs
   }
   return {
     async status(){if(!ready)ready=await check();return ready;},
+    /** Removes working copies left by a read that never finished (the worker was stopped or the Mac shut down). Run at
+     *  every start, before anything is served (review of #115). */
+    async cleanup(){await rm(join(stateDir,'reading'),{recursive:true,force:true});},
+    /** This Mac's reader key: random, made once, kept in the worker's private folder. A page must send it to read. */
+    async key(){
+      const file=join(stateDir,'reader-key');
+      try{const k=(await readFile(file,'utf8')).trim();if(/^[0-9a-f]{64}$/.test(k))return k;}catch{/* made below */}
+      const k=randomBytes(32).toString('hex');await mkdir(stateDir,{recursive:true,mode:0o700});await writeFile(file,k+'\n',{mode:0o600});return k;
+    },
+    async allows(given){
+      const k=await this.key(),a=createHash('sha256').update(String(given||'')).digest(),b=createHash('sha256').update(k).digest();
+      return timingSafeEqual(a,b);
+    },
     status0(){return ready||{ready:false,detail:'Not checked yet.'};},
     /** Reads one PDF. One read at a time; a second request waits for the first to finish. */
     async read(bytes,{signal}={}){
@@ -54,11 +67,12 @@ export function createDocumentReader({stateDir,command,env=process.env,timeoutMs
       if(!(bytes instanceof Uint8Array)||!bytes.length)throw bad('Send a PDF file.');
       if(bytes.length>MAX_PDF_BYTES)throw Object.assign(Error('This PDF is larger than 30 MB.'),{status:413});
       if(Buffer.from(bytes.subarray(0,5)).toString('latin1')!=='%PDF-')throw bad('This file is not a PDF.');
+      // The slot is taken before anything waits, so two requests arriving together never both read (review of #115).
       if(busy)throw Object.assign(Error('Another document is being read. Try again in a minute.'),{status:429});
-      const s=await this.status();if(!s.ready)throw Object.assign(Error(s.detail),{status:503});
       busy=true;
       const dir=join(stateDir,'reading'),file=join(dir,randomUUID()+'.pdf');
       try{
+        const s=await this.status();if(!s.ready)throw Object.assign(Error(s.detail),{status:503});
         await mkdir(dir,{recursive:true,mode:0o700});
         await writeFile(file,bytes,{mode:0o600});
         const raw=await run(cmd[0],[...cmd.slice(1),file],{timeoutMs,signal});

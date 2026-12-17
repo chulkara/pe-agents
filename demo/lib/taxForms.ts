@@ -7,14 +7,16 @@
 import type {ExtractedLine,RecastField,DocInput} from './drafting.ts';
 
 export type TaxForm='1120-S'|'1065'|'Schedule C'|'941';
-export type TaxKey='revenue'|'grossReceipts'|'cogs'|'grossProfit'|'officers'|'partners'|'interest'|'depreciation'|'income'|'employees'|'wages';
+export type TaxKey='revenue'|'grossReceipts'|'returns'|'cogs'|'grossProfit'|'officers'|'partners'|'interest'|'depreciation'|'income'|'employees'|'wages';
 export type TaxFigure={form:TaxForm;year:number;key:TaxKey;line:string;label:string;amount:number;fileId:string;name:string;page:number;excerpt:string};
 export type TaxPage={form:TaxForm;year:number;fileId:string;name:string;page:number;figures:TaxFigure[];missing:string[]};
 
 type LineDef={key:TaxKey;label:RegExp;name:string;count?:boolean};
 const common:LineDef[]=[
   {key:'grossReceipts',label:/gross receipts or sales/i,name:'Gross receipts or sales'},
-  {key:'revenue',label:/balance\.?\s*subtract line 1b/i,name:'Balance (gross receipts less returns)'},
+  {key:'returns',label:/returns and allowances/i,name:'Returns and allowances'},
+  // "Balance" names the line itself, whatever its number in a given form year ("subtract line 1b", or "2b" if renumbered).
+  {key:'revenue',label:/balance\b(?=[.:\s]|$)/i,name:'Balance (gross receipts less returns)'},
   {key:'cogs',label:/cost of goods sold/i,name:'Cost of goods sold'},
   {key:'grossProfit',label:/gross profit\b/i,name:'Gross profit'},
 ];
@@ -42,8 +44,11 @@ const forms:{form:TaxForm;title:RegExp;lines:LineDef[]}[]=[
     {key:'wages',label:/wages, tips,? and other compensation/i,name:'Wages, tips, and other compensation'}]},
 ];
 
-/** The one tax year a page names, or 0 when it names none or several. */
+/** The one calendar tax year a page names, or 0 when it names none or several, or a fiscal period. */
 export function pageYear(text:string){
+  // A filled-in fiscal period ("tax year beginning July 1, 2025, ending June 30, 2026") is not the calendar year
+  // printed on the form: such a page is left for a person (review of #115).
+  if(/tax year beginning\s*[,:]?\s*(?:[A-Za-z]{3,9}\.?\s+\d{1,2}|\d{1,2}\s*[/-]\s*\d{1,2})/i.test(text))return 0;
   const years=new Set<number>();
   for(const m of text.matchAll(/\b(?:calendar|tax)\s+year\s+(20\d\d)\b|\bquarter\s+of\s+(20\d\d)\b|\bform\s+[\w-]+(?:\s*-\s*s)?\s*\((20\d\d)\)|profit or loss from business,?\s+(20\d\d)\b|^\s*(20\d\d)\s*$/gim)){
     const y=Number(m[1]||m[2]||m[3]||m[4]||m[5]);if(y>=2000&&y<=2099)years.add(y);
@@ -58,7 +63,9 @@ export function lineAmount(rest:string,line:string,count=false):{amount:number;t
   const toks=[...rest.matchAll(MONEY)].filter(m=>!/(form|line|lines|section|schedule|sec\.)\s*$/i.test(rest.slice(Math.max(0,m.index!-10),m.index!)));
   let token=toks.at(-1)?.[0];
   if(!token&&line){const m=rest.match(new RegExp(String.raw`\b${line}\s+(\(?-?\d{1,3}\)?)\.?\s*$`,'i'));if(m)token=m[1];}
-  if(!token&&count){const m=rest.match(/(\d{1,6})\s*\.?\s*$/);if(m)token=m[1];}
+  // A count is the number after the repeated line number ("1 ... 1  14"); a lone trailing number that is the line number
+  // itself is a blank field, never a count of one (review of #115).
+  if(!token&&count){const m=line?rest.match(new RegExp(String.raw`\b${line}\s+(\d{1,6})\s*\.?\s*$`,'i')):rest.match(/(\d{1,6})\s*\.?\s*$/);if(m&&m[1]!==line)token=m[1];}
   if(!token)return null;
   const neg=/^\(.*\)$/.test(token.trim())||/^\(?-/.test(token.trim());
   const n=Number(token.replace(/[^\d.]/g,''));
@@ -81,8 +88,18 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
         // "Line 21 Ordinary business income (loss) ...", "21 Ordinary ...", "c Balance ..." or the label alone.
         const m=flat.match(new RegExp(String.raw`^(?:line\s+)?(\d{1,2}[a-c]?|[a-c](?=\s))?\.?\s*(?:`+d.label.source+')','i'));
         if(!m)continue;
-        const rest=flat.slice(m[0].length),lead=m[1]&&/^\d/.test(m[1])?m[1]:'';
-        const a=lineAmount(rest,lead,d.count);
+        const lead=m[1]&&/^\d/.test(m[1])?m[1]:'';
+        let rest=flat.slice(m[0].length);
+        // A table row from Docling keeps its cells: the amount is the last cell, and an empty last cell, or one that is
+        // only the line number, is a blank field (review of #115).
+        const cells=raw.includes('|')?raw.split('|').map(c=>c.trim()):null;
+        if(cells){while(cells.length&&!cells[0])cells.shift();while(cells.length&&!cells[cells.length-1])cells.pop();
+          const at=cells.findIndex(c=>d.label.test(c));if(at<0)continue;
+          const last=cells.length-1>at?cells[cells.length-1]:'';
+          if(!last||/^\d{1,2}[a-c]?$/.test(last)&&!d.count)continue;
+          if(d.count&&(last===lead||!/^\d{1,6}$/.test(last)))continue;
+          rest=' '+last;}
+        const a=lineAmount(rest,cells?'':lead,d.count);
         if(!a)continue;
         // The line as printed: the number before the label, or the one repeated beside the amount ("c Balance ... 1c").
         const tail=rest.match(new RegExp(String.raw`\b(\d{1,2}[a-c]?)\s+`+a.token.replace(/[.*+?^${}()|[\]\\$]/g,'\\$&')+String.raw`\s*\.?\s*$`));
@@ -104,7 +121,10 @@ const toField:Partial<Record<TaxKey,RecastField>>={revenue:'revenue',grossReceip
 export function taxRecastLines(pages:TaxPage[]):ExtractedLine[]{
   const out:ExtractedLine[]=[];
   for(const tp of pages){
-    const figs=tp.figures.filter(f=>!(f.key==='grossReceipts'&&tp.figures.some(g=>g.key==='revenue')));
+    // Gross receipts stand in for revenue only when nothing was returned: with returns on the page and no balance read,
+    // revenue is left for a person rather than overstated (review of #115).
+    const returns=tp.figures.find(f=>f.key==='returns')?.amount||0;
+    const figs=tp.figures.filter(f=>!(f.key==='grossReceipts'&&(tp.figures.some(g=>g.key==='revenue')||returns!==0)));
     for(const f of figs){
       const field=toField[f.key];if(!field)continue;
       if(out.some(l=>l.year===f.year&&l.field===field))continue;

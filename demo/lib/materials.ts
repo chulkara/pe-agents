@@ -9,7 +9,10 @@ const uid=()=>crypto.randomUUID();
 function need(ok:unknown,msg:string):asserts ok{if(!ok)throw Error(msg);}
 
 export type DraftStatus='queued'|'ready'|'applied'|'dismissed'|'failed';
-export type DraftRecord={id:string;kind:DraftKind;inputHash:string;requestedAt:string;requestedBy:string;status:DraftStatus;model?:string;result?:unknown;error?:string;decidedAt?:string;decidedBy?:string;usedAnyway?:{note:string;at:string;by:string}};
+export type DraftRecord={id:string;kind:DraftKind;inputHash:string;requestedAt:string;requestedBy:string;status:DraftStatus;model?:string;result?:unknown;error?:string;decidedAt?:string;decidedBy?:string;usedAnyway?:{note:string;at:string;by:string};
+  /** Tax-form figures read by code when the draft was made, and the pages they came from: the review uses these, never
+   *  a later reading, so changed returns never inherit an earlier review (Dec 16). */
+  forms?:{lines:unknown[];pages:string[]}};
 export type CimParagraph={text:string;sources:string[];needsConfirmation:boolean;confirmedNote?:string};
 export type CimSection={key:CimKey|string;title:string;by:'code'|'model'|'advisor';paragraphs:CimParagraph[]};
 export type CimStatus='Draft'|'Advisor approved'|'Ready for owner'|'Changes requested'|'Owner approved';
@@ -26,7 +29,7 @@ export function withMaterials(w:Workspace,companyId:string,fn:(m:Materials)=>Mat
 export const latestDraft=(m:Materials,kind:DraftKind)=>m.drafts.filter(d=>d.kind===kind).sort((a,b)=>b.requestedAt.localeCompare(a.requestedAt))[0];
 /** A draft is stale when the inputs it was made from have changed since. */
 export const isStale=(d:DraftRecord|undefined,currentHash:string|undefined)=>!!d&&!!currentHash&&d.inputHash!==currentHash&&!d.usedAnyway;
-export function recordDraft(w:Workspace,companyId:string,d:{id:string;kind:DraftKind;inputHash:string},actor:string):Workspace{
+export function recordDraft(w:Workspace,companyId:string,d:{id:string;kind:DraftKind;inputHash:string;forms?:DraftRecord['forms']},actor:string):Workspace{
   return withMaterials(w,companyId,m=>({...m,drafts:[{...d,requestedAt:now(),requestedBy:actor,status:'queued' as const},...m.drafts.filter(x=>x.id!==d.id)].slice(0,40)}));
 }
 export function updateDraft(w:Workspace,companyId:string,id:string,patch:Partial<DraftRecord>):Workspace{
