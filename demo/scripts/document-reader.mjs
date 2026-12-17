@@ -2,7 +2,7 @@
 // computer. The file is written to a private working folder for the read and deleted as soon as the read ends, whether
 // it worked or not. Nothing is sent anywhere.
 import {spawn} from 'node:child_process';
-import {mkdir,writeFile,rm,readFile} from 'node:fs/promises';
+import {mkdir,writeFile,rm,readFile,link,rename} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {randomUUID,randomBytes,timingSafeEqual,createHash} from 'node:crypto';
@@ -52,15 +52,25 @@ export function createDocumentReader({stateDir,command,env=process.env,timeoutMs
      *  every start, before anything is served (review of #115). */
     async cleanup(){await rm(join(stateDir,'reading'),{recursive:true,force:true});},
     /** This Mac's reader key: random, made once, kept in the worker's private folder. A page must send it to read. */
-    /** Made once: concurrent first calls share one key, and a key another process just wrote is never overwritten. */
+    /** Made once: concurrent first calls share one key. The key is written in full to a private temporary file and only
+     *  then linked into place, so another process (the reader-key command, or a second worker) never sees a half-written
+     *  key, and whoever links second reads the first key instead of keeping its own (fifth review of #115). */
     key(){
       return keyMade??=(async()=>{
         const file=join(stateDir,'reader-key');
-        const existing=async()=>{try{const k=(await readFile(file,'utf8')).trim();return /^[0-9a-f]{64}$/.test(k)?k:'';}catch{return '';}};
-        const had=await existing();if(had)return had;
-        const k=randomBytes(32).toString('hex');await mkdir(stateDir,{recursive:true,mode:0o700});
-        try{await writeFile(file,k+'\n',{mode:0o600,flag:'wx'});return k;}
-        catch(e){if(e.code!=='EEXIST')throw e;const other=await existing();if(other)return other;await writeFile(file,k+'\n',{mode:0o600});return k;}
+        const onDisk=async()=>{try{const k=(await readFile(file,'utf8')).trim();return /^[0-9a-f]{64}$/.test(k)?k:'';}catch{return '';}};
+        const had=await onDisk();if(had)return had;
+        await mkdir(stateDir,{recursive:true,mode:0o700});
+        const tmp=join(stateDir,`reader-key.${randomUUID()}.tmp`);
+        try{
+          await writeFile(tmp,randomBytes(32).toString('hex')+'\n',{mode:0o600,flag:'wx'});
+          try{await link(tmp,file);}catch(e){if(e.code!=='EEXIST')throw e;}
+          let k=await onDisk();
+          // A damaged key file (not 64 hex characters) is replaced whole, and the key on disk is the one used.
+          if(!k){await rename(tmp,file);k=await onDisk();}
+          if(!k)throw Error('The reader key could not be saved.');
+          return k;
+        }finally{await rm(tmp,{force:true});}
       })().catch(e=>{keyMade=null;throw e;});
     },
     async allows(given){

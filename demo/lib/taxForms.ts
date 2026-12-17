@@ -105,14 +105,20 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
         let rest=flat.slice(m[0].length);
         // A table row from Docling keeps its cells: the amount is the last cell, and an empty last cell, or one that is
         // only the line number, is a blank field (review of #115).
-        const cells=raw.includes('|')?raw.split('|').map(c=>c.trim()):null;
-        if(cells){while(cells.length&&!cells[0])cells.shift();while(cells.length&&!cells[cells.length-1])cells.pop();
+        // Cells keep their places: only the bars at the very start and end of the row are dropped, so an empty amount
+        // cell stays empty and a small amount ("50") is never taken for a line number (fifth review of #115).
+        let a:{amount:number;token:string}|null=null;
+        if(raw.includes('|')){
+          const cells=raw.split('|').map(c=>c.trim());if(raw.startsWith('|'))cells.shift();if(raw.endsWith('|'))cells.pop();
           const at=cells.findIndex(c=>d.label.test(c));if(at<0)continue;
-          const last=cells.length-1>at?cells[cells.length-1]:'';
-          if(!last||/^\d{1,2}[a-c]?$/.test(last)&&!d.count)continue;
-          if(d.count&&(last===lead||!/^\d{1,6}$/.test(last)))continue;
-          rest=' '+last;}
-        const a=lineAmount(rest,cells?'':lead,d.count);
+          const after=cells.slice(at+1),last=after.at(-1)||'';
+          // [label, 2b]: the only cell after the label is the line number when it has a letter or repeats the leading one.
+          if(!last||(after.length===1&&(/^\d{1,2}[a-c]$/i.test(last)||last===lead)))continue;
+          const m=last.match(/^\(?-?\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d{2})?\)?$/);if(!m)continue;
+          if(d.count&&!/^\d{1,6}$/.test(last))continue;
+          const n=Number((m[1]+(m[2]||'')).replace(/,/g,''));a={amount:/^\(|^-/.test(last)?-n:n,token:last};
+          rest=' '+last;
+        }else a=lineAmount(rest,lead,d.count);
         if(!a)continue;
         // The line as printed: the number before the label, or the one repeated beside the amount ("c Balance ... 1c").
         const tail=rest.match(new RegExp(String.raw`\b(\d{1,2}[a-c]?)\s+`+a.token.replace(/[.*+?^${}()|[\]\\$]/g,'\\$&')+String.raw`\s*\.?\s*$`));

@@ -92,3 +92,14 @@ test('review of #115: the draft is bound to the form figures; changed figures ma
   const w2=recordDraft({firm:{},companies:[{id:'c1',name:'Fictional Air'}]},'c1',{id:a.id,kind:'recast',inputHash:a.inputHash,forms},'Fictional Advisor');
   assert.deepEqual(latestDraft(materialsOf(w2.companies[0]),'recast').forms,forms,'the draft keeps the figures it was made from');
 });
+
+test('fifth review of #115: table cells keep their places; a small amount is an amount; a blank is blank',()=>{
+  const p941=row=>readTaxPages(doc(['| Form 941 for 2025: Employer\'s QUARTERLY Federal Tax Return |','Report for this Quarter of 2025',row].join('\n')))[0];
+  assert.deepEqual(p941('| Number of employees who received wages, tips, or other compensation for the pay period | 1 | |').figures,[],'the line number in its own cell, the count cell empty');
+  assert.deepEqual(p941('| 1 | Number of employees who received wages, tips, or other compensation for the pay period | 1 | 1 |').figures.map(f=>f.amount),[1],'one employee, written in the count cell');
+  const f1065=['| Form 1065 U.S. Return of Partnership Income |','| For calendar year 2025, or tax year beginning , 2025, ending , 20 . |',
+    '| 1a | Gross receipts or sales | 1a | 900,000 |','| b | Returns and allowances | 1b | 50 |','| c | Balance. Subtract line 1b from line 1a | 1c | |'].join('\n');
+  const pages=readTaxPages(doc(f1065));
+  assert.equal(pages[0].figures.find(f=>f.key==='returns')?.amount,50);
+  assert.equal(taxRecastLines(pages).find(l=>l.field==='revenue'),undefined,'$50 returned and no balance: revenue waits for a person');
+});

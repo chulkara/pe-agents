@@ -91,9 +91,12 @@ export function followUpDate(text:string,receivedOn:string):{on:string;timing:st
 export function sortReply(text:string,receivedOn:string):Sorted{
   const t=text.trim();if(!t)return {kind:'Unclear',evidence:'',also:[],by:'rules'};
   const flat=t.replace(/\s+/g,' ');
-  const others=rules.map(([kind,re])=>{const m=re.exec(flat);return m?{kind,evidence:quote(flat,m.index,m[0].length)}:null;}).filter((x):x is {kind:ReplyClass;evidence:string}=>!!x);
+  // Curly and other typographic apostrophes match as straight ones; the evidence keeps the reply's own characters
+  // (one character for one, so positions agree; fifth review of #109).
+  const norm=flat.replace(/[\u2018\u2019\u02BC\u2032`\u00B4]/g,"'");
+  const others=rules.map(([kind,re])=>{const m=re.exec(norm);return m?{kind,evidence:quote(flat,m.index,m[0].length)}:null;}).filter((x):x is {kind:ReplyClass;evidence:string}=>!!x);
   // Any request to stop that no delay qualifies wins outright, wherever it is in the reply.
-  const st=stops(flat),firm=st.find(x=>!x.delayed),later=st.find(x=>x.delayed);
+  const st=stops(norm),firm=st.find(x=>!x.delayed),later=st.find(x=>x.delayed);
   if(!firm&&!later&&!others.length)return {kind:'Unclear',evidence:'',also:[],by:'rules'};
   let top:{kind:ReplyClass;evidence:string},rest:{kind:ReplyClass;evidence:string}[];
   if(firm){top={kind:'Remove me',evidence:quote(flat,firm.at,firm.len)};rest=others;}
@@ -108,7 +111,7 @@ export function sortReply(text:string,receivedOn:string):Sorted{
   // A possible request to stop is always shown.
   const also=rest.map(h=>h.kind).filter(k=>k==='Remove me'||(!(top.kind==='Interested'&&k==='Question')&&!(top.kind==='Not now'&&(k==='Interested'||k==='Not interested'||k==='Question'))));
   const out:Sorted={kind:top.kind,evidence:top.evidence,also:[...new Set(also)],by:'rules'};
-  if(top.kind==='Not now'){const f=followUpDate(t,receivedOn);out.followUpOn=f.on;out.timing=f.timing;}
+  if(top.kind==='Not now'){const f=followUpDate(t.replace(/[\u2018\u2019\u02BC\u2032`\u00B4]/g,"'"),receivedOn);out.followUpOn=f.on;out.timing=f.timing;}
   return out;
 }
 /** The sentence around a match, from the reply word for word. A sentence longer than the database allows is cut to
