@@ -22,7 +22,8 @@ language sql stable set search_path='' as $$
  select p_email is not null and exists(select 1 from public.kalling_sourcing_decisions d where d.status='Do not contact'
   and d.license_no<>p_license and (lower(p_email) in (lower(d.email_to),lower(d.last_email_to))
    or lower(p_email)=any(select lower(x) from unnest(d.emailed_to) x)
-   or strpos(lower(coalesce(d.reply_text,'')),lower(p_email))>0));
+   -- Whole addresses written in the reply: "backoffice@example.com" never stands for "office@example.com".
+   or lower(p_email) in (select lower(m[1]) from regexp_matches(coalesce(d.reply_text,''),'([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})','g') m)));
 $$;
 
 -- How the next letter goes, and to whom. Only while nothing is approved: an approved letter or email goes out as

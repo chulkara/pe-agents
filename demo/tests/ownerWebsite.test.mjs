@@ -102,3 +102,12 @@ test('third review of #113: emphasis around an address is not part of it; an exp
   const {snapshot}=await readOwnerWebsite(home,{businessName:'Fictional Air',licenseNo:'L',by:'A',reader:r});
   assert.deepEqual(publishedEmails(snapshot).map(e=>e.email),['service_team@fictional-emphasis-kalling-test.com','office@fictional-emphasis-kalling-test.com','plain_name@fictional-emphasis-kalling-test.com']);
 });
+
+test('fourth review of #113: an address behind an ordinary mail link is kept, with its page',async()=>{
+  const home='https://fictional-hvac-kalling-test.com/',contact=home+'contact';
+  const pages={[home]:{url:home,title:'Fictional HVAC',markdown:'We fix furnaces.\n\n[Contact](/contact)'},
+    [contact]:{url:contact,title:'Contact',markdown:'To schedule a visit, [email our office](mailto:office@fictional-hvac-kalling-test.com).\n\n[Write to us](mailto:Service%40fictional-hvac-kalling-test.com?subject=Visit)\n\n[office@fictional-hvac-kalling-test.com](mailto:office@fictional-hvac-kalling-test.com)'}};
+  const {snapshot}=await readOwnerWebsite(home,{businessName:'Fictional HVAC',licenseNo:'L',by:'A',reader:async u=>pages[u]});
+  assert.deepEqual(publishedEmails(snapshot),[{email:'office@fictional-hvac-kalling-test.com',url:contact},{email:'service@fictional-hvac-kalling-test.com',url:contact}]);
+  assert.match(snapshot.pages[1].text,/To schedule a visit, email our office \(office@fictional-hvac-kalling-test\.com\)\./);
+});

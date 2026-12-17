@@ -52,7 +52,14 @@ function toPage(p:{url:string;title:string;markdown:string}):WebsitePage{
     const addr=lead&&after===lead.split('').reverse().join('')?m.slice(lead.length):m;
     kept.push(addr);return `${addr===m?'':lead}\u0001${kept.length-1}\u0001`;});
   const back=(t:string)=>t.replace(/\u0001(\d+)\u0001/g,(_,i)=>kept[+i]);
-  const text=p.markdown.split(/\n\s*\n/).filter(x=>!/^\s*(\[[^\]]*\]\([^)]*\)[\s|·•-]*)+$/.test(x)).map(x=>back(cleanWebText(hold(x)))).filter(Boolean).join('\n').slice(0,60000);
+  // A mail link keeps its address as text before links are cleaned away, so "[email our office](mailto:…)" still
+  // yields the address, with this page as its source (fourth review of #113).
+  const md=p.markdown.replace(/\[([^\]]*)\]\(\s*<?mailto:([^)>?\s]+)[^)]*\)|<mailto:([^>?\s]+)[^>]*>/gi,(_,label:string|undefined,a1:string|undefined,a2:string|undefined)=>{
+    let addr=a1||a2||'';try{addr=decodeURIComponent(addr);}catch{/* Kept as written. */}
+    if(!new RegExp(`^${EMAIL.source}$`).test(addr))return label??'';
+    return label&&label.toLowerCase().includes(addr.toLowerCase())?label:`${label?label+' ':''}(${addr})`;
+  });
+  const text=md.split(/\n\s*\n/).filter(x=>!/^\s*(\[[^\]]*\]\([^)]*\)[\s|·•-]*)+$/.test(x)).map(x=>back(cleanWebText(hold(x)))).filter(Boolean).join('\n').slice(0,60000);
   return {url:p.url,title:p.title.slice(0,180),retrievedAt:new Date().toISOString(),text};
 }
 

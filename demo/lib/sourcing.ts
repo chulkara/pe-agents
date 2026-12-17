@@ -194,12 +194,23 @@ export function setDecision(s:SourcingState,licenseNo:string,next:Partial<Decisi
   return {...s,...transitionDecision(s,licenseNo,next)};
 }
 /** An email address someone asked not to be written to, under any record but this one. */
+/** Every complete email address written in a text, so "backoffice@example.com" never stands for "office@example.com". */
+export const EMAIL_IN_TEXT=/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+export const emailsIn=(text:string)=>(text.match(EMAIL_IN_TEXT)||[]).map(x=>x.toLowerCase());
 export function optedOutEmail(s:SourcingDecisions,email:string|undefined,licenseNo:string){
   const e=(email||'').toLowerCase();
   return !!e&&Object.entries(s.decisions).some(([no,d])=>no!==licenseNo&&(d.status==='Do not contact'||s.doNotContact.includes(no))
-    &&([d.emailTo,d.lastEmailTo,...(d.emailedTo||[])].some(x=>(x||'').toLowerCase()===e)||(d.reply?.text||'').toLowerCase().includes(e)));
+    &&[d.emailTo,d.lastEmailTo,...(d.emailedTo||[]),...emailsIn(d.reply?.text||'')].some(x=>(x||'').toLowerCase()===e));
 }
 export const OPTED_OUT_EMAIL='Someone at this email address asked not to be contacted. Kalling will not write to it.';
+/** The approved letter or email for one owner as the given decisions stand, or why it cannot be released. Both
+ *  handoffs (Copy and Open in email app) call it on decisions refreshed at the moment of the click. */
+export function releasableLetter(s:SourcingDecisions,licenseNo:string):Decision{
+  const d=s.decisions[licenseNo];
+  if(s.doNotContact.includes(licenseNo)||(d?.status!=='Letter approved'&&d?.status!=='Follow-up approved')||!d.letter)throw Error('This letter is no longer available to send.');
+  if(d.channel==='Email'&&optedOutEmail(s,d.emailTo,licenseNo))throw Error('Someone at this email address asked not to be contacted since this email was approved. Do not send it.');
+  return d;
+}
 /** What the approver saw: how the letter goes, and to which address. Approval fails if either changed meanwhile. */
 export type ApprovalView={channel:Channel;emailTo?:string};
 export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Partial<Decision>&{status:ProspectStatus;expect?:ApprovalView},today=new Date().toISOString().slice(0,10)):SourcingDecisions{
