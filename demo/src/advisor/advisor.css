@@ -305,3 +305,9 @@
 .src-check input{width:20px;height:20px;margin-top:2px;flex:none}
 
 .reader-key{display:grid;gap:6px;margin:8px 0}.reader-key label{display:grid;gap:4px;font-weight:600}.reader-key input{width:100%;max-width:420px}
+/* Accounting checks (Dec 16): what does not tie, notes, and what tied, folded away. */
+.drf-ties{margin:12px 0}.drf-ties>p{margin:0 0 6px}.drf-mismatch p{margin:4px 0 0}
+.drf-tie-notes{margin:6px 0;padding-left:18px;font-size:14px;display:grid;gap:4px}
+.drf-tied{font-size:14px;margin-top:6px}.drf-tied ul{padding-left:18px;display:grid;gap:4px;margin:6px 0 0}.drf-tied summary{cursor:pointer}
+.drf-untied{display:block;color:var(--k-error);margin-top:4px;overflow-wrap:anywhere}
+.drf-ties li{overflow-wrap:anywhere}

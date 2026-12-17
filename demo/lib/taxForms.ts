@@ -7,11 +7,13 @@
 import type {ExtractedLine,RecastField,DocInput} from './drafting.ts';
 
 export type TaxForm='1120-S'|'1065'|'Schedule C'|'941';
-export type TaxKey='revenue'|'grossReceipts'|'returns'|'cogs'|'grossProfit'|'officers'|'partners'|'interest'|'depreciation'|'income'|'employees'|'wages';
+export type TaxKey='revenue'|'grossReceipts'|'returns'|'cogs'|'grossProfit'|'officers'|'partners'|'interest'|'depreciation'|'income'|'employees'|'wages'
+  // Read only so code can check that the form adds up (lib/ties.ts); never a recast figure, never reported missing.
+  |'totalIncome'|'deductions'|'grossIncome'|'expenses'|'tentative';
 export type TaxFigure={form:TaxForm;year:number;key:TaxKey;line:string;label:string;amount:number;fileId:string;name:string;page:number;excerpt:string};
 export type TaxPage={form:TaxForm;year:number;fileId:string;name:string;page:number;figures:TaxFigure[];missing:string[]};
 
-type LineDef={key:TaxKey;label:RegExp;name:string;count?:boolean};
+type LineDef={key:TaxKey;label:RegExp;name:string;count?:boolean;check?:boolean};
 const common:LineDef[]=[
   {key:'grossReceipts',label:/gross receipts or sales/i,name:'Gross receipts or sales'},
   {key:'returns',label:/returns and allowances/i,name:'Returns and allowances'},
@@ -20,22 +22,33 @@ const common:LineDef[]=[
   {key:'cogs',label:/cost of goods sold/i,name:'Cost of goods sold'},
   {key:'grossProfit',label:/gross profit\b/i,name:'Gross profit'},
 ];
+/** Lines read only for the accounting checks: not figures of the recast. */
+export const checkOnly=(k:TaxKey)=>['totalIncome','deductions','grossIncome','expenses','tentative'].includes(k)||false;
+/** Totals on page one of Forms 1120-S and 1065, read so code can check that the form adds up. */
+const totals:LineDef[]=[
+  {key:'totalIncome',label:/total income\s*\(loss\)/i,name:'Total income (loss)',check:true},
+  {key:'deductions',label:/total deductions\b/i,name:'Total deductions',check:true},
+];
 /** The page-one title of each form, and the lines read from it. */
 const forms:{form:TaxForm;title:RegExp;lines:LineDef[]}[]=[
   {form:'1120-S',title:/\bform\s+1120-?\s?s\b[\s\S]{0,200}?income tax return for an s corporation/i,lines:[...common,
     {key:'officers',label:/compensation of officers/i,name:'Compensation of officers'},
     {key:'interest',label:/interest\b(?!\s+income)/i,name:'Interest'},
     {key:'depreciation',label:/depreciation\b/i,name:'Depreciation'},
-    {key:'income',label:/ordinary business income\s*\(loss\)/i,name:'Ordinary business income (loss)'}]},
+    {key:'income',label:/ordinary business income\s*\(loss\)/i,name:'Ordinary business income (loss)'},...totals]},
   {form:'1065',title:/\bform\s+1065\b[\s\S]{0,200}?return of partnership income/i,lines:[...common,
     {key:'partners',label:/guaranteed payments to partners/i,name:'Guaranteed payments to partners'},
     {key:'interest',label:/interest\b(?!\s+income)/i,name:'Interest'},
     {key:'depreciation',label:/depreciation\b/i,name:'Depreciation'},
-    {key:'income',label:/ordinary business income\s*\(loss\)/i,name:'Ordinary business income (loss)'}]},
+    {key:'income',label:/ordinary business income\s*\(loss\)/i,name:'Ordinary business income (loss)'},...totals]},
   {form:'Schedule C',title:/\bschedule\s+c\b[\s\S]{0,80}?profit or loss from business/i,lines:[
     {key:'grossReceipts',label:/gross receipts or sales/i,name:'Gross receipts or sales'},
+    {key:'returns',label:/returns and allowances/i,name:'Returns and allowances',check:true},
     {key:'cogs',label:/cost of goods sold/i,name:'Cost of goods sold'},
     {key:'grossProfit',label:/gross profit\b/i,name:'Gross profit'},
+    {key:'grossIncome',label:/gross income\b/i,name:'Gross income',check:true},
+    {key:'expenses',label:/total expenses before expenses for business use of home/i,name:'Total expenses',check:true},
+    {key:'tentative',label:/tentative profit\s*(?:or\s*)?\(loss\)/i,name:'Tentative profit or (loss)',check:true},
     {key:'depreciation',label:/depreciation and section 179/i,name:'Depreciation and section 179 expense deduction'},
     {key:'interest',label:/interest\b(?!\s+income)/i,name:'Interest'},
     {key:'income',label:/net profit or\s*\(loss\)/i,name:'Net profit or (loss)'}]},
@@ -107,7 +120,7 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
         figures.push({form:def.form,year,key:d.key,line,label:d.name,amount:a.amount,fileId:doc.fileId,name:doc.name,page:p.page,excerpt:raw.slice(0,300)});
         hit=true;break;
       }
-      if(!hit&&d.key!=='revenue')missing.push(d.name);
+      if(!hit&&d.key!=='revenue'&&!d.check)missing.push(d.name);
     }
     out.push({form:def.form,year,fileId:doc.fileId,name:doc.name,page:p.page,figures,missing});
   }

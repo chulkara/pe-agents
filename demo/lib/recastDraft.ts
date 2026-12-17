@@ -6,7 +6,9 @@ import type {Recast,AddBack} from './deals.ts';
 export type YearRow={year:number;revenue:number|null;cogs:number|null;netIncome:number|null;depreciation:number;amortization:number;interest:number;ownerPay:number;addBacks:number;sde:number|null;ebitda:number|null;taxIncome:number|null};
 export type Mismatch={year:number;what:string;pl:number;tax:number;diffPct:number;plCite:Citation;taxCite:Citation};
 export type Citation={fileId:string;name:string;page:number;excerpt:string};
-export type Proposal={id:string;year:number;target:'revenue'|'netProfit'|'ownerPay'|'addBack';field:RecastField;item:string;amount:number;reason:string;citation:Citation;confidence:'high'|'medium';support:'Supported'|'Ask the owner'};
+export type Proposal={id:string;year:number;target:'revenue'|'netProfit'|'ownerPay'|'addBack';field:RecastField;item:string;amount:number;reason:string;citation:Citation;confidence:'high'|'medium';support:'Supported'|'Ask the owner';
+  /** The accounting checks this figure failed (lib/ties.ts). A figure that does not tie is decided by a person. */
+  ties?:string[]};
 const cite=(l:ExtractedLine):Citation=>({fileId:l.fileId,name:l.name,page:l.page,excerpt:l.excerpt});
 const ownerFields:RecastField[]=['ownerSalary','ownerPayrollTax','ownerHealth','ownerRetirement','ownerVehicle','ownerPhone'];
 const ownerLabel:Partial<Record<RecastField,string>>={ownerSalary:'Owner salary',ownerPayrollTax:'Payroll taxes on owner pay',ownerHealth:'Owner health insurance',ownerRetirement:'Owner retirement contributions',ownerVehicle:'Owner vehicle',ownerPhone:'Owner phone'};

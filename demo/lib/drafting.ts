@@ -27,11 +27,14 @@ function need(ok:unknown,msg:string):asserts ok{if(!ok)throw Error(msg);}
 const str=(v:unknown,max:number)=>typeof v==='string'?v.trim().slice(0,max):'';
 
 // ── Inputs ──────────────────────────────────────────────────────────────────────────────────
-export type DocKind='pl'|'tax'|'ledger'|'agreements'|'team'|'mix'|'other';
+export type DocKind='pl'|'tax'|'ledger'|'balance'|'bank'|'agreements'|'team'|'mix'|'other';
 export type DocInput={fileId:string;name:string;kind:DocKind;textHash:string;pages:{page:number;text:string}[]};
 export function classifyDoc(name:string,requestTitles:string[]=[]):DocKind{
   const t=(name+' '+requestTitles.join(' ')).toLowerCase();
+  // Bank statements and balance sheets are read by code for the accounting checks (lib/ties.ts), never by the model.
+  if(/bank statement|\bbank[-_ ]stmt|statement of account/.test(t))return 'bank';
   if(/profit and loss|p&l|\bpl[-_ ]|income statement|year-to-date/.test(t))return 'pl';
+  if(/balance sheet/.test(t))return 'balance';
   if(/tax return|1120|1065|schedule c/.test(t))return 'tax';
   if(/general ledger|ledger/.test(t))return 'ledger';
   if(/agreement/.test(t))return 'agreements';

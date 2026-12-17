@@ -144,7 +144,8 @@ export function suggestPlacement(name:string,requests:string[]=[]):{folder:Folde
   if(/licen[cs]e|insurance|lease|contract|legal|permit|certificate/.test(t))return {folder:'Legal and licenses',tier:'After LOI'};
   if(/fleet|vehicle|equipment|software|vendor|supplier/.test(t))return {folder:'Operations',tier:'After NDA'};
   const k=classifyDoc(name.replace(/[-_]+/g,' '),requests);
-  if(k==='pl'||k==='ledger')return {folder:'Financials',tier:'After NDA'};
+  if(k==='pl'||k==='ledger'||k==='balance')return {folder:'Financials',tier:'After NDA'};
+  if(k==='bank')return {folder:'Financials',tier:'After LOI'};
   if(k==='tax')return {folder:'Financials',tier:'After LOI'};
   if(k==='agreements'||k==='mix')return {folder:'Customers',tier:/customer list|names/.test(t)?'After LOI':'After NDA'};
   if(k==='team')return {folder:'Team',tier:'After LOI'};

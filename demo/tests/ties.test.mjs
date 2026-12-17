@@ -1,0 +1,141 @@
+// Accounting as the checker: every check on fictional documents, passing and failing.
+import test from 'node:test';import assert from 'node:assert/strict';
+import {formTies,statementRows,statementTies,balanceTies,figureTies,bookTies,bankDeposits,bankTies,accountingTies,untied,TIE_RULES} from '../lib/ties.ts';
+import {readTaxPages,taxRecastLines} from '../lib/taxForms.ts';
+import {proposals} from '../lib/recastDraft.ts';
+import {classifyDoc} from '../lib/drafting.ts';
+
+const doc=(fileId,kind,...pages)=>({fileId,name:fileId+'.pdf',kind,pages:pages.map((text,i)=>({page:i+1,text}))});
+const line=(fileId,year,field,amount,page=1,excerpt=String(amount))=>({year,field,label:field,amount,fileId,name:fileId+'.pdf',page,excerpt,confidence:'high'});
+
+test('tax forms: receipts less returns, gross profit and ordinary income add up; a misread line does not',()=>{
+  const page=(gp,income)=>['FICTIONAL SAMPLE','Form 1120-S U.S. Income Tax Return for an S Corporation','For calendar year 2025',
+    '1a Gross receipts or sales 1a 2,000,000','1b Returns and allowances 1b 20,000','c Balance. Subtract line 1b from line 1a 1c 1,980,000',
+    '2 Cost of goods sold (attach Form 1125-A) 2 900,000',`3 Gross profit. Subtract line 2 from line 1c 3 ${gp}`,
+    '6 Total income (loss). Add lines 3 through 5 6 1,080,000','20 Total deductions. Add lines 7 through 19 20 880,000',`21 Ordinary business income (loss). Subtract line 20 from line 6 21 ${income}`].join('\n');
+  const good=formTies(readTaxPages(doc('ret','tax',page('1,080,000','200,000'))));
+  assert.deepEqual(good.map(t=>[t.what,t.ok]),[['Form 1120-S for 2025: receipts less returns',true],['Form 1120-S for 2025: gross profit',true],['Form 1120-S for 2025: ordinary business income',true]]);
+  assert.match(good[1].detail,/^Balance \(gross receipts less returns\) \$1,980,000 less cost of goods sold \$900,000 is \$1,080,000, as line 3 shows\.$/);
+  const bad=formTies(readTaxPages(doc('ret','tax',page('1,800,000','280,000'))));
+  assert.deepEqual(bad.map(t=>t.ok),[true,false,false]);
+  assert.match(bad[1].detail,/is \$1,080,000, but line 3 shows \$1,800,000\. A line may have been misread\./);
+  assert.deepEqual(bad[1].pages,['ret#1']);
+  // The totals are for checking only: not recast figures, and not listed as missing when a return leaves them out.
+  const pages=readTaxPages(doc('ret','tax',page('1,080,000','200,000')));
+  assert.ok(!taxRecastLines(pages).some(l=>/Total (income|deductions)/.test(l.label)));
+  const short=readTaxPages(doc('r2','tax','Form 1120-S U.S. Income Tax Return for an S Corporation\nFor calendar year 2025\n1a Gross receipts or sales 1a 500,000'));
+  assert.ok(!short[0].missing.some(m=>/Total/.test(m)));
+});
+
+test('tax forms: Schedule C gross profit and tentative profit',()=>{
+  const t=['Schedule C (Form 1040) Profit or Loss From Business 2025','1 Gross receipts or sales 1 400,000','2 Returns and allowances 2 4,000','4 Cost of goods sold (from line 42) 4 150,000','5 Gross profit. Subtract line 4 from line 3 5 246,000',
+    '7 Gross income. Add lines 5 and 6 7 246,000','28 Total expenses before expenses for business use of home. Add lines 8 through 27 28 180,000','29 Tentative profit or (loss). Subtract line 28 from line 7 29 66,000'].join('\n');
+  const ties=formTies(readTaxPages(doc('sc','tax',t)));
+  assert.deepEqual(ties.map(x=>[x.what,x.ok]),[['Schedule C (Form 1040) for 2025: gross profit',true],['Schedule C (Form 1040) for 2025: tentative profit',true]]);
+  // With returns read, gross receipts no longer stand in for revenue (they would overstate it).
+  assert.ok(!taxRecastLines(readTaxPages(doc('sc','tax',t))).some(l=>l.field==='revenue'));
+});
+
+const quickbooks=(other='38,000',net='212,000')=>['FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA','Fictional Air LLC','Profit and Loss','January through December 2025',
+  'Ordinary Income/Expense','Income','Service revenue 1,200,000','Installation revenue 800,000','Total Income 2,000,000',
+  'Cost of Goods Sold','Equipment 700,000','Parts 300,000','Total COGS 1,000,000','Gross Profit 1,000,000',
+  'Expense','Payroll Expenses','Wages 500,000','Payroll taxes 40,000','Total Payroll Expenses 540,000','Rent 60,000','Insurance 30,000','Vehicle (fuel and repairs) 45,000','Other '+other,'Depreciation 40,000','Interest 20,000','Total Expense 773,000',
+  'Net Ordinary Income 227,000','Other Income/Expense','Other Income','Interest income 3,000','Total Other Income 3,000','Other Expense','Penalties 18,000','Total Other Expense 18,000','Net Other Income -15,000',
+  'Net Income '+net].join('\n');
+
+test('statements: items add up to totals, and results follow from them, line by line and column by column',()=>{
+  const ok=statementTies(doc('pl25','pl',quickbooks()));
+  assert.ok(ok.length>=9,ok.map(t=>t.what).join('\n'));
+  assert.deepEqual(ok.filter(t=>!t.ok).map(t=>t.detail),[]);
+  assert.ok(ok.every(t=>t.year===2025));
+  assert.match(ok.find(t=>/Net Income”$/.test(t.what)).detail,/“Net Ordinary Income” plus “Net Other Income” is \$212,000/);
+  // One expense misread: Total Expense no longer adds up, and only that total and what follows from it fail.
+  const bad=statementTies(doc('pl25','pl',quickbooks('83,000')));
+  assert.deepEqual(bad.filter(t=>!t.ok).map(t=>t.what),['pl25.pdf, page 1: “Total Expense”']);
+  assert.match(bad.find(t=>!t.ok).detail,/The 7 lines above add up to \$818,000, but “Total Expense” shows \$773,000\./);
+  const wrongNet=statementTies(doc('pl25','pl',quickbooks('38,000','221,000')));
+  assert.deepEqual(wrongNet.filter(t=>!t.ok).map(t=>t.what),['pl25.pdf, page 1: “Net Income”']);
+  // Two years side by side, with a percent column, a dash-free header row and a note in brackets.
+  const two=['Profit and loss 2024 2025','Income','Service 900,000 1,000,000 50.0%','Install 600,000 700,000 41.2%','Total income 1,500,000 1,700,000','Cost of goods sold 700,000 800,000','Gross profit 800,000 900,000','Expenses','Payroll 500,000 520,000','Legal 30,000 70,000 (40,000 one-time settlement)','Total expenses 530,000 590,000','Net income 270,000 310,000'].join('\n');
+  const t2=statementTies(doc('two','pl',two));
+  assert.ok(t2.length>=4);assert.ok(t2.every(t=>t.ok),t2.map(t=>t.detail).join('\n'));
+  assert.equal(t2[0].year,0,'two years on the page: no single year');
+  assert.deepEqual(statementRows(doc('two','pl',two))[0].amounts,[],'a heading of years is not a row of amounts');
+});
+
+test('statements without totals: net income is gross profit less the lines between (the sample P&L layout)',()=>{
+  const t=['FICTIONAL SAMPLE, NOT REAL FINANCIAL DATA','Fictional Heating LLC, Profit and loss, January to December 2025','Revenue, service and installation   2,600,000','Cost of goods sold (equipment and parts)   1,300,000','Gross profit   1,300,000','Operating expenses','Payroll   700,000','Legal and professional fees   46,000 (40,000 one-time settlement)','Other operating expenses   251,000','Depreciation   46,000','Interest expense   14,000','Net income before tax   243,000'].join('\n');
+  const ties=statementTies(doc('pl','pl',t));
+  assert.deepEqual(ties.map(x=>x.ok),[true,true]);
+  assert.match(ties[1].detail,/“Gross profit” less the 5 lines between is \$243,000/);
+  assert.deepEqual(statementTies(doc('pl','pl',t.replace('243,000','283,000'))).map(x=>x.ok),[true,false]);
+});
+
+test('balance sheets balance; Schedule L too; a statement that does not balance is flagged',()=>{
+  const bs=(eq)=>['Fictional Air LLC Balance Sheet','As of December 31, 2025','ASSETS','Current Assets','Checking 150,000','Accounts receivable 250,000','Total Current Assets 400,000','Fixed Assets','Vehicles 300,000','Accumulated depreciation (120,000)','Total Fixed Assets 180,000','TOTAL ASSETS 580,000',
+    'LIABILITIES & EQUITY','Liabilities','Accounts payable 90,000','Line of credit 110,000','Total Liabilities 200,000','Equity','Retained earnings 300,000','Owner contributions '+eq,'Total Equity '+(eq==='80,000'?'380,000':'390,000'),'TOTAL LIABILITIES & EQUITY '+(eq==='80,000'?'580,000':'590,000')].join('\n');
+  const good=[...statementTies(doc('bs','balance',bs('80,000'))),...balanceTies(doc('bs','balance',bs('80,000')))];
+  assert.ok(good.length>=6);assert.ok(good.every(t=>t.ok),good.filter(t=>!t.ok).map(t=>t.detail).join('\n'));
+  const bal=balanceTies(doc('bs','balance',bs('90,000')));
+  assert.deepEqual(bal.map(t=>t.ok),[false]);
+  assert.match(bal[0].detail,/“TOTAL ASSETS” is \$580,000, but “TOTAL LIABILITIES & EQUITY” is \$590,000\. The balance sheet does not balance\./);
+  const schedL=['Form 1120-S (2025) Page 4','Schedule L Balance Sheets per Books','15 Total assets 410,000 450,000','21 Mortgages, notes, bonds payable 100,000 90,000','27 Total liabilities and shareholders\' equity 410,000 450,000'].join('\n');
+  assert.deepEqual(balanceTies(doc('ret','tax',schedL)).map(t=>[t.ok,t.year]),[[true,2025]]);
+});
+
+test('figures the model proposed: the amount must be on the line it claims to be',()=>{
+  const d=doc('pl25','pl',quickbooks());
+  const ties=figureTies([line('pl25',2025,'revenue',2000000),line('pl25',2025,'netIncome',227000),line('pl25',2025,'cogs',1000000)],[d]);
+  assert.deepEqual(ties.map(t=>[t.what,t.ok]),[['Revenue for 2025, pl25.pdf page 1',true],['Net income for 2025, pl25.pdf page 1',false],['Cost of goods sold for 2025, pl25.pdf page 1',true]]);
+  assert.match(ties[1].detail,/The model proposed \$227,000, but the statement’s “Net Income” line shows \$212,000\./);
+  assert.deepEqual(ties[1].fields,[{year:2025,field:'netIncome'}]);
+  // A single revenue line, when that is all there is, is the revenue; one of several is not.
+  assert.equal(figureTies([line('pl25',2025,'revenue',1200000)],[d])[0].ok,false,'a line above the total is not the total');
+});
+
+test('the return against the books: within 2%, or explained by depreciation or Schedule M-1; otherwise to a person',()=>{
+  const docs=[doc('pl','pl','x'),doc('tax','tax','Form 1120-S (2024) Page 5\nSchedule M-1 Reconciliation of Income (Loss) per Books With Income (Loss) per Return\n1 Net income (loss) per books 1 300,000')];
+  const L=(...xs)=>xs.map(([f,y,field,a])=>line(f,y,field,a));
+  const within=bookTies(L(['pl',2025,'netIncome',243000],['tax',2025,'taxIncome',239000]),docs);
+  assert.deepEqual(within.map(t=>[t.what,t.ok]),[['Net income against ordinary business income',true]]);
+  const dep=bookTies(L(['pl',2025,'netIncome',200000],['pl',2025,'depreciation',40000],['tax',2025,'taxIncome',180000],['tax',2025,'depreciation',60000]),docs);
+  assert.equal(dep[0].ok,true);assert.match(dep[0].detail,/Depreciation explains it: \$40,000 in the books and \$60,000 on the return/);
+  const m1=bookTies(L(['pl',2024,'netIncome',300000],['tax',2024,'taxIncome',250000]),docs);
+  assert.equal(m1[0].ok,true);assert.match(m1[0].detail,/Schedule M-1\) starts from the same \$300,000 net income per books \(tax\.pdf, page 1\)/);
+  const no=bookTies(L(['pl',2023,'netIncome',300000],['tax',2023,'taxIncome',250000],['pl',2023,'revenue',2000000],['tax',2023,'revenue',2300000],['pl',2023,'ownerSalary',150000],['tax',2023,'taxOfficerComp',150000]),docs);
+  assert.deepEqual(no.map(t=>[t.what,t.ok]),[['Revenue against gross receipts on the return',false],['Net income against ordinary business income',false],['Owner salary against officer compensation',true]]);
+  assert.match(no[1].detail,/^The two differ by 16\.7% \(\$300,000 against \$250,000\), and no known difference explains it\.$/);
+});
+
+const stmt=(m,amount,acct='4321')=>`FICTIONAL BANK, NOT A REAL ACCOUNT\nAccount number XXXX${acct}\nStatement period ${m}/01/2025 - ${m}/28/2025\nBeginning balance 40,000.00\nDeposits and other credits 18 $${amount}\nWithdrawals and other debits 22 $150,000.00\nEnding balance 45,000.00`;
+test('bank deposits: twelve months against revenue, within 90% to 130%; fewer months is a note, not a failure',()=>{
+  const months=Array.from({length:12},(_,i)=>stmt(i+1,'175,000.00'));
+  const b=doc('bank','bank',...months);
+  const deps=bankDeposits(b);assert.equal(deps.length,12);assert.deepEqual([deps[0].year,deps[0].month,deps[0].account,deps[0].amount],[2025,1,'4321',175000]);
+  const rev=[line('pl',2025,'revenue',2000000)],docs=[doc('pl','pl','x'),b];
+  const ok=bankTies(rev,docs);assert.deepEqual(ok.map(t=>t.ok),[true]);assert.match(ok[0].detail,/Deposits across 12 statements total \$2,100,000, 105% of revenue \(\$2,000,000\)\./);
+  const low=bankTies([line('pl',2025,'revenue',2600000)],docs);assert.equal(low[0].ok,false);assert.match(low[0].detail,/81% of revenue.*less than the 90% expected/);
+  assert.deepEqual(low[0].fields,[{year:2025,field:'revenue'}]);
+  const high=bankTies([line('pl',2025,'revenue',1500000)],docs);assert.match(high[0].detail,/140% of revenue.*more than the 130% expected/);
+  const part=bankTies(rev,[doc('pl','pl','x'),doc('bank','bank',...months.slice(0,7))]);
+  assert.deepEqual([part[0].ok,part[0].detail],[null,'Bank statements cover 7 of 12 months. Add the rest to check deposits against revenue.']);
+  // The same month twice (a statement uploaded twice) counts once; a second account counts on its own.
+  assert.equal(bankDeposits(doc('b2','bank',stmt(1,'10.00'),stmt(1,'10.00'),stmt(1,'5.00','9999'))).length,2);
+  assert.ok(TIE_RULES.label.includes('90% to 130%'));
+});
+
+test('what does not tie goes to a person: the proposals it touches are marked, and documents are classified for the checks',()=>{
+  assert.equal(classifyDoc('Fictional bank statement March 2025.pdf'),'bank');
+  assert.equal(classifyDoc('Balance sheet 2025.pdf'),'balance');
+  assert.equal(classifyDoc('Profit and loss and balance sheet 2025.pdf'),'pl');
+  const d=doc('pl25','pl',quickbooks('83,000'));
+  const lines=[line('pl25',2025,'revenue',2000000),line('pl25',2025,'netIncome',212000),line('tax',2025,'taxIncome',211000)];
+  const ties=accountingTies(lines,[d,doc('tax','tax','x')],[2025]);
+  const props=proposals(lines,[d]);
+  const flagged=props.filter(p=>untied(p,ties).length).map(p=>p.field);
+  assert.deepEqual(flagged,['revenue','netIncome'],'both figures come from a page whose expenses do not add up');
+  const clean=accountingTies(lines,[doc('pl25','pl',quickbooks()),doc('tax','tax','x')],[2025]);
+  assert.deepEqual(proposals(lines,[d]).filter(p=>untied(p,clean).length),[]);
+  assert.ok(clean.every(t=>t.ok!==false));
+  assert.deepEqual(accountingTies(lines,[doc('pl25','pl',quickbooks())],[2024]).filter(t=>t.year===2025),[],'other years are left out');
+});
