@@ -160,3 +160,10 @@ test('fifth review of #109: typographic apostrophes match, and the evidence keep
   assert.equal(sortReply('Please don\u02BCt write to me after tomorrow','2026-12-16').kind,'Remove me');
   assert.equal(sortReply('Don\u2019t write until after the holidays','2026-12-16').kind,'Not now');
 });
+
+test('sixth review of #109: "until further notice" is a stop with no follow-up date',()=>{
+  for(const t of ["Please don't email me until further notice",'Please stop writing until I let you know.','No more letters until you hear from us.','Please don’t contact us indefinitely.']){
+    const s=sortReply(t,'2026-12-16');assert.equal(s.kind,'Remove me',t);assert.equal(s.followUpOn,undefined,t);
+  }
+  assert.equal(sortReply("Don't write until June",'2026-12-16').kind,'Not now');
+});

@@ -177,3 +177,9 @@ test('fifth review of #111: an apostrophe or plus in the mailbox is part of the 
   assert.deepEqual(emailsIn("Please stop emailing o'connor@example.com. Thanks."),["o'connor@example.com"]);
   assert.deepEqual(emailsIn("Write to 'office@example.com' or +sales@example.com instead"),['office@example.com','+sales@example.com']);
 });
+
+test('sixth review of #111: addresses are read by the recipient rule, accents included',()=>{
+  assert.deepEqual(emailsIn('Please stop emailing joséowner@example.com.'),['joséowner@example.com']);
+  assert.deepEqual(emailsIn("(o'connor@example.com) and 'office@example.com', mailto:+sales@example.com!"),["o'connor@example.com",'office@example.com','+sales@example.com']);
+  assert.deepEqual(emailsIn('Email me at owner at example dot com'),[]);
+});
