@@ -37,8 +37,9 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
   useEffect(()=>{let live=true;if(!store.clearance){setDbClearance('missing');return;}
     void store.clearance().then(c=>{if(live)setDbClearance(c);}).catch(()=>{if(live)setDbClearance(null);});return ()=>{live=false;};},[store]);
   /** Why approving or sending is held. Hosted: the database's clearance for every record; local: only real lists. */
-  const held=(ch:'Letter'|'Email'='Letter')=>dbClearance==='loading'?'Checking whether outreach is cleared…'
-    :hosted&&dbClearance!=='missing'?outreachBlock('hosted',ch,dbClearance):outreachBlock(origin,ch);
+  const heldBy=(c:typeof dbClearance,ch:'Letter'|'Email')=>c==='loading'?'Checking whether outreach is cleared…'
+    :hosted&&c!=='missing'?outreachBlock('hosted',ch,c):outreachBlock(origin,ch);
+  const held=(ch:'Letter'|'Email'='Letter')=>heldBy(dbClearance,ch);
   const {prospects:ranked,hiddenBySize}=useMemo(()=>rankWithSignals(s,today,{region,size}),[s,today,region,size]),sum=sourcingSummary(s,ranked);
   const due=ranked.filter(p=>followUpDue(p.decision,today)?.due).length;
 
@@ -195,7 +196,13 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
   /** The approved letter or email as it stands now: refreshed from the firm's decisions first, and refused if this owner
    *  moved on or anyone at the address has since asked not to be contacted (fourth review of #111). */
   async function releasable(p:RichProspect){
-    return releasableLetter(hosted?await refreshDecisions():s,p.record.licenseNo);
+    const d=releasableLetter(hosted?await refreshDecisions():s,p.record.licenseNo);
+    // The clearance in force now, read again: a letter approved under wider clearance is not handed off after it
+    // narrows (fourth review of #112).
+    let c=dbClearance;
+    if(hosted&&store.clearance){c=await store.clearance().catch(()=>null);setDbClearance(c);}
+    const hold=heldBy(c,d.channel==='Email'?'Email':'Letter');if(hold)throw Error(hold);
+    return d;
   }
   async function copy(p:RichProspect){
     setBusy(true);setErr('');setMsg('');
@@ -254,10 +261,10 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
             {(!d||d.status==='New'||d.status==='Letter drafted')&&<Button tone="primary" disabled={busy} onClick={()=>void startLetter(p)}>{d?.letter?'Edit letter':'Draft letter'}</Button>}
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&d.channel==='Email'&&optedOutEmail(s,d.emailTo,no)&&<p className="error-banner src-email-to" role="alert">Someone at {d.emailTo} asked not to be contacted since this email was approved. Do not send it: mark this owner do not contact, or record a reply.</p>}
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&!(d.channel==='Email'&&optedOutEmail(s,d.emailTo,no))&&(d.channel==='Email'&&d.emailTo&&d.letter?<>
-              <Button disabled={busy} onClick={()=>void openEmail(p)}>Open in email app</Button>
-              <Button disabled={busy} onClick={()=>void copy(p)}>Copy email</Button>
+              <Button disabled={busy||!!held('Email')} onClick={()=>void openEmail(p)}>Open in email app</Button>
+              <Button disabled={busy||!!held('Email')} onClick={()=>void copy(p)}>Copy email</Button>
               {canApprove&&<Button tone="primary" disabled={busy||!!held('Email')} onClick={()=>void decide(p,'Mailed')}>Mark sent</Button>}</>
-              :<><Button disabled={busy} onClick={()=>void copy(p)}>Copy letter</Button>{canApprove&&<Button tone="primary" disabled={busy||!!held('Letter')} onClick={()=>void decide(p,'Mailed')}>Mark mailed</Button>}</>)}
+              :<><Button disabled={busy||!!held('Letter')} onClick={()=>void copy(p)}>Copy letter</Button>{canApprove&&<Button tone="primary" disabled={busy||!!held('Letter')} onClick={()=>void decide(p,'Mailed')}>Mark mailed</Button>}</>)}
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&d.channel==='Email'&&d.emailTo&&<p className="adv-muted src-email-to">To {d.emailTo}. Kalling never sends it: you send it from your own email, as approved.</p>}
             {d&&['Mailed','Follow up later','Follow-up drafted','Follow-up approved'].includes(d.status)&&<Button tone={followUpDue(d,today)?.due||d.status.startsWith('Follow-up')?'plain':'primary'} disabled={busy} onClick={()=>{setReplying(no);setOpen('');}}>Record a reply</Button>}
             {(()=>{const k=followUpKind(d),f=followUpDue(d,today);const ready=d?.status==='Follow-up drafted'||(k&&(d?.status==='Replied'||f?.due));
