@@ -154,6 +154,14 @@ const YEAR=String.raw`((?:19|20)\d\d)\b`;
 /** The year a sentence says the business started, or ''. Only wording about the business itself counts: founded,
  *  established, in business, serving, family owned, "the neighborhood heating company since". A year that dates
  *  something else ("payment plans since 2020", "certified since 2015") is never a start date. */
+/** "We", "our company" or "the company" as the subject, followed only by words like "was", "proudly" or "first": never
+ *  "the company's installation division" or "its installation division" (sixth review of #108). */
+const SELF_HEAD=/\b(we|we've|we're|our (?:company|business|family business|shop|firm|team|family)|the (?:company|business|shop|firm)|it|it's)(?![’'\w])([^.]{0,30})$/i;
+const SELF_TAIL=/^(was|were|is|are|has|have|had|been|being|proudly|first|originally|officially|lovingly|initially|also|then|and|so|,)$/i;
+function selfSubject(before:string){
+  const m=before.match(SELF_HEAD);if(!m)return false;
+  return m[2].trim().split(/\s+/).filter(Boolean).every(w=>SELF_TAIL.test(w.replace(/,$/,''))||w===',');
+}
 export function founding(s:string,business=''){
   const start=[
     String.raw`\b(?:established|founded|est\.?|opened\s+(?:our|its|their)\s+doors|started\s+(?:the\s+business|out|our\s+business))(?:\s+in)?\s+`+YEAR,
@@ -167,7 +175,7 @@ export function founding(s:string,business=''){
     const m=s.match(new RegExp(re,'i'));if(!m)continue;
     const before=s.slice(0,m.index).trim();
     if(OTHER_PARTY.test(before))continue;
-    if(!before||/^(proudly|lovingly|family|locally|independently|and)\b/i.test(before)||/\b(we|we've|we're|we are|we were|we have|our (company|business|family business|shop|firm|team|family)|the (company|business|shop|firm)|it|it's|its)\b[^.]{0,30}$/i.test(before)
+    if(!before||/^(proudly|lovingly|family|locally|independently|and)\b/i.test(before)||selfSubject(before)
       ||(business&&nameKey(before).includes(nameKey(business)))||ownSubject(before,business)||/\b(company|business|contractor|shop|firm)\b/i.test(m[0]))return m[1];
   }
   return '';
@@ -229,7 +237,18 @@ function ownsThis(f:string,person:string[],siteName:string){
     if(!hasRun(words(c),person)||MERE_MENTION.test(c))return false;
     const v=c.match(ROLE_VERB);
     // The object of owning, founding or running must name this business: the site's name, or the company as a whole.
-    const names=(obj:string)=>OWN_REF.test(obj)||(!!siteName&&nameKey(obj).startsWith(nameKey(siteName)));
+    // The whole object, not just its first words: "the company's building" names a building (sixth review of #108).
+    const names=(obj:string)=>{
+      const toks=obj.trim().split(/\s+/);
+      for(let k=1;k<=Math.min(8,toks.length);k++){
+        const head=toks.slice(0,k).join(' '),last=toks[k-1];
+        if(/['’]s$/i.test(last.replace(/[.,;:!]+$/,'')))return false;
+        if(!(new RegExp(`^${WHOLE}[.,;:!]?$`,'i').test(head)||(!!siteName&&nameKey(head.replace(/[.,;:!]+$/,''))===nameKey(siteName))))continue;
+        const rest=/[.,;:!]$/.test(last)?'':toks.slice(k).join(' ');
+        if(!rest||/^(in|since|with|for|back|alongside|together|from|over|almost|nearly|more|about|after|when|and|,)\b/i.test(rest))return true;
+      }
+      return false;
+    };
     if(v)return names(v[2].trim());
     if(!ROLE_NOUN.test(c))return false;
     const of=c.match(/\b(owner|founder|co-founder|president|proprietor|principal|ceo)\s+(of|at)\s+(.{0,60})/i);
