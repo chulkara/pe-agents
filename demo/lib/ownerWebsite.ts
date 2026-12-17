@@ -43,7 +43,9 @@ export async function readOwnerWebsite(site:string,{businessName,licenseNo,by,si
   return {snapshot:{site:new URL(home).hostname.replace(/^www\./,''),businessName:name,pages,chosenFor:licenseNo,chosenBy:by},failed};
 }
 /** Plain text, one paragraph a line, without menus made only of links. */
-const EMAIL=/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+// A whole address: a leading plus and an inner apostrophe (+office@, o'connor@) belong to it (fifth review of #113).
+const LOCAL=String.raw`[A-Za-z0-9._%+-](?:[A-Za-z0-9._%+'-]*[A-Za-z0-9._%+-])?`;
+const EMAIL=new RegExp(String.raw`(?<![A-Za-z0-9._%+'-])${LOCAL}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`,'g');
 function toPage(p:{url:string;title:string;markdown:string}):WebsitePage{
   // Email addresses are set aside before the markdown is cleaned, so "service_team@" keeps its underscore.
   // Markdown emphasis around an address (_name@site.com_ or *name@site.com*) is not part of it (third review of #113).
@@ -56,7 +58,7 @@ function toPage(p:{url:string;title:string;markdown:string}):WebsitePage{
   // yields the address, with this page as its source (fourth review of #113).
   const md=p.markdown.replace(/\[([^\]]*)\]\(\s*<?mailto:([^)>?\s]+)[^)]*\)|<mailto:([^>?\s]+)[^>]*>/gi,(_,label:string|undefined,a1:string|undefined,a2:string|undefined)=>{
     let addr=a1||a2||'';try{addr=decodeURIComponent(addr);}catch{/* Kept as written. */}
-    if(!new RegExp(`^${EMAIL.source}$`).test(addr))return label??'';
+    if(!new RegExp(String.raw`^${LOCAL}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$`).test(addr))return label??'';
     return label&&label.toLowerCase().includes(addr.toLowerCase())?label:`${label?label+' ':''}(${addr})`;
   });
   const text=md.split(/\n\s*\n/).filter(x=>!/^\s*(\[[^\]]*\]\([^)]*\)[\s|·•-]*)+$/.test(x)).map(x=>back(cleanWebText(hold(x)))).filter(Boolean).join('\n').slice(0,60000);
@@ -66,7 +68,7 @@ function toPage(p:{url:string;title:string;markdown:string}):WebsitePage{
 /** Email addresses the business published on its own pages, with the page each came from. */
 export function publishedEmails(w:WebsiteSnapshot){
   const out:{email:string;url:string}[]=[];
-  for(const p of w.pages)for(const m of p.text.matchAll(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g)){
+  for(const p of w.pages)for(const m of p.text.matchAll(EMAIL)){
     const email=m[0].toLowerCase().replace(/\.$/,'');
     if(/\.(png|jpe?g|gif|svg|webp)$/.test(email)||/(sentry|wixpress|example)\./.test(email))continue;
     if(!out.some(x=>x.email===email))out.push({email,url:p.url});
