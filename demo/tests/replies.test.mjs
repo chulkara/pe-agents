@@ -143,3 +143,13 @@ test('third review of #109: "after today" starts a permanent stop; an end date b
   assert.equal(sortReply("Don't write to me again.",on).kind,'Remove me');
   const c=sortReply('Please do not ever unsubscribe me. I would like to talk.',on);assert.notEqual(c.kind,'Remove me');assert.ok(!c.also.includes('Remove me'));
 });
+
+test('fourth review of #109: email opt-outs stop, and "after" a time starts a stop rather than delaying it',()=>{
+  for(const t of ["Please don't email me again. I'd like to talk on the phone",'Please stop emailing me','No more emails please.',"Don't e-mail me after this one.","Please don't write to me after tomorrow","Please don't send anything after the summer"]){
+    const s=sortReply(t,'2026-12-16');assert.equal(s.kind,'Remove me',t);assert.equal(s.followUpOn,undefined,t);
+  }
+  for(const t of ["Don't write until after the holidays","Please don't send anything until January"]){
+    const s=sortReply(t,'2026-12-16');assert.equal(s.kind,'Not now',t);assert.ok(s.also.includes('Remove me'),t);
+  }
+  assert.equal(sortReply('Not now, maybe after the summer.','2026-12-16').kind,'Not now');
+});

@@ -8,7 +8,7 @@ export const replyChannels:ReplyChannel[]=['Letter','Email','Phone call','Voicem
 export type Sorted={kind:ReplyClass;evidence:string;also:ReplyClass[];followUpOn?:string;timing?:string;by:'rules'};
 
 // A request to stop, in any of the usual words. "Please stop." on its own counts; so does "never contact me again".
-const stop=/(^|[.!?]\s*)(please\s+)?stop(\s+(it|this|now|please))?\s*[.!]*\s*($|[.!?])|\b(remove (me|us|my name|our name|our address|my address)|take (me|us|my name|our name|our address) off|unsubscribe|leave (me|us) alone|cease and desist|stop (writing|sending|contacting|mailing|calling|the letters)|never (contact|write|mail|send|call)|(do not|don'?t) (ever )?(contact|write|mail|send|call)( (to )?(me|us|anything|any more|anymore|again))*|no more (letters|mail|calls|contact)|(do not|don'?t) want (any more|anymore|more) (letters|mail|calls))\b/i;
+const stop=/(^|[.!?]\s*)(please\s+)?stop(\s+(it|this|now|please))?\s*[.!]*\s*($|[.!?])|\b(remove (me|us|my name|our name|our address|my address)|take (me|us|my name|our name|our address) off|unsubscribe|leave (me|us) alone|cease and desist|stop (writing|sending|contacting|mailing|calling|e-?mailing|the letters|the e-?mails)|never (contact|write|mail|e-?mail|send|call)|(do not|don'?t) (ever )?(contact|write|mail|e-?mail|send|call)( (to )?(me|us|anything|any more|anymore|again))*|no more (letters|mail|e-?mails|calls|contact)|(do not|don'?t) want (any more|anymore|more) (letters|mail|e-?mails|calls))\b/i;
 // Words that make a stop a delay: "don't send anything until January" asks for a later letter, not for none.
 const delay=/\b(until|till|'til|before|for now|for the time being|for a (while|bit|few months)|for (the next|another) \w+|this (year|month|season|summer|winter)|right now|at the moment|after (the )?\w+)\b/i;
 // Words that make a stop permanent whatever else the sentence says: "never write to me again, even after the holidays".
@@ -17,6 +17,8 @@ const forever=/\b(never|ever|remove|unsubscribe|off (your|the|this) (list|mailin
 // "Again" and "any more" are permanent too, unless the same clause gives an end date: "no more letters until January".
 const weakForever=/\b(again|any ?more)\b/i;
 const untilDate=/\b(until|till|'til|before)\b/i;
+// "After" a time, said of a stop, is when the stop starts.
+const startAfter=/\bafter\s+(the\s+)?[\w']+(\s+(day|week|month|year|season|holidays?))?/;
 // "Please do not unsubscribe me" asks to stay on the list.
 const negated=/\b(do not|don'?t|not|never|no need to)\s+(please\s+)?(ever\s+)?$/i;
 const stopAll=new RegExp(stop.source,'gi');
@@ -31,7 +33,9 @@ function stops(flat:string){
     const from=Math.max(...[...before.matchAll(/[.!?;,]|\b(and|but)\b/gi)].map(x=>x.index!+x[0].length),0);
     const stopAt=after.search(/[.!?;,]|\b(and|but)\b/i),clause=flat.slice(from,at+len+(stopAt<0?after.length:stopAt));
     // A start that never ends is not a delay: "after today" opens a permanent stop.
-    const timed=delay.test(clause.replace(new RegExp(forever.source,'gi'),' '));
+    // "Don't write to me after tomorrow" starts a stop that never ends; only "until after…" is a delay.
+    const starts=new RegExp(`(?<!\\b(until|till|'til|wait)\\s+)${startAfter.source}`,'gi');
+    const timed=delay.test(clause.replace(new RegExp(forever.source,'gi'),' ').replace(starts,' '));
     out.push({at,len,delayed:timed&&!forever.test(clause)&&(!weakForever.test(clause)||untilDate.test(clause))});
   }
   return out;
