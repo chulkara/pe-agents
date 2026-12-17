@@ -23,7 +23,11 @@ language sql stable set search_path='' as $$
   and d.license_no<>p_license and (lower(p_email) in (lower(d.email_to),lower(d.last_email_to))
    or lower(p_email)=any(select lower(x) from unnest(d.emailed_to) x)
    -- Whole addresses written in the reply: "backoffice@example.com" never stands for "office@example.com".
-   or lower(p_email) in (select lower(ltrim(m[1],'''`')) from regexp_matches(coalesce(d.reply_text,''),'([A-Za-z0-9._%+''!#$&*/=?^`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})','g') m)));
+   -- Each word of the reply, brackets, quotes and end punctuation set aside, that the recipient rule accepts: whole
+   -- addresses only, so joséowner@ and o'connor@ stay whole and never stand for owner@ or connor@.
+   or lower(p_email) in (select lower(w) from (select regexp_replace(regexp_replace(tok,'^(mailto:)?[(\[{''"`‘“]*','','i'),'[)\]}''"`’”.,;:!?]+$','') w
+     from regexp_split_to_table(coalesce(d.reply_text,''),'[[:space:],;<>"]+') tok) x
+     where w ~ '^[^[:space:]@,;<>"]+@[^[:space:]@,;<>"]+\.[A-Za-z]{2,}$')));
 $$;
 
 -- How the next letter goes, and to whom. Only while nothing is approved: an approved letter or email goes out as

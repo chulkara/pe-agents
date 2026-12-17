@@ -103,3 +103,21 @@ test('fifth review of #115: table cells keep their places; a small amount is an 
   assert.equal(pages[0].figures.find(f=>f.key==='returns')?.amount,50);
   assert.equal(taxRecastLines(pages).find(l=>l.field==='revenue'),undefined,'$50 returned and no balance: revenue waits for a person');
 });
+
+test('sixth review of #115: a small amount in plain text, an unreadable returns line, and the printed line kept from a table',()=>{
+  const f1065=(ret)=>['Form 1065 U.S. Return of Partnership Income','For calendar year 2025, or tax year beginning , 2025, ending , 20 .',
+    '1a Gross receipts or sales 1a 900,000',`1b Returns and allowances ${ret}`,'c Balance. Subtract line 1b from line 1a 1c'].join('\n');
+  const p=readTaxPages(doc(f1065('50')));
+  assert.equal(p[0].figures.find(f=>f.key==='returns')?.amount,50);
+  assert.equal(taxRecastLines(p).find(l=>l.field==='revenue'),undefined,'$50 returned, no balance: revenue waits');
+  const smudged=readTaxPages(doc(f1065('(illegible)')));
+  assert.deepEqual(smudged[0].unread,['returns']);
+  assert.equal(readTaxPages(doc(f1065('1b')))[0].unread,undefined,'a blank line is not unread');
+  assert.equal(taxRecastLines(smudged).find(l=>l.field==='revenue'),undefined,'an unreadable returns line is never taken as zero');
+  const clean=readTaxPages(doc(f1065('1b')));
+  assert.equal(taxRecastLines(clean).find(l=>l.field==='revenue')?.amount,900000,'a blank returns line (only its number) is zero');
+  assert.equal(readTaxPages(doc(['Form 1120-S U.S. Income Tax Return for an S Corporation','For calendar year 2025','21 Ordinary business income (loss). Subtract line 20 from line 6 21'].join('\n')))[0].figures.length,0,'the line number is never an amount');
+  const table=readTaxPages(doc(['| Form 1065 U.S. Return of Partnership Income |','| For calendar year 2025 |','| 2a | Gross receipts or sales | 2a | 900,000 |','| c | Balance. Subtract line 2b from line 2a | 2c | 850,000 |'].join('\n')));
+  const bal=taxRecastLines(table).find(l=>l.field==='revenue');
+  assert.equal(bal.amount,850000);assert.match(bal.label,/line 2c/);
+});

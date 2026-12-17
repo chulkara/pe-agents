@@ -2,7 +2,7 @@
 // computer. The file is written to a private working folder for the read and deleted as soon as the read ends, whether
 // it worked or not. Nothing is sent anywhere.
 import {spawn} from 'node:child_process';
-import {mkdir,writeFile,rm,readFile,link,rename} from 'node:fs/promises';
+import {mkdir,writeFile,rm,readFile,link,rename,stat} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {randomUUID,randomBytes,timingSafeEqual,createHash} from 'node:crypto';
@@ -66,8 +66,23 @@ export function createDocumentReader({stateDir,command,env=process.env,timeoutMs
           await writeFile(tmp,randomBytes(32).toString('hex')+'\n',{mode:0o600,flag:'wx'});
           try{await link(tmp,file);}catch(e){if(e.code!=='EEXIST')throw e;}
           let k=await onDisk();
-          // A damaged key file (not 64 hex characters) is replaced whole, and the key on disk is the one used.
-          if(!k){await rename(tmp,file);k=await onDisk();}
+          if(k)return k;
+          // A damaged key file (not 64 hex characters) is repaired by one process at a time, holding a lock file that
+          // is made exclusively: the others wait, then use the repaired key (sixth review of #115). A lock older than
+          // 10 seconds was left by a process that stopped mid-repair and is cleared.
+          const lock=file+'.lock';
+          for(let i=0;;i++){
+            try{await writeFile(lock,String(process.pid),{mode:0o600,flag:'wx'});break;}
+            catch(e){
+              if(e.code!=='EEXIST')throw e;
+              k=await onDisk();if(k)return k;
+              const age=await stat(lock).then(x=>Date.now()-x.mtimeMs,()=>0);if(age>10000)await rm(lock,{force:true});
+              if(i>400)throw Error('The reader key is being repaired by another process. Try again.');
+              await new Promise(r=>setTimeout(r,25));
+            }
+          }
+          try{k=await onDisk();if(!k){await rename(tmp,file);k=await onDisk();}}
+          finally{await rm(lock,{force:true});}
           if(!k)throw Error('The reader key could not be saved.');
           return k;
         }finally{await rm(tmp,{force:true});}

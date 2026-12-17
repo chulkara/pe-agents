@@ -161,3 +161,19 @@ test('fifth review of #115: separate processes agree on one key, even racing; a 
     assert.equal((await check(s.key,'https://evil.example')).status,403);
   }finally{await s.api.close();await s.w.stop();}
 });
+
+test('sixth review of #115: a damaged key repaired by many processes at once ends with one key for all',async()=>{
+  for(let round=0;round<3;round++){
+    const dir=await tmp();await writeFile(join(dir,'reader-key'),'not-a-key\n');
+    const keys=await Promise.all(Array.from({length:12},()=>createDocumentReader({stateDir:dir,command:['x']}).key()));
+    const disk=(await readFile(join(dir,'reader-key'),'utf8')).trim();
+    assert.match(disk,/^[0-9a-f]{64}$/);assert.deepEqual([...new Set(keys)],[disk]);
+    assert.deepEqual((await readdir(dir)).filter(f=>f!=='reader-key'),[],'no lock or temporary files left');
+  }
+  // Separate node processes repairing the same damaged key agree as well.
+  const dir=await tmp();await writeFile(join(dir,'reader-key'),'damaged\n');
+  const {execFile}=await import('node:child_process'),{promisify}=await import('node:util');
+  const src=`import {createDocumentReader} from ${JSON.stringify(new URL('../scripts/document-reader.mjs',import.meta.url).href)};console.log(await createDocumentReader({stateDir:${JSON.stringify(dir)},command:['x']}).key());`;
+  const outs=await Promise.all(Array.from({length:6},()=>promisify(execFile)(process.execPath,['--input-type=module','-e',src]).then(r=>r.stdout.trim())));
+  assert.deepEqual([...new Set(outs)],[(await readFile(join(dir,'reader-key'),'utf8')).trim()]);
+});
