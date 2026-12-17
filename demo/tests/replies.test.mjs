@@ -153,3 +153,10 @@ test('fourth review of #109: email opt-outs stop, and "after" a time starts a st
   }
   assert.equal(sortReply('Not now, maybe after the summer.','2026-12-16').kind,'Not now');
 });
+
+test('fifth review of #109: typographic apostrophes match, and the evidence keeps them',()=>{
+  const s=sortReply('Please don\u2019t email me again. I\u2019d like to talk on the phone','2026-12-16');
+  assert.equal(s.kind,'Remove me');assert.match(s.evidence,/don\u2019t email me again/);
+  assert.equal(sortReply('Please don\u02BCt write to me after tomorrow','2026-12-16').kind,'Remove me');
+  assert.equal(sortReply('Don\u2019t write until after the holidays','2026-12-16').kind,'Not now');
+});
