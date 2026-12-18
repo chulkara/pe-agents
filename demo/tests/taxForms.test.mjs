@@ -167,7 +167,7 @@ test('Codex review (round 2) of #115: a loss in brackets with spaces keeps its s
 });
 test('Codex review (round 3) of #115: a signed or bracketed amount grouped with spaces is unread, never its last group',()=>{
   const t=n=>['Form 1120-S U.S. Income Tax Return for an S Corporation','For calendar year 2025',`21 Ordinary business income (loss) 21 ${n}`].join('\n');
-  for(const n of ['(12 500.00)','-12 500.00','$12 500','( 12 500 )','| (12 500.00) |']){
+  for(const n of ['(12 500.00)','-12 500.00','$12 500','( 12 500 )','| (12 500.00) |','(21 500.00)','-21 500.00','21 500.00','$21 500']){
     const p=readTaxPages(doc(t(n)))[0];
     assert.equal(p.figures.find(f=>f.key==='income'),undefined,n);assert.deepEqual(p.unread,['income'],n);
   }
