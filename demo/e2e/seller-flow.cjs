@@ -25,7 +25,7 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   const link=await H.prepareLetter(adv,n=>shot(adv,n+'-1440'));step(3,'letter blocked with empty fees, then ready');
   const owner=await ctx.newPage();watch(owner,'owner');await H.ownerSigns(owner,link);await shot(owner,'letter-owner-1440');step(4,'owner saw only the letter and signed');
   await H.countersign(adv);await shot(adv,'signed-advisor-1440');
-  await owner.reload();await owner.waitForSelector('.portal-request');const titles=await owner.locator('.portal-request-title strong').allInnerTexts();
+  await owner.reload();await H.ownerAt(owner,'portal-requests');await owner.waitForSelector('.portal-request');const titles=await owner.locator('.portal-request-title strong').allInnerTexts();
   assert.ok(titles.some(t=>/Profit and loss statements for \d{4}, \d{4} and \d{4}/.test(t)),'years filled in');step(5,'countersigned; requests open with years filled in');
 
   // 6. The owner uploads fictional documents.
@@ -36,7 +36,7 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
     await r.locator('.portal-request-title').getByText(/Sent for review/).waitFor();};
   await up('Profit and loss statements',['pl-2023.pdf','pl-2024.pdf','pl-2025.pdf']);await up('Business tax returns',['tax-returns.pdf','scanned-license.pdf']);await up('Maintenance agreement list',['agreements.csv']);await up('Team overview',['team.xlsx']);
   // The business questions come one at a time; a short answer gets one follow-up, and answers land in the same fields as the form.
-  const iv=owner.locator('#portal-about');assert.match(await iv.locator('.iv-now .iv-q').innerText(),/How did the business start/);
+  await H.ownerAt(owner,'portal-about');const iv=owner.locator('#portal-about');assert.match(await iv.locator('.iv-now .iv-q').innerText(),/How did the business start/);
   await iv.locator('#iv-text').fill('Pat Russo started the business in 2007 out of his garage and added a second van in 2009.');await iv.locator('#iv-text').press('Enter');await owner.waitForSelector('text=Saved');
   await owner.waitForFunction(()=>/What work do you do/.test(document.querySelector('#portal-about .iv-now .iv-q')?.textContent||''));
   await iv.locator('#iv-text').fill('Service and replacement.');await iv.getByRole('button',{name:'Send'}).click();
@@ -105,7 +105,7 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   for(let i=0;i<10&&(await adv.locator('.cim-para.needs').count());i++){await adv.locator('.cim-para.needs').first().getByRole('button',{name:'Remove sentence'}).click();await adv.waitForTimeout(300);}
   await until(async()=>/Ready to release/.test(await adv.locator('.cim-checks').innerText()),15000);
   await adv.getByRole('button',{name:'Approve as advisor'}).click();await adv.getByRole('button',{name:'Send to owner for review'}).click();await adv.waitForSelector('text=Sent to the owner’s portal');
-  await owner.reload();await owner.waitForSelector('#portal-memo');await shot(owner,'cim-owner-1440');await owner.getByRole('button',{name:'Approve the memorandum'}).click();await owner.waitForSelector('text=You approved version');
+  await owner.reload();await H.ownerAt(owner,'portal-memo');await shot(owner,'cim-owner-1440');await owner.getByRole('button',{name:'Approve the memorandum'}).click();await owner.waitForSelector('text=You approved version');
   await adv.reload();await adv.waitForSelector('.deal-head h1');await tab('Materials');await adv.waitForSelector('text=Approved by you and the owner',{timeout:30000});step(10,'memorandum blocked, resolved, approved by advisor and owner');
 
   // 11. Publish the anonymous listing.
@@ -114,7 +114,7 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   await adv.getByRole('textbox',{name:'Asking price',exact:true}).fill('2,200,000');await adv.waitForTimeout(200);
   assert.ok(await adv.locator('.adv-listing-form').getByRole('button',{name:'Publish listing'}).isDisabled(),'publishing waits for the owner');
   await adv.locator('#owner-approval').getByRole('button',{name:'Send to owner for approval'}).click();await adv.waitForSelector('text=Sent to the owner. You can publish once they approve.');
-  await owner.reload();await owner.waitForSelector('#portal-teaser');assert.match(await owner.locator('#portal-teaser').innerText(),/Asking price \$2,200,000/);
+  await owner.reload();await H.ownerAt(owner,'portal-teaser');assert.match(await owner.locator('#portal-teaser').innerText(),/Asking price \$2,200,000/);
   await owner.locator('#portal-teaser').getByRole('button',{name:'Approve the public listing'}).click();await owner.waitForSelector('#portal-teaser >> text=You approved version 1');
   await adv.reload();await adv.waitForSelector('.deal-head h1');await tab('Listing');await adv.waitForSelector('text=You can publish.');
   await adv.locator('.adv-listing-form').getByRole('button',{name:'Publish listing'}).click();await adv.waitForSelector('text=The deal is now Listed');step(11,'listing approved by the owner and published: '+headline);
@@ -126,7 +126,7 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   for(const f of ['pl-2025.pdf','tax-returns.pdf']){await adv.locator('.dr-choices li').filter({hasText:f}).getByRole('button',{name:'Add'}).click();await adv.getByRole('button',{name:'Add to data room'}).click();await adv.waitForSelector('text=Added. Send it to the owner');}
   assert.ok(await adv.getByRole('button',{name:'Publish data room'}).isDisabled(),'publishing waits for the owner');
   await adv.getByRole('button',{name:'Send to owner for approval'}).click();await adv.waitForSelector('text=Sent to the owner.');await shot(adv,'dataroom-advisor-1440');
-  await owner.reload();await owner.waitForSelector('#portal-dataroom');await shot(owner,'dataroom-owner-1440');
+  await owner.reload();await H.ownerAt(owner,'portal-dataroom');await shot(owner,'dataroom-owner-1440');
   await owner.getByRole('button',{name:/^Approve all 3/}).click();await owner.waitForSelector('text=Approved every document.');
   await adv.reload();await adv.waitForSelector('.dr-status');await adv.getByRole('button',{name:'Publish data room'}).click();await adv.waitForSelector('text=The data room is open to approved buyers.');step(12,'data room approved by the owner and published');
 
@@ -157,7 +157,7 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   await site.goto(U+'account');await site.waitForSelector('text=Documents you’ve opened');step(14,'buyer opened the memorandum with a watermark; tax returns locked until LOI');
 
   // 15. The owner sees an anonymous label; a restricted buyer is refused and the refusal is logged.
-  await owner.reload();await owner.waitForSelector('#portal-opened');const opened=await owner.locator('#portal-opened').innerText();
+  await owner.reload();await H.ownerAt(owner,'portal-opened');const opened=await owner.locator('#portal-opened').innerText();
   assert.match(opened,/Buyer 1, owner-operator opened it once/);assert.doesNotMatch(opened,/Alex/);await shot(owner,'opened-owner-1440');
   await site.goto(listingUrl);await site.waitForSelector('.ks-dr');
   await site.locator('.ks-dr-folder li').filter({hasText:'Confidential memorandum'}).getByRole('button',{name:'Open'}).click();await site.waitForSelector('.ks-viewer canvas');
@@ -178,7 +178,7 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   await adv.locator('.portal-admin-tabs').getByRole('button',{name:/^Sale-ready/}).click();
   await adv.waitForSelector('.sr-admin .sr-range');assert.match(await adv.locator('.sr-admin .sr-meta').innerText(),/Preview of the owner/);
   await adv.locator('.sr-admin').getByRole('button',{name:/^Share with/}).click();await adv.waitForSelector('.sr-admin .sr-ok, .sr-admin [role=alert]');assert.ok(await adv.locator('.sr-admin .sr-ok').count(),await adv.locator('.sr-admin').innerText());
-  await owner.reload();await owner.waitForSelector('#portal-sale-ready .sr-range');
+  await owner.reload();await H.ownerAt(owner,'portal-sale-ready');await owner.waitForSelector('#portal-sale-ready .sr-range');
   const sr=await owner.locator('#portal-sale-ready').innerText();
   assert.match(sr,/is worth today/);assert.match(sr,/What is holding the price back/);assert.match(sr,/not an appraisal or an offer/);assert.match(sr,/your Kalling advisor/);
   await owner.locator('#portal-sale-ready').scrollIntoViewIfNeeded();await shot(owner,'sale-ready-owner-1440',false);
