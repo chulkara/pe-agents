@@ -2,21 +2,34 @@
 const {chromium,devices}=require('playwright');const assert=require('node:assert/strict');
 const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
 (async()=>{const b=await chromium.launch();const p=await b.newPage({...devices['iPhone 13']});const errs=[];p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(BASE+'sample');await p.waitForSelector('#portal-sale-ready');
+  // Dec 15: the portal opens on Home with one next step; the estimate is on the Your business page.
+  await p.goto(BASE+'sample');await p.waitForSelector('.oh-next');
   assert.equal(await p.evaluate(()=>scrollY),0,'opens at the top');
-  assert.match(await p.innerText('#portal-sale-ready'),/master HVACR license is only in your name/);
-  assert.match(await p.innerText('#portal-sale-ready'),/9 buyers in Kalling’s directory fit your business today, 4 of them strongly: 4 owner-operators, 3 HVAC companies and 2 search funds\./);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390,'no sideways scroll');
-  const home=p.locator('.oh');assert.match(await home.innerText(),/Meeting buyers, step 2 of 5/);assert.match(await home.innerText(),/9 buyers in our directory already fit your business/);
+  const home=p.locator('.oh');assert.match(await home.innerText(),/Step 2 of 5: Meeting buyers\./);
+  assert.match(await home.innerText(),/Your business\nWorth about \$1\.15M to \$1\.52M today/);
   assert.doesNotMatch(await p.innerText('body'),/execution transaction|Fictional browser demo/i,'no transaction jargon before a buyer is chosen');
-  assert.match(await home.locator('h2').innerText(),/Send your year-to-date financials for 2026/);
+  assert.match(await home.locator('.oh-next h2').innerText(),/Send your year-to-date financials for 2026/);
   await home.getByRole('button',{name:'Upload it'}).click();await p.waitForTimeout(700);
+  assert.equal(await p.locator('.pp-body').getAttribute('data-page'),'documents','the button opens the Documents page');
   const req=p.locator('.portal-request',{hasText:'Year-to-date financials for 2026'}).first();
   assert.ok(await req.evaluate(e=>{const r=e.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0;}),'the request is on screen');
-  await p.evaluate(()=>scrollTo(0,0));
+  assert.match(await req.getAttribute('class'),/open/,'and open');
+  const H=require('./helpers.cjs');
+  await H.ownerPage(p,'Your business');await p.waitForSelector('#portal-sale-ready');
+  assert.match(await p.innerText('#portal-sale-ready'),/master HVACR license is only in your name/);
+  assert.match(await p.innerText('#portal-sale-ready'),/9 buyers in Kalling’s directory fit your business today, 4 of them strongly: 4 owner-operators, 3 HVAC companies and 2 search funds\./);
+  // Review of #107: the largest text and an unsent message, kept in memory only.
+  await p.locator('.pp-size button').nth(2).click();
+  await H.ownerPage(p,'Messages');
+  await p.locator('#portal-messages textarea').fill('A draft I have not sent yet.');
+  await H.ownerPage(p,'Documents');await H.ownerPage(p,'Messages');
+  assert.equal(await p.locator('#portal-messages textarea').inputValue(),'A draft I have not sent yet.','an unsent message survives switching pages');
   const msgs=p.locator('#portal-messages');await msgs.locator('textarea').fill('Is the license really the biggest thing?');await msgs.getByRole('button',{name:'Send',exact:true}).click();
   await p.getByText('Is the license really the biggest thing?').waitFor();
-  assert.deepEqual(await p.evaluate(()=>Object.keys(localStorage)),[],'nothing saved in the browser');
+  assert.equal(await p.locator('#portal-messages textarea').inputValue(),'','sending clears the draft');
+  assert.deepEqual(await p.evaluate(()=>[...Object.keys(localStorage),...Object.keys(sessionStorage)]),[],'nothing saved in the browser, not even the page or text size');
+  await H.ownerPage(p,'Documents');
   // The new design on the owner's phone: add-someone expanders are tappable pills with no browser triangle,
   // the buyer-fit link sits on one line with its sentence or wraps cleanly, and no black rules divide sections.
   const adds=await p.evaluate(()=>[...document.querySelectorAll('.pro-add>summary')].map(s=>{const c=getComputedStyle(s),r=s.getBoundingClientRect();return {text:s.textContent.trim(),h:r.height,radius:parseFloat(c.borderTopLeftRadius),list:c.display};}));
@@ -25,8 +38,12 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
   const black=await p.evaluate(()=>[...document.querySelectorAll('.portal-shell *:not(button):not(a):not(.btn)')].filter(e=>{const c=getComputedStyle(e);return ['Top','Bottom'].some(s=>c['border'+s+'Width']==='1px'&&c['border'+s+'Color']==='rgb(0, 0, 0)');}).map(e=>e.className).slice(0,5));
   assert.deepEqual(black,[],'no black rules between owner sections');
   if(OUT)await p.screenshot({path:OUT+'/sample.png'});
-  await p.getByRole('button',{name:'Start over'}).click();await p.waitForSelector('#portal-sale-ready');
+  await p.getByRole('button',{name:'Start over'}).click();await p.waitForSelector('.pp-body');await H.ownerPage(p,'Messages');
   assert.equal(await p.getByText('Is the license really the biggest thing?').count(),0,'Start over resets');
+  assert.equal(await p.locator('.pp-size button').nth(0).getAttribute('aria-pressed'),'true','Start over resets the text size');
+  await p.getByRole('button',{name:'Start over'}).click();await p.waitForSelector('.pp-body[data-page]');
+  assert.equal(await p.locator('.pp-body').getAttribute('data-page'),'home','Start over opens on Home');
+  assert.deepEqual(await p.evaluate(()=>[...Object.keys(localStorage),...Object.keys(sessionStorage)]),[]);
   // The public pages an owner reads first, on a phone: plain words and footer links big enough to tap.
   const sp=await b.newPage({...devices['iPhone 13']});sp.on('pageerror',e=>errs.push(e.message));
   await sp.addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});
