@@ -1,6 +1,6 @@
 // Only fictional licenses are loaded here. The hosted store records decisions, not prospect records.
-import {useEffect,useMemo,useState} from 'react';
-import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,releasableLetter,type SourcingState,type ProspectStatus} from '../../lib/sourcing';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,releasableLetter,type SourcingState,type ProspectStatus,type Decision} from '../../lib/sourcing';
 import {sampleSourcing} from '../../lib/sourcingSample';
 import {rankWithSignals,usd,type RichProspect,type Tier} from '../../lib/prospects';
 import {ownerBrief,letterDetails} from '../../lib/ownerBrief';
@@ -84,6 +84,10 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     finally{setBusy(false);setReading('');}
   }
 
+  // What the owner had said when a follow-up was opened: approving it waits on the same reply and contact date, so a
+  // reply recorded meanwhile (by anyone) sends the draft back for review (Codex review of #109).
+  const openedOn=useRef<Record<string,string>>({});
+  const owner=(d:Decision|undefined)=>JSON.stringify([d?.reply?.receivedOn,d?.reply?.kind,d?.reply?.text,d?.followUpOn]);
   async function refreshDecisions(){
     const snapshot=await store.list();
     setS(latest=>({...latest,...snapshot}));
@@ -111,6 +115,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     setBusy(true);setErr('');setMsg('');
     try{
       const current=hosted?(await refreshDecisions()).decisions[license]:p.decision;
+      openedOn.current[license]=owner(current);
       const how=current?.channel||'Letter';
       const next=followUpKind(current);
       if(current?.status==='Follow-up drafted'&&current.letter){setOpen(license);setMode('follow');setReplying('');setKind(next||'second');setChannelState(how);setEmailTo(current.emailTo||'');setDraft(current.letter);return;}
@@ -159,6 +164,10 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
       const hold=['Letter approved','Follow-up approved','Mailed'].includes(status)?held(status==='Mailed'?p.decision?.channel||'Letter':channel):null;
       if(hold)throw Error(hold);
       if(letter!==undefined)await keepEmailTo(p);
+      if((status==='Follow-up approved'||status==='Follow-up drafted')&&licenseNo in openedOn.current){
+        const now=hosted?(await refreshDecisions()).decisions[licenseNo]:p.decision;
+        if(owner(now)!==openedOn.current[licenseNo])throw Error('A new reply or contact date was recorded since you opened this follow-up. Close it and open it again to read what the owner said.');
+      }
       // A follow-up is saved as a draft before it is approved, so its history shows both steps.
       if(status==='Follow-up approved'&&p.decision?.status!=='Follow-up drafted'){
         const drafted=await store.decide(licenseNo,{status:'Follow-up drafted',letter});
@@ -167,9 +176,16 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
       // An approval carries what the approver sees on screen, so a change someone made meanwhile stops it.
       const seen=status==='Letter approved'||status==='Follow-up approved'?{expect:{channel,...(channel==='Email'?{emailTo:emailTo.trim().toLowerCase()}:{})}}:{};
       const saved=await store.decide(licenseNo,{status,letter,...extra,...seen});
+      // An opt-out is saved under every id the owner has (a city license and its state filing), so it holds whichever
+      // lists are loaded next time (Codex review of #112).
+      const also:Record<string,Decision>={};
+      if(saved.status==='Do not contact')for(const alias of p.record.aliases||[]){
+        const prev=(await store.list()).decisions[alias];
+        if(prev?.status!=='Do not contact')also[alias]=await store.decide(alias,{status:'Do not contact',note:`Same owner as ${licenseNo}, who asked not to be contacted.`});
+      }
       setReplying(current=>current===licenseNo?'':current);
-      setS(latest=>({...latest,decisions:{...latest.decisions,[licenseNo]:saved},
-        doNotContact:saved.status==='Do not contact'?[...new Set([...latest.doNotContact,licenseNo])]:latest.doNotContact}));
+      setS(latest=>({...latest,decisions:{...latest.decisions,...also,[licenseNo]:saved},
+        doNotContact:saved.status==='Do not contact'?[...new Set([...latest.doNotContact,licenseNo,...Object.keys(also)])]:latest.doNotContact}));
       setOpen(current=>current===licenseNo?'':current);
       if((status==='Letter approved'||status==='Follow-up approved')&&saved.channel==='Email')setMsg(`Saved. Email to ${name} approved by ${saved.approvedBy}. Send it from your own email app, then mark it sent. Kalling does not send email.`);
       else if(status==='Letter approved'||status==='Follow-up approved')setMsg(`Saved. ${status==='Follow-up approved'?'Follow-up':'Letter'} to ${name} approved by ${saved.approvedBy}. Print and mail it, then mark it mailed.`);
