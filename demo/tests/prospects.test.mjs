@@ -352,3 +352,12 @@ test('Codex review (round 2) of #108: a decision under an alias keeps its id; tw
   const linked=linkSources(r,{filings:[filing],websites:[],reviews:[listing('a'),listing('b')],labels:[]});
   assert.equal(linked.reviews,undefined);assert.ok(linked.notes.some(n=>/2 review listings match Fictional Heating LLC in 08817/.test(n)));
 });
+
+test('Codex review of #112: matching thousands of filings against thousands of city licenses stays quick',async()=>{
+  const {combineAnchors}=await import('../lib/prospectSources.ts');
+  const city=Array.from({length:5000},(_,i)=>({licenseNo:'C'+i,name:'Fictional Owner '+i,address:i+' Example Street',city:'Queens',state:'NY',zip:'11101',county:'Queens',firstLicensed:'1990-01-01',expires:'2027-12-31',status:'Active',business:'Fictional Heating '+i+' Corp'}));
+  const filings=Array.from({length:5000},(_,i)=>({state:'NY',entityId:String(i),name:'FICTIONAL HEATING '+(i*2)+' CORP',principal:'Fictional Ceo',address:(i*2)+' Example St',city:'Queens',addressState:'NY',zip:'11101',county:'',formed:'1990-01-01',status:'Active'}));
+  const t=Date.now(),out=combineAnchors([],city,filings);
+  assert.ok(Date.now()-t<3000,`took ${Date.now()-t} ms`);
+  assert.equal(out.filter(r=>r.aliases?.length).length,2500);assert.equal(out.length,5000+2500);
+});

@@ -118,3 +118,14 @@ test('fifth review of #113: an encoded link to +office@ suggests +office@, whole
   const {snapshot}=await readOwnerWebsite(home,{businessName:'Fictional HVAC',licenseNo:'L',by:'A',reader:async u=>pages[u]});
   assert.deepEqual(publishedEmails(snapshot).map(x=>x.email),['+office@fictional-hvac-kalling-test.com',"o'connor@fictional-hvac-kalling-test.com"]);
 });
+
+test('Codex review of #113: a sentence wrapped across lines keeps its context; headings and list items still stand alone',async()=>{
+  const {readWebsite}=await import('../lib/prospectSources.ts');
+  const site=text=>({site:'x.example',businessName:'Fictional Heating LLC',pages:[{url:'https://x.example/',title:'',retrievedAt:'2026-12-01',text}]});
+  assert.equal(readWebsite(site('We are hiring\n20 technicians.')).filter(f=>f.key==='technicians').length,0);
+  assert.deepEqual(readWebsite(site('Our supplier\nFounded in 1987.')).filter(f=>f.key==='founded'),[]);
+  assert.deepEqual(readWebsite(site('# About us\nFounded in 1987.')).filter(f=>f.key==='founded').map(f=>f.value),['1987']);
+  assert.deepEqual(readWebsite(site('Our Story\nFounded in 1987.')).filter(f=>f.key==='founded').map(f=>f.value),['1987']);
+  assert.equal(readWebsite(site('- 12 technicians\n- 9 trucks')).find(f=>f.key==='technicians')?.num,12);
+  assert.equal(readWebsite(site('Our team of\n12 technicians serves Edison.')).find(f=>f.key==='technicians')?.num,12);
+});

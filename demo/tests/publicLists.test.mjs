@@ -110,3 +110,18 @@ test('third review of #112: a mixed list clustered in one town and ZIP still ran
   assert.equal(r.prospects.length+r.hiddenBySize,5500);
   assert.ok(Date.now()-t<3000,`ranking took ${Date.now()-t} ms`);
 });
+
+test('Codex review of #112: building the lists, matching filings to city licenses included, stays quick',async()=>{
+  const read=async(kind,text)=>({kind,file:'f.csv',result:await filterRows(stream(text,65536),lineFilter[kind])});
+  // 3,000 filings and 3,000 city licenses, half of them the same businesses, all in one ZIP: the slow case before.
+  const filing=i=>ny(i,'Fictional Heating '+i+' Corp','Fictional Ceo '+i,'11101');
+  const lic=i=>`${2000000+i}-DCA,Business,02/28/2028,Active,05/01/2004,Home Improvement Contractor,"Fictional Heating ${i*2} Corp",,${i},Example Avenue,Queens,NY,11101,5550100,Queens`;
+  const files=[await read('ny-filings',[nyHead,...Array.from({length:3000},(_,i)=>filing(i+1))].join('\n')),await read('nyc-licenses',[nycHead,...Array.from({length:3000},(_,i)=>lic(i+1))].join('\n'))];
+  const {importRecords,emptySourcing}=await import('../lib/sourcing.ts'),{rankWithSignals}=await import('../lib/prospects.ts');
+  const t=Date.now();
+  const built=buildFromLists(files);
+  const r=rankWithSignals({...importRecords(emptySourcing(),built.records,'x'),sources:built.sources},'2026-12-16');
+  assert.ok(Date.now()-t<5000,`building and ranking took ${Date.now()-t} ms`);
+  assert.equal(built.records.filter(x=>x.aliases?.length).length,1500);
+  assert.equal(r.prospects.length+r.hiddenBySize,4500);
+});
