@@ -263,3 +263,16 @@ test('sixth review of #108: the whole object and the whole subject must be the b
   for(const [t,want] of [["The company's installation division was founded in 1948. We were founded in 2004.",['2004']],['Its installation division was founded in 1948.',[]],['We were proudly founded in 2004.',['2004']],['The company was first founded in 1977.',['1977']]])
     assert.deepEqual(readWebsite(site('Fictional Heating LLC',t)).filter(f=>f.key==='founded').map(f=>f.value),want,t);
 });
+
+test('seventh review of #108: a former owner is not the owner; a division named with the full name is not the business',()=>{
+  const r={licenseNo:'L7',name:'Fictional Owner',business:'',address:'12 Example Road',city:'Edison',state:'NJ',zip:'08817',county:'Middlesex',firstLicensed:'1990-01-01',expires:'2027-12-31',status:'Active'};
+  const site=(name,text)=>({site:'x.example',businessName:name,pages:[{url:'https://x.example/',title:'',retrievedAt:'2026-12-01',text}]});
+  const src=w=>({filings:[],websites:[w],reviews:[],labels:[]});
+  for(const t of ['Fictional Owner no longer owns the company.','Fictional Owner, former owner of the company.','Fictional Owner previously ran the company.','Fictional Owner sold the company in 2019.',"Fictional Owner doesn't own the company."])
+    assert.equal(linkSources(r,src(site('Fictional Electric Co','Visit us at 12 Example Rd, Edison, NJ 08817. '+t))).website,undefined,t);
+  assert.equal(linkSources(r,src(site('Fictional Electric Co','Visit us at 12 Example Rd, Edison, NJ 08817. Fictional Owner owns the company.'))).website?.basis,'Address on the website');
+  const f=t=>readWebsite(site('Fictional Heating LLC',t)).filter(x=>x.key==='founded').map(x=>x.value);
+  assert.deepEqual(f("Fictional Heating LLC's installation division was founded in 1948. We were founded in 2004."),['2004']);
+  assert.deepEqual(f('Fictional Heating LLC was founded in 1977.'),['1977']);
+  assert.deepEqual(f('Fictional Heating LLC was proudly founded in 1977.'),['1977']);
+});
