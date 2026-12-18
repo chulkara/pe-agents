@@ -1,6 +1,6 @@
 // Only fictional licenses are loaded here. The hosted store records decisions, not prospect records.
-import {useEffect,useMemo,useState} from 'react';
-import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,releasableLetter,type SourcingState,type ProspectStatus} from '../../lib/sourcing';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,releasableLetter,type SourcingState,type ProspectStatus,type Decision} from '../../lib/sourcing';
 import {sampleSourcing} from '../../lib/sourcingSample';
 import {rankWithSignals,usd,type RichProspect,type Tier} from '../../lib/prospects';
 import {ownerBrief,letterDetails} from '../../lib/ownerBrief';
@@ -51,6 +51,10 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     setMsg(`Loaded ${records.length} fictional owners from ${sources.labels.length} sample lists: licenses, state filings, websites and reviews.`);setErr('');
   }
 
+  // What the owner had said when a follow-up was opened: approving it waits on the same reply and contact date, so a
+  // reply recorded meanwhile (by anyone) sends the draft back for review (Codex review of #109).
+  const openedOn=useRef<Record<string,string>>({});
+  const owner=(d:Decision|undefined)=>JSON.stringify([d?.reply?.receivedOn,d?.reply?.kind,d?.reply?.text,d?.followUpOn]);
   async function refreshDecisions(){
     const snapshot=await store.list();
     setS(latest=>({...latest,...snapshot}));
@@ -78,6 +82,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     setBusy(true);setErr('');setMsg('');
     try{
       const current=hosted?(await refreshDecisions()).decisions[license]:p.decision;
+      openedOn.current[license]=owner(current);
       const how=current?.channel||'Letter';
       const next=followUpKind(current);
       if(current?.status==='Follow-up drafted'&&current.letter){setOpen(license);setMode('follow');setReplying('');setKind(next||'second');setChannelState(how);setEmailTo(current.emailTo||'');setDraft(current.letter);return;}
@@ -124,6 +129,10 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     setBusy(true);setErr('');setMsg('');
     try{
       if(letter!==undefined)await keepEmailTo(p);
+      if((status==='Follow-up approved'||status==='Follow-up drafted')&&licenseNo in openedOn.current){
+        const now=hosted?(await refreshDecisions()).decisions[licenseNo]:p.decision;
+        if(owner(now)!==openedOn.current[licenseNo])throw Error('A new reply or contact date was recorded since you opened this follow-up. Close it and open it again to read what the owner said.');
+      }
       // A follow-up is saved as a draft before it is approved, so its history shows both steps.
       if(status==='Follow-up approved'&&p.decision?.status!=='Follow-up drafted'){
         const drafted=await store.decide(licenseNo,{status:'Follow-up drafted',letter});

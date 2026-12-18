@@ -126,7 +126,10 @@ export function sortReply(text:string,receivedOn:string):Sorted{
   else [top,...rest]=others;
   // "Interested, but call me next year" is a not-now; a question beside interest is answered on the call.
   // A possible request to stop is always shown.
-  const also=rest.map(h=>h.kind).filter(k=>k==='Remove me'||(!(top.kind==='Interested'&&k==='Question')&&!(top.kind==='Not now'&&(k==='Interested'||k==='Not interested'||k==='Question'))));
+  // A refusal in its own words beside a Not now ("Not now. Actually, no thanks; I am not selling.") is shown for a person
+  // to resolve; only the words Not now itself matched ("not interested right now") are dropped (Codex review of #109).
+  const overlaps=(h:{evidence:string})=>h.evidence===top.evidence;
+  const also=rest.filter(h=>h.kind==='Remove me'||(!(top.kind==='Interested'&&h.kind==='Question')&&!(top.kind==='Not now'&&(h.kind==='Interested'||h.kind==='Question'||(h.kind==='Not interested'&&overlaps(h)))))).map(h=>h.kind);
   const out:Sorted={kind:top.kind,evidence:top.evidence,also:[...new Set(also)],by:'rules'};
   if(top.kind==='Not now'){const f=followUpDate(t.replace(/[\u2018\u2019\u02BC\u2032`\u00B4]/g,"'"),receivedOn);out.followUpOn=f.on;out.timing=f.timing;}
   return out;
