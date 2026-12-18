@@ -125,11 +125,16 @@ test('sixth review of #115: a small amount in plain text, an unreadable returns 
 test('seventh review of #115: an amount grouped with spaces is unread, never zero and never its last group',()=>{
   const f1065=(ret)=>['Form 1065 U.S. Return of Partnership Income','For calendar year 2025, or tax year beginning , 2025, ending , 20 .',
     '1a Gross receipts or sales 1a 900,000',`1b Returns and allowances ${ret}`,'c Balance. Subtract line 1b from line 1a 1c'].join('\n');
-  for(const ret of ['5 000','5\u00A0000','12 500']){
+  for(const ret of ['5 000','5\u00A0000','12 500','5 000.00','5\u00A0000.00','12 500,00']){
     const p=readTaxPages(doc(f1065(ret)));
     assert.equal(p[0].figures.find(f=>f.key==='returns'),undefined,ret);
     assert.deepEqual(p[0].unread,['returns'],ret);
     assert.equal(taxRecastLines(p).find(l=>l.field==='revenue'),undefined,ret);
   }
   assert.equal(readTaxPages(doc(f1065('50')))[0].figures.find(f=>f.key==='returns')?.amount,50);
+});
+
+test('eighth review of #115: the repeated line number before a small amount is still the form layout',()=>{
+  const t=['Form 1120-S U.S. Income Tax Return for an S Corporation','For calendar year 2025','2 Cost of goods sold (attach Form 1125-A) 2 500'].join('\n');
+  assert.equal(readTaxPages(doc(t))[0].figures.find(f=>f.key==='cogs')?.amount,500);
 });
