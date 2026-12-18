@@ -169,7 +169,8 @@ function selfSubject(before:string){
 function namedSubject(before:string,business:string){
   if(!business)return false;
   const toks=before.trim().split(/\s+/),want=nameKey(business);
-  for(let i=0;i<toks.length;i++)for(let j=i+1;j<=Math.min(toks.length,i+8);j++){
+  // The name opens the subject (after "the" at most): never "the predecessor of Fictional Heating LLC" (eighth review).
+  for(const i of /^the$/i.test(toks[0]||'')?[0,1]:[0])for(let j=i+1;j<=Math.min(toks.length,i+8);j++){
     if(/['’]s$/i.test(toks[j-1].replace(/[.,;:!]+$/,'')))break;
     if(nameKey(toks.slice(i,j).join(' ').replace(/[.,;:!]+$/,''))!==want)continue;
     if(toks.slice(j).every(w=>SELF_TAIL.test(w.replace(/,$/,''))||w===','))return true;
@@ -247,10 +248,18 @@ const BUSINESS_WORD=/\b(heating|cooling|air|hvac|plumbing|electric|mechanical|ll
 /** A sentence about who owns the site's own business: the owner named with a title and no other business, or as
  *  owning, founding or running "the company", "our…", or the site's own name (fourth review of #108). */
 // A past or ended role is not ownership now: "no longer owns", "former owner", "sold the company" (seventh review of #108).
-const NOT_NOW=/\b(no longer|not|never|formerly|former|previously|used to|once|retired|sold|late|emeritus|until)\b|n['’]t\b/i;
+const NOT_NOW=/\b(no longer|not|never|formerly|former|previously|used to|once|retired|sold|late|emeritus|until|was|were|had)\b|n['’]t\b/i;
+/** The owner is the one who owns: the name opens the clause (after a title at most, or "by"), and is not followed by
+ *  "'s" ("Fictional Owner's brother owns the company"; eighth review of #108). */
+function ownerIsSubject(c:string,person:string[]){
+  const m=c.match(new RegExp(person.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join(String.raw`[\s.,'’-]+`),'i'));if(!m)return false;
+  const before=c.slice(0,m.index).trim(),after=c.slice(m.index!+m[0].length);
+  if(/^['’]s\b/i.test(after))return false;
+  return !before||/^((meet|our|the|owner|founder|co-founder|president|ceo|proprietor|principal|and|[,:–—-])\s*)+$/i.test(before)||/\bby$/i.test(before);
+}
 function ownsThis(f:string,person:string[],siteName:string){
   return clauses(f).some(c=>{
-    if(!hasRun(words(c),person)||MERE_MENTION.test(c)||NOT_NOW.test(c))return false;
+    if(!hasRun(words(c),person)||MERE_MENTION.test(c)||NOT_NOW.test(c.replace(/\bwas (founded|started|established) by\b/gi,' '))||!ownerIsSubject(c,person))return false;
     const v=c.match(ROLE_VERB);
     // The object of owning, founding or running must name this business: the site's name, or the company as a whole.
     // The whole object, not just its first words: "the company's building" names a building (sixth review of #108).
@@ -265,6 +274,8 @@ function ownsThis(f:string,person:string[],siteName:string){
       }
       return false;
     };
+    // "The company was founded by Fictional Owner": the business is the subject, before "was founded by".
+    const pas=c.match(/^(.*?)\s+was\s+(founded|started|established)\s+by\b/i);if(pas)return names(pas[1].trim());
     if(v)return names(v[2].trim());
     if(!ROLE_NOUN.test(c))return false;
     const of=c.match(/\b(owner|founder|co-founder|president|proprietor|principal|ceo)\s+(of|at)\s+(.{0,60})/i);
