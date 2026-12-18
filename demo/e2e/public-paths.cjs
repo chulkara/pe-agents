@@ -132,9 +132,10 @@ async function main() {
     assert.equal(new URL(page.url()).search, '', 'the legacy token stays in the fragment');
     await page.goto(local + '/#sample');
     await page.waitForURL(local + '/sample');
-    await page.locator('#portal-sale-ready').waitFor();
+    // Dec 15: the sample portal opens on Home, with the one next step.
+    await page.locator('.oh-next').waitFor();
     await page.reload();
-    await page.locator('#portal-sale-ready').waitFor();
+    await page.locator('.oh-next').waitFor();
     assert.deepEqual(errors, []);
     console.log('Fixed public pages, Pages fallback and legacy links passed.');
   } finally {

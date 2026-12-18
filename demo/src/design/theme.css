@@ -78,13 +78,15 @@ h1,h2,h3{letter-spacing:-.01em!important}
 .ks h1{letter-spacing:-.025em!important}
 
 /* Owner home: the one next step sits on wheat, in black, with a black button (an outline while waiting on Kalling) */
-:root .oh-next,:root .oh-next.quiet{background:var(--k-wheat);background-image:none;color:#000}
+:root .oh-next,:root .oh-next.quiet{background:#fff;background-image:none;color:#000;border:2px solid var(--k-purple);box-shadow:0 12px 32px -20px rgba(57,68,157,.45)}
+:root .oh-next.quiet{border:1px solid var(--k-line);box-shadow:none}
 :root .oh-next h2,:root .oh-next.quiet h2{color:#000;font-family:var(--k-display);font-weight:500}
-:root .oh-next p,:root .oh-next.quiet p{color:#000}
-:root .oh-next .oh-kicker,:root .oh-next.quiet .oh-kicker{color:var(--k-olive-text);font-weight:600}
-:root .oh-next .btn{background:transparent;border-color:#000;color:#000}
-:root .oh-next .btn.primary{background:#000;border-color:#000;color:#fff}
-:root .oh-next .btn:hover{background:#000;color:#fff}
+:root .oh-next p,:root .oh-next.quiet p{color:#2b2f35}
+:root .oh-next .oh-kicker,:root .oh-next.quiet .oh-kicker{color:var(--k-purple);font-weight:600}
+:root .oh-next.quiet .oh-kicker{color:var(--k-green)}
+:root .oh-next .btn{background:#fff;border-color:#000;color:#000}
+:root .oh-next .btn.primary{background:var(--k-purple);border-color:var(--k-purple);color:#fff}
+:root .oh-next .btn:hover{background:#000;border-color:#000;color:#fff}
 :root .oh-next .btn:focus-visible{outline:2px solid var(--k-french-blue);outline-offset:3px}
 
 /* Owner portal and helper pages: seashell page, logo in the top bar */

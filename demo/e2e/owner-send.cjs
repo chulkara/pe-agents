@@ -1,0 +1,44 @@
+// Review of #107 (Dec 16): an owner who switches pages while a message is sending cannot send it twice. The app is
+// served as http://kalling.co with the deployed project mocked; the message call answers slowly. Fictional data only.
+const {chromium}=require('playwright');const assert=require('node:assert/strict');
+const H=require('./helpers.cjs');
+const DEV=process.env.BASE||'http://127.0.0.1:4173/',HOST='http://kalling.co/',PROJECT='https://ymbciapnzdmymtthevjp.supabase.co';
+const b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+const user={id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'pat@example.test',app_metadata:{provider:'email'},user_metadata:{},created_at:'2026-11-01T00:00:00Z'};
+const jwt=[b64({alg:'HS256',typ:'JWT'}),b64({sub:user.id,email:user.email,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+3600}),'sig'].join('.');
+const portal={id:'p1',firm_id:'f1',company_id:'cp1',business_name:'Fictional Heating & Air',firm_name:'Kalling',owner_name:'Pat Fictional',owner_email:user.email,help:{name:'Fictional Advisor',email:'advisor@kalling.test'},welcome:'',status:'Active',created_at:'2026-11-01T00:00:00Z',invited_at:null,accepted_at:'2026-11-02T00:00:00Z',seller_seen_at:null,firm_seen_at:null};
+(async()=>{const b=await chromium.launch(),errs=[],sends=[];let release;
+  const ctx=await b.newContext({viewport:{width:390,height:844}});
+  await ctx.route('http://kalling.co/**',async r=>{const res=await r.fetch({url:r.request().url().replace('http://kalling.co/',DEV)});await r.fulfill({response:res});});
+  await ctx.route(/^https:\/\/(?!ymbciapnzdmymtthevjp)[a-z0-9-]+\.supabase\.co\//,r=>r.abort());
+  await ctx.route(PROJECT+'/**',async r=>{const u=new URL(r.request().url());
+    const json=(body,status=200)=>r.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
+    if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}});
+    if(u.pathname==='/auth/v1/token')return json({access_token:jwt,token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'r1',user});
+    if(u.pathname==='/auth/v1/user')return json(user);
+    if(u.pathname==='/rest/v1/kalling_portals')return json([portal]);
+    if(u.pathname==='/rest/v1/rpc/kalling_portal_access')return json({team:[],seller:[]});
+    if(u.pathname==='/rest/v1/rpc/kalling_portal_message'){sends.push(r.request().postDataJSON());await new Promise(res=>{release=res;});return r.fulfill({status:204,headers:{'access-control-allow-origin':'*'}});}
+    return json([]);});
+  const p=await ctx.newPage();p.on('pageerror',e=>{if(!/@vite\/client/.test(e.stack||''))errs.push(e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' '));});
+  await p.goto(HOST+'#owner');
+  await p.fill('input[name=email]',user.email);await p.fill('input[name=password]','a-long-password-1');await p.getByRole('button',{name:'Sign in'}).click();
+  await p.locator('.pp-body[data-page]').first().waitFor({timeout:15000});
+  await H.ownerPage(p,'Messages');
+  const box=p.locator('#portal-messages textarea'),send=p.locator('#portal-messages').getByRole('button',{name:'Send',exact:true});
+  await box.fill('A fictional question about the license.');await send.click();
+  await p.waitForFunction(()=>true);await new Promise(t=>setTimeout(t,300));
+  assert.equal(sends.length,1,'the first click sends');
+  assert.equal(await send.isDisabled(),true,'Send waits while the message is on its way');
+  await H.ownerPage(p,'Documents');await H.ownerPage(p,'Messages');
+  assert.equal(await box.inputValue(),'A fictional question about the license.','the words are still there');
+  assert.equal(await send.isDisabled(),true,'after switching pages, Send still waits');
+  assert.equal(await box.evaluate(el=>el.readOnly),true,'the message cannot change while it is sending');
+  await box.press('Control+Enter').catch(()=>{});await p.locator('#portal-messages form').evaluate(f=>f.requestSubmit());
+  await new Promise(t=>setTimeout(t,300));
+  assert.equal(sends.length,1,'no second send, even by submitting the form');
+  release();
+  await p.waitForFunction(()=>document.querySelector('#portal-messages textarea')?.value==='',null,{timeout:10000});
+  assert.equal(await send.isDisabled(),true,'an empty box has nothing to send');
+  assert.deepEqual(sends,[{p_portal:'p1',p_body:'A fictional question about the license.'}]);
+  assert.deepEqual(errs,[]);console.log('owner send while switching pages: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});
