@@ -137,9 +137,13 @@ export function combineAnchors(nj:LicenseRecord[],city:LicenseRecord[],nyFilings
   // address); then the city record carries the filing's id as an alias, so an opt-out under either holds. Otherwise
   // both stay, for a person to see (Codex review of #108).
   const street=(r:LicenseRecord)=>r.address.toLowerCase().replace(/\b(street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|lane|ln|place|pl)\b\.?/g,'').replace(/[^a-z0-9]/g,'');
+  // City licenses are indexed by name once, so matching tens of thousands of filings stays quick on the page's own
+  // thread (Codex review of #112).
   const merged=city.map(r=>({...r,aliases:[...(r.aliases||[])]})),rest:LicenseRecord[]=[];
+  const byName=new Map<string,{r:LicenseRecord;st:string}[]>();
+  for(const r of merged){const k=nameKey(r.business||r.name),list=byName.get(k)||[];list.push({r,st:street(r)});byName.set(k,list);}
   for(const f of filingProspects(nyFilings)){
-    const same=merged.find(r=>nameKey(r.business||r.name)===nameKey(f.business||'')&&((!!r.zip&&r.zip===f.zip)||(!!street(r)&&street(r)===street(f))));
+    const fs=street(f),same=byName.get(nameKey(f.business||''))?.find(({r,st})=>(!!r.zip&&r.zip===f.zip)||(!!st&&st===fs))?.r;
     if(same)same.aliases!.push(f.licenseNo);else rest.push(f);
   }
   return [...nj,...merged.map(r=>r.aliases!.length?r:{...r,aliases:undefined}),...rest];
@@ -155,7 +159,26 @@ export const serviceLines:[string,RegExp][]=[
 ];
 /** Sentences as they appear on the page, word for word (line breaks included), for quoting. Matching uses `flat`. */
 /** A line break ends a sentence too, so a heading on a real page never runs into the sentence after it. */
-const sentences=(t:string)=>t.split(/(?<=[.!?])\s+|\s*\n\s*/).map(s=>s.trim()).filter(s=>s.length>=8&&s.length<=360);
+/** A line that stands alone: a heading ("# About us", "Our Story", "SERVICES"), a list item, or one that ends a
+ *  sentence. Any other line is prose wrapped onto the next one, and is read together with it, so "We are hiring\n20
+ *  technicians." keeps its context (Codex review of #113). */
+const standsAlone=(line:string)=>{
+  const t=line.trim();if(!t)return true;
+  if(/^(#{1,6}\s|[-*•–]\s|\d+[.)]\s)/.test(t)||/[.!?:;]["')\]]?$/.test(t))return true;
+  const words=t.split(/\s+/);
+  return words.length<=8&&(t===t.toUpperCase()&&/[A-Z]/.test(t)||words.every(w=>!/^[a-z]{4,}/.test(w)));
+};
+const unwrap=(t:string)=>{
+  const out:string[]=[];let cur='';
+  for(const line of t.split(/\r?\n/)){
+    const l=line.trim();if(!l){if(cur)out.push(cur);cur='';continue;}
+    cur=cur?cur+'\n'+l:l;// The page's own line break is kept, so a quote stays word for word.
+    if(standsAlone(l)){out.push(cur);cur='';}
+  }
+  if(cur)out.push(cur);
+  return out;
+};
+const sentences=(t:string)=>unwrap(t).flatMap(p=>p.split(/(?<=[.!?])\s+/)).map(s=>s.trim()).filter(s=>s.length>=8&&s.length<=360);
 const flat=(s:string)=>s.replace(/\s+/g,' ');
 /** A whole number as written, commas included ("1,003"), or NaN for anything else. Never part of a longer number. */
 const count=(s:string)=>/^\d{1,3}(,\d{3})*$|^\d+$/.test(s)?Number(s.replace(/,/g,'')):NaN;
