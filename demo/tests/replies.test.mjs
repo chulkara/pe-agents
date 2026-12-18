@@ -174,3 +174,14 @@ test('seventh review of #109: "till I let you know" and other conditions the own
   }
   for(const t of ["Don't write till June","Please hold off until after the holidays"])assert.notEqual(sortReply(t,'2026-12-16').kind,'Remove me',t);
 });
+
+test('eighth review of #109: a delay needs a time the owner gave',()=>{
+  const on='2026-12-16';
+  for(const t of ["Please don't contact me before I reach out to you","Please don't email me till I let you know","Please don't write for now"]){
+    const s=sortReply(t,on);assert.equal(s.kind,'Remove me',t);assert.equal(s.followUpOn,undefined,t);
+  }
+  const back=sortReply("Please don't email me until I'm back on January 10",on);
+  assert.equal(back.kind,'Not now');assert.ok(back.also.includes('Remove me'));assert.equal(back.followUpOn,'2027-01-10');
+  assert.equal(sortReply("Don't write before spring",on).followUpOn,'2027-03-15');
+  assert.equal(sortReply('I may write back. Please stop writing until I decide.',on).kind,'Remove me','"may" the verb is not a month');
+});
