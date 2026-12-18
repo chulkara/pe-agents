@@ -57,6 +57,11 @@ const files=[
     // An opt-out is never held back.
     const out=p.locator('.src-list > li').filter({hasText:'Fictional Heating Inc'});
     await out.getByRole('button',{name:'Do not contact'}).click();await out.waitFor({state:'detached'});
+    // The opt-out holds when only the state filings are loaded next time: it was saved under the filing's id too
+    // (Codex review of #112).
+    await p.locator('.src input[type=file]').setInputFiles([files[2]]);
+    await p.waitForFunction(()=>/Loaded 2 owners from 1 public list/.test(document.querySelector('.src-ok')?.textContent||''));
+    assert.doesNotMatch(await p.innerText('.src-list'),/Fictional Heating Inc|Fictional Ceo One/);
 
     // Back to the sample: nothing is held, and the public list is gone.
     await p.getByRole('button',{name:'Load fictional sample'}).click();
