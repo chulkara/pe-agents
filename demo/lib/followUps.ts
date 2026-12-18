@@ -27,9 +27,14 @@ export function followUpLetter(kind:FollowUpKind,r:LicenseRecord,from:From,detai
 }
 
 /** The follow-up that fits where an owner stands, or null when no letter should go. */
+/** The reply answers the latest letter only when it came on or after the day that letter was mailed. A reply to an
+ *  earlier letter never stops the no-reply follow-ups for a later one (Codex review of #109). */
+export function answeredLatest(d:Decision|undefined){
+  return !!d?.reply&&(!d.mailedAt||d.reply.receivedOn>=d.mailedAt.slice(0,10));
+}
 export function followUpKind(d:Decision|undefined):FollowUpKind|null{
   if(!d)return null;
-  const k:ReplyClass|undefined=d.reply?.kind;
+  const k:ReplyClass|undefined=d.status==='Mailed'&&!answeredLatest(d)?undefined:d.reply?.kind;
   if(k==='Interested')return 'interested';if(k==='Question')return 'question';if(k==='Not now')return 'not now';
   if(k)return null;
   if(d.status!=='Mailed'&&d.status!=='Follow up later')return null;
@@ -40,7 +45,7 @@ export function followUpKind(d:Decision|undefined):FollowUpKind|null{
 export function followUpDue(d:Decision|undefined,today:string):{on:string;due:boolean;text:string}|null{
   if(!d)return null;
   if(d.status==='Follow up later'&&d.followUpOn)return {on:d.followUpOn,due:d.followUpOn<=today,text:d.followUpOn<=today?'Follow-up due now':`Follow up on ${d.followUpOn}`};
-  if(d.status==='Mailed'&&!d.reply&&d.mailedAt){
+  if(d.status==='Mailed'&&!answeredLatest(d)&&d.mailedAt){
     const on=noReplyDue(d.mailedAt,d.letters||1);
     if(!on)return {on:'',due:false,text:`No reply to ${d.letters} letters. Close this owner.`};
     return {on,due:on<=today,text:on<=today?'Follow-up due now':`${(d.letters||1)===1?'Second':'Last'} letter due ${on} if they don't reply`};

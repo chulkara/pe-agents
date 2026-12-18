@@ -138,3 +138,26 @@ test('eighth review of #115: the repeated line number before a small amount is s
   const t=['Form 1120-S U.S. Income Tax Return for an S Corporation','For calendar year 2025','2 Cost of goods sold (attach Form 1125-A) 2 500'].join('\n');
   assert.equal(readTaxPages(doc(t))[0].figures.find(f=>f.key==='cogs')?.amount,500);
 });
+
+test('Codex review of #115: Schedule C returns, returns that disagree, and a Unicode minus',async()=>{
+  const {formConflicts}=await import('../lib/taxForms.ts');
+  const sc=['Schedule C (Form 1040) Profit or Loss From Business 2025','1 Gross receipts or sales 1 900,000','2 Returns and allowances 2 50,000'].join('\n');
+  const p=readTaxPages(doc(sc));
+  assert.equal(p[0].figures.find(f=>f.key==='returns')?.amount,50000);
+  assert.equal(taxRecastLines(p).find(l=>l.field==='revenue'),undefined,'$50,000 returned: gross receipts are not revenue');
+  const ret=(inc)=>['Form 1120-S U.S. Income Tax Return for an S Corporation','For calendar year 2025',`21 Ordinary business income (loss). Subtract line 20 from line 6 21 ${inc}`].join('\n');
+  const both=[...readTaxPages({fileId:'orig',name:'original.pdf',pages:[{page:1,text:ret('100,000')}]}),...readTaxPages({fileId:'amd',name:'amended.pdf',pages:[{page:1,text:ret('200,000')}]})];
+  assert.equal(taxRecastLines(both).find(l=>l.field==='taxIncome'),undefined,'neither is proposed');
+  assert.deepEqual(formConflicts(both).map(c=>[c.year,c.field,c.figures.map(f=>f.amount)]),[[2025,'taxIncome',[100000,200000]]]);
+  const same=[...readTaxPages({fileId:'a',name:'a.pdf',pages:[{page:1,text:ret('100,000')}]}),...readTaxPages({fileId:'b',name:'b.pdf',pages:[{page:1,text:ret('100,000')}]})];
+  assert.equal(taxRecastLines(same).find(l=>l.field==='taxIncome').amount,100000);assert.deepEqual(formConflicts(same),[]);
+  const loss=readTaxPages(doc(ret('\u221212,500')));
+  assert.equal(loss[0].figures.find(f=>f.key==='income').amount,-12500);
+  assert.match(loss[0].figures.find(f=>f.key==='income').excerpt,/\u221212,500/,'the excerpt keeps the page’s own minus');
+});
+test('Codex review of #115: stored form figures need a document accepted now',async()=>{
+  const {liveFormLines}=await import('../lib/taxForms.ts');
+  const stored=[{fileId:'ret',field:'taxIncome'},{fileId:'pl',field:'revenue'}];
+  assert.deepEqual(liveFormLines(stored,[{fileId:'pl'}]).map(l=>l.fileId),['pl']);
+  assert.deepEqual(liveFormLines(stored,[]),[]);
+});

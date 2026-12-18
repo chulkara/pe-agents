@@ -6,7 +6,7 @@ import {materialsOf,recordDraft,updateDraft,latestDraft,isStale,useAnyway,type D
 import {recastTable,proposals,applyProposals,trend,liveDecisions,tiesSeen,type Proposal,type Decision,type HeldDecision} from '../../lib/recastDraft';
 import {saveRecast,type DealCompany} from '../../lib/deals';
 import {acceptedInputs,type Extract} from '../../lib/extract';
-import {readTaxPages,taxRecastLines,claimedPages,withoutClaimed,formName,checkOnly} from '../../lib/taxForms';
+import {readTaxPages,taxRecastLines,claimedPages,withoutClaimed,formName,checkOnly,formConflicts,formFieldName,liveFormLines} from '../../lib/taxForms';
 import {accountingTies,untied,TIE_RULES,type Tie} from '../../lib/ties';
 import {lastFullYears} from '../../lib/engagement';
 import {checkTeaser,blocking,applySuggestion,type Finding} from '../../lib/anonymity';
@@ -75,13 +75,15 @@ export function RecastDraftPanel({c,w,commit,actor,readOnly}:{c:Company;w:Worksp
   // The form figures are part of the draft's inputs: a changed return gives a new draft, never an old review.
   const forms=useMemo(()=>({lines:formLines,pages:[...claimedPages(formPages)]}),[formLines,formPages]);
   useEffect(()=>{let live=true;if(!usable.length){setPacket(null);return;}void makePacket('recast',{id:c.id,name:c.name,region:dc.region||'',state:c.state,industry:c.industry},{documents:modelDocs.map(({status:_s,note:_n,...d})=>d),years,forms:forms.lines.map(l=>[l.year,l.field,l.amount,l.fileId,l.page,l.excerpt]),formPages:forms.pages}).then(p=>{if(live)setPacket(p);});return()=>{live=false;};},[hashes,modelDocs]);// eslint-disable-line react-hooks/exhaustive-deps
-  const d=latestDraft(D.m,'recast'),rawResult=d?.result as {lines:ExtractedLine[];rejected:number}|undefined,stale=isStale(d,packet?.inputHash);
+  const d=latestDraft(D.m,'recast'),rawResult=d?.result as {lines:ExtractedLine[];rejected:number}|undefined,stale=!!d&&(!usable.length||isStale(d,packet?.inputHash));// With no accepted document left, any draft is out of date (Codex review of #115).
   // Statements read by the model come first, so they win over a tax return for the same year and field; figures the
   // model proposes from a page a form reader claimed are dropped (code reads those pages).
   // The review uses the form figures stored with the draft, not today's reading.
-  const res=useMemo(()=>{if(!rawResult)return;const claimed=new Set(d?.forms?.pages||[]),draftForms=(d?.forms?.lines||[]) as ExtractedLine[];
+  const res=useMemo(()=>{if(!rawResult)return;const claimed=new Set(d?.forms?.pages||[]),stored=(d?.forms?.lines||[]) as ExtractedLine[];
+    // Stored form figures still need a document that is accepted now: one sent back for changes is never applied.
+    const draftForms=liveFormLines(stored,usable);
     const checked=checkedRecastLines(rawResult.lines,usable,years);const model=checked.lines.filter(l=>!claimed.has(l.fileId+'#'+l.page));
-    return {...rawResult,lines:[...model,...draftForms],rejected:(Number(rawResult.rejected)||0)+checked.rejected};},[rawResult,hashes,d?.id]);// eslint-disable-line react-hooks/exhaustive-deps
+    return {...rawResult,lines:[...model,...draftForms],rejected:(Number(rawResult.rejected)||0)+checked.rejected+stored.length-draftForms.length};},[rawResult,hashes,d?.id]);// eslint-disable-line react-hooks/exhaustive-deps
   const table=useMemo(()=>res?recastTable(res.lines,years):[],[res]);// eslint-disable-line react-hooks/exhaustive-deps
   // Accounting as the checker: what does not tie is left for a person, never accepted in bulk (Dec 16).
   const allHashes=docs.map(x=>x.textHash).join();
@@ -103,7 +105,7 @@ export function RecastDraftPanel({c,w,commit,actor,readOnly}:{c:Company;w:Worksp
 
   return <Panel title="Draft from documents" className="drf-panel" action={d&&<StatusPill tone={d.status==='ready'?'purple':d.status==='applied'?'green':d.status==='failed'?'warn':'peri'}>{d.status==='ready'?'Ready for review':d.status==='queued'?'Drafting':d.status[0].toUpperCase()+d.status.slice(1)}</StatusPill>}>
     <p className="adv-muted">Code reads federal tax forms line by line. The research computer reads the profit and loss statements and anything else, and proposes each figure with its page. Code does the arithmetic. Nothing changes the recast until you apply the lines you accept.</p>
-    {formPages.length>0&&<ul className="drf-forms">{formPages.map(f=><li key={f.fileId+f.page}>{formName(f.form)} for {f.year}, {f.name} page {f.page}: read by code, {f.figures.filter(x=>!checkOnly(x.key)).length} figure{f.figures.filter(x=>!checkOnly(x.key)).length===1?'':'s'}.{f.missing.length>0&&` Not found: ${f.missing.join(', ').toLowerCase()}.`}</li>)}</ul>}
+    {formPages.length>0&&<ul className="drf-forms">{formPages.map(f=><li key={f.fileId+f.page}>{formName(f.form)} for {f.year}, {f.name} page {f.page}: read by code, {f.figures.filter(x=>!checkOnly(x.key)).length} figure{f.figures.filter(x=>!checkOnly(x.key)).length===1?'':'s'}.{f.missing.length>0&&` Not found: ${f.missing.join(', ').toLowerCase()}.`}</li>)}{formConflicts(formPages).map(x=><li key={'c'+x.year+x.field} className="drf-conflict">{x.year}: the returns disagree on {formFieldName[x.field]||x.field} ({x.figures.map(f=>`${money(f.amount)} in ${f.name}, page ${f.page}`).join('; ')}). Neither is proposed: choose the right one in the recast.</li>)}</ul>}
     {docs.length?<ul className="drf-docs">{docs.map(x=><li key={x.fileId}><span>{x.name}</span><small>{x.kind==='pl'?'Profit and loss':x.kind==='tax'?'Tax return':x.kind==='ledger'?'General ledger':x.kind==='balance'?'Balance sheet, checked by code':x.kind==='bank'?'Bank statement, checked by code':'Other'}. {x.status==='ok'?`${x.pages.length} page${x.pages.length===1?'':'s'} read`:x.note}</small></li>)}</ul>:<EmptyState title="No accepted documents yet">Accept the owner’s profit and loss statements and tax returns in the Documents tab. Their text is read when you accept them.</EmptyState>}
     {err&&<p className="error-banner" role="alert">{err}</p>}{D.blocked&&<p className="drf-blocked" role="status">{D.blocked}</p>}
     {!readOnly&&<div className="adv-buttons"><Button tone={d?'plain':'primary'} disabled={busy||!packet||(!onlyForms&&!!D.blocked)||d?.status==='queued'} onClick={()=>void start()}>{d?'Draft again':'Draft recast'}</Button>{!usable.length&&docs.length>0&&<span className="adv-muted">No readable statements yet.</span>}</div>}

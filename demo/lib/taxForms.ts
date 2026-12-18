@@ -44,6 +44,7 @@ const forms:{form:TaxForm;title:RegExp;lines:LineDef[]}[]=[
     {key:'income',label:/ordinary business income\s*\(loss\)/i,name:'Ordinary business income (loss)'},...totals]},
   {form:'Schedule C',title:/\bschedule\s+c\b[\s\S]{0,80}?profit or loss from business/i,lines:[
     {key:'grossReceipts',label:/gross receipts or sales/i,name:'Gross receipts or sales'},
+    // Read so gross receipts never stand in for revenue when something was returned (Codex review of #115).
     {key:'returns',label:/returns and allowances/i,name:'Returns and allowances',check:true},
     {key:'cogs',label:/cost of goods sold/i,name:'Cost of goods sold'},
     {key:'grossProfit',label:/gross profit\b/i,name:'Gross profit'},
@@ -105,7 +106,9 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
     const year=pageYear(p.text);if(!year)continue;
     const figures:TaxFigure[]=[],missing:string[]=[];
     // Matched with table bars and runs of spaces tidied; quoted as the page prints it.
-    const lines=p.text.split('\n').map(raw=>({raw:raw.trim(),flat:raw.replace(/\|/g,' ').replace(/[ \t]+/g,' ').trim()})).filter(l=>l.flat);
+    // A Unicode minus (−12,500) is a minus for reading; the excerpt keeps the page's own character (Codex review).
+    const minus=(t:string)=>t.replace(/[\u2212\uFE63\uFF0D]/g,'-');
+    const lines=p.text.split('\n').map(raw=>({raw:raw.trim(),flat:minus(raw).replace(/\|/g,' ').replace(/[ \t]+/g,' ').trim()})).filter(l=>l.flat);
     const unread:TaxKey[]=[];
     for(const d of def.lines){
       let hit=false,seen=false,seenRest='';
@@ -122,7 +125,7 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
         // cell stays empty and a small amount ("50") is never taken for a line number (fifth review of #115).
         let a:{amount:number;token:string}|null=null,tableLine='';
         if(raw.includes('|')){
-          const cells=raw.split('|').map(c=>c.trim());if(raw.startsWith('|'))cells.shift();if(raw.endsWith('|'))cells.pop();
+          const cells=minus(raw).split('|').map(c=>c.trim());if(raw.startsWith('|'))cells.shift();if(raw.endsWith('|'))cells.pop();
           const at=cells.findIndex(c=>d.label.test(c));if(at<0)continue;
           const after=cells.slice(at+1),last=after.at(-1)||'';
           // The printed line in its own cell before the amount ("| c | Balance | 2c | 850,000 |") is kept for the citation.
@@ -166,6 +169,9 @@ export function taxRecastLines(pages:TaxPage[]):ExtractedLine[]{
     const figs=tp.figures.filter(f=>!(f.key==='grossReceipts'&&(tp.figures.some(g=>g.key==='revenue')||returns!==0||tp.unread?.includes('returns'))));
     for(const f of figs){
       const field=toField[f.key];if(!field)continue;
+      // Two returns that disagree for the same year and field (an amended return, a second Schedule C) propose
+      // neither: a person chooses (formConflicts). The same figure twice is one figure (Codex review of #115).
+      if(conflicts(pages).some(c=>c.year===f.year&&c.field===field))continue;
       if(out.some(l=>l.year===f.year&&l.field===field))continue;
       out.push({year:f.year,field,label:`${formName(f.form)} (${f.year})${f.line?`, line ${f.line}`:''}: ${f.label}`,amount:f.amount,fileId:f.fileId,name:f.name,page:f.page,excerpt:f.excerpt,confidence:'high'});
     }
@@ -173,6 +179,24 @@ export function taxRecastLines(pages:TaxPage[]):ExtractedLine[]{
   return out;
 }
 
+/** Form figures stored with a draft that still have an accepted document: a return sent back for changes is never
+ *  applied from an old draft (Codex review of #115). */
+export function liveFormLines<L extends {fileId:string}>(stored:L[],accepted:{fileId:string}[]):L[]{return stored.filter(l=>accepted.some(a=>a.fileId===l.fileId));}
+/** Plain names for the fields a return can propose. */
+export const formFieldName:Partial<Record<RecastField,string>>={revenue:'revenue',cogs:'cost of goods sold',grossProfit:'gross profit',taxOfficerComp:'officer pay',interest:'interest',depreciation:'depreciation',taxIncome:'business income'};
+/** Year and field pairs where two code-read returns give different amounts, with both figures. */
+export function formConflicts(pages:TaxPage[]){return conflicts(pages);}
+function conflicts(pages:TaxPage[]){
+  const seen=new Map<string,TaxFigure>(),out:{year:number;field:RecastField;figures:TaxFigure[]}[]=[];
+  for(const tp of pages)for(const f of tp.figures){
+    const field=toField[f.key];if(!field||f.key==='grossReceipts')continue;
+    const k=f.year+'|'+field,first=seen.get(k);
+    if(!first){seen.set(k,f);continue;}
+    if(first.amount===f.amount)continue;
+    const c=out.find(x=>x.year===f.year&&x.field===field);if(c)c.figures.push(f);else out.push({year:f.year,field,figures:[first,f]});
+  }
+  return out;
+}
 /** The pages read by code, so the model is asked only about the rest. */
 export function claimedPages(pages:TaxPage[]){return new Set(pages.map(p=>p.fileId+'#'+p.page));}
 export function withoutClaimed<T extends Pick<DocInput,'fileId'|'pages'>>(docs:T[],claimed:Set<string>):T[]{
