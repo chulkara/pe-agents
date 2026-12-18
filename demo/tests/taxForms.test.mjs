@@ -161,3 +161,7 @@ test('Codex review of #115: stored form figures need a document accepted now',as
   assert.deepEqual(liveFormLines(stored,[{fileId:'pl'}]).map(l=>l.fileId),['pl']);
   assert.deepEqual(liveFormLines(stored,[]),[]);
 });
+test('Codex review (round 2) of #115: a loss in brackets with spaces keeps its sign',()=>{
+  const t=n=>['Form 1120-S U.S. Income Tax Return for an S Corporation','For calendar year 2025',`21 Ordinary business income (loss) 21 ${n}`].join('\n');
+  for(const n of ['(12,500 )','( 12,500)','( 12,500 )','| (12,500 ) |'])assert.equal(readTaxPages(doc(t(n)))[0].figures.find(f=>f.key==='income').amount,-12500,n);
+});

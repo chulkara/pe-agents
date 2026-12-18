@@ -116,7 +116,7 @@ export function rankProspects(s:SourcingState,today=new Date().toISOString().sli
   const dnc=new Set(s.doNotContact),soon=new Date(Date.parse(today+'T12:00:00Z')+120*864e5).toISOString().slice(0,10);
   const out:Prospect[]=[];
   for(const r of s.records){
-    const ids=[r.licenseNo,...(r.aliases||[])],d=s.decisions[r.licenseNo]||ids.map(i=>s.decisions[i]).find(Boolean);
+    const ids=[r.licenseNo,...(r.aliases||[])],key=s.decisions[r.licenseNo]?r.licenseNo:ids.find(i=>s.decisions[i])||r.licenseNo,d=s.decisions[key];
     // A lapsed license drops an owner from new outreach, but never from a conversation already under way.
     const talking=!!d&&['Letter approved','Mailed','Replied','Follow up later','Follow-up drafted','Follow-up approved'].includes(d.status);
     if(ids.some(i=>dnc.has(i)||s.decisions[i]?.status==='Do not contact')||(inactive(r,today)&&!talking))continue;
@@ -131,7 +131,9 @@ export function rankProspects(s:SourcingState,today=new Date().toISOString().sli
       r.county?`${r.county} County${region?', '+region:''}`:'county not listed'];
     if(inactive(r,today))parts.push(r.expires&&r.expires<today?`license expired ${fmt(r.expires)}`:`license status: ${r.status}`);
     else if(renewalDue)parts.push(`license renewal due ${fmt(r.expires)}`);
-    out.push({record:r,region,years,sharedAddress:others,renewalDue,score,tier,reason:parts.join('; ')+'.',decision:d});
+    // A decision made under an alias keeps its id: the prospect carries that id, so copying and marking mailed act on
+    // the same decision that is shown (Codex review of #108).
+    out.push({record:key===r.licenseNo?r:{...r,licenseNo:key,aliases:ids.filter(i=>i!==key)},region,years,sharedAddress:others,renewalDue,score,tier,reason:parts.join('; ')+'.',decision:d});
   }
   return out.sort((a,b)=>b.score-a.score||b.years-a.years||a.record.name.localeCompare(b.record.name));
 }

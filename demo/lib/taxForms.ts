@@ -107,7 +107,8 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
     const figures:TaxFigure[]=[],missing:string[]=[];
     // Matched with table bars and runs of spaces tidied; quoted as the page prints it.
     // A Unicode minus (−12,500) is a minus for reading; the excerpt keeps the page's own character (Codex review).
-    const minus=(t:string)=>t.replace(/[\u2212\uFE63\uFF0D]/g,'-');
+    // Spaces inside brackets ("(12,500 )") are closed up too, so a loss in brackets keeps its sign (Codex review of #115).
+    const minus=(t:string)=>t.replace(/[\u2212\uFE63\uFF0D]/g,'-').replace(/\(\s+(?=[\d$])/g,'(').replace(/(?<=\d)\s+\)/g,')');
     const lines=p.text.split('\n').map(raw=>({raw:raw.trim(),flat:minus(raw).replace(/\|/g,' ').replace(/[ \t]+/g,' ').trim()})).filter(l=>l.flat);
     const unread:TaxKey[]=[];
     for(const d of def.lines){
