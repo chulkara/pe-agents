@@ -3,7 +3,8 @@
 import {useState} from 'react';
 import {Home,Building2,FileText,Users,MessageSquare} from 'lucide-react';
 
-export type PortalPage='home'|'business'|'documents'|'buyers'|'messages';
+import {pageFor,allowedPage,readPage,savePage,readTextSize,saveTextSize,pageKey,type PortalPage} from '../lib/portalNav';
+export {pageFor,type PortalPage};
 export const portalPages:{id:PortalPage;label:string;short:string;title:string}[]=[
   {id:'home',label:'Home',short:'Home',title:'Home'},
   {id:'business',label:'Your business',short:'Business',title:'Your business'},
@@ -13,32 +14,22 @@ export const portalPages:{id:PortalPage;label:string;short:string;title:string}[
 ];
 const icons={home:Home,business:Building2,documents:FileText,buyers:Users,messages:MessageSquare};
 
-/** Which page holds a section or request that a button points to. */
-export function pageFor(target:string):PortalPage{
-  if(target.startsWith('req-')||['portal-requests','portal-documents','portal-letter','portal-dataroom','portal-opened','portal-helpers','portal-pros'].includes(target))return 'documents';
-  if(['portal-sale-ready','portal-teaser','portal-memo','portal-about'].includes(target))return 'business';
-  if(['portal-buyers','portal-offers','portal-offer-deadline','portal-closing'].includes(target))return 'buyers';
-  if(target==='portal-messages')return 'messages';
-  return 'home';
-}
-
 export const textSizes=[{zoom:1,label:'Standard'},{zoom:1.15,label:'Larger'},{zoom:1.3,label:'Largest'}] as const;
-const SIZE_KEY='kalling-portal-text-size-v1';
+const local=()=>{try{return localStorage;}catch{return null;}},session=()=>{try{return sessionStorage;}catch{return null;}};
 /** `remember` is false in the sample, which keeps everything in memory: nothing is read from or saved to the browser. */
 export function useTextSize(remember=true){
-  const [i,setI]=useState(()=>{if(!remember)return 0;try{const v=Number(localStorage.getItem(SIZE_KEY));return v>=0&&v<textSizes.length?v:0;}catch{return 0;}});
+  const [i,setI]=useState(()=>remember?readTextSize(local()):0);
   // Saved only when the owner picks a size, so opening the portal stores nothing.
-  const set=(v:number)=>{setI(v);if(!remember)return;try{if(v)localStorage.setItem(SIZE_KEY,String(v));else localStorage.removeItem(SIZE_KEY);}catch{/* private mode: size lasts this visit */}};
+  const set=(v:number)=>{setI(v);if(remember)saveTextSize(local(),v);};
   return [i,set] as const;
 }
 export function usePortalPage(portalId:string,allowed:PortalPage[],remember=true){
-  const key='kalling-portal-page-v1:'+portalId;
-  const read=():PortalPage=>{if(!remember)return 'home';try{const v=sessionStorage.getItem(key) as PortalPage|null;return v&&portalPages.some(p=>p.id===v)?v:'home';}catch{return 'home';}};
+  const key=pageKey(portalId),read=():PortalPage=>remember?readPage(session(),portalId):'home';
   // The page is remembered per portal, so it is read again once the portal is known (it loads after the first render).
   const [state,setState]=useState<{key:string;page:PortalPage}>(()=>({key,page:read()}));
   const page=state.key===key?state.page:read();
-  const setPage=(p:PortalPage)=>{setState({key,page:p});if(!remember)return;try{if(portalId)sessionStorage.setItem(key,p);}catch{/* this visit only */}};
-  return [allowed.includes(page)?page:'home',setPage] as const;
+  const setPage=(p:PortalPage)=>{setState({key,page:p});if(remember)savePage(session(),portalId,p);};
+  return [allowedPage(page,allowed),setPage] as const;
 }
 
 export function TextSizeControl({size,setSize}:{size:number;setSize:(i:number)=>void}){
