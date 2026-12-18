@@ -163,7 +163,7 @@ test('review of #116: year columns, blank cells, duplicate statements, Schedule 
   const once=bankTies([line('pl',2025,'revenue',120000)],docs);
   assert.deepEqual(once.map(t=>[t.ok,t.detail.slice(0,59)]),[[false,'Deposits across 12 statements total $60,000, 50% of revenue']]);
   const conflict=bankTies([line('pl',2025,'revenue',60000)],[...docs,doc('b3','bank',stmt(3,'9,000.00'))]);
-  assert.deepEqual(conflict.map(t=>[t.what,t.ok]),[['Two statements for account ending 4321, Mar 2025',false],['Bank deposits for 2025 against revenue',true]]);
+  assert.deepEqual(conflict.map(t=>[t.what,t.ok]),[['Two statements for an account ending 4321, Mar 2025',false],['Bank deposits for 2025 against revenue',true]]);
   // Schedule M-1 that starts from the books but does not reach the return explains nothing.
   const m1=doc('tax','tax','Form 1120-S (2025) Page 5\n1 Net income (loss) per books 1 100,000\n8 Income (loss) (Schedule K, line 18). Subtract line 7 from line 6 8 120,000');
   const b=bookTies([line('pl',2025,'netIncome',100000),line('tax',2025,'taxIncome',200000)],[doc('pl','pl','x'),m1]);
@@ -186,4 +186,34 @@ test('review of #116: a line accepted in bulk that newly fails a check waits for
   assert.deepEqual(liveDecisions(after,dec),{},'the bulk acceptance no longer counts');
   const again={[after[0].id]:{decision:'accept',seen:tiesSeen(after[0])}};
   assert.equal(Object.keys(liveDecisions(after,again)).length,1,'a decision made with the failure showing counts');
+});
+
+test('seventh review of #116: a total that looks like a year, account statements by any name, two banks with the same digits, a changed failure',()=>{
+  // "Total income 2025" is $2,025 on an account line; the $1,999 revenue proposal does not tie.
+  const p=doc('yr','pl',['Fictional Air LLC Profit and loss','January to December 2025','Income','Sales 1,999','Other income 26','Total income 2025'].join('\n'));
+  const rows=statementRows(p);
+  assert.deepEqual(rows.find(r=>r.label==='Total income').amounts,[2025]);
+  assert.deepEqual(rows.find(r=>/January/.test(r.label)).amounts,[],'a date heading keeps its year');
+  assert.deepEqual(statementTies(p).map(t=>t.ok),[true]);
+  const f=figureTies([line('yr',2025,'revenue',1999)],[p]);
+  assert.equal(f[0].ok,false);assert.match(f[0].detail,/“Total income” line shows \$2,025 for 2025/);
+  // Account statements by any usual name are bank statements: read by code, never by the model, shared after LOI.
+  for(const n of ['Checking Account Statement - Year-to-date.pdf','Savings statement March 2025.pdf','Fictional Bank statements 2025.pdf','Business account statement - Equipment Reserve.pdf'])
+    assert.equal(classifyDoc(n,['Profit and loss statements']),'bank',n);
+  assert.deepEqual(suggestPlacement('Checking Account Statement - Equipment Reserve.pdf'),{folder:'Financials',tier:'After LOI'});
+  // Two banks, both accounts ending 4321, $5,000 a month each: not merged; a person says whether they are two accounts.
+  const bank=(name,m)=>`${name}, NOT A REAL BANK\nAccount number XXXX4321\nStatement period ${m}/01/2025 - ${m}/28/2025\nDeposits and other credits 4 $5,000.00`;
+  const docs=[doc('pl','pl','x'),doc('a','bank',...Array.from({length:12},(_,i)=>bank('FICTIONAL FIRST',i+1))),doc('b','bank',...Array.from({length:12},(_,i)=>bank('FICTIONAL SECOND',i+1)))];
+  const t=bankTies([line('pl',2025,'revenue',120000)],docs);
+  assert.equal(t.filter(x=>/^Two statements/.test(x.what)).length,12);
+  assert.ok(t.filter(x=>/^Two statements/.test(x.what)).every(x=>x.ok===false&&x.fields[0].field==='revenue'));
+  // The same failure title with a different finding needs a fresh decision.
+  const pr={id:'p1',ties:['2025: Bank deposits for 2025 against revenue']};
+  const at50={...pr,tieKey:'bank:2025=Deposits … 50% of revenue'},at20={...pr,tieKey:'bank:2025=Deposits … 20% of revenue'};
+  assert.equal(Object.keys(liveDecisions([at20],{p1:{decision:'accept',seen:tiesSeen(at50)}})).length,0);
+  assert.equal(Object.keys(liveDecisions([at50],{p1:{decision:'accept',seen:tiesSeen(at50)}})).length,1);
+});
+test('an account line with "(loss)" keeps a year-like amount',()=>{
+  assert.deepEqual(statementRows(doc('x','pl','Net income (loss) 2025')).at(-1).amounts,[2025]);
+  assert.deepEqual(statementRows(doc('x','pl','Profit and loss 2024 2025'))[0].amounts,[]);
 });

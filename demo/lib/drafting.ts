@@ -34,7 +34,8 @@ export function classifyDoc(name:string,requestTitles:string[]=[]):DocKind{
   const t=(name+' '+requestTitles.join(' ')).toLowerCase().replace(/[-_.]+/g,' ');
   // Bank statements and balance sheets are read by code for the accounting checks (lib/ties.ts), never by the model.
   // A bank statement is one whatever else its name says.
-  if(/\bbank (statement|stmt)|statement of account/.test(t))return 'bank';
+  // Any account statement from a bank: checking, savings, money market, or the bank named with a statement (seventh review).
+  if(/\bbank (statement|stmt)|statement of account|\baccount statement|\b(checking|savings|money market|business) (account )?(statement|stmt)|\bbank\b.*\bstatements?\b/.test(t))return 'bank';
   if(/profit and loss|p&l|\bpl |income statement|year to date/.test(t))return 'pl';
   if(/balance sheet/.test(t))return 'balance';
   if(/tax return|1120|1065|schedule c/.test(t))return 'tax';

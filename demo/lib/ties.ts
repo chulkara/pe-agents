@@ -60,6 +60,7 @@ export function formTies(pages:TaxPage[]):Tie[]{
  *  so which year each amount is for cannot be told (review of #116). */
 export type Row={label:string;amounts:number[];blank:boolean[];years:number[]|null;aligned:boolean;fileId:string;name:string;page:number;raw:string;i:number};
 const AMT=/^\(?-?\$?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?\)?$/,YEAR=/^(?:19|20)\d\d$/,PCT=/^-?\d+(?:\.\d+)?\s?%$/;
+const HEADING=/\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(tember)?|oct(ober)?|nov(ember)?|dec(ember)?|years?|ended|ending|through|thru|as of|period|fy|ytd|year-to-date|statements?|profit (and|&) loss|p&l|income statement|balance sheet|for the|comparative|actual|budget)\b/i;
 const toAmount=(t:string)=>{const n=Number(t.replace(/[^\d.]/g,''));return /^\(.*\)$/.test(t)||t.startsWith('-')?-n:n;};
 /** Each line of a statement as a label and the amounts at its end, one per column. Notes in brackets ("46,000 (40,000
  *  one-time settlement)") and percentages are not columns; a year is a heading, never an amount. In a table, an empty
@@ -76,7 +77,10 @@ export function statementRows(doc:Pick<Doc,'fileId'|'name'|'pages'>):Row[]{
       toks=cells.filter(c=>!PCT.test(c)).map(tidy);
     }else toks=tidy(raw).split(' ');
     const amounts:number[]=[],blank:boolean[]=[];
-    while(toks.length&&((AMT.test(toks[toks.length-1])&&!YEAR.test(toks[toks.length-1]))||(raw.includes('|')&&toks[toks.length-1]===''))){
+    // A bare four-digit number like 2025 is a year only on a heading: a row of years alone, or one with date or title
+    // words. On an account line ("Total income 2025") it is an amount (seventh review of #116).
+    const heading=toks.filter(Boolean).every(t=>YEAR.test(t))||HEADING.test(raw);
+    while(toks.length&&((AMT.test(toks[toks.length-1])&&!(heading&&YEAR.test(toks[toks.length-1])))||(raw.includes('|')&&toks[toks.length-1]===''))){
       const t=toks.pop()!;amounts.unshift(t?toAmount(t):0);blank.unshift(!t);
     }
     const label=toks.filter(Boolean).join(' ').replace(/[\s.:$]+$/,'').trim();
@@ -292,7 +296,9 @@ function monthOf(s:string):{year:number;month:number}|null{
   return null;
 }
 const DEPOSITS=/^(total )?(deposits|credits)( and (other )?(credits|additions|deposits))?$|^deposits credits$/;
-export type Deposit={year:number;month:number;account:string;amount:number;cite:Citation};
+/** `print`: the statement page itself, so the same statement uploaded twice is recognised, and two different statements
+ *  for an account ending in the same digits are never merged (seventh review of #116). */
+export type Deposit={year:number;month:number;account:string;amount:number;cite:Citation;print:string};
 /** Each statement's total deposits, with the month its period ends and the account's last four digits. */
 export function bankDeposits(doc:Doc):Deposit[]{
   const out:Deposit[]=[];let period:{year:number;month:number}|null=null,account='';
@@ -303,7 +309,7 @@ export function bankDeposits(doc:Doc):Deposit[]{
     for(const r of statementRows({...doc,pages:[p]})){
       if(!r.amounts.length||!DEPOSITS.test(key(r.label)))continue;
       if(!out.some(d=>d.account===account&&d.year===period!.year&&d.month===period!.month))
-        out.push({...period,account,amount:r.amounts[r.amounts.length-1],cite:rowCite(r)});
+        out.push({...period,account,amount:r.amounts[r.amounts.length-1],cite:rowCite(r),print:p.text.replace(/\s+/g,' ').trim()});
       break;
     }
   }
@@ -316,9 +322,12 @@ export function bankTies(lines:ExtractedLine[],docs:Doc[]):Tie[]{
   for(const d of docs.filter(x=>x.kind==='bank').flatMap(bankDeposits)){
     const same=deps.find(x=>x.account===d.account&&x.year===d.year&&x.month===d.month);
     if(!same){deps.push(d);continue;}
-    if(!near(same.amount,d.amount,0.005)&&!out.some(t=>t.id===tid('bank-copy',d.account,d.year,d.month)))
-      out.push({id:tid('bank-copy',d.account,d.year,d.month),kind:'bank',year:d.year,ok:false,what:`Two statements for ${d.account?`account ending ${d.account}`:'the same account'}, ${MONTHS[d.month-1][0].toUpperCase()+MONTHS[d.month-1].slice(1)} ${d.year}`,
-        detail:`One shows deposits of ${usd(same.amount)} and the other ${usd(d.amount)}. Ask the owner which is the statement the bank sent.`,cites:[same.cite,d.cite],pages:[],fields:[{year:d.year,field:'revenue'}]});
+    // The very same statement page again: counted once. Anything else for the same digits and month could be another
+    // account (another bank, the same last four digits) or another version, so a person says which.
+    if(same.print===d.print)continue;
+    if(!out.some(t=>t.id===tid('bank-copy',d.account,d.year,d.month)))
+      out.push({id:tid('bank-copy',d.account,d.year,d.month),kind:'bank',year:d.year,ok:false,what:`Two statements for ${d.account?`an account ending ${d.account}`:'an account'}, ${MONTHS[d.month-1][0].toUpperCase()+MONTHS[d.month-1].slice(1)} ${d.year}`,
+        detail:`They are not the same statement (deposits of ${usd(same.amount)} and ${usd(d.amount)}). Ask the owner whether these are two accounts or two versions of one. Until then only the first is counted.`,cites:[same.cite,d.cite],pages:[],fields:[{year:d.year,field:'revenue'}]});
   }
   const kind=(id:string)=>docs.find(d=>d.fileId===id)?.kind;
   for(const y of [...new Set(deps.map(d=>d.year))].sort()){

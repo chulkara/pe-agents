@@ -8,7 +8,9 @@ export type Mismatch={year:number;what:string;pl:number;tax:number;diffPct:numbe
 export type Citation={fileId:string;name:string;page:number;excerpt:string};
 export type Proposal={id:string;year:number;target:'revenue'|'netProfit'|'ownerPay'|'addBack';field:RecastField;item:string;amount:number;reason:string;citation:Citation;confidence:'high'|'medium';support:'Supported'|'Ask the owner';
   /** The accounting checks this figure failed (lib/ties.ts). A figure that does not tie is decided by a person. */
-  ties?:string[]};
+  ties?:string[];
+  /** The failed checks with what each found: what a decision is held against. */
+  tieKey?:string};
 const cite=(l:ExtractedLine):Citation=>({fileId:l.fileId,name:l.name,page:l.page,excerpt:l.excerpt});
 const ownerFields:RecastField[]=['ownerSalary','ownerPayrollTax','ownerHealth','ownerRetirement','ownerVehicle','ownerPhone'];
 const ownerLabel:Partial<Record<RecastField,string>>={ownerSalary:'Owner salary',ownerPayrollTax:'Payroll taxes on owner pay',ownerHealth:'Owner health insurance',ownerRetirement:'Owner retirement contributions',ownerVehicle:'Owner vehicle',ownerPhone:'Owner phone'};
@@ -87,7 +89,9 @@ export function applyProposals(current:Pick<Recast,'inputs'|'addBacks'|'askingPr
 /** What the advisor decided, kept only where the accounting checks on that line are the same as when they decided:
  *  a line that newly fails (or clears) a check waits for a fresh decision, bulk or not (review of #116). */
 export type HeldDecision={decision:Decision;amount?:number;seen:string};
-export const tiesSeen=(p:Pick<Proposal,'ties'>)=>(p.ties||[]).join('|');
+/** The failed checks as the advisor saw them: which checks and what each found, so a check that fails differently (50%
+ *  then 20% of revenue) also needs a fresh decision (seventh review of #116). */
+export const tiesSeen=(p:Pick<Proposal,'ties'|'tieKey'>)=>p.tieKey??(p.ties||[]).join('|');
 export function liveDecisions(props:Proposal[],dec:Record<string,HeldDecision>):Record<string,HeldDecision>{
   return Object.fromEntries(props.filter(p=>dec[p.id]&&dec[p.id].seen===tiesSeen(p)).map(p=>[p.id,dec[p.id]]));
 }

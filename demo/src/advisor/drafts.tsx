@@ -86,7 +86,7 @@ export function RecastDraftPanel({c,w,commit,actor,readOnly}:{c:Company;w:Worksp
   // Accounting as the checker: what does not tie is left for a person, never accepted in bulk (Dec 16).
   const allHashes=docs.map(x=>x.textHash).join();
   const ties=useMemo(()=>res?accountingTies(res.lines,docs.filter(x=>x.pages.length),years):[],[res,allHashes]);// eslint-disable-line react-hooks/exhaustive-deps
-  const props=useMemo(()=>res?proposals(res.lines,docs).map(p=>({...p,ties:untied(p,ties).map(t=>t.year?`${t.year}: ${t.what}`:t.what)})):[],[res,ties]);// eslint-disable-line react-hooks/exhaustive-deps
+  const props=useMemo(()=>res?proposals(res.lines,docs).map(p=>{const u=untied(p,ties);return {...p,ties:u.map(t=>t.year?`${t.year}: ${t.what}`:t.what),tieKey:u.map(t=>`${t.id}=${t.detail}`).join('|')};}):[],[res,ties]);// eslint-disable-line react-hooks/exhaustive-deps
   // A decision holds only for the checks it was made under: when a check newly fails or clears (a bank statement or
   // balance sheet arrives, say), the line waits for a fresh decision, bulk or not (review of #116).
   const sig=tiesSeen,live=liveDecisions(props,dec);
