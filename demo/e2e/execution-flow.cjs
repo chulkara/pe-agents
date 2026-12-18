@@ -20,7 +20,11 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Executi
     const headings={advisor:'Fictional HVAC',owner:'Fictional HVAC',buyer:'Welcome back, Fictional',public:'Fictional HVAC execution example',guest:'Transaction specialist'};
     for(const surface of Object.keys(headings)){
       await page.locator('#surface').selectOption(surface);
-      await frame.getByRole('heading',{name:headings[surface],exact:true,level:1}).waitFor();
+      // Dec 15: the owner portal opens on Home, greeting the owner by name; the closed sale sits on Buyers and offers.
+      if(surface==='owner'){await frame.getByRole('heading',{name:/^Good (morning|afternoon|evening), Fictional\.$/,level:1}).waitFor();
+        assert.match(await frame.locator('.oh-next').innerText(),/Your sale has closed/);
+        await frame.locator('.pp-menu').getByRole('button',{name:/^Buyers( and offers)?(,|$)/}).locator('visible=true').first().dispatchEvent('click');}
+      else await frame.getByRole('heading',{name:headings[surface],exact:true,level:1}).waitFor();
       if(['advisor','owner','buyer'].includes(surface))await frame.getByRole('heading',{name:surface==='owner'?'Your completed sale':'Your completed acquisition',exact:true}).waitFor();
       if(surface==='owner'){
         // After the sale, the owner's past offers fold away instead of listing every field.
