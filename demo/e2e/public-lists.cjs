@@ -42,7 +42,8 @@ const files=[
     ]);
     assert.match(await p.innerText('.src-hold'),/real public lists\. Draft letters now; approving and mailing wait until Kalling's attorney clears outreach/);
     const names=await p.locator('.src-list > li .src-head strong').allInnerTexts();
-    assert.deepEqual(names.sort(),['Fictional Ceo Two','Fictional Fictionalli','Fictional Fictionson','Fictional Heating Inc'].sort());
+    // The Queens city licensee is matched to its state filing at the same place, so the filing's CEO is the owner named.
+    assert.deepEqual(names.sort(),['Fictional Ceo One','Fictional Ceo Two','Fictional Fictionalli','Fictional Fictionson'].sort());
     assert.doesNotMatch(await p.innerText('.src-list'),/Painting|Florist|Plumber|Tow Truck/);
     await noOverflow();if(OUT)await p.screenshot({path:`${OUT}/public-lists-${width}.png`});
 
