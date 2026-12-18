@@ -133,8 +133,16 @@ export function filingProspects(filings:FilingRecord[]):LicenseRecord[]{
 /** Every owner to consider, once each: NJ licensees, New York City licensees, then New York filings that are
  *  not already on the city list under the same business name. */
 export function combineAnchors(nj:LicenseRecord[],city:LicenseRecord[],nyFilings:FilingRecord[]):LicenseRecord[]{
-  const onCityList=new Set(city.map(r=>nameKey(r.business||r.name)));
-  return [...nj,...city,...filingProspects(nyFilings).filter(r=>!onCityList.has(nameKey(r.business||'')))];
+  // A filing is the same owner as a city license only when the name and the place agree (same ZIP or same street
+  // address); then the city record carries the filing's id as an alias, so an opt-out under either holds. Otherwise
+  // both stay, for a person to see (Codex review of #108).
+  const street=(r:LicenseRecord)=>r.address.toLowerCase().replace(/\b(street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|lane|ln|place|pl)\b\.?/g,'').replace(/[^a-z0-9]/g,'');
+  const merged=city.map(r=>({...r,aliases:[...(r.aliases||[])]})),rest:LicenseRecord[]=[];
+  for(const f of filingProspects(nyFilings)){
+    const same=merged.find(r=>nameKey(r.business||r.name)===nameKey(f.business||'')&&((!!r.zip&&r.zip===f.zip)||(!!street(r)&&street(r)===street(f))));
+    if(same)same.aliases!.push(f.licenseNo);else rest.push(f);
+  }
+  return [...nj,...merged.map(r=>r.aliases!.length?r:{...r,aliases:undefined}),...rest];
 }
 
 // ----- Websites -----------------------------------------------------------------------------------------
@@ -208,6 +216,8 @@ export function readWebsite(w:WebsiteSnapshot):WebFact[]{
     if(/(&|\band)\s+sons?\b|\b(second|third|next)[- ]generation\b|\b(my|our)\s+(son|daughter|nephew|niece)s?\b[^.]{0,80}\b(runs?|manages?|leads?|took over|will take over|is taking over|joined|now oversees)\b/i.test(s))add({key:'successor',value:'A family successor is mentioned',quote:q},p);
     // Counts are read whole, commas included, so "1,003 technicians" is 1,003, never 3.
     m=s.match(new RegExp(N+String.raw`\s+(?:(?:licensed|certified|full[- ]time|experienced|nate[- ]certified|trained|skilled)\s+)*(?:service\s+)?(?:technicians|techs|installers)\b`,'i'));
+    // A hiring target is not today's staff: "we are hiring 20 technicians" (Codex review of #108).
+    if(m&&/\b(hiring|hire|recruit\w*|looking for|seeking|wanted|openings?|positions?|join (our|the) team|need|adding|grow(ing)? to)\b/i.test(s))m=null;
     let n=m?count(m[1]):NaN;if(n>0)add({key:'technicians',value:n.toLocaleString('en-US')+' technicians',num:n,quote:q},p);
     m=s.match(new RegExp(String.raw`\bfleet of `+N+'|'+N+String.raw`\s+(?:service\s+)?(?:trucks|vans|vehicles)\b`,'i'));
     n=m?count(m[1]||m[2]):NaN;if(n>0)add({key:'trucks',value:n.toLocaleString('en-US')+' service vehicles',num:n,quote:q},p);

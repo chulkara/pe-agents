@@ -6,7 +6,7 @@ import {rankWithSignals,usd,type RichProspect,type SizeFilter,type Tier} from '.
 import {ownerBrief,letterDetails} from '../../lib/ownerBrief';
 import {OwnerBriefView} from './ownerBrief';
 import {ReplyPanel,ReplySummary,type ReplySave} from './replies';
-import {followUpLetter,followUpKind,followUpDue} from '../../lib/followUps';
+import {followUpLetter,followUpKind,followUpDue,answeredLatest} from '../../lib/followUps';
 import {followUpRule} from '../../lib/replies';
 import {useAdvisor} from './data';
 import {localSourcingStore,type SourcingDecisionStore} from '../../lib/sourcingStore';
@@ -287,7 +287,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
             {d&&['Mailed','Follow up later','Follow-up drafted','Follow-up approved'].includes(d.status)&&<Button tone={followUpDue(d,today)?.due||d.status.startsWith('Follow-up')?'plain':'primary'} disabled={busy} onClick={()=>{setReplying(no);setOpen('');}}>Record a reply</Button>}
             {(()=>{const k=followUpKind(d),f=followUpDue(d,today);const ready=d?.status==='Follow-up drafted'||(k&&(d?.status==='Replied'||f?.due));
               return ready&&<Button tone="primary" disabled={busy} onClick={()=>void startFollowUp(p)}>{d?.status==='Follow-up drafted'?'Edit follow-up':k==='interested'||k==='question'?'Draft reply':'Draft follow-up'}</Button>;})()}
-            {d?.status==='Mailed'&&!d.reply&&(d.letters||0)>=followUpRule.maxUnanswered&&<Button disabled={busy} onClick={()=>void decide(p,'Not interested',undefined,{note:`No reply to ${d.letters} letters.`})}>Close: no reply</Button>}
+            {d?.status==='Mailed'&&!answeredLatest(d)&&(d.letters||0)>=followUpRule.maxUnanswered&&<Button disabled={busy} onClick={()=>void decide(p,'Not interested',undefined,{note:`No reply to ${d.letters} letters.`})}>Close: no reply</Button>}
             <Button tone="quiet" disabled={busy} onClick={()=>void decide(p,'Do not contact')}>Do not contact</Button></div>}
           {siteFor===no&&open!==no&&<form className="src-site" onSubmit={e=>{e.preventDefault();void readSite(p);}}>
             <Field label={`${p.business||p.record.name}'s website`} hint="Their own site, starting with https://. Kalling's page reader reads the home page and up to three about, services and contact pages. Nothing is sent to the owner."><input type="url" inputMode="url" value={siteUrl} disabled={busy} onChange={e=>setSiteUrl(e.target.value)} placeholder="https://"/></Field>

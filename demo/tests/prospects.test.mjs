@@ -320,3 +320,22 @@ test('eighth review of #108: a past role or a relative is not the owner; a prede
   assert.deepEqual(f('The predecessor of Fictional Heating LLC was founded in 1948. We were founded in 2004.'),['2004']);
   assert.deepEqual(f('The Fictional Heating LLC was founded in 1977.'),['1977']);
 });
+
+test('Codex review of #108: merged identities keep their opt-outs; different places stay apart; hiring is not staff; disagreeing counts give no band',async()=>{
+  const {combineAnchors}=await import('../lib/prospectSources.ts');
+  const {rankProspects}=await import('../lib/sourcing.ts');
+  const {sizeBand}=await import('../lib/prospects.ts');
+  const filing=(id,addr,zip,city)=>({state:'NY',entityId:id,name:'FICTIONAL HEATING CORP',principal:'Fictional Owner',address:addr,city,addressState:'NY',zip,county:'',formed:'1990-01-01',status:'Active'});
+  const cityRec={licenseNo:'CITY1',name:'Fictional Heating Corp',address:'12 Example Street',city:'Queens',state:'NY',zip:'11101',county:'Queens',firstLicensed:'1990-01-01',expires:'2027-12-31',status:'Active',business:'Fictional Heating Corp'};
+  const merged=combineAnchors([],[cityRec],[filing('1','12 Example St','11101','Queens')]);
+  assert.deepEqual(merged.map(r=>[r.licenseNo,r.aliases]),[['CITY1',['NYDOS-1']]]);
+  const st={source:'x',importedAt:'',records:merged,decisions:{},doNotContact:['NYDOS-1']};
+  assert.deepEqual(rankProspects(st,'2026-12-16'),[],'the opt-out under the filing id still holds');
+  const apart=combineAnchors([],[cityRec],[filing('2','9 Other Road','12207','Albany')]);
+  assert.deepEqual(apart.map(r=>r.licenseNo),['CITY1','NYDOS-2'],'same name, different place: both kept');
+  const site=text=>({site:'x.example',businessName:'Fictional Heating LLC',pages:[{url:'https://x.example/',title:'',retrievedAt:'2026-12-01',text}]});
+  assert.equal(readWebsite(site('We are hiring 20 technicians.')).filter(f=>f.key==='technicians').length,0);
+  assert.equal(readWebsite(site('Our 12 technicians serve Edison.')).find(f=>f.key==='technicians').num,12);
+  const two={site:'x.example',businessName:'F',pages:[{url:'https://x.example/old',title:'',retrievedAt:'2026-12-01',text:'Our 3 technicians serve Edison.'},{url:'https://x.example/team',title:'',retrievedAt:'2026-12-01',text:'Our 12 technicians serve Edison.'}]};
+  assert.equal(sizeBand(readWebsite(two)),null);
+});
