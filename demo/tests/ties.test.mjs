@@ -272,3 +272,15 @@ test('Codex GitHub review (round 2) of #116: revenue lines without a total, unal
   const props=[{year:2025,field:'revenue',citation:{fileId:'pl',page:1}},{year:2024,field:'revenue',citation:{fileId:'pl',page:1}}];
   assert.deepEqual(props.map(p=>untied(p,ties).length),[1,0],'the failing 2025 balance sheet holds 2025 proposals only');
 });
+
+test('Codex GitHub review (round 3) of #116: a failed subtotal holds the whole statement; new bank evidence voids a decision; a named balance sheet is one',async()=>{
+  const {tieKeyOf}=await import('../lib/ties.ts');
+  const multi=doc('mp','pl','Gross profit 60,000','Expenses\nRent 20,000\nPayroll 10,000\nTotal expenses 20,000','Net income 40,000');
+  const ties=accountingTies([line('mp',2025,'netIncome',40000,3)],[multi],[2025]);
+  assert.equal(untied({year:2025,field:'netIncome',citation:{fileId:'mp',page:3}},ties).length,1,'net income on page 3 waits for the failed total on page 2');
+  const st=(acct,m)=>`FICTIONAL BANK, NOT A REAL ACCOUNT\nAccount number XXXX${acct}\nStatement period ${m}/01/2025 - ${m}/28/2025\nDeposits and other credits 4 $5,000.00`;
+  const k=acct=>tieKeyOf(bankTies([line('pl',2025,'revenue',120000)],[doc('pl','pl','x'),doc('b'+acct,'bank',...Array.from({length:12},(_,i)=>st(acct,i+1)))]).filter(t=>t.ok===false));
+  assert.notEqual(k('1111'),k('2222'),'other statements, same finding: a fresh decision');
+  for(const [n,titles] of [['Balance sheet year-to-date.pdf',[]],['Balance sheet 2025.pdf',['Profit and loss statements']]])assert.equal(classifyDoc(n,titles),'balance',n);
+  assert.equal(classifyDoc('Profit and loss and balance sheet 2025.pdf'),'pl','a combined statement is read as a P&L');
+});

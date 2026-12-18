@@ -11,7 +11,9 @@ import {readTaxPages,lineAmount,pageYear,formName,type TaxPage,type TaxFigure,ty
  *  `fields` say which proposed figures a failed check sends to a person. */
 /** `wholeYear`: a failure no proposal cites (a balance sheet), so it holds every proposal for its year (or every
  *  proposal, when the year is not known) for a person (Codex review of #116). */
-export type Tie={id:string;kind:'form'|'statement'|'balance'|'books'|'figure'|'bank';year:number;ok:boolean|null;what:string;detail:string;cites:Citation[];pages:string[];fields:{year:number;field:RecastField}[];wholeYear?:boolean};
+/** `basis`: the documents and pages a check rests on, beyond what it cites, so a decision held against it ends when the
+ *  evidence changes even if the finding reads the same (Codex review of #116). */
+export type Tie={id:string;kind:'form'|'statement'|'balance'|'books'|'figure'|'bank';year:number;ok:boolean|null;what:string;detail:string;cites:Citation[];pages:string[];fields:{year:number;field:RecastField}[];wholeYear?:boolean;basis?:string[]};
 
 /** The named limits, so the attorney, a lender or a buyer can see them and they change in one place. */
 export const TIE_RULES={
@@ -380,7 +382,9 @@ export function bankTies(lines:ExtractedLine[],docs:Doc[]):Tie[]{
     const accounts=[...new Set(mine.map(d=>d.account))],short=accounts.map(a=>({a,n:new Set(mine.filter(d=>d.account===a).map(d=>d.month)).size})).filter(x=>x.n<12);
     const months=short.length?Math.min(...short.map(x=>x.n)):12;
     const rev=lines.find(l=>l.year===y&&l.field==='revenue'&&kind(l.fileId)!=='tax')||lines.find(l=>l.year===y&&l.field==='revenue');
-    const base={id:tid('bank',y),kind:'bank' as const,year:y,what:`Bank deposits for ${y} against revenue`,pages:[] as string[]};
+    // Every statement the total rests on, by document, page and content, so replacing them changes the check.
+    const print=(t:string)=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return (h>>>0).toString(36);};
+    const base={id:tid('bank',y),kind:'bank' as const,year:y,what:`Bank deposits for ${y} against revenue`,pages:[] as string[],basis:mine.map(d=>`${d.cite.fileId}#${d.cite.page}:${print(d.print)}`)};
     if(months<12){out.push({...base,ok:null,detail:accounts.length>1
       ?`Bank statements cover ${short.map(x=>`${x.n} of 12 months for ${x.a?`the account ending ${x.a}`:'an account without a number'}`).join(' and ')}. Add the rest to check deposits against revenue.`
       :`Bank statements cover ${months} of 12 months. Add the rest to check deposits against revenue.`,cites:mine.slice(0,3).map(d=>d.cite),fields:[]});continue;}
@@ -402,11 +406,15 @@ export function accountingTies(lines:ExtractedLine[],docs:Doc[],years?:number[])
   const forms:TaxPage[]=withText.filter(d=>d.kind==='tax'||d.kind==='pl'||d.kind==='ledger').flatMap(d=>readTaxPages(d));
   // Balance sheets and Schedule L are cited by no proposal: their failures hold the year's proposals.
   const whole=(t:Tie)=>t.ok===false?{...t,wholeYear:true}:t;
-  const all=[...formTies(forms),...withText.filter(d=>d.kind==='pl').flatMap(statementTies),...withText.filter(d=>d.kind==='balance').flatMap(statementTies).map(whole),
+  // A statement total that fails holds every page of its document: later pages build on it (Codex review of #116).
+  const wholeDoc=(d:Doc)=>(t:Tie)=>t.ok===false?{...t,pages:d.pages.map(p=>`${d.fileId}#${p.page}`)}:t;
+  const all=[...formTies(forms),...withText.filter(d=>d.kind==='pl').flatMap(d=>statementTies(d).map(wholeDoc(d))),...withText.filter(d=>d.kind==='balance').flatMap(statementTies).map(whole),
     ...withText.filter(d=>d.kind==='pl'||d.kind==='balance'||d.kind==='tax').flatMap(balanceTies).map(whole),
     ...figureTies(lines,withText),...bookTies(lines,withText),...bankTies(lines,withText)];
   return all.filter(t=>!years||!t.year||years.includes(t.year));
 }
+/** What a decision is held against: each failed check, what it found, and every document and page it rests on. */
+export const tieKeyOf=(ts:Tie[])=>ts.map(t=>`${t.id}=${t.detail}@${[...t.cites.map(c=>`${c.fileId}#${c.page}`),...(t.basis||[])].join(',')}`).join('|');
 /** The failed checks that touch a proposed figure: its page, or its field and year. */
 export function untied(p:{year:number;field:RecastField;citation:Citation},ties:Tie[]):Tie[]{
   const page=p.citation.fileId+'#'+p.citation.page;

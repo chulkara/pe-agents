@@ -36,6 +36,10 @@ export function classifyDoc(name:string,requestTitles:string[]=[]):DocKind{
   // A bank statement is one whatever else its name says.
   // Any account statement from a bank: checking, savings, money market, or the bank named with a statement (seventh review).
   if(/\bbank (statement|stmt)|statement of account|\baccount statement|\b(checking|savings|money market|business) (account )?(statement|stmt)|\bbank\b.*\bstatements?\b/.test(t))return 'bank';
+  // A file named a balance sheet is one, whatever the request it came under or "year to date" says; a file named both a
+  // P&L and a balance sheet is a combined statement, read as a P&L (Codex review of #116).
+  const n=name.toLowerCase().replace(/[-_.]+/g,' '),plWords=/profit and loss|p&l|\bpl |income statement/;
+  if(/balance sheet/.test(n)&&!plWords.test(n))return 'balance';
   if(/profit and loss|p&l|\bpl |income statement|year to date/.test(t))return 'pl';
   if(/balance sheet/.test(t))return 'balance';
   if(/tax return|1120|1065|schedule c/.test(t))return 'tax';
