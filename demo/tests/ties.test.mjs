@@ -233,3 +233,28 @@ test('eighth review of #116: "Total income for the period 2025" is an amount; tw
   const twice=bankTies([line('pl',2025,'revenue',60000)],[doc('pl','pl','x'),doc('dup','bank',...Array.from({length:12},(_,i)=>bank('FICTIONAL FIRST',i+1)),bank('FICTIONAL FIRST',1))]);
   assert.deepEqual(twice.map(x=>x.ok),[true]);
 });
+
+test('Codex review of #116: structure decides what a total covers; unread lines, unaligned columns, per-account coverage and every conflicting statement go to a person',()=>{
+  // A total covers the lines since the last total, never whichever set happens to add up.
+  const p=doc('st','pl',['Sales 100,000','Total income 100,000','Rent 20,000','Payroll 30,000','Total expenses 150,000'].join('\n'));
+  const t=statementTies(p);
+  assert.deepEqual(t.map(x=>x.ok),[true,false]);assert.match(t[1].detail,/The 2 lines above add up to \$50,000, but “Total expenses” shows \$150,000/);
+  // Returns and cost of goods sold printed but unreadable: the arithmetic is not certified.
+  const ret=['Form 1120-S U.S. Income Tax Return for an S Corporation','For calendar year 2025','1a Gross receipts or sales 1a 2,000,000','b Returns and allowances (illegible)','c Balance. Subtract line 1b from line 1a 1c 2,000,000','2 Cost of goods sold (smudged)','3 Gross profit. Subtract line 2 from line 1c 3 2,000,000'].join('\n');
+  const ft=formTies(readTaxPages(doc('ret','tax',ret)));
+  assert.deepEqual(ft.map(x=>x.ok),[false,false]);assert.match(ft[1].detail,/cost of goods sold line is printed but could not be read/);
+  // A comparative balance sheet whose totals fill one column of two: not a pass.
+  const bs=doc('bs','balance',['Balance sheet 2024 2025','TOTAL ASSETS 500,000','TOTAL LIABILITIES & EQUITY 500,000'].join('\n'));
+  assert.deepEqual(balanceTies(bs).map(x=>x.ok),[false]);
+  // Two accounts, six months each, do not make a year.
+  const st=(acct,m)=>`FICTIONAL BANK, NOT A REAL ACCOUNT\nAccount number XXXX${acct}\nStatement period ${m}/01/2025 - ${m}/28/2025\nDeposits and other credits 4 $10,000.00`;
+  const half=[doc('pl','pl','x'),doc('a','bank',...[1,2,3,4,5,6].map(m=>st('1111',m))),doc('b','bank',...[7,8,9,10,11,12].map(m=>st('2222',m)))];
+  const cov=bankTies([line('pl',2025,'revenue',120000)],half);
+  assert.deepEqual(cov.map(x=>x.ok),[null]);assert.match(cov[0].detail,/6 of 12 months for the account ending 1111 and 6 of 12 months for the account ending 2222/);
+  // A third different statement for the same account and month joins the question and changes it.
+  const v=(n,amt)=>`FICTIONAL BANK ${n}\nAccount number XXXX4321\nStatement period 3/01/2025 - 3/28/2025\nDeposits and other credits 4 $${amt}`;
+  const two=bankTies([],[doc('c','bank',v('A','5,000.00'),v('B','9,000.00'))]),three=bankTies([],[doc('c','bank',v('A','5,000.00'),v('B','9,000.00'),v('C','100,000.00'))]);
+  const q2=two.find(x=>/statements for/.test(x.what)),q3=three.find(x=>/statements for/.test(x.what));
+  assert.equal(q3.what,'3 statements for an account ending 4321, Mar 2025');assert.equal(q3.cites.length,3);
+  assert.notEqual(q2.detail,q3.detail,'so an earlier decision no longer holds');assert.match(q3.detail,/\$5,000, \$9,000 and \$100,000/);
+});

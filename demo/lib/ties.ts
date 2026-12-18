@@ -31,9 +31,18 @@ export function formTies(pages:TaxPage[]):Tie[]{
   const out:Tie[]=[];
   for(const tp of pages){
     const f=(k:TaxKey)=>tp.figures.find(x=>x.key===k),where=`${formName(tp.form)} for ${tp.year}`,page=`${tp.fileId}#${tp.page}`;
-    // parts: [sign, figure]; a blank line counts as zero only where the form allows it (returns, cost of goods sold).
-    const check=(name:string,parts:[1|-1,TaxFigure|undefined,boolean?][],result:TaxFigure|undefined)=>{
+    // parts: [sign, figure]; a blank line counts as zero only where the form allows it (returns, cost of goods sold),
+    // and never when the line is printed but could not be read: then a person checks it (Codex review of #116).
+    const unreadOf=(x:TaxFigure|undefined,k:TaxKey)=>!x&&!!tp.unread?.includes(k);
+    const check=(name:string,parts:[1|-1,TaxFigure|undefined,boolean?,TaxKey?][],result:TaxFigure|undefined)=>{
       if(!result||parts.some(([,x,optional])=>!x&&!optional))return;
+      const unread=parts.filter(([,x,,k])=>k&&unreadOf(x,k)).map(([,,,k])=>k!);
+      if(unread.length){
+        out.push({id:tid('form',tp.fileId,tp.page,name),kind:'form',year:tp.year,ok:false,what:`${where}: ${name}`,
+          detail:`The ${unread.map(k=>k==='cogs'?'cost of goods sold':k==='returns'?'returns and allowances':k).join(' and ')} line is printed but could not be read, so this cannot be checked. Read it on the page.`,
+          cites:[figCite(result)],pages:[page],fields:[]});
+        return;
+      }
       const used=parts.filter((p):p is [1|-1,TaxFigure,boolean?]=>!!p[1]),sum=used.reduce((n,[s,x])=>n+s*x.amount,0);
       const expr=used.map(([s,x],i)=>`${i?s<0?' less ':' plus ':''}${x.label.toLowerCase()} ${usd(x.amount)}`).join('');
       const ok=near(sum,result.amount);
@@ -43,11 +52,11 @@ export function formTies(pages:TaxPage[]):Tie[]{
     };
     const gr=f('grossReceipts'),ret=f('returns'),rev=f('revenue'),cogs=f('cogs'),gp=f('grossProfit');
     if(tp.form==='1120-S'||tp.form==='1065'){
-      check('receipts less returns',[[1,gr],[-1,ret,true]],rev);
-      check('gross profit',rev?[[1,rev],[-1,cogs,true]]:[[1,gr],[-1,ret,!ret],[-1,cogs,true]],gp);
+      check('receipts less returns',[[1,gr],[-1,ret,true,'returns']],rev);
+      check('gross profit',rev?[[1,rev],[-1,cogs,true,'cogs']]:[[1,gr],[-1,ret,!ret,'returns'],[-1,cogs,true,'cogs']],gp);
       check('ordinary business income',[[1,f('totalIncome')],[-1,f('deductions')]],f('income'));
     }else if(tp.form==='Schedule C'){
-      check('gross profit',[[1,gr],[-1,ret,true],[-1,cogs,true]],gp);
+      check('gross profit',[[1,gr],[-1,ret,true,'returns'],[-1,cogs,true,'cogs']],gp);
       check('tentative profit',[[1,f('grossIncome')],[-1,f('expenses')]],f('tentative'));
     }
   }
@@ -144,9 +153,9 @@ export function statementTies(doc:Doc):Tie[]{
       let items:Row[];
       if(at>0){items=stack.slice(at).flatMap(g=>g.items);stack.length=at;}
       else{
-        // No heading names this total: the items since the last total in this group, else the whole group.
-        const top=stack[stack.length-1],seg=top.items.slice(top.since);
-        items=fits(seg)||!fits(top.items)?seg:top.items;
+        // No heading names this total: the lines since the last total, by the page's structure alone. Which lines a
+        // total covers is never chosen by whether they add up; if they don't, a person looks (Codex review of #116).
+        const top=stack[stack.length-1];items=top.items.slice(top.since);
         top.items=top.items.slice(0,top.items.length-items.length);
       }
       if(items.length){
@@ -196,8 +205,16 @@ export function balanceTies(doc:Doc):Tie[]{
     const le=after.find(r=>LIAB_EQ.test(key(r.label))&&r.amounts.length===n);
     const l=after.find(r=>LIAB.test(key(r.label))&&r.amounts.length===n),e=after.find(r=>EQUITY.test(key(r.label))&&r.amounts.length===n);
     const other=le?le.amounts:l&&e?l.amounts.map((x,c)=>x+e.amounts[c]):null;if(!other)continue;
-    const ok=other.every((x,c)=>near(x,a.amounts[c]));
     const right=le?`“${le.label}”`:`“${l!.label}” plus “${e!.label}”`;
+    // Every operand must sit in known columns: with year columns on the page and fewer amounts on a row, which year
+    // each amount is cannot be told, so a person checks it instead of a pass (Codex review of #116).
+    if([a,le,l,e].some(r=>r&&!r.aligned)){
+      out.push({id:tid('balance',doc.fileId,a.page,a.i),kind:'balance',year:rowYear(doc,a.page),ok:false,what:`${doc.name}, page ${a.page}: the balance sheet balances`,
+        detail:`The page has year columns, but “${a.label}” and ${right} do not fill them, so which year each amount is for cannot be told. Check the balance on the page.`,
+        cites:le?[rowCite(a),rowCite(le)]:[rowCite(a),rowCite(l!),rowCite(e!)],pages:[`${doc.fileId}#${a.page}`],fields:[]});
+      continue;
+    }
+    const ok=other.every((x,c)=>near(x,a.amounts[c]));
     out.push({id:tid('balance',doc.fileId,a.page,a.i),kind:'balance',year:rowYear(doc,a.page),ok,what:`${doc.name}, page ${a.page}: the balance sheet balances`,
       detail:ok?`“${a.label}” and ${right} are both ${showCols(a.amounts)}.`:`“${a.label}” is ${showCols(a.amounts)}, but ${right} ${le?'is':'come to'} ${showCols(other)}. The balance sheet does not balance.`,
       // Every row the arithmetic used is cited, wherever it is in the document (review of #116).
@@ -323,23 +340,33 @@ export function bankDeposits(doc:Doc):Deposit[]{
 export function bankTies(lines:ExtractedLine[],docs:Doc[]):Tie[]{
   // One deposit total per account and month across every statement: a statement uploaded twice counts once, and two
   // copies that disagree go to a person (review of #116).
-  const out:Tie[]=[],deps:Deposit[]=[];
+  const out:Tie[]=[],deps:Deposit[]=[],clash=new Map<string,Deposit[]>();
   for(const d of docs.filter(x=>x.kind==='bank').flatMap(bankDeposits)){
     const same=deps.find(x=>x.account===d.account&&x.year===d.year&&x.month===d.month);
     if(!same){deps.push(d);continue;}
     // The very same statement page again: counted once. Anything else for the same digits and month could be another
-    // account (another bank, the same last four digits) or another version, so a person says which.
-    if(same.print===d.print)continue;
-    if(!out.some(t=>t.id===tid('bank-copy',d.account,d.year,d.month)))
-      out.push({id:tid('bank-copy',d.account,d.year,d.month),kind:'bank',year:d.year,ok:false,what:`Two statements for ${d.account?`an account ending ${d.account}`:'an account'}, ${MONTHS[d.month-1][0].toUpperCase()+MONTHS[d.month-1].slice(1)} ${d.year}`,
-        detail:`They are not the same statement (deposits of ${usd(same.amount)} and ${usd(d.amount)}). Ask the owner whether these are two accounts or two versions of one. Until then only the first is counted.`,cites:[same.cite,d.cite],pages:[],fields:[{year:d.year,field:'revenue'}]});
+    // account (another bank, the same last four digits) or another version, so a person says which. Every different
+    // statement is kept in the question, so a new one changes it (Codex review of #116).
+    const k=tid('bank-copy',d.account,d.year,d.month),list=clash.get(k)||[same];
+    if(!list.some(x=>x.print===d.print))list.push(d);clash.set(k,list);
+  }
+  for(const [id,list] of clash){
+    if(list.length<2)continue;const d=list[0];
+    out.push({id,kind:'bank',year:d.year,ok:false,what:`${list.length===2?'Two':list.length} statements for ${d.account?`an account ending ${d.account}`:'an account'}, ${MONTHS[d.month-1][0].toUpperCase()+MONTHS[d.month-1].slice(1)} ${d.year}`,
+      detail:`They are not the same statement (deposits of ${list.map(x=>usd(x.amount)).slice(0,-1).join(', ')} and ${usd(list.at(-1)!.amount)}). Ask the owner whether these are different accounts or versions of one. Until then only the first is counted.`,
+      cites:list.map(x=>x.cite),pages:[],fields:[{year:d.year,field:'revenue'}]});
   }
   const kind=(id:string)=>docs.find(d=>d.fileId===id)?.kind;
   for(const y of [...new Set(deps.map(d=>d.year))].sort()){
-    const mine=deps.filter(d=>d.year===y),months=new Set(mine.map(d=>d.month)).size,sum=mine.reduce((n,d)=>n+d.amount,0);
+    const mine=deps.filter(d=>d.year===y),sum=mine.reduce((n,d)=>n+d.amount,0);
+    // Twelve months for every account, not twelve months between them (Codex review of #116).
+    const accounts=[...new Set(mine.map(d=>d.account))],short=accounts.map(a=>({a,n:new Set(mine.filter(d=>d.account===a).map(d=>d.month)).size})).filter(x=>x.n<12);
+    const months=short.length?Math.min(...short.map(x=>x.n)):12;
     const rev=lines.find(l=>l.year===y&&l.field==='revenue'&&kind(l.fileId)!=='tax')||lines.find(l=>l.year===y&&l.field==='revenue');
     const base={id:tid('bank',y),kind:'bank' as const,year:y,what:`Bank deposits for ${y} against revenue`,pages:[] as string[]};
-    if(months<12){out.push({...base,ok:null,detail:`Bank statements cover ${months} of 12 months. Add the rest to check deposits against revenue.`,cites:mine.slice(0,3).map(d=>d.cite),fields:[]});continue;}
+    if(months<12){out.push({...base,ok:null,detail:accounts.length>1
+      ?`Bank statements cover ${short.map(x=>`${x.n} of 12 months for ${x.a?`the account ending ${x.a}`:'an account without a number'}`).join(' and ')}. Add the rest to check deposits against revenue.`
+      :`Bank statements cover ${months} of 12 months. Add the rest to check deposits against revenue.`,cites:mine.slice(0,3).map(d=>d.cite),fields:[]});continue;}
     if(!rev){out.push({...base,ok:null,detail:`Deposits total ${usd(sum)}, but there is no revenue figure for ${y} to compare them with.`,cites:mine.slice(0,3).map(d=>d.cite),fields:[]});continue;}
     const ratio=sum/rev.amount,share=Math.round(ratio*100),ok=ratio>=TIE_RULES.bankLow&&ratio<=TIE_RULES.bankHigh;
     const lead=`Deposits across ${mine.length} statement${mine.length===1?'':'s'} total ${usd(sum)}, ${share}% of revenue (${usd(rev.amount)}).`;
