@@ -23,9 +23,9 @@ language sql stable set search_path='' as $$
   and d.license_no<>p_license and (lower(p_email) in (lower(d.email_to),lower(d.last_email_to))
    or lower(p_email)=any(select lower(x) from unnest(d.emailed_to) x)
    -- Whole addresses written in the reply: "backoffice@example.com" never stands for "office@example.com".
-   -- Each word of the reply, brackets, quotes and end punctuation set aside, that the recipient rule accepts: whole
+   -- Each word of the reply, brackets, quotes, end punctuation and a label before a colon (mailto:, Address:) set aside, that the recipient rule accepts: whole
    -- addresses only, so joséowner@ and o'connor@ stay whole and never stand for owner@ or connor@.
-   or lower(p_email) in (select lower(w) from (select regexp_replace(regexp_replace(tok,'^(mailto:)?[(\[{''"`‘“]*','','i'),'[)\]}''"`’”.,;:!?]+$','') w
+   or lower(p_email) in (select lower(w) from (select regexp_replace(regexp_replace(tok,'^[(\[{''"`‘“]*([A-Za-z][A-Za-z-]{0,19}:)?[(\[{''"`‘“]*',''),'[)\]}''"`’”.,;:!?]+$','') w
      from regexp_split_to_table(coalesce(d.reply_text,''),'[[:space:],;<>"]+') tok) x
      where w ~ '^[^[:space:]@,;<>"]+@[^[:space:]@,;<>"]+\.[A-Za-z]{2,}$')));
 $$;

@@ -164,6 +164,18 @@ function selfSubject(before:string){
   const m=before.match(SELF_HEAD);if(!m)return false;
   return m[2].trim().split(/\s+/).filter(Boolean).every(w=>SELF_TAIL.test(w.replace(/,$/,''))||w===',');
 }
+/** The business's own name as the subject, followed only by words like "was" or "proudly": never "Fictional Heating
+ *  LLC's installation division" (seventh review of #108). */
+function namedSubject(before:string,business:string){
+  if(!business)return false;
+  const toks=before.trim().split(/\s+/),want=nameKey(business);
+  for(let i=0;i<toks.length;i++)for(let j=i+1;j<=Math.min(toks.length,i+8);j++){
+    if(/['’]s$/i.test(toks[j-1].replace(/[.,;:!]+$/,'')))break;
+    if(nameKey(toks.slice(i,j).join(' ').replace(/[.,;:!]+$/,''))!==want)continue;
+    if(toks.slice(j).every(w=>SELF_TAIL.test(w.replace(/,$/,''))||w===','))return true;
+  }
+  return false;
+}
 export function founding(s:string,business=''){
   const start=[
     String.raw`\b(?:established|founded|est\.?|opened\s+(?:our|its|their)\s+doors|started\s+(?:the\s+business|out|our\s+business))(?:\s+in)?\s+`+YEAR,
@@ -178,7 +190,7 @@ export function founding(s:string,business=''){
     const before=s.slice(0,m.index).trim();
     if(OTHER_PARTY.test(before))continue;
     if(!before||/^(proudly|lovingly|family|locally|independently|and)\b/i.test(before)||selfSubject(before)
-      ||(business&&nameKey(before).includes(nameKey(business)))||ownSubject(before,business)||/\b(company|business|contractor|shop|firm)\b/i.test(m[0]))return m[1];
+      ||namedSubject(before,business)||ownSubject(before,business)||/\b(company|business|contractor|shop|firm)\b/i.test(m[0]))return m[1];
   }
   return '';
 }
@@ -234,9 +246,11 @@ const OWN_REF=new RegExp(`^${WHOLE}\\b`,'i');
 const BUSINESS_WORD=/\b(heating|cooling|air|hvac|plumbing|electric|mechanical|llc|inc|co|company|corp|services?|contractors?)\b/i;
 /** A sentence about who owns the site's own business: the owner named with a title and no other business, or as
  *  owning, founding or running "the company", "our…", or the site's own name (fourth review of #108). */
+// A past or ended role is not ownership now: "no longer owns", "former owner", "sold the company" (seventh review of #108).
+const NOT_NOW=/\b(no longer|not|never|formerly|former|previously|used to|once|retired|sold|late|emeritus|until)\b|n['’]t\b/i;
 function ownsThis(f:string,person:string[],siteName:string){
   return clauses(f).some(c=>{
-    if(!hasRun(words(c),person)||MERE_MENTION.test(c))return false;
+    if(!hasRun(words(c),person)||MERE_MENTION.test(c)||NOT_NOW.test(c))return false;
     const v=c.match(ROLE_VERB);
     // The object of owning, founding or running must name this business: the site's name, or the company as a whole.
     // The whole object, not just its first words: "the company's building" names a building (sixth review of #108).
@@ -263,7 +277,7 @@ function ownsThis(f:string,person:string[],siteName:string){
 function ownSubject(before:string,business:string){
   const m=before.match(/^(.*?)\s*\b(is|are|was|has been|have been)$/i);if(!m)return false;
   const subj=m[1].trim();
-  return !subj||/^we$/i.test(subj)||new RegExp(`^${WHOLE}$`,'i').test(subj)||(!!business&&nameKey(subj).includes(nameKey(business)));
+  return !subj||/^we$/i.test(subj)||new RegExp(`^${WHOLE}$`,'i').test(subj)||namedSubject(subj,business);
 }
 const MERE_MENTION=/\b(work(s|ed|ing)?|partner(s|ed|ing)?|team(s|ed)? up)\s+with\b|\bthanks? to\b|\brecommend/i;
 
