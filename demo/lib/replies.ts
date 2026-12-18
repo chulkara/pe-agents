@@ -77,9 +77,17 @@ export function followUpDate(text:string,receivedOn:string):{on:string;timing:st
   if((m=t.match(/\b(?:in|by|until) ((?:19|20)\d\d)\b/))&&+m[1]>y)return {on:`${m[1]}-01-15`,timing:m[0]};
   if((m=t.match(/\bnext year\b/)))return {on:plus(12),timing:m[0]};
   // A date the owner named ("back on January 10", "after March 3"): that day, or the day after for "after".
-  if((m=t.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december) (\d{1,2})(?:st|nd|rd|th)?\b/))){
-    const month=['january','february','march','april','may','june','july','august','september','october','november','december'].indexOf(m[1]),day=+m[2];
-    if(day>=1&&day<=31){const after=/\bafter\s+(?:\w+\s+){0,2}$/.test(t.slice(0,m.index));return {on:next(month,day+(after?1:0)),timing:m[0]};}
+  // A year written with it ("January 10, 2028", "March 2028") is kept, never moved to the next occurrence (Codex review).
+  const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
+  if((m=t.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december) (\d{1,2})(?:st|nd|rd|th)?(?:,?\s+((?:19|20)\d\d))?\b/))){
+    const month=MONTHS.indexOf(m[1]),day=+m[2],after=/\bafter\s+(?:\w+\s+){0,2}$/.test(t.slice(0,m.index));
+    if(day>=1&&day<=31){
+      if(m[3]){const d=new Date(Date.UTC(+m[3],month,day+(after?1:0),12));return {on:iso(d<=base?new Date(base.getTime()+864e5):d),timing:m[0]};}
+      return {on:next(month,day+(after?1:0)),timing:m[0]};
+    }
+  }
+  if((m=t.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december),?\s+((?:19|20)\d\d)\b/))&&+m[2]>=y){
+    const d=new Date(Date.UTC(+m[2],MONTHS.indexOf(m[1]),15,12));if(d>base)return {on:iso(d),timing:m[0]};
   }
   if((m=t.match(/\b(?:until|till|after|in|by|before) (january|february|march|april|may|june|july|august|september|october|november|december)\b/)))
   {const month=['january','february','march','april','may','june','july','august','september','october','november','december'].indexOf(m[1]),after=m[0].startsWith('after');

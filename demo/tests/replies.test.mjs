@@ -185,3 +185,15 @@ test('eighth review of #109: a delay needs a time the owner gave',()=>{
   assert.equal(sortReply("Don't write before spring",on).followUpOn,'2027-03-15');
   assert.equal(sortReply('I may write back. Please stop writing until I decide.',on).kind,'Remove me','"may" the verb is not a month');
 });
+
+test('Codex review of #109: a written year is kept; a reply to an earlier letter does not answer the latest one',()=>{
+  assert.equal(sortReply("Please don't write until January 10, 2028",'2026-12-16').followUpOn,'2028-01-10');
+  assert.equal(followUpDate('Write to me in March 2028','2026-12-16').on,'2028-03-15');
+  assert.equal(followUpDate("Don't write until January 10",'2026-12-16').on,'2027-01-10');
+  // A Not now reply in March; the follow-up mailed in June has no answer, so the no-reply letters still come.
+  const d={status:'Mailed',mailedAt:'2027-06-16T15:00:00Z',letters:2,updatedAt:'',reply:{text:'Not now',channel:'Letter',receivedOn:'2027-03-01',kind:'Not now',evidence:'Not now',by:'rules'}};
+  assert.equal(followUpKind(d),'last');
+  assert.equal(followUpDue(d,'2027-12-31').due,true);
+  const answered={...d,reply:{...d.reply,receivedOn:'2027-06-20',kind:'Interested'}};
+  assert.equal(followUpKind(answered),'interested');assert.equal(followUpDue(answered,'2027-12-31'),null);
+});
