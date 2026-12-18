@@ -137,9 +137,13 @@ export function combineAnchors(nj:LicenseRecord[],city:LicenseRecord[],nyFilings
   // address); then the city record carries the filing's id as an alias, so an opt-out under either holds. Otherwise
   // both stay, for a person to see (Codex review of #108).
   const street=(r:LicenseRecord)=>r.address.toLowerCase().replace(/\b(street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|lane|ln|place|pl)\b\.?/g,'').replace(/[^a-z0-9]/g,'');
+  // City licenses are indexed by name once, so matching tens of thousands of filings stays quick on the page's own
+  // thread (Codex review of #112).
   const merged=city.map(r=>({...r,aliases:[...(r.aliases||[])]})),rest:LicenseRecord[]=[];
+  const byName=new Map<string,{r:LicenseRecord;st:string}[]>();
+  for(const r of merged){const k=nameKey(r.business||r.name),list=byName.get(k)||[];list.push({r,st:street(r)});byName.set(k,list);}
   for(const f of filingProspects(nyFilings)){
-    const same=merged.find(r=>nameKey(r.business||r.name)===nameKey(f.business||'')&&((!!r.zip&&r.zip===f.zip)||(!!street(r)&&street(r)===street(f))));
+    const fs=street(f),same=byName.get(nameKey(f.business||''))?.find(({r,st})=>(!!r.zip&&r.zip===f.zip)||(!!st&&st===fs))?.r;
     if(same)same.aliases!.push(f.licenseNo);else rest.push(f);
   }
   return [...nj,...merged.map(r=>r.aliases!.length?r:{...r,aliases:undefined}),...rest];
