@@ -28,7 +28,11 @@ export const usd=(n:number)=>n>=1e6?'$'+(n/1e6).toFixed(n%1e6?1:0).replace(/\.0$
 
 /** Revenue band from what the website says: technicians first, then service vehicles. Null when it says neither. */
 export function sizeBand(facts:WebFact[]):SizeBand|null{
-  const t=facts.find(f=>f.key==='technicians'),v=facts.find(f=>f.key==='trucks');
+  // Pages that disagree (3 technicians on one, 12 on another) give no band: the size is unknown and shown, never
+  // decided by page order (Codex review of #108).
+  const one=(k:WebFact['key'])=>{const xs=facts.filter(f=>f.key===k&&f.num);return new Set(xs.map(f=>f.num)).size>1?'conflict':xs[0];};
+  const tc=one('technicians'),vc=one('trucks');if(tc==='conflict'||(!tc&&vc==='conflict'))return null;
+  const t=tc as WebFact|undefined,v=vc as WebFact|undefined;
   const [f,input,unit]=t?[t,revenuePerTechnician,'technicians' as const]:v?[v,revenuePerVehicle,'service vehicles' as const]:[null,null,null];
   if(!f||!input||!unit||!f.num)return null;
   return {low:f.num*input.low,high:f.num*input.high,count:f.num,unit,input,source:webRef(f)};

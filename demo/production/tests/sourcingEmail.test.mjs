@@ -221,3 +221,16 @@ test('seventh review of #111: a labelled address in a signature is covered by th
   await assert.rejects(channel(analyst.id, 'FICTIONAL-LABEL-D', 'Email', 'joséowner2-lab@example.com'), /asked not to be contacted/);
   assert.ok(await channel(analyst.id, 'FICTIONAL-LABEL-C', 'Email', 'owner-lab@example.com'));
 });
+
+test('Codex review of #111: an opt-out keeps a pending email follow-up address after a paper letter', async () => {
+  const a = 'FICTIONAL-PENDING-A';
+  await step(analyst.id, a, 'Letter drafted', letter(1));
+  await approve(admin.id, a, 'Letter approved', null, 'Letter', null);
+  await step(s.owner, a, 'Mailed');
+  await channel(analyst.id, a, 'Email', 'pending-x@example.com');
+  await step(analyst.id, a, 'Follow-up drafted', email(2));
+  const stop = {text: 'Please stop.', channel: 'Letter', received_on: new Date().toISOString().slice(0, 10), kind: 'Remove me', evidence: 'Please stop.', by: 'person'};
+  const out = await s.one(analyst.id, 'select public.kalling_sourcing_step($1,$2,$3,$4,$5,$6) as d', [a, 'Do not contact', null, null, JSON.stringify(stop), null]);
+  assert.equal((out.d ?? out).channel, 'Letter', 'the record goes back to how the last letter went out');
+  await assert.rejects(channel(analyst.id, 'FICTIONAL-PENDING-B', 'Email', 'pending-x@example.com'), /asked not to be contacted/);
+});
