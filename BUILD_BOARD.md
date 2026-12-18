@@ -83,6 +83,8 @@ of holding up the merge. Each is a small PR of its own, after the merge, in this
 
 | Item | From | Notes |
 |---|---|---|
+| A minus set apart from the dollar sign ("- $12,500") is read as a loss, not a gain | #115 | First: it can reverse a loss |
+| A fiscal-year return whose dates sit in separate table cells is left for a person, not filed under the calendar year | #115 | |
 | Record another reply while an owner is Replied, keeping earlier replies | #109 | Needs a new migration: the transition tables are in the applied `20261216090000` |
 | A follow-up's numeric contact date ("until 1/10/2028") is read, not defaulted to six months | #109 | Until then the advisor sets the date by hand |
 | Alias decisions that disagree (draft under the city id, mailed under the filing id) go to a person | #108 | |
