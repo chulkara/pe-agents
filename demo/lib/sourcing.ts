@@ -196,11 +196,11 @@ export function setDecision(s:SourcingState,licenseNo:string,next:Partial<Decisi
 /** An email address someone asked not to be written to, under any record but this one. */
 /** Every complete email address written in a text, so "backoffice@example.com" never stands for "office@example.com". */
 // Addresses in a reply are read by the recipient rule itself: each word, with surrounding brackets, quotes, end
-// punctuation and a label before a colon ("mailto:", "Address:", "Email:"; seventh review) set aside, is an address when the recipient check would accept it, so joséowner@, o'connor@ and +office@
+// punctuation and anything before a colon ("mailto:", "Address:", "Dirección:", in any language; seventh and eighth reviews) set aside, is an address when the recipient check would accept it, so joséowner@, o'connor@ and +office@
 // stay whole (sixth review of #111). The database's email_opted_out reads replies the same way.
 export const RECIPIENT=/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[A-Za-z]{2,}$/;
 export const emailsIn=(text:string)=>text.split(/[\s,;<>"]+/)
-  .map(w=>w.replace(/^[(\[{'"`\u2018\u201C]*([A-Za-z][A-Za-z -]{0,19}:)?[(\[{'"`\u2018\u201C]*/,'').replace(/[)\]}'"`\u2019\u201D.,;:!?]+$/,''))
+  .map(w=>w.replace(/^[^@]*:/,'').replace(/^[(\[{'"`\u2018\u201C]*/,'').replace(/[)\]}'"`\u2019\u201D.,;:!?]+$/,''))
   .filter(w=>RECIPIENT.test(w)).map(w=>w.toLowerCase());
 export function optedOutEmail(s:SourcingDecisions,email:string|undefined,licenseNo:string){
   const e=(email||'').toLowerCase();

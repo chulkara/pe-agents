@@ -188,3 +188,7 @@ test('seventh review of #111: a label before a colon is not part of the address'
   assert.deepEqual(emailsIn('Please stop emailing me.\nAddress:joséowner@example.com'),['joséowner@example.com']);
   assert.deepEqual(emailsIn('Email: office@example.com (Email:+sales@example.com)'),['office@example.com','+sales@example.com']);
 });
+
+test('eighth review of #111: a label in any language before a colon is set aside',()=>{
+  assert.deepEqual(emailsIn('Dirección:joséowner2@example.com Correo: "o\'connor@example.com" Адрес:owner@example.com'),['joséowner2@example.com',"o'connor@example.com",'owner@example.com']);
+});
