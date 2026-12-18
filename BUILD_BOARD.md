@@ -76,6 +76,23 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 
 Shipped from this board: Monday polish (#29), Polish sprint: one owner path, flawless on a phone (#36, #39, #40, #41; database updates applied Nov 28), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, database update confirmed Nov 28). Next for sourcing: real license data. See the master document.
 
+## Follow-ups from review (not blocking the Dec 16 stack)
+
+Karan, Dec 18: the stack #107–#116 merges once Codex's GitHub review has no P1 findings; P2 findings go here instead
+of holding up the merge. Each is a small PR of its own, after the merge, in this order unless Karan says otherwise.
+
+| Item | From | Notes |
+|---|---|---|
+| Record another reply while an owner is Replied, keeping earlier replies | #109 | Needs a new migration: the transition tables are in the applied `20261216090000` |
+| A follow-up's numeric contact date ("until 1/10/2028") is read, not defaulted to six months | #109 | Until then the advisor sets the date by hand |
+| Alias decisions that disagree (draft under the city id, mailed under the filing id) go to a person | #108 | |
+| Keep the source record id separate from the decision key, so the brief cites the right license | #108 | |
+| A count of someone else's staff ("our supplier has 40 technicians") is not this business's size | #108 | |
+| Website pages that disagree on the founding year: the letter makes no founding claim until a person picks | #108 | |
+| Reloading a list whose owner or name changed sends an approved letter back for review | #112 | |
+| Statement checks restart at each new statement in one PDF (2024 then 2025) | #116 | |
+| "Income taxes" is an expense in result checks | #116 | |
+
 ## Handoff notes
 Short notes one AI leaves for the other: a file both are touching, a decision Karan made, a trap.
 Newest first.
