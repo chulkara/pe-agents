@@ -259,6 +259,8 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
     ...(next.status==='Mailed'?{lastChannel:prev?.channel||'Letter',lastEmailTo:prev?.channel==='Email'?prev.emailTo:undefined,
       ...(prev?.channel==='Email'&&prev.emailTo?{emailedTo:[...new Set([...(prev.emailedTo||[]),prev.emailTo])]}:{})}:{}),
     ...(withdrawn?{channel:prev?.lastChannel==='Email'?'Email' as const:undefined,emailTo:prev?.lastEmailTo}:{}),
+    // An opt-out keeps the pending address too, before the record goes back (Codex review of #111).
+    ...(withdrawn&&next.status==='Do not contact'&&prev?.channel==='Email'&&prev.emailTo?{emailedTo:[...new Set([...(prev.emailedTo||[]),prev.emailTo])]}:{}),
     approvedAt:next.status==='Letter approved'||next.status==='Follow-up approved'?now():prev?.approvedAt,
     mailedAt:next.status==='Mailed'?now():prev?.mailedAt,updatedAt:now()};
   for(const k of ['channel','emailTo','lastEmailTo'] as const)if(d[k]===undefined)delete d[k];
