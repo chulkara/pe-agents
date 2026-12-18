@@ -67,8 +67,11 @@ export function lineAmount(rest:string,line:string,count=false):{amount:number;t
   // nor its last group. It stays unread for a person, unless the first group is just the repeated line number
   // ("2 Cost of goods sold 2 500"), which is the form's own layout (seventh and eighth reviews of #115).
   // A sign, a dollar sign or brackets around it ("(12 500.00)", "-12 500.00") make it no less grouped (Codex review).
-  const grouped=rest.match(/(?:^|\s)[(\-$]*\s*(\d{1,3})((?:[ \u00A0\u2009\u202F]\d{3})+)(?:[.,]\d{1,2})?\)?\s*\.?\s*$/);
-  if(grouped&&!(line&&grouped[1]===line&&/^[ \u00A0\u2009\u202F]\d{3}$/.test(grouped[2])))return null;
+  const grouped=rest.match(/(?:^|\s)([(\-$]*)\s*(\d{1,3})((?:[ \u00A0\u2009\u202F]\d{3})+)([.,]\d{1,2})?(\)?)\s*\.?\s*$/);
+  // Only a bare repeated line number is the form's layout: with a sign, a bracket, a dollar sign or cents, the whole
+  // thing is one amount, and it stays unread (Codex review of #115).
+  const layout=!!grouped&&!!line&&grouped[2]===line&&!grouped[1]&&!grouped[4]&&!grouped[5]&&/^[ \u00A0\u2009\u202F]\d{3}$/.test(grouped[3]);
+  if(grouped&&!layout)return null;
   const toks=[...rest.matchAll(MONEY)].filter(m=>!/(form|line|lines|section|schedule|sec\.)\s*$/i.test(rest.slice(Math.max(0,m.index!-10),m.index!)));
   let token=toks.at(-1)?.[0];
   if(!token&&line){const m=rest.match(new RegExp(String.raw`\b${line}\s+(\(?-?\d{1,3}\)?)\.?\s*$`,'i'));if(m)token=m[1];}
