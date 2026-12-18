@@ -61,6 +61,11 @@ const MONEY=/\(?-?\$?\s?\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?\)?|\(?-?\$?\s?\d+\.\d{2
 /** The amount printed on a line: the last money figure after the label. A small bare number counts only right after
  *  the line number repeated at the end ("... 21  850"). Form, line and section numbers in the label never count. */
 export function lineAmount(rest:string,line:string,count=false):{amount:number;token:string}|null{
+  // An amount grouped with spaces at the end ("5 000", "5 000.00", "12 500,00") is never read in part: neither its tail
+  // nor its last group. It stays unread for a person, unless the first group is just the repeated line number
+  // ("2 Cost of goods sold 2 500"), which is the form's own layout (seventh and eighth reviews of #115).
+  const grouped=rest.match(/(?:^|\s)(\d{1,3})((?:[ \u00A0\u2009\u202F]\d{3})+)(?:[.,]\d{1,2})?\s*\.?\s*$/);
+  if(grouped&&!(line&&grouped[1]===line&&/^[ \u00A0\u2009\u202F]\d{3}$/.test(grouped[2])))return null;
   const toks=[...rest.matchAll(MONEY)].filter(m=>!/(form|line|lines|section|schedule|sec\.)\s*$/i.test(rest.slice(Math.max(0,m.index!-10),m.index!)));
   let token=toks.at(-1)?.[0];
   if(!token&&line){const m=rest.match(new RegExp(String.raw`\b${line}\s+(\(?-?\d{1,3}\)?)\.?\s*$`,'i'));if(m)token=m[1];}
@@ -126,7 +131,7 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
       // Printed but unreadable: something other than the line number, dot leaders and the form's own instructions sits
       // where the amount goes ("(illegible)", a smudge). A line left blank is not unread.
       // An amount grouped with spaces ("5 000") is unread too: it is never taken as zero or as its last group.
-      if(!hit&&seen&&/\d[ \u00A0\u2009\u202F]\d{3}(?![\d,])/.test(seenRest))unread.push(d.key);
+      if(!hit&&seen&&/\d[ \u00A0\u2009\u202F]\d{3}(?![\d])/.test(seenRest))unread.push(d.key);
       else if(!hit&&seen&&seenRest.replace(/\((see|attach)[^)]*\)/gi,'').replace(/\b(subtract|add|line|lines|from|through|and|enter|here|the|of|to|form)\b/gi,'').replace(/\b\d{1,4}[a-c]?\b/gi,'').replace(/[-.\s$|_,:;()]/g,''))unread.push(d.key);
       if(!hit&&d.key!=='revenue')missing.push(d.name);
     }
