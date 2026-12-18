@@ -7,7 +7,9 @@ import type {Region} from './brokerage.ts';
 /** What a prospect rests on. New Jersey licenses master HVACR contractors statewide; New York has no statewide
  *  HVAC license, so New York owners come from New York City's home improvement licenses and the state filings. */
 export type RecordKind='NJ master HVACR license'|'NYC home improvement license'|'NY business filing';
-export type LicenseRecord={licenseNo:string;name:string;address:string;city:string;state:string;zip:string;county:string;firstLicensed:string;expires:string;status:string;kind?:RecordKind;business?:string};
+/** `aliases`: other ids the same owner had in another source (a New York filing merged into a city license), so an
+ *  opt-out or decision under any of them still holds (Codex review of #108). */
+export type LicenseRecord={licenseNo:string;name:string;address:string;city:string;state:string;zip:string;county:string;firstLicensed:string;expires:string;status:string;kind?:RecordKind;business?:string;aliases?:string[]};
 export type ProspectStatus='New'|'Letter drafted'|'Letter approved'|'Mailed'|'Replied'|'Not interested'|'Do not contact';
 export type Decision={status:ProspectStatus;letter?:string;approvedBy?:string;approvedAt?:string;mailedAt?:string;note?:string;updatedBy?:string;updatedAt:string};
 export type SourcingState={source:string;importedAt:string;records:LicenseRecord[];decisions:Record<string,Decision>;doNotContact:string[];sources?:import('./prospectSources.ts').ProspectSources};
@@ -87,8 +89,8 @@ export function rankProspects(s:SourcingState,today=new Date().toISOString().sli
   const dnc=new Set(s.doNotContact),soon=new Date(Date.parse(today+'T12:00:00Z')+120*864e5).toISOString().slice(0,10);
   const out:Prospect[]=[];
   for(const r of s.records){
-    const d=s.decisions[r.licenseNo];
-    if(dnc.has(r.licenseNo)||d?.status==='Do not contact'||inactive(r,today))continue;
+    const ids=[r.licenseNo,...(r.aliases||[])],d=s.decisions[r.licenseNo]||ids.map(i=>s.decisions[i]).find(Boolean);
+    if(ids.some(i=>dnc.has(i)||s.decisions[i]?.status==='Do not contact')||inactive(r,today))continue;
     const region=regionOf(r);
     if(filter.region&&region!==filter.region)continue;
     const years=Math.max(0,Math.floor((Date.parse(today)-Date.parse(r.firstLicensed))/(365.25*864e5)));
