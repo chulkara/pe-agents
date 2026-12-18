@@ -60,6 +60,7 @@ export function formTies(pages:TaxPage[]):Tie[]{
  *  so which year each amount is for cannot be told (review of #116). */
 export type Row={label:string;amounts:number[];blank:boolean[];years:number[]|null;aligned:boolean;fileId:string;name:string;page:number;raw:string;i:number};
 const AMT=/^\(?-?\$?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?\)?$/,YEAR=/^(?:19|20)\d\d$/,PCT=/^-?\d+(?:\.\d+)?\s?%$/;
+const ACCOUNT_LINE=/^(total|net|gross|sales|revenues?|income|other|cost|cogs|expenses?|operating|interest|depreciation|amortization|taxes|payroll|wages|rent|deposits|withdrawals)\b/i;
 const HEADING=/\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(tember)?|oct(ober)?|nov(ember)?|dec(ember)?|years?|ended|ending|through|thru|as of|period|fy|ytd|year-to-date|statements?|profit (and|&) loss|p&l|income statement|balance sheet|for the|comparative|actual|budget)\b/i;
 const toAmount=(t:string)=>{const n=Number(t.replace(/[^\d.]/g,''));return /^\(.*\)$/.test(t)||t.startsWith('-')?-n:n;};
 /** Each line of a statement as a label and the amounts at its end, one per column. Notes in brackets ("46,000 (40,000
@@ -79,7 +80,10 @@ export function statementRows(doc:Pick<Doc,'fileId'|'name'|'pages'>):Row[]{
     const amounts:number[]=[],blank:boolean[]=[];
     // A bare four-digit number like 2025 is a year only on a heading: a row of years alone, or one with date or title
     // words. On an account line ("Total income 2025") it is an amount (seventh review of #116).
-    const heading=toks.filter(Boolean).every(t=>YEAR.test(t))||HEADING.test(raw);
+    // A line that names an account or a total ("Total income for the period 2025") is never a heading, whatever date
+    // words follow (eighth review of #116).
+    const account=ACCOUNT_LINE.test(toks.filter(Boolean).join(' '))&&!/\b(statements?|profit (and|&) loss|balance sheet|p&l)\b/i.test(raw);
+    const heading=toks.filter(Boolean).every(t=>YEAR.test(t))||(!account&&HEADING.test(raw));
     while(toks.length&&((AMT.test(toks[toks.length-1])&&!(heading&&YEAR.test(toks[toks.length-1])))||(raw.includes('|')&&toks[toks.length-1]===''))){
       const t=toks.pop()!;amounts.unshift(t?toAmount(t):0);blank.unshift(!t);
     }
@@ -308,8 +312,9 @@ export function bankDeposits(doc:Doc):Deposit[]{
     if(!period)continue;
     for(const r of statementRows({...doc,pages:[p]})){
       if(!r.amounts.length||!DEPOSITS.test(key(r.label)))continue;
-      if(!out.some(d=>d.account===account&&d.year===period!.year&&d.month===period!.month))
-        out.push({...period,account,amount:r.amounts[r.amounts.length-1],cite:rowCite(r),print:p.text.replace(/\s+/g,' ').trim()});
+      // Every statement page is kept, even for the same digits and month in one PDF: two banks bundled together must
+      // reach the check that asks a person, never be dropped here (eighth review of #116).
+      out.push({...period,account,amount:r.amounts[r.amounts.length-1],cite:rowCite(r),print:p.text.replace(/\s+/g,' ').trim()});
       break;
     }
   }

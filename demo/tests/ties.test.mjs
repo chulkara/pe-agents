@@ -121,7 +121,8 @@ test('bank deposits: twelve months against revenue, within 90% to 130%; fewer mo
   const part=bankTies(rev,[doc('pl','pl','x'),doc('bank','bank',...months.slice(0,7))]);
   assert.deepEqual([part[0].ok,part[0].detail],[null,'Bank statements cover 7 of 12 months. Add the rest to check deposits against revenue.']);
   // The same month twice (a statement uploaded twice) counts once; a second account counts on its own.
-  assert.equal(bankDeposits(doc('b2','bank',stmt(1,'10.00'),stmt(1,'10.00'),stmt(1,'5.00','9999'))).length,2);
+  // Every page is read; the very same page twice is counted once by the check itself (eighth review of #116).
+  assert.equal(bankDeposits(doc('b2','bank',stmt(1,'10.00'),stmt(1,'10.00'),stmt(1,'5.00','9999'))).length,3);
   assert.ok(TIE_RULES.label.includes('90% to 130%'));
 });
 
@@ -216,4 +217,19 @@ test('seventh review of #116: a total that looks like a year, account statements
 test('an account line with "(loss)" keeps a year-like amount',()=>{
   assert.deepEqual(statementRows(doc('x','pl','Net income (loss) 2025')).at(-1).amounts,[2025]);
   assert.deepEqual(statementRows(doc('x','pl','Profit and loss 2024 2025'))[0].amounts,[]);
+});
+
+test('eighth review of #116: "Total income for the period 2025" is an amount; two banks bundled in one PDF go to a person',()=>{
+  const p=doc('yr2','pl',['Fictional Air LLC Profit and loss','January to December 2025','Income','Sales 1,999','Other income 26','Total income for the period 2025'].join('\n'));
+  assert.deepEqual(statementRows(p).find(r=>/^Total income/.test(r.label)).amounts,[2025]);
+  assert.equal(figureTies([line('yr2',2025,'revenue',1999)],[p])[0].ok,false);
+  assert.deepEqual(statementRows(doc('h','pl','Income statement for the period ended December 31, 2025'))[0].amounts,[],'a title keeps its year');
+  const bank=(name,m)=>`${name}, NOT A REAL BANK\nAccount number XXXX4321\nStatement period ${m}/01/2025 - ${m}/28/2025\nDeposits and other credits 4 $5,000.00`;
+  const pages=[...Array.from({length:12},(_,i)=>bank('FICTIONAL FIRST',i+1)),...Array.from({length:12},(_,i)=>bank('FICTIONAL SECOND',i+1))];
+  const t=bankTies([line('pl',2025,'revenue',60000)],[doc('pl','pl','x'),doc('both','bank',...pages)]);
+  const amb=t.filter(x=>/^Two statements/.test(x.what));
+  assert.equal(amb.length,12);assert.ok(amb.every(x=>x.ok===false&&x.fields[0].field==='revenue'));
+  // The same statement page twice in one PDF still counts once, with no question.
+  const twice=bankTies([line('pl',2025,'revenue',60000)],[doc('pl','pl','x'),doc('dup','bank',...Array.from({length:12},(_,i)=>bank('FICTIONAL FIRST',i+1)),bank('FICTIONAL FIRST',1))]);
+  assert.deepEqual(twice.map(x=>x.ok),[true]);
 });
