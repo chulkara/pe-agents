@@ -41,8 +41,10 @@ async function prepareLetter(adv,shot=async()=>{}){
 /** The owner opens the link, sees only the letter, and signs. */
 async function ownerSigns(owner,link,o={}){
   await owner.goto(link);await owner.fill('input[name=email]',o.email||'pat@russohvac.test');await owner.getByRole('button',{name:'Open my portal'}).click();
+  // Dec 15: the owner lands on Home, whose one next step opens the letter on the Documents page.
+  await owner.locator('.oh-next').getByRole('button',{name:'Read and sign'}).click();
   await owner.waitForSelector('#portal-letter');
-  assert.match(await owner.locator('#portal-requests').innerText(),/open here as soon as you sign the engagement letter/);
+  assert.match(await owner.locator('#portal-requests').innerText(),/opens here as soon as you sign the engagement letter/);
   assert.equal(await owner.locator('.portal-request').count(),0,'no requests before signing');
   await owner.getByLabel(/I agree to sign/).check();await owner.getByLabel(/Type your full name/).fill(o.name||'Pat Russo');
   await owner.getByRole('button',{name:'Sign the letter'}).click();await owner.waitForSelector('text=will countersign');
@@ -77,4 +79,20 @@ async function typeAudit(page){
     return [...new Set(out)];});
 }
 async function assertType(page,label){const bad=await typeAudit(page);assert.deepEqual(bad,[],`typography rules on ${label}`);}
-module.exports={submitLead,qualifyLead,prepareLetter,ownerSigns,countersign,typeAudit,assertType};
+// The owner dashboard has pages since Dec 15. Opens one by name with whichever menu is showing (top on wide screens,
+// bottom on phones). Names: Home, Your business, Documents, Buyers and offers, Messages.
+const ownerShort={'Your business':'Business','Buyers and offers':'Buyers'};
+async function ownerPage(page,name){
+  await page.locator('.pp-menu').locator('visible=true').first().waitFor();
+  const top=page.locator('.pp-menu-top');const useTop=await top.isVisible().catch(()=>false);
+  const menu=useTop?top:page.locator('.pp-menu-bottom');const label=useTop?name:(ownerShort[name]||name);
+  await menu.getByRole('button',{name:new RegExp('^'+label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(,|$)')}).click();
+  await page.locator('.pp-body[data-page]').first().waitFor();
+}
+// Opens the owner page that holds a section, the way an owner would: by its name in the menu.
+const sectionPage={'portal-sale-ready':'Your business','portal-teaser':'Your business','portal-memo':'Your business','portal-about':'Your business',
+  'portal-letter':'Documents','portal-requests':'Documents','portal-documents':'Documents','portal-dataroom':'Documents','portal-opened':'Documents','portal-pros':'Documents',
+  'portal-buyers':'Buyers and offers','portal-offers':'Buyers and offers','portal-offer-deadline':'Buyers and offers','portal-closing':'Buyers and offers',
+  'portal-messages':'Messages','portal-steps':'Home'};
+async function ownerAt(page,id){await page.locator('.pp-body[data-page]').first().waitFor();await ownerPage(page,sectionPage[id]||'Home');await page.locator('#'+id).first().waitFor();}
+module.exports={submitLead,qualifyLead,prepareLetter,ownerSigns,countersign,typeAudit,assertType,ownerPage,ownerAt};

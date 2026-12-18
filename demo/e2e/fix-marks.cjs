@@ -4,7 +4,8 @@
 const {chromium,devices}=require('playwright');const assert=require('node:assert/strict');
 const BASE=process.env.BASE||'http://127.0.0.1:4173/';
 (async()=>{const b=await chromium.launch();const p=await b.newPage({...devices['iPhone 13']});const errs=[];p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(BASE+'#sample');await p.waitForSelector('#portal-sale-ready');
+  // Dec 15: the estimate and its fixes are on the Your business page.
+  await p.goto(BASE+'#sample');await p.waitForSelector('.oh-next');await require('./helpers.cjs').ownerPage(p,'Your business');await p.waitForSelector('#portal-sale-ready');
   const sr=p.locator('#portal-sale-ready'),first=sr.locator('.sr-drags>li').first();
   const range=await sr.locator('.sr-range').innerText();
   assert.match(await first.innerText(),/master HVACR license is only in your name/);
