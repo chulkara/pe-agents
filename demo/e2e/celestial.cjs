@@ -73,10 +73,12 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.sidebar')).backgroundColor).then(hex),'#3E4B8D','the sidebar is the dark blue');
    await p.context().close();}
 
-  {// The owner portal: Porcelain page, the next step on an Ice Blue tint with an Indigo action
+  {// The owner portal (Dec 15 redesign for older owners): Porcelain page, the next step on a white card framed in Indigo,
+   // with black words on white for the strongest contrast, and an Indigo action.
    const p=await open('#sample');await p.waitForSelector('.oh-next',{timeout:8000});
    assert.equal(await bg(p,'.portal-page'),'#F7F3ED','portal page is Porcelain');
-   assert.equal(await bg(p,'.oh-next'),'#898642','the next step sits on Golden Olive, not sand');
+   assert.equal(await bg(p,'.oh-next'),'#FFFFFF','the next step sits on a white card');
+   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.oh-next')).borderTopColor).then(hex),'#39449D','framed in Indigo');
    const pb=await p.$('.oh-next .btn.primary');if(pb)assert.equal(await bg(p,'.oh-next .btn.primary'),'#39449D','its action is Indigo');
    await p.context().close();}
 

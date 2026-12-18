@@ -60,29 +60,45 @@ async function phoneCheck(page,where,{shot}={}){
     // 3. The owner signs on a phone; the home then says what happens next, not that the letter is being prepared.
     const owner=await ctx.newPage();watch(owner,'owner');await owner.setViewportSize(PHONE);
     await H.ownerSigns(owner,link);
-    const home=owner.locator('.oh');assert.match(await home.innerText(),/Your next step[\s\S]*Send your profit and loss statements/,'signing opens the records list at once');assert.doesNotMatch(await home.innerText(),/get a message/);
     assert.match(await owner.locator('#portal-letter').innerText(),/Your document requests are open below\. Kalling will countersign/);
+    await H.ownerPage(owner,'Home');
+    const home=owner.locator('.oh');assert.match(await home.innerText(),/Your next step[\s\S]*Send your profit and loss statements/,'signing opens the records list at once');assert.doesNotMatch(await home.innerText(),/get a message/);
     assert.doesNotMatch(await home.innerText(),/is preparing your engagement letter/);
     assert.doesNotMatch(await owner.locator('body').innerText(),/Start by reading and signing/,'the signing sentences leave the welcome once signed');
     assert.equal(await owner.locator('.portal-help').isVisible(),false,'one way to reach the advisor on a phone, not three');
     await phoneCheck(owner,'signed, requests open before the countersignature',{shot:'2-signed-390'});step(2,'owner signed on a phone; the records list opened at once');
 
     // 4. Countersigned: requests stay open. Only sections with something in them show.
-    await H.countersign(adv);await owner.reload();await owner.waitForSelector('.portal-request');
+    await H.countersign(adv);await owner.reload();await owner.waitForSelector('.oh-next');
+    // Review of #107: the advisor's preview of the owner's pages keeps a visible menu on a phone.
+    await adv.setViewportSize(PHONE);
+    await adv.locator('.portal-admin-tabs').getByRole('button',{name:/Owner’s view/}).click();
+    const pv=adv.locator('.portal-preview-frame'),pm=pv.locator('.pp-menu-preview');await pm.waitFor();
+    assert.equal(await pm.locator('.pp-tab').locator('visible=true').count(),5,'five pages in the preview menu at 390px');
+    await pm.getByRole('button',{name:/^Messages(,|$)/}).click();assert.equal(await pv.locator('.pp-body').getAttribute('data-page'),'messages');
+    await pm.getByRole('button',{name:/^Home(,|$)/}).click();assert.equal(await pv.locator('.pp-body').getAttribute('data-page'),'home','the way back to Home stays on screen');
+    assert.equal(await adv.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no sideways scroll in the preview');
+    assert.equal(await adv.evaluate(()=>Object.keys(sessionStorage).filter(k=>k.startsWith('kalling-portal-page')).length),0,'the preview remembers nothing');
+    await adv.setViewportSize({width:1440,height:900});
     assert.match(await home.innerText(),/Your next step[\s\S]*Send your profit and loss statements/);
-    assert.equal(await owner.locator('#portal-buyers').count(),0,'no empty buyers section');
-    const open=owner.locator('.portal-request.open').first();
-    assert.equal(await open.getByRole('button',{name:'Choose files'}).isVisible(),true,'a real button to choose files on a phone');
+    assert.match(await home.innerText(),/Buyers and offers\nNo buyers yet/,'Home says plainly that no buyer is interested yet');
+    await H.ownerPage(owner,'Messages');
     assert.match(await owner.locator('#portal-messages .portal-contact').innerText(),/Or reach Karan directly: team@local\.demo/);
-    const up=owner.locator('.portal-mobilebar button',{hasText:'Upload'});assert.equal(await up.isVisible(),true);
-    await up.click();await owner.waitForTimeout(300);
+    await owner.reload();await owner.waitForSelector('#portal-messages');assert.equal(await owner.locator('.pp-body').getAttribute('data-page'),'messages','a reload keeps the page you were on');
+    await owner.locator('.pp-size button').nth(2).click();await owner.reload();await owner.waitForSelector('.pp-body[data-page]');
+    assert.equal(await owner.locator('.pp-size button').nth(2).getAttribute('aria-pressed'),'true','a real owner\'s text size is remembered on this device');
+    await owner.locator('.pp-size button').nth(0).click();
+    assert.equal(await owner.evaluate(()=>localStorage.getItem('kalling-portal-text-size-v1')),null,'standard size leaves nothing saved');
+    // Dec 15: Home's one next step replaces the old Upload shortcut: it opens Documents at a request that takes files.
+    await H.ownerPage(owner,'Home');
+    await home.locator('.oh-next').getByRole('button',{name:'Upload it'}).click();await owner.waitForTimeout(400);
     const target=owner.locator('.portal-request.open');assert.equal(await target.count(),1);
     assert.equal(await target.getByRole('button',{name:'Choose files'}).isVisible(),true,'Upload opens a request that still takes files');
     for(const s of ['.portal-pros details.pro-add'])for(const d of await owner.locator(s).all())assert.equal(await d.getAttribute('open'),null,'staff and CPA forms start folded');
-    await phoneCheck(owner,'requests open',{shot:'3-requests-390'});step(3,'requests open; empty sections hidden; forms folded; choose-files button');
+    await phoneCheck(owner,'requests open',{shot:'3-requests-390'});step(3,'requests open; Home names the next step; forms folded; choose-files button');
 
     // 5. The sample portal, mid-sale, on a phone: buyers in plain words.
-    const sample=await ctx.newPage();watch(sample,'sample');await sample.setViewportSize(PHONE);await sample.goto(U+'sample');await sample.waitForSelector('.portal-buyers');
+    const sample=await ctx.newPage();watch(sample,'sample');await sample.setViewportSize(PHONE);await sample.goto(U+'sample');await sample.waitForSelector('.oh-next');await H.ownerPage(sample,'Buyers and offers');await sample.waitForSelector('.portal-buyers');
     const buyers=await sample.locator('#portal-buyers').innerText();
     assert.match(buyers,/Signed confidentiality agreement/);assert.match(buyers,/Reviewing your information/);assert.match(buyers,/Financing not checked yet/);
     await phoneCheck(sample,'sample portal',{shot:'4-sample-390'});step(4,'sample portal mid-sale: buyer stages and checks in plain words');
