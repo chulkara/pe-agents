@@ -208,3 +208,15 @@ test('sixth review of #111: a stop for joséowner@ covers that mailbox and not o
   assert.ok(await channel(analyst.id, 'FICTIONAL-ACCENT-B', 'Email', 'owner-acc@example.com'), 'a different mailbox is not blocked');
   await assert.rejects(channel(analyst.id, 'FICTIONAL-ACCENT-C', 'Email', 'joséowner-acc@example.com'), /asked not to be contacted/);
 });
+
+test('seventh review of #111: a labelled address in a signature is covered by the opt-out', async () => {
+  const a = 'FICTIONAL-LABEL-A';
+  await channel(analyst.id, a, 'Email', 'label-main@example.com');
+  await step(analyst.id, a, 'Letter drafted', email(1));
+  await approve(admin.id, a, 'Letter approved', null, 'Email', 'label-main@example.com');
+  await step(s.owner, a, 'Mailed');
+  const text = 'Please stop emailing me.\nAddress:joséowner-lab@example.com';
+  await s.one(analyst.id, 'select public.kalling_sourcing_step($1,$2,$3,$4,$5,$6) as d', [a, 'Do not contact', null, null, JSON.stringify({text, channel: 'Email', received_on: new Date().toISOString().slice(0, 10), kind: 'Remove me', evidence: 'Please stop emailing me.', by: 'person'}), null]);
+  await assert.rejects(channel(analyst.id, 'FICTIONAL-LABEL-B', 'Email', 'joséowner-lab@example.com'), /asked not to be contacted/);
+  assert.ok(await channel(analyst.id, 'FICTIONAL-LABEL-C', 'Email', 'owner-lab@example.com'));
+});

@@ -81,7 +81,8 @@ export function lineAmount(rest:string,line:string,count=false):{amount:number;t
   // itself is a blank field, never a count of one (review of #115).
   // "1b Returns and allowances 50": a small amount after the label, when the line number leads and is not repeated
   // (sixth review of #115). The line number itself, or a number after "line" or "form", is never the amount.
-  if(!token&&line&&!count){const m=rest.match(/(?:^|\s)(\(?-?\$?\d{1,3}(?:\.\d{2})?\)?)\s*\.?\s*$/);
+  // Never the last group of an amount written with spaces ("5 000"): that is left unread (seventh review of #115).
+  if(!token&&line&&!count){const m=rest.match(/(?<!\d[ \u00A0\u2009\u202F])(?:^|(?<=\s))(\(?-?\$?\d{1,3}(?:\.\d{2})?\)?)\s*\.?\s*$/);
     if(m&&m[1]!==line&&!/(form|line|lines|section|schedule|sec\.|part)\s*$/i.test(rest.slice(0,m.index!+m[0].indexOf(m[1]))))token=m[1];}
   if(!token&&count){const m=line?rest.match(new RegExp(String.raw`\b${line}\s+(\d{1,6})\s*\.?\s*$`,'i')):rest.match(/(\d{1,6})\s*\.?\s*$/);if(m&&m[1]!==line)token=m[1];}
   if(!token)return null;
@@ -137,7 +138,9 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
       }
       // Printed but unreadable: something other than the line number, dot leaders and the form's own instructions sits
       // where the amount goes ("(illegible)", a smudge). A line left blank is not unread.
-      if(!hit&&seen&&seenRest.replace(/\((see|attach)[^)]*\)/gi,'').replace(/\b(subtract|add|line|lines|from|through|and|enter|here|the|of|to|form)\b/gi,'').replace(/\b\d{1,4}[a-c]?\b/gi,'').replace(/[-.\s$|_,:;()]/g,''))unread.push(d.key);
+      // An amount grouped with spaces ("5 000") is unread too: it is never taken as zero or as its last group.
+      if(!hit&&seen&&/\d[ \u00A0\u2009\u202F]\d{3}(?![\d,])/.test(seenRest))unread.push(d.key);
+      else if(!hit&&seen&&seenRest.replace(/\((see|attach)[^)]*\)/gi,'').replace(/\b(subtract|add|line|lines|from|through|and|enter|here|the|of|to|form)\b/gi,'').replace(/\b\d{1,4}[a-c]?\b/gi,'').replace(/[-.\s$|_,:;()]/g,''))unread.push(d.key);
       if(!hit&&d.key!=='revenue'&&!d.check)missing.push(d.name);
     }
     out.push({form:def.form,year,fileId:doc.fileId,name:doc.name,page:p.page,figures,missing,...(unread.length?{unread}:{})});
