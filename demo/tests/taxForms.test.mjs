@@ -173,3 +173,14 @@ test('Codex review (round 3) of #115: a signed or bracketed amount grouped with 
   }
   assert.equal(readTaxPages(doc(t('(12,500)')))[0].figures.find(f=>f.key==='income').amount,-12500);
 });
+test('Codex review (round 4) of #115: dollars and cents cells are one amount; a row with another field or several numbers is left for a person',()=>{
+  const f941=row=>readTaxPages(doc(['| Form 941 for 2025: Employer\'s QUARTERLY Federal Tax Return |','Report for this Quarter of 2025',row].join('\n')))[0];
+  assert.equal(f941('| 2 | Wages, tips, and other compensation | 2 | 212,400 | 00 |').figures.find(f=>f.key==='wages').amount,212400);
+  assert.equal(f941('| 2 | Wages, tips, and other compensation | 2 | 212,400 | 55 |').figures.find(f=>f.key==='wages').amount,212400.55);
+  const sc=row=>readTaxPages(doc(['Schedule C (Form 1040) Profit or Loss From Business 2025',row].join('\n')))[0];
+  const two=sc('| 13 | Depreciation and section 179 expense deduction | 13 | 19,800 | 22 | Supplies | 22 | 6,000 |');
+  assert.equal(two.figures.find(f=>f.key==='depreciation'),undefined);assert.ok(two.unread.includes('depreciation'));
+  const many=sc('| 13 | Depreciation and section 179 expense deduction | 13 | 19,800 | 6,000 |');
+  assert.equal(many.figures.find(f=>f.key==='depreciation'),undefined);assert.ok(many.unread.includes('depreciation'));
+  assert.equal(sc('| 13 | Depreciation and section 179 expense deduction | 13 | 19,800 |').figures.find(f=>f.key==='depreciation').amount,19800);
+});

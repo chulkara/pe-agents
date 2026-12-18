@@ -116,7 +116,7 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
     const lines=p.text.split('\n').map(raw=>({raw:raw.trim(),flat:minus(raw).replace(/\|/g,' ').replace(/[ \t]+/g,' ').trim()})).filter(l=>l.flat);
     const unread:TaxKey[]=[];
     for(const d of def.lines){
-      let hit=false,seen=false,seenRest='';
+      let hit=false,seen=false,seenRest='',ambiguous=false;
       for(const {raw,flat} of lines){
         // "Line 21 Ordinary business income (loss) ...", "21 Ordinary ...", "c Balance ..." or the label alone.
         const m=flat.match(new RegExp(String.raw`^(?:line\s+)?(\d{1,2}[a-c]?|[a-c](?=\s))?\.?\s*(?:`+d.label.source+')','i'));
@@ -132,14 +132,24 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
         if(raw.includes('|')){
           const cells=minus(raw).split('|').map(c=>c.trim());if(raw.startsWith('|'))cells.shift();if(raw.endsWith('|'))cells.pop();
           const at=cells.findIndex(c=>d.label.test(c));if(at<0)continue;
-          const after=cells.slice(at+1),last=after.at(-1)||'';
+          const isLine=(c:string)=>/^\d{1,2}[a-c]?$/i.test(c),isAmt=(c:string)=>/^\(?-?\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d{2})?\)?$/.test(c);
+          let after=cells.slice(at+1);
+          // Another label after this one: the row holds more than one field (two columns of expenses). A person reads
+          // it rather than code giving one field another's number (Codex review of #115).
+          if(after.some(c=>c&&!isAmt(c)&&!isLine(c))){ambiguous=true;continue;}
+          // Dollars and cents in two cells, as on Form 941 ("212,400 | 00"): one amount.
+          let cents='';
+          if(after.length>=2&&/^\d{2}$/.test(after.at(-1)!)&&isAmt(after.at(-2)!)&&!isLine(after.at(-2)!)){cents=after.at(-1)!;after=after.slice(0,-1);}
+          const last=after.at(-1)||'',filled=after.filter(Boolean);
           // The printed line in its own cell before the amount ("| c | Balance | 2c | 850,000 |") is kept for the citation.
-          if(after.length>=2&&/^\d{1,2}[a-c]?$/i.test(after.at(-2)!))tableLine=after.at(-2)!;
+          if(after.length>=2&&isLine(after.at(-2)!))tableLine=after.at(-2)!;
           // [label, 2b]: the only cell after the label is the line number when it has a letter or repeats the leading one.
           if(!last||(after.length===1&&(/^\d{1,2}[a-c]$/i.test(last)||last===lead)))continue;
+          // More than a line number and one amount: which number is this field's cannot be told.
+          if(filled.length>2||(filled.length===2&&!isLine(filled[0]))){ambiguous=true;continue;}
           const m=last.match(/^\(?-?\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d{2})?\)?$/);if(!m)continue;
-          if(d.count&&!/^\d{1,6}$/.test(last))continue;
-          const n=Number((m[1]+(m[2]||'')).replace(/,/g,''));a={amount:/^\(|^-/.test(last)?-n:n,token:last};
+          if(d.count&&(!/^\d{1,6}$/.test(last)||cents))continue;
+          const n=Number((m[1]+(m[2]||(cents?'.'+cents:''))).replace(/,/g,''));a={amount:/^\(|^-/.test(last)?-n:n,token:last};
           rest=' '+last;
         }else a=lineAmount(rest,lead,d.count);
         if(!a)continue;
@@ -152,7 +162,8 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
       // Printed but unreadable: something other than the line number, dot leaders and the form's own instructions sits
       // where the amount goes ("(illegible)", a smudge). A line left blank is not unread.
       // An amount grouped with spaces ("5 000") is unread too: it is never taken as zero or as its last group.
-      if(!hit&&seen&&/\d[ \u00A0\u2009\u202F]\d{3}(?![\d])/.test(seenRest))unread.push(d.key);
+      if(!hit&&ambiguous)unread.push(d.key);
+      else if(!hit&&seen&&/\d[ \u00A0\u2009\u202F]\d{3}(?![\d])/.test(seenRest))unread.push(d.key);
       else if(!hit&&seen&&seenRest.replace(/\((see|attach)[^)]*\)/gi,'').replace(/\b(subtract|add|line|lines|from|through|and|enter|here|the|of|to|form)\b/gi,'').replace(/\b\d{1,4}[a-c]?\b/gi,'').replace(/[-.\s$|_,:;()]/g,''))unread.push(d.key);
       if(!hit&&d.key!=='revenue'&&!d.check)missing.push(d.name);
     }
