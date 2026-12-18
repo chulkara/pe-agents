@@ -85,6 +85,11 @@ of holding up the merge. Each is a small PR of its own, after the merge, in this
 |---|---|---|
 | A minus set apart from the dollar sign ("- $12,500") is read as a loss, not a gain | #115 | First: it can reverse a loss |
 | A fiscal-year return whose dates sit in separate table cells is left for a person, not filed under the calendar year | #115 | |
+| Mark an owner's messages read only when they open Messages, not on Home | #107 | Unread advisor messages can lose their badge |
+| Keep an owner's unsaved edits on Your business when they switch pages (flush the autosave) | #107 | |
+| "Write again after March 2028" waits until April 2028, like "after March" | #109 | |
+| The sourcing summary counts approved follow-ups as approved letters | #109 | |
+| A failed tax-form check holds that year's recast proposals | #116 | |
 | Record another reply while an owner is Replied, keeping earlier replies | #109 | Needs a new migration: the transition tables are in the applied `20261216090000` |
 | A follow-up's numeric contact date ("until 1/10/2028") is read, not defaulted to six months | #109 | Until then the advisor sets the date by hand |
 | Alias decisions that disagree (draft under the city id, mailed under the filing id) go to a person | #108 | |
