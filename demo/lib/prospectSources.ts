@@ -378,5 +378,7 @@ export function linkSources(r:LicenseRecord,src:ProspectSources):Linked{
   const name=website?.snapshot.businessName||(filing?business:'');
   const rv=name?src.reviews.filter(x=>nameKey(x.businessName)===nameKey(name)&&!!r.zip&&x.zip===r.zip):[];
   const reviews=rv.length===1?{listing:rv[0],basis:'Same business name and town' as LinkBasis}:undefined;
+  // Two listings that both fit are shown as a question, never silently dropped (Codex review of #108).
+  if(rv.length>1)notes.push(`${rv.length} review listings match ${name} in ${r.zip}, so none was used. Check which is this business.`);
   return {filing,website,reviews,notes};
 }

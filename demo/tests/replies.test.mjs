@@ -197,3 +197,9 @@ test('Codex review of #109: a written year is kept; a reply to an earlier letter
   const answered={...d,reply:{...d.reply,receivedOn:'2027-06-20',kind:'Interested'}};
   assert.equal(followUpKind(answered),'interested');assert.equal(followUpDue(answered,'2027-12-31'),null);
 });
+
+test('Codex review (round 2) of #109: a refusal in its own words beside a Not now is shown',()=>{
+  const s=sortReply('Not now. Actually, no thanks; I am not selling.','2026-12-16');
+  assert.equal(s.kind,'Not now');assert.ok(s.also.includes('Not interested'),JSON.stringify(s));
+  assert.deepEqual(sortReply("I'm not interested right now.",'2026-12-16').also,[],'the words Not now matched are not a second reading');
+});
