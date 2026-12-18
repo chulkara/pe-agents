@@ -13,10 +13,11 @@ const stop=/(^|[.!?]\s*)(please\s+)?stop(\s+(it|this|now|please))?\s*[.!]*\s*($|
 const delay=/\b(until|till|'til|before|for now|for the time being|for a (while|bit|few months)|for (the next|another) \w+|this (year|month|season|summer|winter)|right now|at the moment|after (the )?\w+)\b/i;
 // Words that make a stop permanent whatever else the sentence says: "never write to me again, even after the holidays".
 // Words that always make a stop permanent, and the start of a stop that never ends ("after today", "from now on").
-// "Until further notice", "till I let you know", "until I've had a chance to review this": a condition the owner controls,
-// not a date, so the stop holds until the owner says otherwise. A follow-up date needs a time the owner gave (sixth and
-// seventh reviews of #109).
-const forever=/\b(never|ever|remove|unsubscribe|off (your|the|this) (list|mailing list)|leave (me|us) alone|cease and desist|from now on|after (today|tonight|this (letter|one|email|note|message|time))|starting (today|now)|(?:until|till|'til|til) (?:i|we|i've|we've|i'm|we're|i'll|we'll|my|our)\b|(?:until|till|'til|til) (further notice|(i|we) (say so|say otherwise|tell you|let you know|contact you|reach out|get in touch|call you|change (my|our) mind)|you hear (back )?from (me|us))|indefinitely)\b/i;
+const forever=/\b(never|ever|remove|unsubscribe|off (your|the|this) (list|mailing list)|leave (me|us) alone|cease and desist|from now on|after (today|tonight|this (letter|one|email|note|message|time))|starting (today|now)|until further notice|indefinitely)\b/i;
+// A delay needs a time the owner gave: a date, a month, a season, "next year", "a few weeks". "Until I let you know",
+// "before I reach out" or "for now" give none, so the stop stands with no follow-up date; "until I'm back on
+// January 10" gives one (eighth review of #109).
+const ownerTime=/\b(january|february|march|april|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|(?:in|until|till|after|before|by|mid|early|late|next|this) may|may \d{1,2}|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|(?:19|20)\d\d|spring|summer|fall|autumn|winter|holidays?|christmas|thanksgiving|new year|tax season|season|next (week|month|year|quarter)|this (week|month|year|quarter|season)|end of (the )?(week|month|year|quarter|season)|(a|one|two|three|four|five|six|few|couple|couple of|\d+) (days?|weeks?|months?|years?))\b|\b\d{1,2}\/\d{1,2}\b|\b\d{1,2}(:\d{2})?\s?(am|pm|a\.m\.|p\.m\.)|\b(noon|morning|afternoon|evening|tonight|weekends?|business hours|work hours|working hours)\b/i;
 // "Again" and "any more" are permanent too, unless the same clause gives an end date: "no more letters until January".
 const weakForever=/\b(again|any ?more)\b/i;
 const untilDate=/\b(until|till|'til|before)\b/i;
@@ -39,7 +40,7 @@ function stops(flat:string){
     // "Don't write to me after tomorrow" starts a stop that never ends; only "until after…" is a delay.
     const starts=new RegExp(`(?<!\\b(until|till|'til|wait)\\s+)${startAfter.source}`,'gi');
     const timed=delay.test(clause.replace(new RegExp(forever.source,'gi'),' ').replace(starts,' '));
-    out.push({at,len,delayed:timed&&!forever.test(clause)&&(!weakForever.test(clause)||untilDate.test(clause))});
+    out.push({at,len,delayed:timed&&ownerTime.test(clause)&&!forever.test(clause)&&(!weakForever.test(clause)||untilDate.test(clause))});
   }
   return out;
 }
@@ -75,13 +76,18 @@ export function followUpDate(text:string,receivedOn:string):{on:string;timing:st
   if((m=t.match(/\b(a few|a couple of|a couple|couple of) years\b/)))return {on:plus(m[1]==='a few'?36:24),timing:m[0]};
   if((m=t.match(/\b(?:in|by|until) ((?:19|20)\d\d)\b/))&&+m[1]>y)return {on:`${m[1]}-01-15`,timing:m[0]};
   if((m=t.match(/\bnext year\b/)))return {on:plus(12),timing:m[0]};
+  // A date the owner named ("back on January 10", "after March 3"): that day, or the day after for "after".
+  if((m=t.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december) (\d{1,2})(?:st|nd|rd|th)?\b/))){
+    const month=['january','february','march','april','may','june','july','august','september','october','november','december'].indexOf(m[1]),day=+m[2];
+    if(day>=1&&day<=31){const after=/\bafter\s+(?:\w+\s+){0,2}$/.test(t.slice(0,m.index));return {on:next(month,day+(after?1:0)),timing:m[0]};}
+  }
   if((m=t.match(/\b(?:until|till|after|in|by|before) (january|february|march|april|may|june|july|august|september|october|november|december)\b/)))
   {const month=['january','february','march','april','may','june','july','august','september','october','november','december'].indexOf(m[1]),after=m[0].startsWith('after');
     // "Until January" or "in January": mid-January. "After January": the start of February.
     return {on:next(after?month+1:month,after?1:15),timing:m[0]};}
   if((m=t.match(/\bafter (?:the )?(holidays|new year)\b/)))return {on:next(0,15),timing:m[0]};
   if((m=t.match(/\bafter (?:the )?tax season\b/)))return {on:next(4,1),timing:m[0]};
-  if((m=t.match(/\b(?:after (?:the )?|in (?:the )?)(spring|summer|fall|autumn|winter)\b/))){
+  if((m=t.match(/\b(?:after (?:the )?|in (?:the )?|until (?:the )?|till (?:the )?|before (?:the )?)(spring|summer|fall|autumn|winter)\b/))){
     const after=m[0].startsWith('after'),s=m[1];
     const month=after?{spring:5,summer:8,fall:11,autumn:11,winter:2}[s]!:{spring:2,summer:5,fall:8,autumn:8,winter:11}[s]!;
     return {on:next(month,after&&s==='winter'?1:15),timing:m[0]};

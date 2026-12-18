@@ -276,3 +276,16 @@ test('seventh review of #108: a former owner is not the owner; a division named 
   assert.deepEqual(f('Fictional Heating LLC was founded in 1977.'),['1977']);
   assert.deepEqual(f('Fictional Heating LLC was proudly founded in 1977.'),['1977']);
 });
+
+test('eighth review of #108: a past role or a relative is not the owner; a predecessor is not the business',()=>{
+  const r={licenseNo:'L8',name:'Fictional Owner',business:'',address:'12 Example Road',city:'Edison',state:'NJ',zip:'08817',county:'Middlesex',firstLicensed:'1990-01-01',expires:'2027-12-31',status:'Active'};
+  const site=(name,text)=>({site:'x.example',businessName:name,pages:[{url:'https://x.example/',title:'',retrievedAt:'2026-12-01',text}]});
+  const src=w=>({filings:[],websites:[w],reviews:[],labels:[]});
+  for(const t of ['Fictional Owner was the owner of the company.',"Fictional Owner's brother owns the company.",'The brother of Fictional Owner owns the company.','Fictional Owner had owned the company.'])
+    assert.equal(linkSources(r,src(site('Fictional Electric Co','Visit us at 12 Example Rd, Edison, NJ 08817. '+t))).website,undefined,t);
+  for(const t of ['Fictional Owner owns the company.','Meet our owner, Fictional Owner, who runs the company.','The company was founded by Fictional Owner in 1990.'])
+    assert.equal(linkSources(r,src(site('Fictional Electric Co','Visit us at 12 Example Rd, Edison, NJ 08817. '+t))).website?.basis,'Address on the website',t);
+  const f=t=>readWebsite(site('Fictional Heating LLC',t)).filter(x=>x.key==='founded').map(x=>x.value);
+  assert.deepEqual(f('The predecessor of Fictional Heating LLC was founded in 1948. We were founded in 2004.'),['2004']);
+  assert.deepEqual(f('The Fictional Heating LLC was founded in 1977.'),['1977']);
+});
