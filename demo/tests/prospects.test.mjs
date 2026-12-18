@@ -308,3 +308,16 @@ test('Codex review of #108: merged identities keep their opt-outs; different pla
   const two={site:'x.example',businessName:'F',pages:[{url:'https://x.example/old',title:'',retrievedAt:'2026-12-01',text:'Our 3 technicians serve Edison.'},{url:'https://x.example/team',title:'',retrievedAt:'2026-12-01',text:'Our 12 technicians serve Edison.'}]};
   assert.equal(sizeBand(readWebsite(two)),null);
 });
+
+test('Codex review (round 2) of #108: a decision under an alias keeps its id; two matching review listings are a note',async()=>{
+  const {rankProspects}=await import('../lib/sourcing.ts');
+  const rec={licenseNo:'CITY1',name:'Fictional Heating Corp',address:'12 Example Street',city:'Queens',state:'NY',zip:'11101',county:'Queens',firstLicensed:'1990-01-01',expires:'2027-12-31',status:'Active',business:'Fictional Heating Corp',aliases:['NYDOS-1']};
+  const st={source:'x',importedAt:'',records:[rec],decisions:{'NYDOS-1':{status:'Letter approved',letter:'Dear owner',updatedAt:''}},doNotContact:[]};
+  const [p]=rankProspects(st,'2026-12-16');
+  assert.equal(p.record.licenseNo,'NYDOS-1');assert.equal(p.decision.status,'Letter approved');assert.deepEqual(p.record.aliases,['CITY1']);
+  const r={licenseNo:'L9',name:'Fictional Owner',business:'Fictional Heating LLC',address:'12 Example Road',city:'Edison',state:'NJ',zip:'08817',county:'Middlesex',firstLicensed:'1990-01-01',expires:'2027-12-31',status:'Active'};
+  const filing={state:'NJ',entityId:'1',name:'Fictional Heating LLC',principal:'Fictional Owner',address:'12 Example Road',city:'Edison',addressState:'NJ',zip:'08817',county:'',formed:'1990-01-01',status:'Active'};
+  const listing=id=>({id,businessName:'Fictional Heating LLC',zip:'08817',rating:4.5,count:10,retrievedAt:'2026-12-01',url:'https://reviews.example/'+id});
+  const linked=linkSources(r,{filings:[filing],websites:[],reviews:[listing('a'),listing('b')],labels:[]});
+  assert.equal(linked.reviews,undefined);assert.ok(linked.notes.some(n=>/2 review listings match Fictional Heating LLC in 08817/.test(n)));
+});
