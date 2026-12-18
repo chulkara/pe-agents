@@ -9,7 +9,9 @@ import {readTaxPages,lineAmount,pageYear,formName,type TaxPage,type TaxFigure,ty
 
 /** A check: tied (true), does not tie (false), or cannot be checked yet (null, with what is missing). `pages` and
  *  `fields` say which proposed figures a failed check sends to a person. */
-export type Tie={id:string;kind:'form'|'statement'|'balance'|'books'|'figure'|'bank';year:number;ok:boolean|null;what:string;detail:string;cites:Citation[];pages:string[];fields:{year:number;field:RecastField}[]};
+/** `wholeYear`: a failure no proposal cites (a balance sheet), so it holds every proposal for its year (or every
+ *  proposal, when the year is not known) for a person (Codex review of #116). */
+export type Tie={id:string;kind:'form'|'statement'|'balance'|'books'|'figure'|'bank';year:number;ok:boolean|null;what:string;detail:string;cites:Citation[];pages:string[];fields:{year:number;field:RecastField}[];wholeYear?:boolean};
 
 /** The named limits, so the attorney, a lender or a buyer can see them and they change in one place. */
 export const TIE_RULES={
@@ -158,7 +160,14 @@ export function statementTies(doc:Doc):Tie[]{
         const top=stack[stack.length-1];items=top.items.slice(top.since);
         top.items=top.items.slice(0,top.items.length-items.length);
       }
-      if(items.length){
+      // Lines that do not fill the page's year columns: which year each amount is cannot be told, so the total is not
+      // checked and a person looks, rather than the check quietly disappearing (Codex review of #116).
+      if(items.length&&(!r.aligned||items.some(x=>!x.aligned))){
+        out.push({id:tid('statement',doc.fileId,r.page,r.i),kind:'statement',year:rowYear(doc,r.page),ok:false,what:`${doc.name}, page ${r.page}: “${r.label}”`,
+          detail:`The page has year columns, but some lines above “${r.label}” do not fill them, so which year each amount is for cannot be told. Check this total on the page.`,
+          cites:[rowCite(r)],pages:[`${doc.fileId}#${r.page}`],fields:[]});
+        for(const x of items)inTotal.add(x.i);
+      }else if(items.length){
         const s=sumOf(items);
         push(r,`“${r.label}”`,s,`The ${items.length} line${items.length===1?'':'s'} above add${items.length===1?'s':''} up to ${showCols(r.amounts)}, as “${r.label}” shows.`,
           e=>`The ${items.length} line${items.length===1?'':'s'} above add${items.length===1?'s':''} up to ${showCols(e)}, but “${r.label}” shows ${showCols(r.amounts)}.`,tol(items.length));
@@ -238,6 +247,14 @@ export function figureTies(lines:ExtractedLine[],docs:Doc[]):Tie[]{
     // A total names the figure when there is one: "Total income", never one of the lines above it.
     if(m.some(r=>TOTAL.test(key(r.label))))m=m.filter(r=>TOTAL.test(key(r.label)));
     if(!m.length)continue;
+    // Several revenue (or cost) lines and no total: which is the whole figure cannot be told, so a person decides
+    // (Codex review of #116).
+    if(m.length>1&&!TOTAL.test(key(m[0].label))&&(l.field==='revenue'||l.field==='cogs')){
+      out.push({id:tid('figure',l.fileId,l.page,l.year,l.field),kind:'figure',year:l.year,ok:false,what:`${rule.name} for ${l.year}, ${d.name} page ${l.page}`,
+        detail:`The statement has ${m.length} ${rule.name.toLowerCase()} lines (${m.map(r=>`“${r.label}”`).join(', ')}) and no total, so ${usd(l.amount)} may be only part of it. Check the whole figure.`,
+        cites:m.map(r=>({fileId:l.fileId,name:l.name,page:l.page,excerpt:r.raw})),pages:[],fields:[{year:l.year,field:l.field}]});
+      continue;
+    }
     // The amount in this year's column: named by the page's year heading, or the only column there is. Several columns
     // with no year heading cannot be told apart, so a person checks which one is this year (review of #116).
     const cell=(r:Row):number|null|undefined=>{
@@ -383,13 +400,15 @@ export function bankTies(lines:ExtractedLine[],docs:Doc[]):Tie[]{
 export function accountingTies(lines:ExtractedLine[],docs:Doc[],years?:number[]):Tie[]{
   const withText=docs.filter(d=>d.pages.length);
   const forms:TaxPage[]=withText.filter(d=>d.kind==='tax'||d.kind==='pl'||d.kind==='ledger').flatMap(d=>readTaxPages(d));
-  const all=[...formTies(forms),...withText.filter(d=>d.kind==='pl'||d.kind==='balance').flatMap(statementTies),
-    ...withText.filter(d=>d.kind==='pl'||d.kind==='balance'||d.kind==='tax').flatMap(balanceTies),
+  // Balance sheets and Schedule L are cited by no proposal: their failures hold the year's proposals.
+  const whole=(t:Tie)=>t.ok===false?{...t,wholeYear:true}:t;
+  const all=[...formTies(forms),...withText.filter(d=>d.kind==='pl').flatMap(statementTies),...withText.filter(d=>d.kind==='balance').flatMap(statementTies).map(whole),
+    ...withText.filter(d=>d.kind==='pl'||d.kind==='balance'||d.kind==='tax').flatMap(balanceTies).map(whole),
     ...figureTies(lines,withText),...bookTies(lines,withText),...bankTies(lines,withText)];
   return all.filter(t=>!years||!t.year||years.includes(t.year));
 }
 /** The failed checks that touch a proposed figure: its page, or its field and year. */
 export function untied(p:{year:number;field:RecastField;citation:Citation},ties:Tie[]):Tie[]{
   const page=p.citation.fileId+'#'+p.citation.page;
-  return ties.filter(t=>t.ok===false&&(t.pages.includes(page)||t.fields.some(f=>f.year===p.year&&f.field===p.field)));
+  return ties.filter(t=>t.ok===false&&(t.pages.includes(page)||t.fields.some(f=>f.year===p.year&&f.field===p.field)||(!!t.wholeYear&&(!t.year||t.year===p.year))));
 }

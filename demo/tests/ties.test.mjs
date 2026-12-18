@@ -155,9 +155,9 @@ test('review of #116: year columns, blank cells, duplicate statements, Schedule 
   // Blank cells keep their column: a 2024 sale does not add up to a 2025 total.
   const blank=doc('bl','pl',['| | 2024 | 2025 |','| Income | | |','| Sale | 10,000 | |','| Total income | | 10,000 |'].join('\n'));
   assert.deepEqual(statementTies(blank).map(t=>t.ok),[false]);
-  // In plain text, a row with fewer amounts than the year columns is not lined up, so it is not checked.
+  // In plain text, a row with fewer amounts than the year columns is not lined up, so it is not summed.
   const short=doc('sh','pl',['Profit and loss 2024 2025','Income','Sale 10,000','Total income 10,000'].join('\n'));
-  assert.deepEqual(statementTies(short),[]);
+  assert.deepEqual(statementTies(short).map(t=>t.ok),[false],'not summed, and shown to a person (Codex GitHub review)');
   // The same twelve statements uploaded twice count once; two copies that disagree go to a person.
   const months=Array.from({length:12},(_,i)=>stmt(i+1,'5,000.00'));
   const docs=[doc('pl','pl','x'),doc('b1','bank',...months),doc('b2','bank',...months)];
@@ -257,4 +257,18 @@ test('Codex review of #116: structure decides what a total covers; unread lines,
   const q2=two.find(x=>/statements for/.test(x.what)),q3=three.find(x=>/statements for/.test(x.what));
   assert.equal(q3.what,'3 statements for an account ending 4321, Mar 2025');assert.equal(q3.cites.length,3);
   assert.notEqual(q2.detail,q3.detail,'so an earlier decision no longer holds');assert.match(q3.detail,/\$5,000, \$9,000 and \$100,000/);
+});
+
+test('Codex GitHub review (round 2) of #116: revenue lines without a total, unaligned operands, a failing balance sheet holds the year',()=>{
+  const parts=doc('pt','pl',['Fictional Air LLC Profit and loss','January to December 2025','Sales service 100,000','Sales installations 200,000','Net income 50,000'].join('\n'));
+  const f=figureTies([line('pt',2025,'revenue',100000)],[parts]);
+  assert.equal(f[0].ok,false);assert.match(f[0].detail,/2 revenue lines .* and no total, so \$100,000 may be only part of it/);
+  const un=doc('un','pl',['Profit and loss 2024 2025','Income','Sales 100,000','Total income 100,000 100,000'].join('\n'));
+  const st=statementTies(un);
+  assert.deepEqual(st.map(t=>t.ok),[false]);assert.match(st[0].detail,/do not fill them/);
+  assert.equal(untied({year:2025,field:'revenue',citation:{fileId:'un',page:1}},st).length,1,'proposals from that page wait for a person');
+  const bs=doc('bs','balance',['Fictional Air LLC Balance Sheet','As of December 31, 2025','TOTAL ASSETS 500,000','TOTAL LIABILITIES & EQUITY 400,000'].join('\n'));
+  const ties=accountingTies([line('pl',2025,'revenue',1000000)],[doc('pl','pl','x'),bs],[2025]);
+  const props=[{year:2025,field:'revenue',citation:{fileId:'pl',page:1}},{year:2024,field:'revenue',citation:{fileId:'pl',page:1}}];
+  assert.deepEqual(props.map(p=>untied(p,ties).length),[1,0],'the failing 2025 balance sheet holds 2025 proposals only');
 });
