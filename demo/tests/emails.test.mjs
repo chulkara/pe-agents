@@ -183,3 +183,8 @@ test('sixth review of #111: addresses are read by the recipient rule, accents in
   assert.deepEqual(emailsIn("(o'connor@example.com) and 'office@example.com', mailto:+sales@example.com!"),["o'connor@example.com",'office@example.com','+sales@example.com']);
   assert.deepEqual(emailsIn('Email me at owner at example dot com'),[]);
 });
+
+test('seventh review of #111: a label before a colon is not part of the address',()=>{
+  assert.deepEqual(emailsIn('Please stop emailing me.\nAddress:joséowner@example.com'),['joséowner@example.com']);
+  assert.deepEqual(emailsIn('Email: office@example.com (Email:+sales@example.com)'),['office@example.com','+sales@example.com']);
+});
