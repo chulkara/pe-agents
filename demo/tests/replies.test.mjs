@@ -167,3 +167,10 @@ test('sixth review of #109: "until further notice" is a stop with no follow-up d
   }
   assert.equal(sortReply("Don't write until June",'2026-12-16').kind,'Not now');
 });
+
+test('seventh review of #109: "till I let you know" and other conditions the owner controls are stops',()=>{
+  for(const t of ["Please don't email me till I let you know","Please don’t email me until I’ve had a chance to review this","Don't write 'til we're ready",'No more letters until our accountant finishes.']){
+    const s=sortReply(t,'2026-12-16');assert.equal(s.kind,'Remove me',t);assert.equal(s.followUpOn,undefined,t);
+  }
+  for(const t of ["Don't write till June","Please hold off until after the holidays"])assert.notEqual(sortReply(t,'2026-12-16').kind,'Remove me',t);
+});
