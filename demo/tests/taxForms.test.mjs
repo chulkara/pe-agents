@@ -121,3 +121,15 @@ test('sixth review of #115: a small amount in plain text, an unreadable returns 
   const bal=taxRecastLines(table).find(l=>l.field==='revenue');
   assert.equal(bal.amount,850000);assert.match(bal.label,/line 2c/);
 });
+
+test('seventh review of #115: an amount grouped with spaces is unread, never zero and never its last group',()=>{
+  const f1065=(ret)=>['Form 1065 U.S. Return of Partnership Income','For calendar year 2025, or tax year beginning , 2025, ending , 20 .',
+    '1a Gross receipts or sales 1a 900,000',`1b Returns and allowances ${ret}`,'c Balance. Subtract line 1b from line 1a 1c'].join('\n');
+  for(const ret of ['5 000','5\u00A0000','12 500']){
+    const p=readTaxPages(doc(f1065(ret)));
+    assert.equal(p[0].figures.find(f=>f.key==='returns'),undefined,ret);
+    assert.deepEqual(p[0].unread,['returns'],ret);
+    assert.equal(taxRecastLines(p).find(l=>l.field==='revenue'),undefined,ret);
+  }
+  assert.equal(readTaxPages(doc(f1065('50')))[0].figures.find(f=>f.key==='returns')?.amount,50);
+});
