@@ -192,3 +192,12 @@ test('seventh review of #111: a label before a colon is not part of the address'
 test('eighth review of #111: a label in any language before a colon is set aside',()=>{
   assert.deepEqual(emailsIn('Dirección:joséowner2@example.com Correo: "o\'connor@example.com" Адрес:owner@example.com'),['joséowner2@example.com',"o'connor@example.com",'owner@example.com']);
 });
+
+test('Codex review of #111: an opt-out keeps a pending email follow-up address after a paper letter (local store)',async()=>{
+  const store=localSourcingStore('Fictional Advisor'),on=new Date().toISOString().slice(0,10);
+  await store.decide('P1',{status:'Letter drafted',letter});await store.decide('P1',{status:'Letter approved',expect:{channel:'Letter'}});await store.decide('P1',{status:'Mailed'});
+  await store.channel('P1',{channel:'Email',emailTo:'pending-local@example.com'});
+  await store.decide('P1',{status:'Follow-up drafted',letter:toEmail(letter,{subject:'Again',postal})});
+  await store.decide('P1',{status:'Do not contact',reply:{text:'Please stop.',channel:'Letter',receivedOn:on,kind:'Remove me',evidence:'Please stop.',by:'person'}});
+  await assert.rejects(store.channel('P2',{channel:'Email',emailTo:'pending-local@example.com'}),/asked not to be contacted/);
+});

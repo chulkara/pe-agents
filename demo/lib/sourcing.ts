@@ -9,7 +9,9 @@ import {emailProblem,isEmailAddress,type Channel} from './emails.ts';
 /** What a prospect rests on. New Jersey licenses master HVACR contractors statewide; New York has no statewide
  *  HVAC license, so New York owners come from New York City's home improvement licenses and the state filings. */
 export type RecordKind='NJ master HVACR license'|'NYC home improvement license'|'NY business filing';
-export type LicenseRecord={licenseNo:string;name:string;address:string;city:string;state:string;zip:string;county:string;firstLicensed:string;expires:string;status:string;kind?:RecordKind;business?:string};
+/** `aliases`: other ids the same owner had in another source (a New York filing merged into a city license), so an
+ *  opt-out or decision under any of them still holds (Codex review of #108). */
+export type LicenseRecord={licenseNo:string;name:string;address:string;city:string;state:string;zip:string;county:string;firstLicensed:string;expires:string;status:string;kind?:RecordKind;business?:string;aliases?:string[]};
 export type ProspectStatus='New'|'Letter drafted'|'Letter approved'|'Mailed'|'Replied'|'Follow up later'|'Follow-up drafted'|'Follow-up approved'|'Not interested'|'Do not contact';
 /** What an owner said, as the advisor recorded it, and how it was sorted (see replies.ts). */
 export type ReplyRecord={text:string;channel:ReplyChannel;receivedOn:string;kind:ReplyClass;evidence:string;by:'rules'|'person'|'local model'};
@@ -114,10 +116,10 @@ export function rankProspects(s:SourcingState,today=new Date().toISOString().sli
   const dnc=new Set(s.doNotContact),soon=new Date(Date.parse(today+'T12:00:00Z')+120*864e5).toISOString().slice(0,10);
   const out:Prospect[]=[];
   for(const r of s.records){
-    const d=s.decisions[r.licenseNo];
+    const ids=[r.licenseNo,...(r.aliases||[])],d=s.decisions[r.licenseNo]||ids.map(i=>s.decisions[i]).find(Boolean);
     // A lapsed license drops an owner from new outreach, but never from a conversation already under way.
     const talking=!!d&&['Letter approved','Mailed','Replied','Follow up later','Follow-up drafted','Follow-up approved'].includes(d.status);
-    if(dnc.has(r.licenseNo)||d?.status==='Do not contact'||(inactive(r,today)&&!talking))continue;
+    if(ids.some(i=>dnc.has(i)||s.decisions[i]?.status==='Do not contact')||(inactive(r,today)&&!talking))continue;
     const region=regionOf(r);
     if(filter.region&&region!==filter.region)continue;
     const years=Math.max(0,Math.floor((Date.parse(today)-Date.parse(r.firstLicensed))/(365.25*864e5)));
@@ -267,6 +269,8 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
     ...(next.status==='Mailed'?{lastChannel:prev?.channel||'Letter',lastEmailTo:prev?.channel==='Email'?prev.emailTo:undefined,
       ...(prev?.channel==='Email'&&prev.emailTo?{emailedTo:[...new Set([...(prev.emailedTo||[]),prev.emailTo])]}:{})}:{}),
     ...(withdrawn?{channel:prev?.lastChannel==='Email'?'Email' as const:undefined,emailTo:prev?.lastEmailTo}:{}),
+    // An opt-out keeps the pending address too, before the record goes back (Codex review of #111).
+    ...(withdrawn&&next.status==='Do not contact'&&prev?.channel==='Email'&&prev.emailTo?{emailedTo:[...new Set([...(prev.emailedTo||[]),prev.emailTo])]}:{}),
     approvedAt:next.status==='Letter approved'||next.status==='Follow-up approved'?now():prev?.approvedAt,
     mailedAt:next.status==='Mailed'?now():prev?.mailedAt,updatedAt:now()};
   for(const k of ['channel','emailTo','lastEmailTo'] as const)if(d[k]===undefined)delete d[k];

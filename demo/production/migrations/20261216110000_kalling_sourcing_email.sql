@@ -161,6 +161,12 @@ begin
  end if;
  -- A reply withdraws a pending follow-up: the record goes back to how the last letter actually went out.
  if tg_op='UPDATE' and old.status in ('Follow-up drafted','Follow-up approved') and new.status not in ('Follow-up drafted','Follow-up approved','Mailed') then
+  -- An opt-out keeps the pending address too: it joins emailed_to before the record goes back, so email_opted_out
+  -- still finds it under any other record (Codex review of #111).
+  if new.status='Do not contact' and old.channel='Email' and old.email_to is not null
+     and not (lower(old.email_to)=any(select lower(x) from unnest(coalesce(new.emailed_to,'{}')) x)) then
+   new.emailed_to=coalesce(new.emailed_to,'{}')||old.email_to;
+  end if;
   new.channel=coalesce(old.last_channel,'Letter');new.email_to=old.last_email_to;
  end if;
  return new;
