@@ -51,7 +51,8 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
   assert.ok(await pub().isDisabled(),'publish waits for the owner');assert.match(await adv.locator('#owner-approval').innerText(),/approves it before it goes live/);
   await adv.getByRole('button',{name:'Send to owner for approval'}).click();await adv.waitForSelector('text=Sent to the owner');
   assert.match(await adv.locator('#owner-approval').innerText(),/Waiting for Pat Russo to approve version 1/);assert.ok(await pub().isDisabled(),'still waits while the owner reviews');
-  await signer.reload();await signer.waitForSelector('#portal-teaser');const teaser=await signer.locator('#portal-teaser').innerText();
+  await signer.reload();await signer.waitForSelector('.oh-next, .pp-body');await H.ownerPage(signer,'Home');assert.match(await signer.locator('.oh-next').innerText(),/Approve your public listing/,'Home puts the listing approval first');
+  await signer.locator('.oh-next').getByRole('button',{name:'Review it'}).click();await signer.waitForSelector('#portal-teaser');const teaser=await signer.locator('#portal-teaser').innerText();
   assert.match(teaser,/Central Jersey residential HVAC company with 850 maintenance agreements/);assert.match(teaser,/Asking price \$1,950,000/);assert.match(teaser,/Business name: Russo Heating & Air/);
   await shot(signer,'owner-teaser-review-1440');await signer.getByRole('button',{name:'Approve the public listing'}).click();await signer.waitForSelector('#portal-teaser >> text=You approved version 1');
   await adv.reload();await adv.waitForSelector('.deal-head h1');await tab('Listing');await adv.waitForSelector('text=You can publish.');
@@ -83,9 +84,9 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
 
   // 8. The owner portal shows the buyer without a name.
   const owner=signer;await owner.reload();
-  await owner.waitForSelector('text=Document requests');const ownerText=await owner.locator('body').innerText();
+  await H.ownerPage(owner,'Home');await owner.waitForSelector('.oh-next');await shot(owner,'owner-home-1440');
+  await H.ownerAt(owner,'portal-buyers');const ownerText=await owner.locator('body').innerText();
   assert.match(ownerText,/Buyer 1, owner-operator/);assert.doesNotMatch(ownerText,/Alex Morgan/);step(8,'owner portal shows Buyer 1 without a name');
-  await shot(owner,'owner-home-1440');
 
   // 9. The buyer makes an offer.
   await site.goto(listingUrl);await site.reload();await site.waitForTimeout(600);
@@ -99,8 +100,8 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
   await adv.locator('textarea[name=ownerNote]').fill('Fictional offer terms prepared for the seller to discuss.');await adv.getByRole('button',{name:'Share version 1 with seller',exact:true}).click();await adv.getByRole('columnheader').filter({hasText:'Shared with seller'}).waitFor();step(10,'offer shared');
   await adv.locator('textarea[name=instruction]').fill('Fictional owner confirmed version 1 by telephone for this software test.');await adv.getByRole('button',{name:'Record owner instruction for version 1',exact:true}).click();await adv.waitForSelector('text=Owner instruction recorded.');
   assert.notEqual(await adv.inputValue('.deal-stage select'),'Under LOI');await adv.waitForSelector('text=No execution transaction yet');step(11,'owner instruction recorded; signed LOI remains unconfirmed');
-  await owner.reload();await owner.waitForSelector('text=Document requests');assert.match(await owner.locator('body').innerText(),/Offer made/);
-  {const cmp=await owner.innerText('#portal-offers');
+  await owner.reload();await H.ownerAt(owner,'portal-buyers');assert.match(await owner.locator('#portal-buyers').innerText(),/Offer made/);
+  {await H.ownerAt(owner,'portal-offers');const cmp=await owner.innerText('#portal-offers');
    // The owner reads offers in plain words, without empty rows or an unexplained review status.
    assert.match(cmp,/Compare shared offers/);assert.match(cmp,/Price, not counting any earnout/);assert.match(cmp,/Cash at closing/);
    for(const w of ['Headline maximum consideration','Fixed consideration','Maximum contingent earnout','Not reviewed'])assert.ok(!cmp.includes(w),'owner offers show '+w);}
