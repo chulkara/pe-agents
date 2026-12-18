@@ -78,7 +78,8 @@ export function lineAmount(rest:string,line:string,count=false):{amount:number;t
   // An amount grouped with spaces at the end ("5 000", "5 000.00", "12 500,00") is never read in part: neither its tail
   // nor its last group. It stays unread for a person, unless the first group is just the repeated line number
   // ("2 Cost of goods sold 2 500"), which is the form's own layout (seventh and eighth reviews of #115).
-  const grouped=rest.match(/(?:^|\s)(\d{1,3})((?:[ \u00A0\u2009\u202F]\d{3})+)(?:[.,]\d{1,2})?\s*\.?\s*$/);
+  // A sign, a dollar sign or brackets around it ("(12 500.00)", "-12 500.00") make it no less grouped (Codex review).
+  const grouped=rest.match(/(?:^|\s)[(\-$]*\s*(\d{1,3})((?:[ \u00A0\u2009\u202F]\d{3})+)(?:[.,]\d{1,2})?\)?\s*\.?\s*$/);
   if(grouped&&!(line&&grouped[1]===line&&/^[ \u00A0\u2009\u202F]\d{3}$/.test(grouped[2])))return null;
   const toks=[...rest.matchAll(MONEY)].filter(m=>!/(form|line|lines|section|schedule|sec\.)\s*$/i.test(rest.slice(Math.max(0,m.index!-10),m.index!)));
   let token=toks.at(-1)?.[0];
