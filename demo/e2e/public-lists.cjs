@@ -5,7 +5,8 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
 const base=new URL(U);assert.ok(['127.0.0.1','localhost'].includes(base.hostname),'sourcing fixtures require a loopback server');
 
 const nyHead='DOS ID,Current Entity Name,Initial DOS Filing Date,County,Jurisdiction,Entity Type,DOS Process Name,DOS Process Address 1,DOS Process City,DOS Process State,DOS Process Zip,CEO Name,CEO Address 1,CEO City,CEO State,CEO Zip,Location Name,Location Address 1,Location City,Location State,Location Zip';
-const ny=(id,name,ceo)=>`${id},"${name}",03/04/1991,Westchester,New York,DOMESTIC BUSINESS CORPORATION,"Fictional Agent","1 Example Way",Fictionville,NY,10501,"${ceo}","2 Example Lane",Fictionville,NY,10501,,"3 Example Road",Fictionville,NY,10501`;
+// zip: the filing's location ZIP. A filing merges into a city license only at the same place (Codex review of #108).
+const ny=(id,name,ceo,zip='10501')=>`${id},"${name}",03/04/1991,Westchester,New York,DOMESTIC BUSINESS CORPORATION,"Fictional Agent","1 Example Way",Fictionville,NY,10501,"${ceo}","2 Example Lane",Fictionville,NY,10501,,"3 Example Road",Fictionville,NY,${zip}`;
 const nycHead='DCA License Number,License Type,License Expiration Date,License Status,License Creation Date,Industry,Business Name,Business Name 2,Address Building,Address Street Name,Address City,Address State,Address ZIP,Contact Phone Number,Address Borough';
 const nyc=(no,name,industry='Home Improvement Contractor')=>`${no},Business,02/28/2028,Active,05/01/2004,${industry},"${name}",,12,Example Avenue,Queens,NY,11101,5550100,Queens`;
 const njHead='License Number,Last Name,First Name,Middle Name,Address,City,State,Zip,County,Profession,Date of Initial Licensure,Expiration Date,Status';
@@ -14,7 +15,7 @@ const file=(name,lines)=>({name,mimeType:'text/csv',buffer:Buffer.from(lines.joi
 const files=[
   file('nj-hvacr.csv',[njHead,nj('19HC090001','Fictionalli'),nj('19HC090002','Fictionova','Master Plumber'),nj('19HC090003','Fictionson')]),
   file('nyc-dcwp.csv',[nycHead,nyc('2090001-DCA','Fictional Heating Inc'),nyc('2090002-DCA','Fictional Painting Inc'),nyc('2090003-DCA','Fictional Cooling Corp','Tow Truck Company')]),
-  file('ny-active-corporations.csv',[nyHead,ny(990001,'Fictional Heating Inc.','Fictional Ceo One'),ny(990002,'Fictional Boiler Works Corp','Fictional Ceo Two'),ny(990003,'Fictional Florist Inc','Fictional Ceo Three')]),
+  file('ny-active-corporations.csv',[nyHead,ny(990001,'Fictional Heating Inc.','Fictional Ceo One','11101'),ny(990002,'Fictional Boiler Works Corp','Fictional Ceo Two'),ny(990003,'Fictional Florist Inc','Fictional Ceo Three')]),
 ];
 
 (async()=>{const b=await chromium.launch();const errs=[];
