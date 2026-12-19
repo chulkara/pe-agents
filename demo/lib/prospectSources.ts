@@ -2,7 +2,7 @@
 // improvement licenses, company websites and review listings. Everything here is read by code, never by a
 // model: each fact keeps the exact words it came from and where they were found, so a person can check it.
 // Only fictional files are loaded in this cut (see sourcingSample.ts). Real lists wait for Karan and the attorney.
-import {clean,splitLine,titleCase,isoDate,type LicenseRecord} from './sourcing.ts';
+import {clean,csvRows,splitLine,titleCase,isoDate,type LicenseRecord} from './sourcing.ts';
 
 /** `state` is the state whose records the filing comes from; `addressState` is where its address is. They differ for a
  *  New York filing of a business located in New Jersey, for example. */
@@ -31,7 +31,7 @@ export function nameKey(s:string){
 }
 
 function table(text:string){
-  const lines=text.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());if(lines.length<2)throw Error('The file needs a header row and at least one row.');
+  const lines=csvRows(text);if(lines.length<2)throw Error('The file needs a header row and at least one row.');
   const sep=lines[0].includes('\t')?'\t':',',head=splitLine(lines[0],sep).map(h=>clean(h,80));
   return {head,rows:lines.slice(1,50001).map(l=>splitLine(l,sep))};
 }
@@ -100,7 +100,7 @@ export function parseFilingList(text:string,state:'NJ'|'NY',source:string):{fili
 export function parseCityLicenses(text:string,source:string):{records:LicenseRecord[];skipped:number}{
   const {head,rows}=table(text);
   const c={
-    no:find(head,/^(dca\s*)?licen[cs]e\s*(no|num|number|#)$/i),business:find(head,/^business\s*name$/i),dba:find(head,/dba|trade\s*name/i),
+    no:find(head,/^(dca\s*)?licen[cs]e\s*(no|num|number|#)$/i),business:find(head,/^business\s*name$/i),dba:find(head,/^business\s*name\s*2$/i,/dba|trade\s*name|doing\s*business/i),
     category:find(head,/^business\s*category$/i,/^industry$/i,/licen[cs]e\s*category/i),status:find(head,/^licen[cs]e\s*status$/i,/^status$/i),
     issued:find(head,/initial\s*issuance/i,/licen[cs]e\s*creation/i,/first\s*issue/i),expires:find(head,/expir/i),
     building:find(head,/^address\s*building$/i),street:find(head,/^address\s*street(\s*name)?$/i,/^street$/i,/^address$/i),
@@ -307,12 +307,32 @@ const MERE_MENTION=/\b(work(s|ed|ing)?|partner(s|ed|ing)?|team(s|ed)? up)\s+with
 /** Finds the filing, website and review listing that belong to an owner. Every link needs two things that agree:
  *  an address and the owner or business named, or a name and the town. A shared address alone, a name alone, or two
  *  equally good candidates means no link, with a note for a person to check. */
+// Filings looked up by ID and by place, built once per list. Every tier below needs the same ZIP code or the same
+// town, so an owner is only ever compared with the filings there: 50,000 filings rank in moments, not minutes.
+// Filings looked up by ID, by address and by the names in them, built once per list with each name and address
+// tidied once. Every tier below needs one of those to agree, so an owner is compared only with the few filings that
+// could match: a list where thousands share one town still ranks in moments (third review of #112).
+type FilingIndex={byId:Map<string,FilingRecord>;byAddress:Map<string,FilingRecord[]>;byPerson:Map<string,FilingRecord[]>;byBusiness:Map<string,FilingRecord[]>};
+const indexes=new WeakMap<FilingRecord[],FilingIndex>();
+const addressKey=(state:string,zip:string,address:string)=>zip&&address?state+'|'+zip+'|'+words(address).join(' '):'';
+function filingIndex(fs:FilingRecord[]):FilingIndex{
+  let x=indexes.get(fs);if(x)return x;
+  x={byId:new Map(),byAddress:new Map(),byPerson:new Map(),byBusiness:new Map()};
+  const put=(m:Map<string,FilingRecord[]>,k:string,f:FilingRecord)=>{if(!k)return;const l=m.get(k);if(l){if(!l.includes(f))l.push(f);}else m.set(k,[f]);};
+  for(const f of fs){
+    x.byId.set(f.entityId,f);put(x.byAddress,addressKey(f.addressState,f.zip,f.address),f);
+    for(const n of [nameKey(f.agent),nameKey(f.principal)])if(n)put(x.byPerson,f.addressState+'|'+n,f);
+    const b=nameKey(f.name);if(b)put(x.byBusiness,f.addressState+'|'+b,f);
+  }
+  indexes.set(fs,x);return x;
+}
 export function linkSources(r:LicenseRecord,src:ProspectSources):Linked{
   const notes:string[]=[];let filing:Linked['filing'];
-  if(r.kind==='NY business filing'){const f=src.filings.find(x=>'NYDOS-'+x.entityId===r.licenseNo);if(f)filing={record:f,basis:'Same filing'};}
+  const ix=filingIndex(src.filings);
+  if(r.kind==='NY business filing'){const f=ix.byId.get(r.licenseNo.replace(/^NYDOS-/,''));if(f&&f.state==='NY')filing={record:f,basis:'Same filing'};}
   else{
-    const here=src.filings.filter(f=>f.addressState===r.state);
     const person=nameKey(r.name),business=nameKey(r.business||'');
+    const here=[...new Set([...(ix.byAddress.get(addressKey(r.state,r.zip,r.address))||[]),...(person?ix.byPerson.get(r.state+'|'+person)||[]:[]),...(business?ix.byBusiness.get(r.state+'|'+business)||[]:[])])];
     const names=(f:FilingRecord)=>!!person&&(nameKey(f.agent)===person||nameKey(f.principal)===person);
     const isBusiness=(f:FilingRecord)=>!!business&&nameKey(f.name)===business;
     const tiers:[FilingRecord[],LinkBasis][]=[

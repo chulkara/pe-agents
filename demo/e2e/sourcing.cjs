@@ -19,7 +19,7 @@ async function noOverflow(page,width){
     await ctx.route('**/*',route=>new URL(route.request().url()).origin===base.origin?route.continue():route.abort());
     await p.goto(U+'#advisor/sellers');await p.waitForSelector('.src');
     await p.getByRole('button',{name:'Load fictional sample'}).click();await p.waitForSelector('.src-list li');
-    assert.equal(await p.locator('.src input[type=file]').count(),0,'no real-data import in this cut');
+    assert.equal(await p.locator('.src input[type=file]').count(),1,'public lists can be loaded beside the sample');
     assert.match(await p.innerText('.src-bar p'),/38 owners to consider from the fictional sample lists, 8 to contact first\..* 2 outside \$1M to \$5M in revenue are hidden\./);
     assert.match(await p.innerText('.src-ok'),/Loaded 44 fictional owners from 6 sample lists/);
     const first=p.locator('.src-list > li').first();const name=(await first.locator('strong').innerText()).trim();
