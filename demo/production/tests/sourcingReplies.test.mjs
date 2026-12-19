@@ -164,3 +164,29 @@ test('re-review of #109: a letter mailed before this update comes back when a la
   assert.equal([...ok.reply_evidence].length, 400);
   await assert.rejects(step(analyst.id, license, 'Follow up later', {r: reply({kind: 'Not now', text: 'a' + quote + ' Later.', evidence: 'a' + quote}), follow: day(30)}), /400 characters or fewer/);
 });
+
+test('Dec 19 (follow-up from review of #109): another reply while Replied keeps the earlier one', async () => {
+  await mailFirst('FICTIONAL-AGAIN-1');
+  const first = reply({text: 'Sounds interesting, call me.', evidence: 'call me', kind: 'Interested', received_on: day(-3)});
+  const d1 = await step(analyst.id, 'FICTIONAL-AGAIN-1', 'Replied', {r: first});
+  assert.equal(d1.status, 'Replied');
+  assert.deepEqual(d1.earlier_replies, []);
+  await assert.rejects(step(analyst.id, 'FICTIONAL-AGAIN-1', 'Replied'), {code: '22023', message: /Write down what they said before saving another reply/});
+  const second = reply({text: 'One question: do you charge up front?', evidence: 'do you charge up front?', kind: 'Question', received_on: day(-1)});
+  const d2 = await step(analyst.id, 'FICTIONAL-AGAIN-1', 'Replied', {r: second});
+  assert.equal(d2.status, 'Replied');
+  assert.equal(d2.reply_text, 'One question: do you charge up front?');
+  assert.equal(d2.earlier_replies.length, 1);
+  assert.equal(d2.earlier_replies[0].text, 'Sounds interesting, call me.');
+  assert.equal(d2.earlier_replies[0].kind, 'Interested');
+  assert.equal(d2.earlier_replies[0].received_on, day(-3));
+  const h = await events('FICTIONAL-AGAIN-1');
+  assert.deepEqual(h.filter(e => e.detail?.reply).map(e => e.detail.reply.text), ['Sounds interesting, call me.', 'One question: do you charge up front?'], 'the history keeps both too');
+  // Only the 20 most recent earlier replies are kept on the record; the history keeps every one.
+  for (let i = 0; i < 22; i++) await step(analyst.id, 'FICTIONAL-AGAIN-1', 'Replied', {r: reply({text: `Fictional reply ${i}.`, evidence: '', kind: 'Question'})});
+  const d3 = (await s.one(s.owner, 'select public.kalling_sourcing_list() as l')).find(x => x.license_no === 'FICTIONAL-AGAIN-1');
+  assert.equal(d3.earlier_replies.length, 20);
+  assert.equal(d3.earlier_replies.at(-1).text, 'Fictional reply 20.');
+  assert.equal(d3.reply_text, 'Fictional reply 21.');
+  await assert.rejects(s.db.query("update public.kalling_sourcing_decisions set earlier_replies='{}'::jsonb where license_no='FICTIONAL-AGAIN-1'"), /earlier_replies/, 'the column is always a list');
+});

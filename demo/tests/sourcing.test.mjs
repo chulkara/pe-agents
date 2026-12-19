@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {parseLicenseList,rankProspects,importRecords,emptySourcing,draftLetter,setDecision,isoDate,sourcingSummary,OPT_OUT} from '../lib/sourcing.ts';
+import {transitionDecision,parseLicenseList,rankProspects,importRecords,emptySourcing,draftLetter,setDecision,isoDate,sourcingSummary,OPT_OUT} from '../lib/sourcing.ts';
 import {sampleLicenseFile} from '../lib/sourcingSample.ts';
 
 const today='2026-11-25';
@@ -94,4 +94,16 @@ test('Follow-up from review of #109: the summary counts approved follow-ups on t
   const s={...emptySourcing(),decisions:{a:{status:'Letter approved'},b:{status:'Follow-up approved'},c:{status:'Follow-up approved'},d:{status:'Mailed'}}};
   const sum=sourcingSummary(s,[]);
   assert.equal(sum.approved,1,'first letters approved');assert.equal(sum.followUpsApproved,2,'follow-ups approved');assert.equal(sum.mailed,1);
+});
+test('Follow-up from review of #109: another reply while Replied keeps the earlier one',()=>{
+  const r=(text,kind,receivedOn)=>({text,channel:'Phone call',receivedOn,kind,evidence:'',by:'person'});
+  let s={decisions:{X:{status:'Mailed',updatedAt:'2026-12-01T00:00:00Z',letters:1}},doNotContact:[]};
+  s=transitionDecision(s,'X',{status:'Replied',reply:r('Sounds interesting.','Interested','2026-12-10')},'2026-12-18');
+  assert.throws(()=>transitionDecision(s,'X',{status:'Replied'},'2026-12-18'),/Write down what they said before saving another reply/);
+  s=transitionDecision(s,'X',{status:'Replied',reply:r('Do you charge up front?','Question','2026-12-17')},'2026-12-18');
+  assert.equal(s.decisions.X.reply.text,'Do you charge up front?');
+  assert.deepEqual(s.decisions.X.earlierReplies.map(x=>x.text),['Sounds interesting.']);
+  for(let i=0;i<22;i++)s=transitionDecision(s,'X',{status:'Replied',reply:r(`Reply ${i}.`,'Question','2026-12-18')},'2026-12-18');
+  assert.equal(s.decisions.X.earlierReplies.length,20,'the 20 most recent, as the database keeps');
+  assert.equal(s.decisions.X.earlierReplies.at(-1).text,'Reply 20.');
 });

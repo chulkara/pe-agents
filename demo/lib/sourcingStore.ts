@@ -60,6 +60,7 @@ type DecisionRow={
   updated_at:string;
   reply_text?:string|null;reply_channel?:ReplyRecord['channel']|null;reply_on?:string|null;reply_kind?:ReplyRecord['kind']|null;reply_evidence?:string|null;reply_by?:ReplyRecord['by']|null;
   follow_up_on?:string|null;letters?:number|null;last_mailed?:string|null;
+  earlier_replies?:{text:string;channel:ReplyRecord['channel'];received_on:string;kind:ReplyRecord['kind'];evidence?:string;by:ReplyRecord['by']}[]|null;
   channel?:Channel|null;email_to?:string|null;last_channel?:Channel|null;last_email_to?:string|null;emailed_to?:string[]|null;
 };
 
@@ -75,6 +76,7 @@ function decisionFromRow(row:DecisionRow):Decision{
     updatedAt:row.updated_at,
     ...(row.reply_text&&row.reply_channel&&row.reply_on&&row.reply_kind&&row.reply_by?{reply:{text:row.reply_text,channel:row.reply_channel,receivedOn:row.reply_on,kind:row.reply_kind,evidence:row.reply_evidence||'',by:row.reply_by}}:{}),
     ...(row.follow_up_on?{followUpOn:row.follow_up_on}:{}),
+    ...(row.earlier_replies?.length?{earlierReplies:row.earlier_replies.map(r=>({text:r.text,channel:r.channel,receivedOn:r.received_on,kind:r.kind,evidence:r.evidence||'',by:r.by}))}:{}),
     ...(row.letters?{letters:row.letters}:{}),
     ...(row.last_mailed?{lastMailed:row.last_mailed}:{}),
     ...(row.channel==='Email'?{channel:'Email' as const}:{}),
