@@ -97,6 +97,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
   }
 
   async function startLetter(p:RichProspect){
+    if(p.conflict){setErr(HELD_CONFLICT);return;}
     const license=p.key;
     setBusy(true);setErr('');setMsg('');
     try{
@@ -113,6 +114,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
 
   /** Opens the next letter: a second or last letter when there was no reply, or an answer to a reply. */
   async function startFollowUp(p:RichProspect){
+    if(p.conflict){setErr(HELD_CONFLICT);return;}
     const license=p.key;
     setBusy(true);setErr('');setMsg('');
     try{
@@ -175,8 +177,12 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     await decide(p,x.status,undefined,{reply:x.reply,followUpOn:x.followUpOn,note:x.note});
   }
 
+  const HELD_CONFLICT='This owner\'s records disagree, so letters wait until a person settles which one is right.';
   async function decide(p:RichProspect,status:ProspectStatus,letter?:string,extra:{reply?:ReplySave['reply'];followUpOn?:string;note?:string}={}){
     const {name}=p.record,licenseNo=p.key;
+    // While an owner's records disagree, no letter is drafted, approved or sent until a person settles it; a reply, a no
+    // or an opt-out can still be recorded (Codex reviews of #129).
+    if(p.conflict&&['Letter drafted','Letter approved','Mailed','Follow-up drafted','Follow-up approved'].includes(status))throw Error(HELD_CONFLICT);
     setBusy(true);setErr('');setMsg('');
     try{
       const hold=['Letter approved','Follow-up approved','Mailed'].includes(status)?held(status==='Mailed'?p.decision?.channel||'Letter':channel):null;
@@ -230,6 +236,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
   /** The approved letter or email as it stands now: refreshed from the firm's decisions first, and refused if this owner
    *  moved on or anyone at the address has since asked not to be contacted (fourth review of #111). */
   async function releasable(p:RichProspect){
+    if(p.conflict)throw Error(HELD_CONFLICT);
     const d=releasableLetter(hosted?await refreshDecisions():s,p.key);
     if(staleApproval({record:p.record,decision:d}))throw Error('The loaded list now names this owner differently from the approved letter. Send it back for review first.');
     // The clearance in force now, read again: a letter approved under wider clearance is not handed off after it
@@ -289,18 +296,18 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
           <p className="src-why">{p.reason}</p>
           {(()=>{const more=p.signals.filter(x=>!['tenure','sole','shared','renewal','nosite'].includes(x.key)&&x.tone!=='info');return more.length>0&&<ul className="src-signals">{more.map(x=><li key={x.key} className={'src-sig-'+x.tone}>{x.text}</li>)}</ul>;})()}
           <p className="src-size">{p.size?`About ${usd(p.size.low)} to ${usd(p.size.high)} in revenue, from ${p.size.count} ${p.size.unit} on the website.`:'Size not known from public sources.'}</p>
-          {p.conflict&&<p className="src-mixed src-conflict" role="note">This owner's records disagree: {p.conflict.map(c=>`${c.id} is at ${c.status}${c.letters?` with ${c.letters} letter${c.letters===1?'':'s'} mailed`:''}`).join(', ')}. Kalling shows {p.key}, the one furthest along, so nothing is sent twice. Check what happened before writing again.</p>}
+          {p.conflict&&<p className="src-mixed src-conflict" role="note">This owner's records disagree: {p.conflict.map(c=>`${c.id} is at ${c.status}${c.letters?` with ${c.letters} letter${c.letters===1?'':'s'} mailed`:''}`).join(', ')}. Kalling shows {p.key}, the one furthest along. Letters wait until a person settles which record is right; a reply, a no or an opt-out can still be recorded.</p>}
           {d?.reply&&<ReplySummary reply={d.reply}/>}
           {!!d?.earlierReplies?.length&&<details className="adv-earlier"><summary>{d.earlierReplies.length} earlier repl{d.earlierReplies.length===1?'y':'ies'}</summary>{[...d.earlierReplies].reverse().map((r,i)=><ReplySummary key={i} reply={r}/>)}</details>}
           {(()=>{const f=followUpDue(d,today);return f&&<p className={'src-due'+(f.due?' src-due-now':'')}>{f.text}</p>;})()}
           {open!==no&&replying!==no&&<div className="adv-buttons">
             <Button tone="quiet" aria-expanded={brief===no} onClick={()=>setBrief(b=>b===no?'':no)}>{brief===no?'Close brief':'Open brief'}</Button>
             {d?.status!=='Do not contact'&&<Button tone="quiet" aria-expanded={siteFor===no} disabled={busy} onClick={()=>{setSiteFor(f=>f===no?'':no);setSiteUrl(p.links.website?.basis==='Added by an advisor'?'https://'+p.links.website.snapshot.site:'');}}>{p.links.website?.basis==='Added by an advisor'?'Read website again':'Add website'}</Button>}
-            {(!d||d.status==='New'||d.status==='Letter drafted')&&<Button tone="primary" disabled={busy} onClick={()=>void startLetter(p)}>{d?.letter?'Edit letter':'Draft letter'}</Button>}
+            {!p.conflict&&(!d||d.status==='New'||d.status==='Letter drafted')&&<Button tone="primary" disabled={busy} onClick={()=>void startLetter(p)}>{d?.letter?'Edit letter':'Draft letter'}</Button>}
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&d.channel==='Email'&&optedOutEmail(s,d.emailTo,no)&&<p className="error-banner src-email-to" role="alert">Someone at {d.emailTo} asked not to be contacted since this email was approved. Do not send it: mark this owner do not contact, or record a reply.</p>}
             {stale&&d&&<><p className="error-banner src-email-to" role="alert">The loaded list now names this owner differently: the approved letter opens “{stale.found}”, the record says “{stale.expected}”. Send it back for review before it goes out.</p>
               <Button tone="primary" disabled={busy} onClick={()=>void decide(p,d.status==='Letter approved'?'Letter drafted':'Follow-up drafted',undefined,{note:`Sent back for review: the list now names this owner “${stale.expected}”, the approved letter opened “${stale.found}”.`.slice(0,400)})}>Send back for review</Button></>}
-            {!stale&&(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&!(d.channel==='Email'&&optedOutEmail(s,d.emailTo,no))&&(d.channel=='Email'&&d.emailTo&&d.letter?<>
+            {!stale&&!p.conflict&&(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&!(d.channel==='Email'&&optedOutEmail(s,d.emailTo,no))&&(d.channel==='Email'&&d.emailTo&&d.letter?<>
               <Button disabled={busy||!!held('Email')} onClick={()=>void openEmail(p)}>Open in email app</Button>
               <Button disabled={busy||!!held('Email')} onClick={()=>void copy(p)}>Copy email</Button>
               {canApprove&&<Button tone="primary" disabled={busy||!!held('Email')} onClick={()=>void decide(p,'Mailed')}>Mark sent</Button>}</>
@@ -308,7 +315,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&d.channel==='Email'&&d.emailTo&&<p className="adv-muted src-email-to">To {d.emailTo}. Kalling never sends it: you send it from your own email, as approved.</p>}
             {d&&['Mailed','Replied','Follow up later','Follow-up drafted','Follow-up approved'].includes(d.status)&&<Button tone={followUpDue(d,today)?.due||d.status.startsWith('Follow-up')?'plain':'primary'} disabled={busy} onClick={()=>{setReplying(no);setOpen('');}}>Record a reply</Button>}
             {(()=>{const k=followUpKind(d),f=followUpDue(d,today);const ready=d?.status==='Follow-up drafted'||(k&&(d?.status==='Replied'||f?.due));
-              return ready&&<Button tone="primary" disabled={busy} onClick={()=>void startFollowUp(p)}>{d?.status==='Follow-up drafted'?'Edit follow-up':k==='interested'||k==='question'?'Draft reply':'Draft follow-up'}</Button>;})()}
+              return ready&&!p.conflict&&<Button tone="primary" disabled={busy} onClick={()=>void startFollowUp(p)}>{d?.status==='Follow-up drafted'?'Edit follow-up':k==='interested'||k==='question'?'Draft reply':'Draft follow-up'}</Button>;})()}
             {d?.status==='Mailed'&&!answeredLatest(d)&&(d.letters||0)>=followUpRule.maxUnanswered&&<Button disabled={busy} onClick={()=>void decide(p,'Not interested',undefined,{note:`No reply to ${d.letters} letters.`})}>Close: no reply</Button>}
             <Button tone="quiet" disabled={busy} onClick={()=>void decide(p,'Do not contact')}>Do not contact</Button></div>}
           {siteFor===no&&open!==no&&<form className="src-site" onSubmit={e=>{e.preventDefault();void readSite(p);}}>
