@@ -20,14 +20,32 @@ async function noOverflow(page,width){
     await p.goto(U+'#advisor/sellers');await p.waitForSelector('.src');
     await p.getByRole('button',{name:'Load fictional sample'}).click();await p.waitForSelector('.src-list li');
     assert.equal(await p.locator('.src input[type=file]').count(),0,'no real-data import in this cut');
-    assert.match(await p.innerText('.src-bar p'),/32 owners to consider from Fictional sample list, 7 to contact first/);
+    assert.match(await p.innerText('.src-bar p'),/38 owners to consider from the fictional sample lists, 8 to contact first\..* 2 outside \$1M to \$5M in revenue are hidden\./);
+    assert.match(await p.innerText('.src-ok'),/Loaded 44 fictional owners from 6 sample lists/);
     const first=p.locator('.src-list > li').first();const name=(await first.locator('strong').innerText()).trim();
     assert.match(await first.innerText(),/Contact first/);assert.match(await first.locator('.src-why').innerText(),/^Licensed since \d{4} \(\d+ years\)/);
     await noOverflow(p,width);
+    // Dec 16: the business, its sourced signals and size, and a one-page brief with numbered sources.
+    assert.equal(await first.locator('.src-biz').innerText(),'Ostrowski Heating & Cooling LLC');
+    assert.match(await first.locator('.src-signals').innerText(),/formed in \d{4} \(\d+ years ago\)[\s\S]*Website last updated in \d{4}/);
+    assert.match(await first.locator('.src-size').innerText(),/^About \$1\.2M to \$2M in revenue, from 8 technicians on the website\.$/);
+    await first.getByRole('button',{name:'Open brief',exact:true}).click();
+    const brief=first.getByRole('region',{name:'Brief on Ostrowski Heating & Cooling LLC'});await brief.waitFor();
+    assert.deepEqual(await brief.locator('h4').allInnerTexts(),['Why now','The business','Watch for','Estimated size','Services','Likely buyer interest','Questions for the first call','Sources']);
+    const nSources=await brief.locator('.src-brief-sources > ol > li').count();assert.ok(nSources>=8,'numbered sources');
+    for(const c of await brief.locator('.src-cite').allInnerTexts())for(const n of c.match(/\d+/g))assert.ok(+n>=1&&+n<=nSources,'every citation points at a listed source');
+    assert.match(await brief.innerText(),/Inside Kalling's \$1M to \$5M range/);
+    assert.match(await brief.locator('.src-brief-sources').innerText(),/Named input: Revenue per field technician/);
+    assert.equal(await brief.getByRole('button',{name:'Print brief'}).count(),1);
+    await noOverflow(p,width);
+    if(OUT)await brief.screenshot({path:`${OUT}/sourcing-brief-${width}.png`});
+    await first.getByRole('button',{name:'Close brief',exact:true}).click();await brief.waitFor({state:'detached'});
     await p.getByLabel('Your phone or email, for letters',{exact:true}).fill('advisor@kalling.test');
     await first.getByRole('button',{name:'Draft letter'}).click();
     const draft=await first.locator('textarea').inputValue();
     assert.ok(draft.startsWith('Dear '+name));assert.match(draft,/advisor@kalling\.test/);assert.doesNotMatch(draft,/--/);
+    assert.match(draft,/and Ostrowski Heating & Cooling LLC has been in business since \d{4}\./);assert.doesNotMatch(draft,/has served/);
+    assert.match(await first.locator('.src-mentions').innerText(),/This draft mentions only:[\s\S]*\(state filing\)/);
     const letter=draft.replace('Sincerely,','Please mention the fictional sample when you reply.\n\nSincerely,');
     await first.locator('textarea').fill(letter);
     await noOverflow(p,width);
@@ -56,10 +74,18 @@ async function noOverflow(page,width){
     assert.doesNotMatch(await p.innerText('.src-ok'),/will not appear again/);
     assert.ok(!(await p.locator('.src-list strong').allInnerTexts()).includes(gone));
     await p.getByRole('button',{name:'Reload fictional sample',exact:true}).click();
-    await p.locator('.src-ok').filter({hasText:/Loaded 36 fictional licensees/}).waitFor();
+    await p.locator('.src-ok').filter({hasText:/Loaded 44 fictional owners/}).waitFor();
     assert.ok(!(await p.locator('.src-list strong').allInnerTexts()).includes(gone),'reloading the sample on the same page keeps opt-outs');
     assert.match(await p.innerText('.src-bar p'),/1 mailed, 0 replied, 1 not to contact/);
     await noOverflow(p,width);
+    // New York owners, by region, and owners outside $1M to $5M only when asked.
+    await p.getByRole('combobox',{name:/^Region/}).selectOption('Long Island');
+    assert.ok((await p.locator('.src-list > li small').allInnerTexts()).every(t=>/Long Island/.test(t)));
+    assert.match(await p.locator('.src-list').innerText(),/Massapequa Mechanical LLC/);
+    await p.getByRole('combobox',{name:/^Region/}).selectOption('');
+    await p.getByRole('combobox',{name:/^Size/}).selectOption('all');
+    assert.doesNotMatch(await p.innerText('.src-bar p'),/hidden/);
+    await p.getByRole('combobox',{name:/^Size/}).selectOption('target');
     if(OUT)await p.screenshot({path:`${OUT}/sourcing-${width}.png`});
 
     // Nothing about prospects, letters or the advisor's contact details is kept in browser storage.
