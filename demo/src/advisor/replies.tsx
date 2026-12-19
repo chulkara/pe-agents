@@ -1,0 +1,63 @@
+// Record an owner's reply, see how it was sorted and the words it went by, and save the next step.
+import {useState} from 'react';
+import {sortReply,followUpDate,replyClasses,replyChannels,nextStep,type ReplyClass,type ReplyChannel,type Sorted} from '../../lib/replies';
+import type {ProspectStatus,ReplyRecord} from '../../lib/sourcing';
+import {Button,Field} from '../design/ui';
+
+const joinAnd=(xs:string[])=>xs.length<2?xs.join(''):xs.slice(0,-1).join(', ')+' and '+xs.at(-1);
+const nice=(iso:string)=>new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+export type ReplySave={status:ProspectStatus;reply:ReplyRecord;followUpOn?:string;note?:string};
+
+/** What saving each kind of reply does. A request to stop is always the main button. */
+function saveAs(kind:ReplyClass,follow:string):{status:ProspectStatus;label:string;note?:string}|null{
+  switch(kind){
+    case 'Interested':case 'Question':return {status:'Replied',label:'Save reply'};
+    case 'Not now':return {status:'Follow up later',label:follow?`Save and write again on ${nice(follow)}`:'Choose a date first'};
+    case 'Not interested':return {status:'Not interested',label:'Save and close'};
+    case 'Wrong person':return {status:'Not interested',label:'Save and close',note:'Wrong person: no more letters to this address.'};
+    case 'Remove me':return {status:'Do not contact',label:'Save and mark do not contact'};
+    default:return null;
+  }
+}
+
+export function ReplyPanel({name,busy,onCancel,onSave}:{name:string;busy:boolean;onCancel:()=>void;onSave:(x:ReplySave)=>void}){
+  const today=new Date().toISOString().slice(0,10);
+  const [text,setText]=useState(''),[channel,setChannel]=useState<ReplyChannel>('Letter'),[on,setOn]=useState(today);
+  const [sorted,setSorted]=useState<Sorted|null>(null),[kind,setKind]=useState<ReplyClass>('Unclear'),[follow,setFollow]=useState('');
+  function sort(){const r=sortReply(text,on);setSorted(r);setKind(r.kind);setFollow(r.followUpOn||followUpDate(text,on).on);}
+  // Changing what they said means sorting again.
+  const edit=(f:()=>void)=>{f();setSorted(null);};
+  const byRules=!!sorted&&kind===sorted.kind;
+  const action=saveAs(kind,follow);
+  const ready=!!action&&(kind!=='Not now'||(!!follow&&follow>=today));
+  function save(){
+    if(!action||!ready)return;
+    onSave({status:action.status,reply:{text,channel,receivedOn:on,kind,evidence:byRules?sorted!.evidence:'',by:byRules?'rules':'person'},
+      ...(kind==='Not now'?{followUpOn:follow}:{}),...(action.note?{note:action.note}:{})});
+  }
+  return <div className="src-reply" role="group" aria-label={`Reply from ${name}`}>
+    <Field label="What they said" hint="Paste their letter or email, or write down what they said on the phone. It is kept with this owner's record."><textarea rows={5} value={text} disabled={busy} onChange={e=>edit(()=>setText(e.target.value))}/></Field>
+    <div className="src-reply-row">
+      <Field label="How they replied"><select value={channel} disabled={busy} onChange={e=>setChannel(e.target.value as ReplyChannel)}>{replyChannels.map(c=><option key={c}>{c}</option>)}</select></Field>
+      <Field label="Date received"><input type="date" value={on} max={today} disabled={busy} onChange={e=>edit(()=>setOn(e.target.value))}/></Field>
+    </div>
+    {!sorted&&<div className="adv-buttons"><Button tone="primary" disabled={busy||!text.trim()} onClick={sort}>Sort reply</Button><Button tone="quiet" disabled={busy} onClick={onCancel}>Cancel</Button></div>}
+    {sorted&&<div className="src-sorted">
+      <p role="status">{sorted.kind==='Unclear'?<strong>Could not tell what this reply means.</strong>:<><strong>Reads as: {sorted.kind}.</strong> It says “{sorted.evidence}”</>}</p>
+      {sorted.also.includes('Remove me')&&sorted.kind!=='Remove me'&&<p className="src-mixed" role="alert">It may also be asking not to be contacted. Read it again: if it is, choose “Remove me”.</p>}
+      {sorted.also.filter(k=>k!=='Remove me').length>0&&<p className="src-mixed">It also reads as {joinAnd(sorted.also.filter(k=>k!=='Remove me').map(k=>k.toLowerCase()))}. Read it again before saving.</p>}
+      <Field label="Kind of reply" hint={byRules?'Sorted by its words. Change it if you read it differently.':'Chosen by you.'}><select value={kind} disabled={busy} onChange={e=>setKind(e.target.value as ReplyClass)}>{replyClasses.map(k=><option key={k}>{k}</option>)}</select></Field>
+      <p className="src-next">{nextStep[kind]}</p>
+      {kind==='Not now'&&<Field label="Write again on" hint="From their own words when they gave a time; otherwise six months from the reply."><input type="date" value={follow} min={today} disabled={busy} onChange={e=>setFollow(e.target.value)}/></Field>}
+      <div className="adv-buttons">
+        <Button tone="primary" disabled={busy||!ready} onClick={save}>{action?action.label:'Choose what it is first'}</Button>
+        <Button tone="quiet" disabled={busy} onClick={onCancel}>Cancel</Button>
+      </div>
+    </div>}
+  </div>;
+}
+
+/** One line on the reply already recorded. */
+export function ReplySummary({reply}:{reply:ReplyRecord}){
+  return <p className="src-replied"><strong>{reply.kind}</strong>, by {reply.channel.toLowerCase()} on {nice(reply.receivedOn)}{reply.evidence?<>: “{reply.evidence}”</>:'.'}{reply.by==='person'?' Sorted by an advisor.':''}</p>;
+}

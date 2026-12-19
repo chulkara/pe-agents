@@ -80,7 +80,7 @@ test('cloud sourcing uses server decisions and sends no approval identity',async
   assert.deepEqual(await store.decide(license,{status:'Letter approved',letter,approvedBy:'Ignored alternate identity'}),snapshot.decisions[license]);
   assert.deepEqual(calls,[
     ['kalling_sourcing_list'],
-    ['kalling_sourcing_decide',{p_license:license,p_status:'Letter approved',p_letter:letter,p_note:null}],
+    ['kalling_sourcing_step',{p_license:license,p_status:'Letter approved',p_letter:letter,p_note:null,p_reply:null,p_follow_up:null}],
   ]);
 });
 
@@ -94,4 +94,26 @@ test('cloud refusals are surfaced without a local fallback',async()=>{
   await assert.rejects(noResponse.decide(license,{status:'Do not contact'}),/Could not confirm/);
   const unavailable=cloudSourcingStore({async rpc(){return {data:null,error:{code:'PGRST202',message:'Missing function'}};}});
   await assert.rejects(unavailable.list(),/Saved sourcing decisions are not available yet/);
+});
+
+test('before the Dec 16 database update: first-version steps still save; replies and follow-ups say what is missing',async()=>{
+  const calls=[];
+  const row={license_no:license,status:'Mailed',letter,approved_by:'A',approved_at:at,mailed_at:at,note:null,updated_by:'A',updated_at:at};
+  const store=cloudSourcingStore({async rpc(name,args){calls.push(name);
+    if(name==='kalling_sourcing_step')return {data:null,error:{code:'PGRST202',message:'Missing function'}};
+    return {data:{...row,status:args.p_status},error:null};}});
+  assert.equal((await store.decide(license,{status:'Not interested'})).status,'Not interested');
+  assert.deepEqual(calls,['kalling_sourcing_step','kalling_sourcing_decide']);
+  const reply={text:'Please call me.',channel:'Letter',receivedOn:'2026-12-10',kind:'Interested',evidence:'Please call me.',by:'rules'};
+  await assert.rejects(store.decide(license,{status:'Replied',reply}),/database update 20261216090000_kalling_sourcing_replies/);
+  await assert.rejects(store.decide(license,{status:'Follow up later',followUpOn:'2027-06-10'}),/database update/);
+});
+
+test('after the update: the reply and follow-up date come back from the server row',async()=>{
+  const row={license_no:license,status:'Follow up later',letter,approved_by:'A',approved_at:at,mailed_at:at,note:null,updated_by:'A',updated_at:at,
+    reply_text:'Maybe next year.',reply_channel:'Phone call',reply_on:'2026-12-10',reply_kind:'Not now',reply_evidence:'Maybe next year.',reply_by:'rules',follow_up_on:'2027-12-10',letters:1};
+  let sent;const store=cloudSourcingStore({async rpc(name,args){sent=args;return {data:name==='kalling_sourcing_list'?[row]:row,error:null};}});
+  const d=await store.decide(license,{status:'Follow up later',followUpOn:'2027-12-10',reply:{text:'Maybe next year.',channel:'Phone call',receivedOn:'2026-12-10',kind:'Not now',evidence:'Maybe next year.',by:'rules'}});
+  assert.deepEqual(sent.p_reply,{text:'Maybe next year.',channel:'Phone call',received_on:'2026-12-10',kind:'Not now',evidence:'Maybe next year.',by:'rules'});
+  assert.deepEqual([d.reply.kind,d.followUpOn,d.letters],['Not now','2027-12-10',1]);
 });

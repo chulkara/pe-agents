@@ -3,6 +3,7 @@
 // reason from the record itself. Nothing is sent: an advisor approves a letter, mails it by hand,
 // and records what happened. Owners who ask not to be contacted are never shown again.
 import type {Region} from './brokerage.ts';
+import {replyChannels,replyClasses,followUpRule,type ReplyChannel,type ReplyClass} from './replies.ts';
 
 /** What a prospect rests on. New Jersey licenses master HVACR contractors statewide; New York has no statewide
  *  HVAC license, so New York owners come from New York City's home improvement licenses and the state filings. */
@@ -10,8 +11,15 @@ export type RecordKind='NJ master HVACR license'|'NYC home improvement license'|
 /** `aliases`: other ids the same owner had in another source (a New York filing merged into a city license), so an
  *  opt-out or decision under any of them still holds (Codex review of #108). */
 export type LicenseRecord={licenseNo:string;name:string;address:string;city:string;state:string;zip:string;county:string;firstLicensed:string;expires:string;status:string;kind?:RecordKind;business?:string;aliases?:string[]};
-export type ProspectStatus='New'|'Letter drafted'|'Letter approved'|'Mailed'|'Replied'|'Not interested'|'Do not contact';
-export type Decision={status:ProspectStatus;letter?:string;approvedBy?:string;approvedAt?:string;mailedAt?:string;note?:string;updatedBy?:string;updatedAt:string};
+export type ProspectStatus='New'|'Letter drafted'|'Letter approved'|'Mailed'|'Replied'|'Follow up later'|'Follow-up drafted'|'Follow-up approved'|'Not interested'|'Do not contact';
+/** What an owner said, as the advisor recorded it, and how it was sorted (see replies.ts). */
+export type ReplyRecord={text:string;channel:ReplyChannel;receivedOn:string;kind:ReplyClass;evidence:string;by:'rules'|'person'|'local model'};
+export type Decision={status:ProspectStatus;letter?:string;approvedBy?:string;approvedAt?:string;mailedAt?:string;note?:string;updatedBy?:string;updatedAt:string;
+  reply?:ReplyRecord;followUpOn?:string;
+  /** The last letter actually mailed, word for word. A withdrawn follow-up puts it back as the record's letter. */
+  lastMailed?:string;
+  /** Letters mailed to this owner so far, first letter included. */
+  letters?:number};
 export type SourcingState={source:string;importedAt:string;records:LicenseRecord[];decisions:Record<string,Decision>;doNotContact:string[];sources?:import('./prospectSources.ts').ProspectSources};
 export type SourcingDecisions=Pick<SourcingState,'decisions'|'doNotContact'>;
 export type Tier='Contact first'|'Worth a letter'|'Later';
@@ -35,7 +43,9 @@ export function tenurePhrase(r:LicenseRecord,years:number){
   return r.kind==='NY business filing'?`In business since ${y} (${years} years), from the state filing`:r.kind==='NYC home improvement license'?`Licensed in New York City since ${y} (${years} years)`:`Licensed since ${y} (${years} years)`;
 }
 export const emptySourcing=():SourcingState=>({source:'',importedAt:'',records:[],decisions:{},doNotContact:[]});
-export const clean=(s:unknown,max=200)=>String(s??'').replace(/\s+/g,' ').trim().slice(0,max);
+/** Characters as people and the database count them (code points), so an emoji is one, never two. */
+export const chars=(s:string)=>[...s].length;
+export const clean=(s:unknown,max=200)=>{const t=String(s??'').replace(/\s+/g,' ').trim();return t.length<=max?t:[...t].slice(0,max).join('');};
 export const titleCase=(s:string)=>s.toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\bMc([a-z])/g,(_,c)=>'Mc'+c.toUpperCase());
 
 /** Dates as they appear in state files: MM/DD/YYYY, YYYY-MM-DD or MM-DD-YYYY. Returns YYYY-MM-DD or ''. */
@@ -90,7 +100,9 @@ export function rankProspects(s:SourcingState,today=new Date().toISOString().sli
   const out:Prospect[]=[];
   for(const r of s.records){
     const ids=[r.licenseNo,...(r.aliases||[])],key=s.decisions[r.licenseNo]?r.licenseNo:ids.find(i=>s.decisions[i])||r.licenseNo,d=s.decisions[key];
-    if(ids.some(i=>dnc.has(i)||s.decisions[i]?.status==='Do not contact')||inactive(r,today))continue;
+    // A lapsed license drops an owner from new outreach, but never from a conversation already under way.
+    const talking=!!d&&['Letter approved','Mailed','Replied','Follow up later','Follow-up drafted','Follow-up approved'].includes(d.status);
+    if(ids.some(i=>dnc.has(i)||s.decisions[i]?.status==='Do not contact')||(inactive(r,today)&&!talking))continue;
     const region=regionOf(r);
     if(filter.region&&region!==filter.region)continue;
     const years=Math.max(0,Math.floor((Date.parse(today)-Date.parse(r.firstLicensed))/(365.25*864e5)));
@@ -100,7 +112,8 @@ export function rankProspects(s:SourcingState,today=new Date().toISOString().sli
     const tier:Tier=score>=70?'Contact first':score>=50?'Worth a letter':'Later';
     const parts=[tenurePhrase(r,years),others===0?(r.kind&&r.kind!=='NJ master HVACR license'?'no other licensee at the same address':'no other master HVACR licensee at the same address'):`${others} other licensee${others===1?'':'s'} at the same address, so a handover may be easier`,
       r.county?`${r.county} County${region?', '+region:''}`:'county not listed'];
-    if(renewalDue)parts.push(`license renewal due ${fmt(r.expires)}`);
+    if(inactive(r,today))parts.push(r.expires&&r.expires<today?`license expired ${fmt(r.expires)}`:`license status: ${r.status}`);
+    else if(renewalDue)parts.push(`license renewal due ${fmt(r.expires)}`);
     // A decision made under an alias keeps its id: the prospect carries that id, so copying and marking mailed act on
     // the same decision that is shown (Codex review of #108).
     out.push({record:key===r.licenseNo?r:{...r,licenseNo:key,aliases:ids.filter(i=>i!==key)},region,years,sharedAddress:others,renewalDue,score,tier,reason:parts.join('; ')+'.',decision:d});
@@ -134,33 +147,80 @@ export function draftLetter(p:Pick<Prospect,'record'>,from:{name:string;firm:str
 const now=()=>new Date().toISOString();
 /** Kalling's opt-out sentence. Every letter must contain it word for word before it can be approved. */
 export const OPT_OUT="If you'd rather not hear from us, tell me and I won't write again.";
-/** Decisions only move forward: a mailed, answered or opted-out owner never returns to an earlier step. */
+/** Decisions only move forward: a mailed, answered or opted-out owner never returns to an earlier step. A follow-up
+ *  letter has its own draft and approval, so a mailed letter is never reopened. */
 const next_:Record<ProspectStatus,ProspectStatus[]>={
   'New':['Letter drafted','Letter approved','Do not contact'],
   'Letter drafted':['Letter drafted','Letter approved','Do not contact'],
   'Letter approved':['Mailed','Do not contact'],
-  'Mailed':['Replied','Not interested','Do not contact'],
-  'Replied':['Not interested','Do not contact'],
+  'Mailed':['Replied','Follow up later','Follow-up drafted','Not interested','Do not contact'],
+  'Replied':['Follow up later','Follow-up drafted','Not interested','Do not contact'],
+  'Follow up later':['Follow up later','Follow-up drafted','Replied','Not interested','Do not contact'],
+  // An owner can answer the last letter while the next one is still a draft or waiting to be mailed. Recording the
+  // reply withdraws that pending letter.
+  'Follow-up drafted':['Follow-up drafted','Follow-up approved','Replied','Follow up later','Not interested','Do not contact'],
+  'Follow-up approved':['Mailed','Replied','Follow up later','Not interested','Do not contact'],
   'Not interested':['Do not contact'],
   'Do not contact':[],
 };
+const drafting=new Set<ProspectStatus>(['Letter drafted','Letter approved','Follow-up drafted','Follow-up approved']);
+/** The steps each kind of reply may be saved with. A request to stop is final; a no or a wrong person ends the letters. */
+export const replyStatuses:Record<ReplyClass,ProspectStatus[]>={
+  'Remove me':['Do not contact'],
+  'Wrong person':['Not interested','Do not contact'],
+  'Not interested':['Not interested','Do not contact'],
+  'Not now':['Follow up later','Replied','Not interested','Do not contact'],
+  'Interested':['Replied','Follow up later','Not interested','Do not contact'],
+  'Question':['Replied','Follow up later','Not interested','Do not contact'],
+  'Unclear':['Replied','Follow up later','Not interested','Do not contact'],
+};
+export const EVIDENCE_LIMIT=400;
+const isDate=(d:string)=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!Number.isNaN(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
 export function setDecision(s:SourcingState,licenseNo:string,next:Partial<Decision>&{status:ProspectStatus}):SourcingState{
   if(!s.records.some(r=>r.licenseNo===licenseNo))throw Error('That owner is not in the current list.');
   return {...s,...transitionDecision(s,licenseNo,next)};
 }
-export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Partial<Decision>&{status:ProspectStatus}):SourcingDecisions{
+export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Partial<Decision>&{status:ProspectStatus},today=new Date().toISOString().slice(0,10)):SourcingDecisions{
   const prev=s.decisions[licenseNo],from:ProspectStatus=s.doNotContact.includes(licenseNo)?'Do not contact':prev?.status||'New';
   if(!next_[from].includes(next.status))throw Error(from==='Do not contact'?'This owner asked not to be contacted.':next.status==='Mailed'?'Approve the letter before marking it mailed.':`This owner is already at "${from}". Decisions only move forward.`);
-  if(next.letter!==undefined&&String(next.letter).length>4000)throw Error('Keep the letter under 4,000 characters.');
-  if(next.status!=='Letter drafted'&&next.status!=='Letter approved'&&next.letter!==undefined&&next.letter!==prev?.letter)throw Error('The letter can only change when drafting or approving it.');
-  if(next.status==='Letter approved'){
-    if(!clean(next.letter??prev?.letter,4000))throw Error('Draft the letter before approving it.');
+  if(next.letter!==undefined&&chars(String(next.letter))>4000)throw Error('Keep the letter under 4,000 characters.');
+  if(!drafting.has(next.status)&&next.letter!==undefined&&next.letter!==prev?.letter)throw Error('The letter can only change when drafting or approving it.');
+  // A follow-up starts from a blank page, never from the letter already mailed; a reply withdraws a pending follow-up.
+  const withdrawn=(from==='Follow-up drafted'||from==='Follow-up approved')&&!drafting.has(next.status)&&next.status!=='Mailed';
+  const letter=next.letter!==undefined?String(next.letter):next.status==='Follow-up drafted'&&!drafting.has(from)?undefined:withdrawn?prev?.lastMailed??prev?.letter:prev?.letter;
+  if(next.status==='Follow-up drafted'&&!drafting.has(from)&&!clean(letter,4000))throw Error('Write the follow-up letter before saving it.');
+  if(next.status==='Follow-up drafted'&&!(next.reply??prev?.reply)&&(prev?.letters||0)>=followUpRule.maxUnanswered)throw Error(`${followUpRule.maxUnanswered} letters without a reply is the limit. Close this owner instead.`);
+  if(next.status==='Letter approved'||next.status==='Follow-up approved'){
+    if(!clean(letter,4000))throw Error('Draft the letter before approving it.');
     if(!clean(next.approvedBy,120))throw Error('Approving a letter needs the name of the person approving it.');
-    const text=String(next.letter??prev?.letter??'');
+    const text=String(letter??'');
     if(/--/.test(text))throw Error('Replace -- with - before approving.');
+    if(/\[[^\]]{1,80}\]/.test(text))throw Error('Fill in the part in [brackets] before approving.');
     if(!text.includes(OPT_OUT))throw Error(`Keep Kalling's opt-out sentence word for word: "${OPT_OUT}"`);
   }
-  const d:Decision={...prev,...next,letter:next.letter!==undefined?String(next.letter):prev?.letter,approvedAt:next.status==='Letter approved'?now():prev?.approvedAt,mailedAt:next.status==='Mailed'?now():prev?.mailedAt,updatedAt:now()};
+  const reply=next.reply;
+  if(reply){
+    const t=clean(reply.text,4000);
+    if(!t||chars(reply.text)>2000)throw Error('Write down what they said, in 2,000 characters or fewer.');
+    if(!replyChannels.includes(reply.channel))throw Error('Choose how they replied.');
+    if(!replyClasses.includes(reply.kind))throw Error('Choose what kind of reply it is.');
+    if(!isDate(reply.receivedOn)||reply.receivedOn>today)throw Error('Use the date the reply arrived, today or earlier.');
+    const ev=clean(reply.evidence,100000);
+    if(chars(ev)>EVIDENCE_LIMIT)throw Error(`Quote ${EVIDENCE_LIMIT} characters or fewer from the reply.`);
+    if(ev&&!t.includes(ev))throw Error('The quoted words must come from the reply itself.');
+    if(!replyStatuses[reply.kind].includes(next.status))throw Error(reply.kind==='Remove me'?'A reply asking not to be contacted can only be saved as do not contact.':`A reply sorted as "${reply.kind.toLowerCase()}" cannot be saved as "${next.status}".`);
+    if(!['rules','person','local model'].includes(reply.by))throw Error('Say who sorted the reply.');
+  }
+  const followUpOn=next.followUpOn??(next.status==='Follow up later'?undefined:prev?.followUpOn);
+  if(next.status==='Follow up later'&&(!followUpOn||!isDate(followUpOn)||followUpOn<today))throw Error('Choose a follow-up date, today or later.');
+  const d:Decision={...prev,...next,letter,
+    ...(reply?{reply:{...reply,text:clean(reply.text,2000),evidence:clean(reply.evidence,EVIDENCE_LIMIT)}}:{}),
+    followUpOn:next.status==='Follow up later'||next.followUpOn?followUpOn:prev?.followUpOn,
+    letters:next.status==='Mailed'?(prev?.letters||0)+1:prev?.letters,
+    lastMailed:next.status==='Mailed'?letter:prev?.lastMailed,
+    approvedAt:next.status==='Letter approved'||next.status==='Follow-up approved'?now():prev?.approvedAt,
+    mailedAt:next.status==='Mailed'?now():prev?.mailedAt,updatedAt:now()};
+  if(d.letter===undefined)delete d.letter;if(d.lastMailed===undefined)delete d.lastMailed;if(d.followUpOn===undefined)delete d.followUpOn;if(d.letters===undefined)delete d.letters;
   const dnc=next.status==='Do not contact'&&!s.doNotContact.includes(licenseNo)?[...s.doNotContact,licenseNo]:s.doNotContact;
   return {decisions:{...s.decisions,[licenseNo]:d},doNotContact:dnc};
 }
