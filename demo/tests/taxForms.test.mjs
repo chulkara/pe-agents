@@ -184,3 +184,13 @@ test('Codex review (round 4) of #115: dollars and cents cells are one amount; a 
   assert.equal(many.figures.find(f=>f.key==='depreciation'),undefined);assert.ok(many.unread.includes('depreciation'));
   assert.equal(sc('| 13 | Depreciation and section 179 expense deduction | 13 | 19,800 |').figures.find(f=>f.key==='depreciation').amount,19800);
 });
+test('Follow-up from review of #115: a minus set apart from the amount or after the dollar sign is a loss',async()=>{
+  const {signs}=await import('../lib/taxForms.ts');
+  const t=n=>['Form 1120-S U.S. Income Tax Return for an S Corporation','For calendar year 2025',`21 Ordinary business income (loss) 21 ${n}`].join('\n');
+  for(const n of ['- $12,500','-  $12,500','- 12,500','$-12,500','$ -12,500','$ - 12,500','\u2212 $12,500','| - $12,500 |','(- $12,500)'])
+    assert.equal(readTaxPages(doc(t(n)))[0].figures.find(f=>f.key==='income').amount,-12500,n);
+  assert.equal(readTaxPages(doc(t('$12,500')))[0].figures.find(f=>f.key==='income').amount,12500,'a plain amount stays a gain');
+  assert.equal(lineAmount(' . . . 21 - $8,500','21').amount,-8500,'lineAmount, used by the books check, reads it too');
+  assert.equal(signs('Form 1120-S'),'Form 1120-S','a hyphen inside a word is not a sign');
+  assert.equal(signs('line 16a-b'),'line 16a-b');
+});

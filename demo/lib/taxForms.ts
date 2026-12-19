@@ -71,10 +71,15 @@ export function pageYear(text:string){
   return years.size===1?[...years][0]:0;
 }
 
+/** Signs as the page writes them, made readable: a Unicode minus is a minus, and a minus set apart from the amount
+ *  ("- $12,500", "- 12,500") or after the dollar sign ("$-12,500", "$ -12,500") is a loss, not a gain (Codex review of #115, follow-up). A dash
+ *  counts only where it starts a cell or follows a space or bracket, so "1120-S" and "21-a" are untouched. */
+export const signs=(t:string)=>t.replace(/[\u2212\uFE63\uFF0D]/g,'-').replace(/(^|[\s(|])-\s+(?=\$|\d)/g,'$1-').replace(/\$\s*-\s*(?=\d)/g,'-$');
 const MONEY=/\(?-?\$?\s?\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?\)?|\(?-?\$?\s?\d+\.\d{2}\)?|\(?-?\$?\s?\d{4,}\)?/g;
 /** The amount printed on a line: the last money figure after the label. A small bare number counts only right after
  *  the line number repeated at the end ("... 21  850"). Form, line and section numbers in the label never count. */
 export function lineAmount(rest:string,line:string,count=false):{amount:number;token:string}|null{
+  rest=signs(rest);
   // An amount grouped with spaces at the end ("5 000", "5 000.00", "12 500,00") is never read in part: neither its tail
   // nor its last group. It stays unread for a person, unless the first group is just the repeated line number
   // ("2 Cost of goods sold 2 500"), which is the form's own layout (seventh and eighth reviews of #115).
@@ -112,7 +117,7 @@ export function readTaxPages(doc:{fileId:string;name:string;pages:{page:number;t
     // Matched with table bars and runs of spaces tidied; quoted as the page prints it.
     // A Unicode minus (−12,500) is a minus for reading; the excerpt keeps the page's own character (Codex review).
     // Spaces inside brackets ("(12,500 )") are closed up too, so a loss in brackets keeps its sign (Codex review of #115).
-    const minus=(t:string)=>t.replace(/[\u2212\uFE63\uFF0D]/g,'-').replace(/\(\s+(?=[\d$])/g,'(').replace(/(?<=\d)\s+\)/g,')');
+    const minus=(t:string)=>signs(t).replace(/\(\s+(?=[\d$])/g,'(').replace(/(?<=\d)\s+\)/g,')');
     const lines=p.text.split('\n').map(raw=>({raw:raw.trim(),flat:minus(raw).replace(/\|/g,' ').replace(/[ \t]+/g,' ').trim()})).filter(l=>l.flat);
     const unread:TaxKey[]=[];
     for(const d of def.lines){
