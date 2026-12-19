@@ -15,12 +15,17 @@ export function AboutBusiness({b,store,readOnly,refresh}:P){
   // the page (another page in the menu) saves what is waiting at once instead of dropping it (follow-up from Codex's
   // review of #107).
   const pending=useRef<Partial<Record<Key,string>>>({}),live=useRef({store,id:b.portal.id,refresh});live.current={store,id:b.portal.id,refresh};
+  // Each answer counts its edits, so a failed save puts back only answers nobody has changed since; a newer answer,
+  // saved or waiting, is never replaced by an older one (Codex review of #121).
+  const edits=useRef<Partial<Record<Key,number>>>({});
   const flush=()=>{clearTimeout(timer.current);timer.current=undefined;const p=pending.current;pending.current={};
-    if(!Object.keys(p).length)return Promise.resolve();
-    // A failed save keeps its answers waiting (newer typing wins), so the next save sends them again.
-    return live.current.store.saveAnswers(live.current.id,p).catch(e=>{pending.current={...p,...pending.current};throw e;});};
+    const keys=Object.keys(p) as Key[];if(!keys.length)return Promise.resolve();
+    const at=Object.fromEntries(keys.map(k=>[k,edits.current[k]||0])) as Partial<Record<Key,number>>;
+    return live.current.store.saveAnswers(live.current.id,p).catch(e=>{
+      for(const k of keys)if((edits.current[k]||0)===at[k]&&!(k in pending.current))pending.current[k]=p[k];
+      throw e;});};
   useEffect(()=>()=>{void flush().then(()=>live.current.refresh()).catch(()=>{});},[]);
-  const change=(k:Key,t:string)=>{setV(x=>({...x,[k]:t}));setSaved('Saving…');pending.current[k]=t;clearTimeout(timer.current);timer.current=setTimeout(()=>{void flush().then(()=>{setSaved('Saved');void refresh();}).catch(e=>setSaved('Not saved: '+e.message));},900);};
+  const change=(k:Key,t:string)=>{setV(x=>({...x,[k]:t}));setSaved('Saving…');pending.current[k]=t;edits.current[k]=(edits.current[k]||0)+1;clearTimeout(timer.current);timer.current=setTimeout(()=>{void flush().then(()=>{setSaved('Saved');void refresh();}).catch(e=>setSaved('Not saved: '+e.message));},900);};
   const [mode,setMode]=useState<'chat'|'form'>(()=>!readOnly&&answered(v)<answerQuestions.length?'chat':'form');
   return <section id="portal-about" className="portal-section"><h2>About your business</h2>
     <p className="portal-lede">Your answers help us write the memorandum buyers read after signing a confidentiality agreement. Write as you would talk, and come back any time. <em className="portal-saved" aria-live="polite">{saved}</em></p>
