@@ -408,5 +408,7 @@ test('Follow-ups from review of #108: decisions that disagree across an owner\'s
   assert.equal(c.key,'CITY2','more letters mailed wins over a newer record, so the letter limit holds (Codex review of #129)');
   assert.equal(c.decision.letters,3);assert.equal(c.conflict.length,2,'different letter counts are a disagreement too');
   const dates={...st,decisions:{CITY2:{status:'Follow up later',updatedAt:'2026-12-01T00:00:00Z',letters:1,followUpOn:'2028-12-01'},'NYDOS-2':{status:'Follow up later',updatedAt:'2026-12-10T00:00:00Z',letters:1,followUpOn:'2026-12-20'}}};
+  const mailed={...st,decisions:{CITY2:{status:'Mailed',updatedAt:'2026-12-01T00:00:00Z',letters:1,mailedAt:'2026-12-18T15:00:00Z'},'NYDOS-2':{status:'Mailed',updatedAt:'2026-12-10T00:00:00Z',letters:1,mailedAt:'2026-01-01T15:00:00Z'}}};
+  assert.equal(rankProspects(mailed,'2026-12-16')[0].conflict?.length,2,'different mailing dates are a disagreement too');
   const [f]=rankProspects(dates,'2026-12-16');assert.equal(f.conflict?.length,2,'different contact dates are a disagreement, so letters wait (Codex review of #129)');
 });

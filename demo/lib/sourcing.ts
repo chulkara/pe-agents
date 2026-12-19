@@ -116,11 +116,13 @@ const addrKey=(r:LicenseRecord)=>(r.address+'|'+r.zip).toLowerCase().replace(/[^
 const fmt=(iso:string)=>new Date(iso+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 const inactive=(r:LicenseRecord,today:string)=>(r.expires&&r.expires<today)||/expired|inactive|revoked|suspended|retired|surrender/i.test(r.status);
 
-/** The decisions under an owner's ids when they disagree on the step, the letters mailed or the contact date (Codex
+/** The decisions under an owner's ids when they disagree on the step, the letters mailed, or the dates that set the next
+ *  letter (contact date, mailing date, latest reply) (Codex
  *  reviews of #129), or undefined. Used when ranking and again just before a letter is released. */
 export function disagreement(decisions:Record<string,Decision>,ids:string[]){
   const decided=ids.filter(i=>decisions[i]&&decisions[i].status!=='New');
-  const sig=(d:Decision)=>[d.status,d.letters||0,d.followUpOn||''].join('|');
+  // The step, letters mailed, contact date, mailing date and latest reply date: each sets when the next letter is due.
+  const sig=(d:Decision)=>[d.status,d.letters||0,d.followUpOn||'',(d.mailedAt||'').slice(0,10),d.reply?.receivedOn||''].join('|');
   return new Set(decided.map(i=>sig(decisions[i]))).size>1?decided.map(i=>({id:i,status:decisions[i].status,letters:decisions[i].letters||0,...(decisions[i].followUpOn?{followUpOn:decisions[i].followUpOn}:{})})):undefined;
 }
 /** How far along a decision is, to pick the one to show when an owner's ids disagree. */
