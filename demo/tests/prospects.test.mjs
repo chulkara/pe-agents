@@ -396,11 +396,15 @@ test('Follow-ups from review of #108: decisions that disagree across an owner\'s
   const [p]=rankProspects(st,'2026-12-16');
   assert.equal(p.key,'NYDOS-2','the one furthest along is shown and acted on, so nothing is mailed twice');
   assert.equal(p.decision.status,'Mailed');
-  assert.deepEqual(p.conflict,[{id:'CITY2',status:'Letter drafted'},{id:'NYDOS-2',status:'Mailed'}]);
+  assert.deepEqual(p.conflict,[{id:'CITY2',status:'Letter drafted',letters:0},{id:'NYDOS-2',status:'Mailed',letters:1}]);
   assert.equal(p.record.licenseNo,'CITY2');
   const rich=rankWithSignals({...st,sources:{filings:[],websites:[],reviews:[],labels:[]}},'2026-12-16',{size:'all'}).prospects[0];
   assert.equal(rich.key,'NYDOS-2');const brief=ownerBrief(rich,[],'2026-12-16');
   assert.match(JSON.stringify(brief),/CITY2/,'the brief cites the city license it was built from');assert.doesNotMatch(brief.facts.find(f=>/License/.test(f.label))?.value||'',/NYDOS/);
   const same={...st,decisions:{CITY2:{status:'Mailed',updatedAt:'2026-12-10T00:00:00Z',letters:1},'NYDOS-2':{status:'Mailed',updatedAt:'2026-12-01T00:00:00Z',letters:1}}};
   const [q]=rankProspects(same,'2026-12-16');assert.equal(q.conflict,undefined,'the same step under both ids is not a disagreement');assert.equal(q.key,'CITY2','the latest of equals');
+  const counts={...st,decisions:{CITY2:{status:'Mailed',updatedAt:'2026-12-01T00:00:00Z',letters:3},'NYDOS-2':{status:'Mailed',updatedAt:'2026-12-10T00:00:00Z',letters:1}}};
+  const [c]=rankProspects(counts,'2026-12-16');
+  assert.equal(c.key,'CITY2','more letters mailed wins over a newer record, so the letter limit holds (Codex review of #129)');
+  assert.equal(c.decision.letters,3);assert.equal(c.conflict.length,2,'different letter counts are a disagreement too');
 });
