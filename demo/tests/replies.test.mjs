@@ -215,4 +215,6 @@ test('Follow-ups from review of #109: "after March 2028" and dates in numbers',a
   assert.equal(f('We sold 1/2 of the business in 2019.',on).timing,'','a fraction is not a date');
   assert.equal(f('Back on 2/30.',on).timing,'','a day the calendar does not have is not a date');
   assert.equal(f('Not until 1/10/2025.',on).on,'2026-12-19','a date already past is the next day, never the past');
+  assert.equal(f('Write again on 2/29',  '2027-12-18').on,'2028-02-29','February 29 waits for a leap year (Codex review of #122)');
+  assert.equal(f('after 2/29','2027-12-18').on,'2028-03-01','and "after" is the day after it');
 });
