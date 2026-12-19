@@ -288,7 +288,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
           <p className="src-why">{p.reason}</p>
           {(()=>{const more=p.signals.filter(x=>!['tenure','sole','shared','renewal','nosite'].includes(x.key)&&x.tone!=='info');return more.length>0&&<ul className="src-signals">{more.map(x=><li key={x.key} className={'src-sig-'+x.tone}>{x.text}</li>)}</ul>;})()}
           <p className="src-size">{p.size?`About ${usd(p.size.low)} to ${usd(p.size.high)} in revenue, from ${p.size.count} ${p.size.unit} on the website.`:'Size not known from public sources.'}</p>
-          {p.conflict&&<p className="src-mixed src-conflict" role="note">This owner's records disagree: {p.conflict.map(c=>`${c.id} is at ${c.status}`).join(', ')}. Kalling shows {p.key}, the one furthest along, so nothing is sent twice. Check what happened before writing again.</p>}
+          {p.conflict&&<p className="src-mixed src-conflict" role="note">This owner's records disagree: {p.conflict.map(c=>`${c.id} is at ${c.status}${c.letters?` with ${c.letters} letter${c.letters===1?'':'s'} mailed`:''}`).join(', ')}. Kalling shows {p.key}, the one furthest along, so nothing is sent twice. Check what happened before writing again.</p>}
           {d?.reply&&<ReplySummary reply={d.reply}/>}
           {!!d?.earlierReplies?.length&&<details className="adv-earlier"><summary>{d.earlierReplies.length} earlier repl{d.earlierReplies.length===1?'y':'ies'}</summary>{[...d.earlierReplies].reverse().map((r,i)=><ReplySummary key={i} reply={r}/>)}</details>}
           {(()=>{const f=followUpDue(d,today);return f&&<p className={'src-due'+(f.due?' src-due-now':'')}>{f.text}</p>;})()}

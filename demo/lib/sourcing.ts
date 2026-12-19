@@ -36,7 +36,7 @@ export type Tier='Contact first'|'Worth a letter'|'Later';
  *  saved under (an alias when the decision was made there), and `ids` every id the owner has. `conflict` lists the
  *  decisions when two ids disagree, so a person checks before writing again (follow-ups from Codex's review of #108). */
 export type Prospect={record:LicenseRecord;key:string;ids:string[];region:Region|null;years:number;sharedAddress:number;renewalDue:boolean;score:number;tier:Tier;reason:string;decision?:Decision;
-  conflict?:{id:string;status:ProspectStatus}[]};
+  conflict?:{id:string;status:ProspectStatus;letters:number}[]};
 
 export const njCounties:Record<string,Region>={
   bergen:'North Jersey',essex:'North Jersey',hudson:'North Jersey',morris:'North Jersey',passaic:'North Jersey',sussex:'North Jersey',union:'North Jersey',warren:'North Jersey',
@@ -128,8 +128,12 @@ export function rankProspects(s:SourcingState,today=new Date().toISOString().sli
     // filing), the one furthest along is shown and acted on, so nothing is mailed twice, and the prospect carries the
     // disagreement for a person to check (Codex review of #108).
     const ids=[r.licenseNo,...(r.aliases||[])],decided=ids.filter(i=>s.decisions[i]&&s.decisions[i].status!=='New');
-    const key=decided.length?decided.reduce((a,b)=>stage(s.decisions[b].status)>stage(s.decisions[a].status)||(stage(s.decisions[b].status)===stage(s.decisions[a].status)&&s.decisions[b].updatedAt>s.decisions[a].updatedAt)?b:a):s.decisions[r.licenseNo]?r.licenseNo:ids.find(i=>s.decisions[i])||r.licenseNo,d=s.decisions[key];
-    const conflict=new Set(decided.map(i=>s.decisions[i].status)).size>1?decided.map(i=>({id:i,status:s.decisions[i].status})):undefined;
+    // Among equal steps, the one with more letters mailed wins, so the unanswered-letter limit is never lost (Codex
+    // review of #129); then the latest.
+    const rank=(i:string)=>[stage(s.decisions[i].status),s.decisions[i].letters||0,s.decisions[i].updatedAt] as const;
+    const ahead=(a:string,b:string)=>{const x=rank(a),y=rank(b);return y[0]!==x[0]?y[0]>x[0]:y[1]!==x[1]?y[1]>x[1]:y[2]>x[2];};
+    const key=decided.length?decided.reduce((a,b)=>ahead(a,b)?b:a):s.decisions[r.licenseNo]?r.licenseNo:ids.find(i=>s.decisions[i])||r.licenseNo,d=s.decisions[key];
+    const conflict=new Set(decided.map(i=>s.decisions[i].status+'|'+(s.decisions[i].letters||0))).size>1?decided.map(i=>({id:i,status:s.decisions[i].status,letters:s.decisions[i].letters||0})):undefined;
     // A lapsed license drops an owner from new outreach, but never from a conversation already under way.
     const talking=!!d&&['Letter approved','Mailed','Replied','Follow up later','Follow-up drafted','Follow-up approved'].includes(d.status);
     if(ids.some(i=>dnc.has(i)||s.decisions[i]?.status==='Do not contact')||(inactive(r,today)&&!talking))continue;
