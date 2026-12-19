@@ -27,11 +27,21 @@ function need(ok:unknown,msg:string):asserts ok{if(!ok)throw Error(msg);}
 const str=(v:unknown,max:number)=>typeof v==='string'?v.trim().slice(0,max):'';
 
 // ── Inputs ──────────────────────────────────────────────────────────────────────────────────
-export type DocKind='pl'|'tax'|'ledger'|'agreements'|'team'|'mix'|'other';
+export type DocKind='pl'|'tax'|'ledger'|'balance'|'bank'|'agreements'|'team'|'mix'|'other';
 export type DocInput={fileId:string;name:string;kind:DocKind;textHash:string;pages:{page:number;text:string}[]};
 export function classifyDoc(name:string,requestTitles:string[]=[]):DocKind{
-  const t=(name+' '+requestTitles.join(' ')).toLowerCase();
-  if(/profit and loss|p&l|\bpl[-_ ]|income statement|year-to-date/.test(t))return 'pl';
+  // Hyphens, underscores and dots read as spaces, so "bank-statement-year-to-date.pdf" is a bank statement (review of #116).
+  const t=(name+' '+requestTitles.join(' ')).toLowerCase().replace(/[-_.]+/g,' ');
+  // Bank statements and balance sheets are read by code for the accounting checks (lib/ties.ts), never by the model.
+  // A bank statement is one whatever else its name says.
+  // Any account statement from a bank: checking, savings, money market, or the bank named with a statement (seventh review).
+  if(/\bbank (statement|stmt)|statement of account|\baccount statement|\b(checking|savings|money market|business) (account )?(statement|stmt)|\bbank\b.*\bstatements?\b/.test(t))return 'bank';
+  // A file named a balance sheet is one, whatever the request it came under or "year to date" says; a file named both a
+  // P&L and a balance sheet is a combined statement, read as a P&L (Codex review of #116).
+  const n=name.toLowerCase().replace(/[-_.]+/g,' '),plWords=/profit and loss|p&l|\bpl |income statement/;
+  if(/balance sheet/.test(n)&&!plWords.test(n))return 'balance';
+  if(/profit and loss|p&l|\bpl |income statement|year to date/.test(t))return 'pl';
+  if(/balance sheet/.test(t))return 'balance';
   if(/tax return|1120|1065|schedule c/.test(t))return 'tax';
   if(/general ledger|ledger/.test(t))return 'ledger';
   if(/agreement/.test(t))return 'agreements';

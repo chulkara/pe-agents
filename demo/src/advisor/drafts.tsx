@@ -3,10 +3,11 @@ import {useContext,useEffect,useMemo,useRef,useState} from 'react';
 import type {Company,Workspace} from '../../lib/domain';
 import {makePacket,checkedRecastLines,classifyDoc,supportsDrafting,workerUpdateCommand,validateTeaser,type DraftKind,type DraftPacket,type DocInput,type ExtractedLine} from '../../lib/drafting';
 import {materialsOf,recordDraft,updateDraft,latestDraft,isStale,useAnyway,type DraftRecord} from '../../lib/materials';
-import {recastTable,mismatches,proposals,applyProposals,trend,type Proposal,type Decision} from '../../lib/recastDraft';
+import {recastTable,proposals,applyProposals,trend,liveDecisions,tiesSeen,type Proposal,type Decision,type HeldDecision} from '../../lib/recastDraft';
 import {saveRecast,type DealCompany} from '../../lib/deals';
 import {acceptedInputs,type Extract} from '../../lib/extract';
-import {readTaxPages,taxRecastLines,claimedPages,withoutClaimed,formName,formConflicts,formFieldName,liveFormLines} from '../../lib/taxForms';
+import {readTaxPages,taxRecastLines,claimedPages,withoutClaimed,formName,checkOnly,formConflicts,formFieldName,liveFormLines} from '../../lib/taxForms';
+import {accountingTies,untied,tieKeyOf,TIE_RULES,type Tie} from '../../lib/ties';
 import {lastFullYears} from '../../lib/engagement';
 import {checkTeaser,blocking,applySuggestion,type Finding} from '../../lib/anonymity';
 import {money} from '../../lib/hvacValuation';
@@ -64,7 +65,7 @@ export function DraftStatus({d,job,stale,onUseAnyway,onRetry}:{d?:DraftRecord;jo
 export function RecastDraftPanel({c,w,commit,actor,readOnly}:{c:Company;w:Workspace;commit:(n:Workspace)=>Promise<boolean>;actor:string;readOnly:boolean}){
   const dc=c as DealCompany,{docs,bundle,store}=useInputs(c),D=useDrafts(c,w,commit,actor);
   const usable=docs.filter(d=>['pl','tax','ledger'].includes(d.kind)&&d.pages.length);
-  const [packet,setPacket]=useState<DraftPacket|null>(null),[err,setErr]=useState(''),[busy,setBusy]=useState(false),[dec,setDec]=useState<Record<string,{decision:Decision;amount?:number}>>({}),[msg,setMsg]=useState('');
+  const [packet,setPacket]=useState<DraftPacket|null>(null),[err,setErr]=useState(''),[busy,setBusy]=useState(false),[dec,setDec]=useState<Record<string,HeldDecision>>({}),[msg,setMsg]=useState('');
   const years=lastFullYears(new Date());
   // Tax forms are read here, by code, line by line; the model sees only the pages no form reader claimed (Dec 16).
   const hashes=usable.map(d=>d.textHash).join();
@@ -84,8 +85,14 @@ export function RecastDraftPanel({c,w,commit,actor,readOnly}:{c:Company;w:Worksp
     const checked=checkedRecastLines(rawResult.lines,usable,years);const model=checked.lines.filter(l=>!claimed.has(l.fileId+'#'+l.page));
     return {...rawResult,lines:[...model,...draftForms],rejected:(Number(rawResult.rejected)||0)+checked.rejected+stored.length-draftForms.length};},[rawResult,hashes,d?.id]);// eslint-disable-line react-hooks/exhaustive-deps
   const table=useMemo(()=>res?recastTable(res.lines,years):[],[res]);// eslint-disable-line react-hooks/exhaustive-deps
-  const mis=useMemo(()=>res?mismatches(res.lines):[],[res]);
-  const props=useMemo(()=>res?proposals(res.lines,docs):[],[res]);// eslint-disable-line react-hooks/exhaustive-deps
+  // Accounting as the checker: what does not tie is left for a person, never accepted in bulk (Dec 16).
+  const allHashes=docs.map(x=>x.textHash).join();
+  const ties=useMemo(()=>res?accountingTies(res.lines,docs.filter(x=>x.pages.length),years):[],[res,allHashes]);// eslint-disable-line react-hooks/exhaustive-deps
+  const props=useMemo(()=>res?proposals(res.lines,docs).map(p=>{const u=untied(p,ties);return {...p,ties:u.map(t=>t.year?`${t.year}: ${t.what}`:t.what),tieKey:tieKeyOf(u)};}):[],[res,ties]);// eslint-disable-line react-hooks/exhaustive-deps
+  // A decision holds only for the checks it was made under: when a check newly fails or clears (a bank statement or
+  // balance sheet arrives, say), the line waits for a fresh decision, bulk or not (review of #116).
+  const sig=tiesSeen,live=liveDecisions(props,dec);
+  const decided=props.filter(p=>live[p.id]);
   const tr=trend(table);const baseline=w.firm.draftBaselines?.recast;
   // With every page read by a form reader there is nothing for the model: the draft is ready at once.
   const onlyForms=!!packet&&modelDocs.length===0&&formLines.length>0;
@@ -93,13 +100,13 @@ export function RecastDraftPanel({c,w,commit,actor,readOnly}:{c:Company;w:Worksp
     if(onlyForms){const nw=updateDraft(recordDraft(w,c.id,{id:packet.id,kind:'recast',inputHash:packet.inputHash,forms},actor),c.id,packet.id,{status:'ready',result:{lines:[],rejected:0},model:'form readers'});await commit(nw);}
     else await D.start(packet,forms);setDec({});}catch(e){setErr((e as Error).message);}finally{setBusy(false);}}
   async function apply(){if(!d)return;setBusy(true);setErr('');try{const cur=dc.recast||{inputs:{...(await import('../../lib/deals')).defaultInputs},addBacks:[],askingPrice:0,updatedAt:'',updatedBy:''};
-    const next=applyProposals(cur,props,dec);let nw=saveRecast(w,c.id,{...next,sourceDraftId:d.id},actor,'draft',`From draft ${d.id.slice(-8)}`);nw=updateDraft(nw,c.id,d.id,{status:'applied',decidedAt:new Date().toISOString(),decidedBy:actor});
+    const next=applyProposals(cur,props,live);let nw=saveRecast(w,c.id,{...next,sourceDraftId:d.id},actor,'draft',`From draft ${d.id.slice(-8)}`);nw=updateDraft(nw,c.id,d.id,{status:'applied',decidedAt:new Date().toISOString(),decidedBy:actor});
     if(await commit(nw))setMsg(`Applied ${Object.values(dec).filter(x=>x.decision==='accept').length} lines to the recast.${baseline?` This draft saved you about ${baseline} minutes.`:''}`);}catch(e){setErr((e as Error).message);}finally{setBusy(false);}}
-  const decided=props.filter(p=>dec[p.id]);
+
   return <Panel title="Draft from documents" className="drf-panel" action={d&&<StatusPill tone={d.status==='ready'?'purple':d.status==='applied'?'green':d.status==='failed'?'warn':'peri'}>{d.status==='ready'?'Ready for review':d.status==='queued'?'Drafting':d.status[0].toUpperCase()+d.status.slice(1)}</StatusPill>}>
     <p className="adv-muted">Code reads federal tax forms line by line. The research computer reads the profit and loss statements and anything else, and proposes each figure with its page. Code does the arithmetic. Nothing changes the recast until you apply the lines you accept.</p>
-    {formPages.length>0&&<ul className="drf-forms">{formPages.map(f=><li key={f.fileId+f.page}>{formName(f.form)} for {f.year}, {f.name} page {f.page}: read by code, {f.figures.length} figure{f.figures.length===1?'':'s'}.{f.missing.length>0&&` Not found: ${f.missing.join(', ').toLowerCase()}.`}</li>)}{formConflicts(formPages).map(x=><li key={'c'+x.year+x.field} className="drf-conflict">{x.year}: the returns disagree on {formFieldName[x.field]||x.field} ({x.figures.map(f=>`${money(f.amount)} in ${f.name}, page ${f.page}`).join('; ')}). Neither is proposed: choose the right one in the recast.</li>)}</ul>}
-    {docs.length?<ul className="drf-docs">{docs.map(x=><li key={x.fileId}><span>{x.name}</span><small>{x.kind==='pl'?'Profit and loss':x.kind==='tax'?'Tax return':x.kind==='ledger'?'General ledger':'Other'}. {x.status==='ok'?`${x.pages.length} page${x.pages.length===1?'':'s'} read`:x.note}</small></li>)}</ul>:<EmptyState title="No accepted documents yet">Accept the owner’s profit and loss statements and tax returns in the Documents tab. Their text is read when you accept them.</EmptyState>}
+    {formPages.length>0&&<ul className="drf-forms">{formPages.map(f=><li key={f.fileId+f.page}>{formName(f.form)} for {f.year}, {f.name} page {f.page}: read by code, {f.figures.filter(x=>!checkOnly(x.key)).length} figure{f.figures.filter(x=>!checkOnly(x.key)).length===1?'':'s'}.{f.missing.length>0&&` Not found: ${f.missing.join(', ').toLowerCase()}.`}</li>)}{formConflicts(formPages).map(x=><li key={'c'+x.year+x.field} className="drf-conflict">{x.year}: the returns disagree on {formFieldName[x.field]||x.field} ({x.figures.map(f=>`${money(f.amount)} in ${f.name}, page ${f.page}`).join('; ')}). Neither is proposed: choose the right one in the recast.</li>)}</ul>}
+    {docs.length?<ul className="drf-docs">{docs.map(x=><li key={x.fileId}><span>{x.name}</span><small>{x.kind==='pl'?'Profit and loss':x.kind==='tax'?'Tax return':x.kind==='ledger'?'General ledger':x.kind==='balance'?'Balance sheet, checked by code':x.kind==='bank'?'Bank statement, checked by code':'Other'}. {x.status==='ok'?`${x.pages.length} page${x.pages.length===1?'':'s'} read`:x.note}</small></li>)}</ul>:<EmptyState title="No accepted documents yet">Accept the owner’s profit and loss statements and tax returns in the Documents tab. Their text is read when you accept them.</EmptyState>}
     {err&&<p className="error-banner" role="alert">{err}</p>}{D.blocked&&<p className="drf-blocked" role="status">{D.blocked}</p>}
     {!readOnly&&<div className="adv-buttons"><Button tone={d?'plain':'primary'} disabled={busy||!packet||(!onlyForms&&!!D.blocked)||d?.status==='queued'} onClick={()=>void start()}>{d?'Draft again':'Draft recast'}</Button>{!usable.length&&docs.length>0&&<span className="adv-muted">No readable statements yet.</span>}</div>}
     <DraftStatus d={d} job={d?D.jobs[d.id]:undefined} stale={stale} onRetry={()=>void start()} onUseAnyway={readOnly?undefined:n=>void commit(useAnyway(w,c.id,d!.id,n,actor))}/>
@@ -107,20 +114,34 @@ export function RecastDraftPanel({c,w,commit,actor,readOnly}:{c:Company;w:Worksp
       <h3 className="deal-sub">Extracted figures by year · proposals</h3><p className="adv-muted">This table retains the extraction before your decisions. The memorandum uses the saved recast after your edits and skips.</p>
       <div className="adv-table-wrap"><table className="adv-table"><thead><tr><th>Year</th><th>Revenue</th><th>Net income</th><th>Owner pay</th><th>D, A and I</th><th>Add-backs</th><th>SDE</th><th>Adjusted EBITDA</th></tr></thead><tbody>{table.map(r=><tr key={r.year}><td>{r.year}</td><td className="adv-num">{r.revenue===null?'Not found':money(r.revenue)}</td><td className="adv-num">{r.netIncome===null?'Not found':money(r.netIncome)}</td><td className="adv-num">{money(r.ownerPay)}</td><td className="adv-num">{money(r.depreciation+r.amortization+r.interest)}</td><td className="adv-num">{money(r.addBacks)}</td><td className="adv-num adv-price">{r.sde===null?'Not found':money(r.sde)}</td><td className="adv-num">{r.ebitda===null?'':money(r.ebitda)}</td></tr>)}</tbody></table></div>
       <p className="adv-muted">Three-year trend: revenue {tr.revenuePct===null?'not enough years':`${tr.revenuePct>0?'+':''}${tr.revenuePct}% a year`}, SDE {tr.sdePct===null?'not enough years':`${tr.sdePct>0?'+':''}${tr.sdePct}% a year`}. {res.rejected>0&&`${res.rejected} proposed figure${res.rejected===1?' was':'s were'} dropped because the amount was not on the cited page.`}</p>
-      {mis.length>0&&<div className="drf-mismatch" role="note"><strong>Check with the owner</strong><ul>{mis.map(x=><li key={x.year+x.what}>{x.year}: {x.what} differ by {x.diffPct}% ({money(x.pl)} against {money(x.tax)}). <button type="button" className="text-link" onClick={()=>void openCitation(store,bundle?.files||[],x.plCite.fileId,x.plCite.page)}>{x.plCite.name}, page {x.plCite.page}</button> and <button type="button" className="text-link" onClick={()=>void openCitation(store,bundle?.files||[],x.taxCite.fileId,x.taxCite.page)}>{x.taxCite.name}, page {x.taxCite.page}</button></li>)}</ul></div>}
+      <TiesPanel ties={ties} open={(f,pg)=>void openCitation(store,bundle?.files||[],f,pg)}/>
       <h3 className="deal-sub">Proposed lines for {props[0]?.year}</h3>
       <div className="adv-table-wrap"><table className="adv-table drf-props"><thead><tr><th>Line</th><th>Amount</th><th>Reason</th><th>Source</th><th>Confidence</th><th><span className="sr-only">Decision</span></th></tr></thead><tbody>
-        {props.map(p=><PropRow key={p.id} p={p} dec={dec[p.id]} readOnly={readOnly||d?.status!=='ready'} set={v=>setDec(s=>({...s,[p.id]:v}))} open={()=>void openCitation(store,bundle?.files||[],p.citation.fileId,p.citation.page)}/>)}
+        {props.map(p=><PropRow key={p.id} p={p} dec={live[p.id]} readOnly={readOnly||d?.status!=='ready'} set={v=>setDec(s=>({...s,[p.id]:{...v,seen:sig(p)}}))} open={()=>void openCitation(store,bundle?.files||[],p.citation.fileId,p.citation.page)}/>)}
       </tbody></table></div>
-      {!readOnly&&d?.status==='ready'&&<div className="adv-buttons"><Button onClick={()=>setDec(Object.fromEntries(props.map(p=>[p.id,{decision:p.support==='Supported'?'accept':'skip' as Decision}])))}>Accept supported, skip the rest</Button><Button tone="primary" disabled={busy||!props.length||decided.length<props.length||stale} onClick={()=>void apply()}>Apply accepted lines</Button><span className="adv-muted">{decided.length} of {props.length} decided{stale?'. Inputs changed: run a fresh draft or use this one anyway.':''}</span></div>}
+      {!readOnly&&d?.status==='ready'&&<div className="adv-buttons"><Button onClick={()=>{const left=props.filter(p=>p.ties?.length);setDec(s=>({...Object.fromEntries(left.filter(p=>live[p.id]).map(p=>[p.id,s[p.id]])),...Object.fromEntries(props.filter(p=>!p.ties?.length).map(p=>[p.id,{decision:p.support==='Supported'?'accept':'skip' as Decision,seen:sig(p)}]))}));
+          setMsg(left.length?`${left.length} line${left.length===1?' does':'s do'} not tie. Decide ${left.length===1?'it':'them'} yourself: open the source, then accept, edit or skip.`:'');}}>Accept supported, skip the rest</Button><Button tone="primary" disabled={busy||!props.length||decided.length<props.length||stale} onClick={()=>void apply()}>Apply accepted lines</Button><span className="adv-muted">{decided.length} of {props.length} decided{stale?'. Inputs changed: run a fresh draft or use this one anyway.':''}</span></div>}
       <p className="adv-muted" role="status" aria-live="polite">{msg}</p>
     </>}
   </Panel>;
 }
+/** The accounting checks: what does not tie first, with its pages; what tied, folded away. */
+function TiesPanel({ties,open}:{ties:Tie[];open:(fileId:string,page:number)=>void}){
+  if(!ties.length)return null;
+  const failed=ties.filter(t=>t.ok===false),passed=ties.filter(t=>t.ok===true),notes=ties.filter(t=>t.ok===null);
+  const src=(t:Tie)=>t.cites.map((c,i)=><span key={i}>{i?' and ':' '}<button type="button" className="text-link" onClick={()=>open(c.fileId,c.page)}>{c.name}, page {c.page}</button></span>);
+  const item=(t:Tie)=><li key={t.id}>{t.year?`${t.year}: `:''}{t.what}. {t.detail}{src(t)}</li>;
+  return <div className="drf-ties">
+    <p className="adv-muted" role="status"><strong>Accounting checks.</strong> {passed.length} of {passed.length+failed.length} tie. Code does the arithmetic; the model is never trusted to. {TIE_RULES.label}</p>
+    {failed.length>0&&<div className="drf-mismatch" role="note"><strong>Doesn't tie: check with the owner</strong><p className="adv-muted">The lines these touch are left for you to decide.</p><ul>{failed.map(item)}</ul></div>}
+    {notes.length>0&&<ul className="drf-tie-notes">{notes.map(item)}</ul>}
+    {passed.length>0&&<details className="drf-tied"><summary>What tied ({passed.length})</summary><ul>{passed.map(item)}</ul></details>}
+  </div>;
+}
 function PropRow({p,dec,set,open,readOnly}:{p:Proposal;dec?:{decision:Decision;amount?:number};set:(v:{decision:Decision;amount?:number})=>void;open:()=>void;readOnly:boolean}){
   const [edit,setEdit]=useState(false),[amt,setAmt]=useState(String(dec?.amount??p.amount));
   return <tr className={dec?.decision==='skip'?'skipped':dec?.decision==='accept'?'accepted':''}>
-    <td><strong>{p.item}</strong><small>{p.target==='ownerPay'?'Owner pay':p.target==='addBack'?'Add-back':p.target==='netProfit'?'Net profit':'Revenue'}</small>{p.support==='Ask the owner'&&<StatusPill tone="warn">Ask the owner</StatusPill>}</td>
+    <td><strong>{p.item}</strong><small>{p.target==='ownerPay'?'Owner pay':p.target==='addBack'?'Add-back':p.target==='netProfit'?'Net profit':'Revenue'}</small>{p.support==='Ask the owner'&&<StatusPill tone="warn">Ask the owner</StatusPill>}{!!p.ties?.length&&<><StatusPill tone="warn">Doesn't tie</StatusPill><small className="drf-untied">{p.ties.join('. ')}.</small></>}</td>
     <td className="adv-num">{edit?<input aria-label={'Amount for '+p.item} inputMode="numeric" value={amt} onChange={e=>setAmt(e.target.value)} onBlur={()=>{set({decision:'accept',amount:Number(amt.replace(/[^\d.-]/g,''))});setEdit(false);}}/>:money(dec?.amount??p.amount)}</td>
     <td>{p.reason}</td>
     <td><button type="button" className="text-link" onClick={open}>{p.citation.name}, page {p.citation.page}</button><small className="drf-excerpt">“{p.citation.excerpt}”</small></td>

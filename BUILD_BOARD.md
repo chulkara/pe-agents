@@ -71,10 +71,35 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 68 | Owners' real websites in sourcing: an advisor adds a site, the existing page reader captures the home, about and contact pages, and the brief and ranking use what they say, each fact linked to its page | Claude | `claude/owner-websites-20261216` | In review | #113 | Codex | Karan, Dec 16 (C). Stacked on #112 |
 | 69 | Revenue range: $1M to $5M for letters, up to $8M when an owner wants Kalling to run the sale; an "Up to $8M" size filter and a brief note for $5M+ owners | Claude | `claude/revenue-range-20261216` | In review | #114 | Codex | Karan, Dec 16 ("1M to 5M but flexible ... max 8M"). Stacked on #113 |
 | 70 | Document reader: code reads federal tax forms (1120-S, 1065, Schedule C, 941) line by line, the model only sees pages no form reader claims, and the research computer reads scanned PDFs with Docling and Apple's text recognition | Claude | `claude/document-reader-20261216` | In review | #115 | Codex | Karan, Dec 16 ("approved, build the document reader"). Stacked on #114 |
+| 71 | Accounting checks: code checks that figures tie (form lines and statement totals add up, balance sheets balance, tax income matches the P&L apart from known differences, bank deposits roughly match revenue); anything that does not tie goes to a person | Claude | `claude/accounting-checks-20261216` | In review | #116 | Codex | Karan, Dec 16 ("let's move on to 2"). Stacked on #115 |
 | 49 | Real paths for the public site | Codex | `codex/public-paths-20261208` | Done | #91 (merged) | | GitHub Pages fallback, public links and browser tests; keep noindex |
 | 60 | Serve fixed public pages directly from the build | Codex | `codex/public-page-build-20261211` | Done | #102 (merged) | | Follow-up to #91: return 200 for fixed public pages and keep noindex |
 
 Shipped from this board: Monday polish (#29), Polish sprint: one owner path, flawless on a phone (#36, #39, #40, #41; database updates applied Nov 28), Ask the data room in the demo (#30), Ask the data room hosted (#33, database update applied Nov 26), Seller sourcing agent first cut (#32), Offer builder with financing options (#34), Sourcing decisions saved (#38, database update confirmed Nov 28). Next for sourcing: real license data. See the master document.
+
+## Follow-ups from review (not blocking the Dec 16 stack)
+
+Karan, Dec 18: the stack #107–#116 merges once Codex's GitHub review has no P1 findings; P2 findings go here instead
+of holding up the merge. Each is a small PR of its own, after the merge, in this order unless Karan says otherwise.
+
+| Item | From | Notes |
+|---|---|---|
+| A minus set apart from the dollar sign ("- $12,500") is read as a loss, not a gain | #115 | First: it can reverse a loss |
+| A fiscal-year return whose dates sit in separate table cells is left for a person, not filed under the calendar year | #115 | |
+| Mark an owner's messages read only when they open Messages, not on Home | #107 | Unread advisor messages can lose their badge |
+| Keep an owner's unsaved edits on Your business when they switch pages (flush the autosave) | #107 | |
+| "Write again after March 2028" waits until April 2028, like "after March" | #109 | |
+| The sourcing summary counts approved follow-ups as approved letters | #109 | |
+| A failed tax-form check holds that year's recast proposals | #116 | |
+| Record another reply while an owner is Replied, keeping earlier replies | #109 | Needs a new migration: the transition tables are in the applied `20261216090000` |
+| A follow-up's numeric contact date ("until 1/10/2028") is read, not defaulted to six months | #109 | Until then the advisor sets the date by hand |
+| Alias decisions that disagree (draft under the city id, mailed under the filing id) go to a person | #108 | |
+| Keep the source record id separate from the decision key, so the brief cites the right license | #108 | |
+| A count of someone else's staff ("our supplier has 40 technicians") is not this business's size | #108 | |
+| Website pages that disagree on the founding year: the letter makes no founding claim until a person picks | #108 | |
+| Reloading a list whose owner or name changed sends an approved letter back for review | #112 | |
+| Statement checks restart at each new statement in one PDF (2024 then 2025) | #116 | |
+| "Income taxes" is an expense in result checks | #116 | |
 
 ## Handoff notes
 Short notes one AI leaves for the other: a file both are touching, a decision Karan made, a trap.

@@ -69,9 +69,22 @@ const until=async(fn,ms=60000)=>{const end=Date.now()+ms;for(;;){const v=await f
   await tab('Valuation and recast');await adv.locator('.drf-panel').getByRole('button',{name:'Draft recast'}).click();
   await adv.waitForSelector('text=Apply accepted lines',{timeout:60000});await shot(adv,'recast-draft-1440');
   assert.match(await adv.locator('.drf-forms').innerText(),/Form 1120-S for 2025, scanned-license\.pdf page 1: read by code, 7 figures\./);
-  assert.match(await adv.locator('.drf-mismatch').innerText(),/2024: Net income against ordinary business income differ/);
+  // Dec 16: accounting is the checker. The books and the return disagree for 2024 with no known difference, and the
+  // scanned 2025 return's gross receipts are not the statement's revenue, so the revenue line is left for a person.
+  const ties=adv.locator('.drf-ties');
+  assert.match(await ties.innerText(),/Accounting checks\. \d+ of \d+ tie\./);
+  assert.match(await adv.locator('.drf-mismatch').innerText(),/2024: Net income against ordinary business income\. The two differ by/);
+  assert.match(await adv.locator('.drf-mismatch').innerText(),/2025: Revenue against gross receipts on the return\. The two differ by/);
+  await ties.locator('summary').click();assert.match(await ties.locator('.drf-tied').innerText(),/“Gross profit” less the 12 lines between is \$243,000, as “Net income before tax” shows\./);
   const spouse=adv.locator('.drf-props tr').filter({hasText:'spouse'});await adv.getByRole('button',{name:'Accept supported, skip the rest'}).click();
   assert.match(await spouse.getAttribute('class'),/skipped/);
+  const revenue=adv.locator('.drf-props tr').filter({hasText:"Doesn't tie"});
+  assert.equal(await revenue.count(),1);assert.match(await revenue.innerText(),/^Revenue/);
+  assert.doesNotMatch(await revenue.getAttribute('class')||'',/accepted|skipped/,'not decided in bulk');
+  assert.ok(await adv.getByRole('button',{name:'Apply accepted lines'}).isDisabled(),'waits for a person');
+  assert.match(await adv.locator('.drf-panel [role=status][aria-live=polite]').last().innerText(),/1 line does not tie\. Decide it yourself/);
+  await adv.setViewportSize({width:390,height:844});assert.ok(await adv.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll at 390px');await shot(adv,'recast-ties-390');await adv.setViewportSize({width:1440,height:900});
+  await revenue.getByRole('button',{name:'Accept'}).click();
   await adv.getByRole('button',{name:'Apply accepted lines'}).click();await adv.waitForSelector('text=Applied');
   const sde=await adv.locator('.deal-figs').innerText();assert.match(sde,/\$2\.6M/);step(8,'recast drafted, one line skipped, the rest applied: '+sde.replace(/\s+/g,' ').slice(0,80));
 
