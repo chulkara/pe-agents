@@ -370,4 +370,7 @@ test('Follow-up from review of #108: someone else\'s staff is not this business\
   assert.deepEqual(num('Like our supplier, we have 12 technicians.','technicians'),[12],'"we" after the other party is this business');
   assert.deepEqual(num('We are a Trane partner; our 9 technicians are certified.','technicians'),[9],'a new clause starts afresh');
   assert.deepEqual(num('Our 14 licensed technicians serve Somerset County.','technicians'),[14]);
+  assert.deepEqual(num('As a certified equipment partner, our 12 technicians serve Somerset County.','technicians'),[12],'the business\'s own affiliation, then "our" (Codex review of #126)');
+  assert.deepEqual(num('As a Trane dealer and partner, our fleet of 9 vans covers the county.','trucks'),[9]);
+  assert.deepEqual(num('Our distributor\'s 40 technicians are busy.','technicians'),[],'"our" with another party between is theirs');
 });

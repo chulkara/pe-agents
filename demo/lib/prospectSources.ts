@@ -230,6 +230,9 @@ const OTHER_PARTY=/\b(supplier|vendor|manufacturer|distributor|partner|parent co
 /** A count that belongs to someone else: the clause before it names another party ("our supplier has 40
  *  technicians") and no "we" or "our team" comes after that party (follow-up from Codex's review of #108). */
 function othersCount(before:string){
+  // "As a certified equipment partner, our 12 technicians…": "our" right before the count, with no other party between,
+  // is the business's own (Codex review of #126).
+  const own=before.match(/\b(?:our|we have|we employ|we run|we've got)\s+((?:[\w'’-]+\s+){0,2})$/i);if(own&&!OTHER_PARTY.test(own[1]))return false;
   const clause=before.split(/[;:]/).at(-1)||'',hits=[...clause.matchAll(new RegExp(OTHER_PARTY.source,'gi'))];if(!hits.length)return false;
   const last=hits.at(-1)!;return !/\b(we|us|our (team|company|business|crew|staff|shop))\b/i.test(clause.slice(last.index!+last[0].length));
 }
