@@ -16,7 +16,8 @@ export function AboutBusiness({b,store,readOnly,refresh}:P){
   // review of #107).
   const pending=useRef<Partial<Record<Key,string>>>({}),live=useRef({store,id:b.portal.id,refresh});live.current={store,id:b.portal.id,refresh};
   // Each answer counts its edits, so a failed save puts back only answers nobody has changed since; a newer answer,
-  // saved or waiting, is never replaced by an older one (Codex review of #121).
+  // saved or waiting, is never replaced by an older one (Codex review of #121). An answer saved in the one-question
+  // view counts as an edit too, and drops any older form answer still waiting (second Codex review of #121).
   const edits=useRef<Partial<Record<Key,number>>>({});
   const flush=()=>{clearTimeout(timer.current);timer.current=undefined;const p=pending.current;pending.current={};
     const keys=Object.keys(p) as Key[];if(!keys.length)return Promise.resolve();
@@ -30,7 +31,7 @@ export function AboutBusiness({b,store,readOnly,refresh}:P){
   return <section id="portal-about" className="portal-section"><h2>About your business</h2>
     <p className="portal-lede">Your answers help us write the memorandum buyers read after signing a confidentiality agreement. Write as you would talk, and come back any time. <em className="portal-saved" aria-live="polite">{saved}</em></p>
     {!readOnly&&<div className="iv-modes" role="group" aria-label="How to answer"><button type="button" aria-pressed={mode==='chat'} onClick={()=>setMode('chat')}>One question at a time</button><button type="button" aria-pressed={mode==='form'} onClick={()=>setMode('form')}>See all questions</button></div>}
-    {mode==='chat'&&!readOnly?<TextInterview v={v} onSave={async(k,t)=>{setV(x=>({...x,[k]:t}));setSaved('Saving…');try{await store.saveAnswers(b.portal.id,{[k]:t});setSaved('Saved');void refresh();}catch(e){setSaved('Not saved: '+(e as Error).message);throw e;}}} onForm={()=>setMode('form')}/>:
+    {mode==='chat'&&!readOnly?<TextInterview v={v} onSave={async(k,t)=>{setV(x=>({...x,[k]:t}));setSaved('Saving…');delete pending.current[k];edits.current[k]=(edits.current[k]||0)+1;try{await store.saveAnswers(b.portal.id,{[k]:t});setSaved('Saved');void refresh();}catch(e){setSaved('Not saved: '+(e as Error).message);throw e;}}} onForm={()=>setMode('form')}/>:
     <div className="portal-about">{answerQuestions.map(([k,q,hint])=><label key={k} className="field"><span>{q}</span><small>{hint}</small><textarea rows={4} maxLength={3000} value={v[k]} disabled={readOnly} onChange={e=>change(k,e.target.value)}/></label>)}</div>}
   </section>;
 }
