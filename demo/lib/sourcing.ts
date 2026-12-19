@@ -32,7 +32,11 @@ export type Decision={status:ProspectStatus;letter?:string;approvedBy?:string;ap
 export type SourcingState={source:string;importedAt:string;records:LicenseRecord[];decisions:Record<string,Decision>;doNotContact:string[];sources?:import('./prospectSources.ts').ProspectSources};
 export type SourcingDecisions=Pick<SourcingState,'decisions'|'doNotContact'>;
 export type Tier='Contact first'|'Worth a letter'|'Later';
-export type Prospect={record:LicenseRecord;region:Region|null;years:number;sharedAddress:number;renewalDue:boolean;score:number;tier:Tier;reason:string;decision?:Decision};
+/** `record` is the public record as loaded, so the brief cites its own license; `key` is the id the shown decision is
+ *  saved under (an alias when the decision was made there), and `ids` every id the owner has. `conflict` lists the
+ *  decisions when two ids disagree, so a person checks before writing again (follow-ups from Codex's review of #108). */
+export type Prospect={record:LicenseRecord;key:string;ids:string[];region:Region|null;years:number;sharedAddress:number;renewalDue:boolean;score:number;tier:Tier;reason:string;decision?:Decision;
+  conflict?:{id:string;status:ProspectStatus}[]};
 
 export const njCounties:Record<string,Region>={
   bergen:'North Jersey',essex:'North Jersey',hudson:'North Jersey',morris:'North Jersey',passaic:'North Jersey',sussex:'North Jersey',union:'North Jersey',warren:'North Jersey',
@@ -112,13 +116,20 @@ const addrKey=(r:LicenseRecord)=>(r.address+'|'+r.zip).toLowerCase().replace(/[^
 const fmt=(iso:string)=>new Date(iso+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 const inactive=(r:LicenseRecord,today:string)=>(r.expires&&r.expires<today)||/expired|inactive|revoked|suspended|retired|surrender/i.test(r.status);
 
+/** How far along a decision is, to pick the one to show when an owner's ids disagree. */
+const stage=(x:ProspectStatus)=>x==='Not interested'?4:['Mailed','Replied','Follow up later','Follow-up drafted','Follow-up approved'].includes(x)?3:x==='Letter approved'?2:x==='Letter drafted'?1:0;
 /** Ranks every record that can be contacted. Expired licenses and do-not-contact owners are left out. */
 export function rankProspects(s:SourcingState,today=new Date().toISOString().slice(0,10),filter:{region?:Region|''}={}):Prospect[]{
   const shared=new Map<string,number>();for(const r of s.records)if(r.address)shared.set(addrKey(r),(shared.get(addrKey(r))||0)+1);
   const dnc=new Set(s.doNotContact),soon=new Date(Date.parse(today+'T12:00:00Z')+120*864e5).toISOString().slice(0,10);
   const out:Prospect[]=[];
   for(const r of s.records){
-    const ids=[r.licenseNo,...(r.aliases||[])],key=s.decisions[r.licenseNo]?r.licenseNo:ids.find(i=>s.decisions[i])||r.licenseNo,d=s.decisions[key];
+    // When decisions exist under more than one id (a draft under the city license, a letter mailed under the state
+    // filing), the one furthest along is shown and acted on, so nothing is mailed twice, and the prospect carries the
+    // disagreement for a person to check (Codex review of #108).
+    const ids=[r.licenseNo,...(r.aliases||[])],decided=ids.filter(i=>s.decisions[i]&&s.decisions[i].status!=='New');
+    const key=decided.length?decided.reduce((a,b)=>stage(s.decisions[b].status)>stage(s.decisions[a].status)||(stage(s.decisions[b].status)===stage(s.decisions[a].status)&&s.decisions[b].updatedAt>s.decisions[a].updatedAt)?b:a):s.decisions[r.licenseNo]?r.licenseNo:ids.find(i=>s.decisions[i])||r.licenseNo,d=s.decisions[key];
+    const conflict=new Set(decided.map(i=>s.decisions[i].status)).size>1?decided.map(i=>({id:i,status:s.decisions[i].status})):undefined;
     // A lapsed license drops an owner from new outreach, but never from a conversation already under way.
     const talking=!!d&&['Letter approved','Mailed','Replied','Follow up later','Follow-up drafted','Follow-up approved'].includes(d.status);
     if(ids.some(i=>dnc.has(i)||s.decisions[i]?.status==='Do not contact')||(inactive(r,today)&&!talking))continue;
@@ -133,9 +144,9 @@ export function rankProspects(s:SourcingState,today=new Date().toISOString().sli
       r.county?`${r.county} County${region?', '+region:''}`:'county not listed'];
     if(inactive(r,today))parts.push(r.expires&&r.expires<today?`license expired ${fmt(r.expires)}`:`license status: ${r.status}`);
     else if(renewalDue)parts.push(`license renewal due ${fmt(r.expires)}`);
-    // A decision made under an alias keeps its id: the prospect carries that id, so copying and marking mailed act on
-    // the same decision that is shown (Codex review of #108).
-    out.push({record:key===r.licenseNo?r:{...r,licenseNo:key,aliases:ids.filter(i=>i!==key)},region,years,sharedAddress:others,renewalDue,score,tier,reason:parts.join('; ')+'.',decision:d});
+    // A decision made under an alias keeps its id: the prospect carries that id as `key`, so copying and marking mailed
+    // act on the same decision that is shown, while the record keeps its own license for the brief (Codex reviews of #108).
+    out.push({record:r,key,ids,region,years,sharedAddress:others,renewalDue,score,tier,reason:parts.join('; ')+'.',decision:d,...(conflict?{conflict}:{})});
   }
   return out.sort((a,b)=>b.score-a.score||b.years-a.years||a.record.name.localeCompare(b.record.name));
 }

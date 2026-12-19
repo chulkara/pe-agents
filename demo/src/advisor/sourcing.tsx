@@ -97,7 +97,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
   }
 
   async function startLetter(p:RichProspect){
-    const license=p.record.licenseNo;
+    const license=p.key;
     setBusy(true);setErr('');setMsg('');
     try{
       const current=hosted?(await refreshDecisions()).decisions[license]:p.decision;
@@ -113,7 +113,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
 
   /** Opens the next letter: a second or last letter when there was no reply, or an answer to a reply. */
   async function startFollowUp(p:RichProspect){
-    const license=p.record.licenseNo;
+    const license=p.key;
     setBusy(true);setErr('');setMsg('');
     try{
       const current=hosted?(await refreshDecisions()).decisions[license]:p.decision;
@@ -135,7 +135,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
 
   /** Letter or email for the next letter. The draft is rewritten to match, and the choice is saved for the firm. */
   async function chooseChannel(p:RichProspect,how:Channel){
-    const license=p.record.licenseNo;
+    const license=p.key;
     setBusy(true);setErr('');setMsg('');
     try{
       const saved=await store.channel(license,{channel:how,emailTo:how==='Email'?emailTo:undefined});
@@ -148,7 +148,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
 
   /** Saves a changed email address before the draft or approval that depends on it. */
   async function keepEmailTo(p:RichProspect){
-    const license=p.record.licenseNo,typed=emailTo.trim().toLowerCase();
+    const license=p.key,typed=emailTo.trim().toLowerCase();
     if(channel!=='Email'||typed===(s.decisions[license]?.emailTo||''))return;
     if(!typed)throw Error("Add the owner's email address, or choose letter instead.");
     const saved=await store.channel(license,{channel:'Email',emailTo:typed});
@@ -157,6 +157,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
 
   /** Reads an owner's own website through the page reader. The pages stay in this browser while the list is open. */
   async function readSite(p:RichProspect){
+    // The website belongs to the record (the brief cites it), not to the id a decision is saved under.
     const no=p.record.licenseNo;
     setBusy(true);setErr('');setMsg('');setSiteNote('');
     try{
@@ -175,7 +176,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
   }
 
   async function decide(p:RichProspect,status:ProspectStatus,letter?:string,extra:{reply?:ReplySave['reply'];followUpOn?:string;note?:string}={}){
-    const {licenseNo,name}=p.record;
+    const {name}=p.record,licenseNo=p.key;
     setBusy(true);setErr('');setMsg('');
     try{
       const hold=['Letter approved','Follow-up approved','Mailed'].includes(status)?held(status==='Mailed'?p.decision?.channel||'Letter':channel):null;
@@ -196,7 +197,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
       // An opt-out is saved under every id the owner has (a city license and its state filing), so it holds whichever
       // lists are loaded next time (Codex review of #112).
       const also:Record<string,Decision>={};
-      if(saved.status==='Do not contact')for(const alias of p.record.aliases||[]){
+      if(saved.status==='Do not contact')for(const alias of p.ids.filter(i=>i!==licenseNo)){
         const prev=(await store.list()).decisions[alias];
         if(prev?.status!=='Do not contact')also[alias]=await store.decide(alias,{status:'Do not contact',note:`Same owner as ${licenseNo}, who asked not to be contacted.`});
       }
@@ -229,7 +230,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
   /** The approved letter or email as it stands now: refreshed from the firm's decisions first, and refused if this owner
    *  moved on or anyone at the address has since asked not to be contacted (fourth review of #111). */
   async function releasable(p:RichProspect){
-    const d=releasableLetter(hosted?await refreshDecisions():s,p.record.licenseNo);
+    const d=releasableLetter(hosted?await refreshDecisions():s,p.key);
     // The clearance in force now, read again: a letter approved under wider clearance is not handed off after it
     // narrows (fourth review of #112).
     let c=dbClearance;
@@ -281,12 +282,13 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
           <Field label="Your phone or email, for letters"><input value={contact} onChange={e=>setContact(e.target.value)} placeholder="you@example.com"/></Field>
           <Field label="Kalling's postal address, for emails" hint="Business email must include one."><input value={postal} onChange={e=>{setPostal(e.target.value);keepPostal(e.target.value);}} placeholder="12 Main Street, Edison, NJ 08817"/></Field>
         </div>
-        <ol className="src-list">{ranked.slice(0,shown).map(p=>{const d=p.decision,no=p.record.licenseNo;return <li key={no}>
+        <ol className="src-list">{ranked.slice(0,shown).map(p=>{const d=p.decision,no=p.key;return <li key={no}>
           <div className="src-head"><div><strong>{p.record.name}</strong>{p.business&&p.business!==p.record.name&&<span className="src-biz">{p.business}</span>}<small>{[p.record.city,p.record.county&&p.record.county+' County',p.region].filter(Boolean).join(', ')}. {p.record.kind==='NY business filing'?'DOS ID '+no.replace(/^NYDOS-/,''):p.record.kind==='NYC home improvement license'?'NYC license '+no:'License '+no}</small></div>
             <div className="src-pills"><StatusPill tone={tone(p.tier)}>{p.tier}</StatusPill>{d&&<StatusPill tone={['Mailed','Replied','Follow up later'].includes(d.status)?'green':'plain'}>{d.status}</StatusPill>}{d?.letters&&d.letters>1?<StatusPill tone="plain">{d.letters} letters</StatusPill>:null}{d?.channel==='Email'&&d.status!=='Do not contact'&&<StatusPill tone="peri">Email</StatusPill>}</div></div>
           <p className="src-why">{p.reason}</p>
           {(()=>{const more=p.signals.filter(x=>!['tenure','sole','shared','renewal','nosite'].includes(x.key)&&x.tone!=='info');return more.length>0&&<ul className="src-signals">{more.map(x=><li key={x.key} className={'src-sig-'+x.tone}>{x.text}</li>)}</ul>;})()}
           <p className="src-size">{p.size?`About ${usd(p.size.low)} to ${usd(p.size.high)} in revenue, from ${p.size.count} ${p.size.unit} on the website.`:'Size not known from public sources.'}</p>
+          {p.conflict&&<p className="src-mixed src-conflict" role="note">This owner's records disagree: {p.conflict.map(c=>`${c.id} is at ${c.status}`).join(', ')}. Kalling shows {p.key}, the one furthest along, so nothing is sent twice. Check what happened before writing again.</p>}
           {d?.reply&&<ReplySummary reply={d.reply}/>}
           {!!d?.earlierReplies?.length&&<details className="adv-earlier"><summary>{d.earlierReplies.length} earlier repl{d.earlierReplies.length===1?'y':'ies'}</summary>{[...d.earlierReplies].reverse().map((r,i)=><ReplySummary key={i} reply={r}/>)}</details>}
           {(()=>{const f=followUpDue(d,today);return f&&<p className={'src-due'+(f.due?' src-due-now':'')}>{f.text}</p>;})()}
