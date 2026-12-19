@@ -85,7 +85,7 @@ of holding up the merge. Each is a small PR of its own, after the merge, in this
 | Item | From | Notes |
 |---|---|---|
 | A minus set apart from the dollar sign ("- $12,500") is read as a loss, not a gain | #115 | First: it can reverse a loss. Claude, `claude/minus-dollar-20261218`, In review |
-| A fiscal-year return whose dates sit in separate table cells is left for a person, not filed under the calendar year | #115 | |
+| A fiscal-year return whose dates sit in separate table cells is left for a person, not filed under the calendar year | #115 |Claude, `claude/fiscal-cells-20261218`, In review. Stacked on the minus fix |
 | Mark an owner's messages read only when they open Messages, not on Home | #107 | Unread advisor messages can lose their badge |
 | Keep an owner's unsaved edits on Your business when they switch pages (flush the autosave) | #107 | |
 | "Write again after March 2028" waits until April 2028, like "after March" | #109 | |
