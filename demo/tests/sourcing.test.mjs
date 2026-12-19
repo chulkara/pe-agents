@@ -125,4 +125,7 @@ test('Follow-up from review of #112: an approved letter that no longer matches t
   assert.equal(back.approvedAt,undefined);assert.equal(back.approvedBy,undefined);
   assert.throws(()=>transitionDecision({decisions:{L1:back},doNotContact:[]},'L1',{status:'Mailed'},'2026-12-18'),/Approve the letter before marking it mailed/);
   assert.equal(staleApproval({record:renamed,decision:{...s.decisions.L1,status:'Mailed'}}),null,'only an approved letter waiting to go out');
+  const personal={...s.decisions.L1,letter:letter.replace('Dear Fictional Owner,','Dear Mr. Fictional Owner,')};
+  assert.equal(staleApproval({record:rec,decision:personal}),null,'a personalized greeting that still names the owner stands (Codex review of #130)');
+  assert.ok(staleApproval({record:renamed,decision:personal}),'but not once the record names someone else');
 });

@@ -172,8 +172,12 @@ export const salutationFor=(r:Pick<LicenseRecord,'name'|'business'>)=>r.business
 export function staleApproval(p:{record:Pick<LicenseRecord,'name'|'business'>;decision?:Decision}):{expected:string;found:string}|null{
   const d=p.decision;if(!d?.letter||(d.status!=='Letter approved'&&d.status!=='Follow-up approved'))return null;
   const norm=(t:string)=>t.replace(/\s+/g,' ').trim().toLowerCase(),found=d.letter.split('\n').map(l=>l.trim()).find(l=>/^dear\b/i.test(l));
-  if(!found)return null;const expected=salutationFor(p.record);
-  return norm(found)===norm(expected)?null:{expected,found};
+  if(!found)return null;const expected=salutationFor(p.record),r=p.record;
+  // An advisor may personalize the greeting ("Dear Mr. Fictional Owner,"): it still stands while it names the owner
+  // the record names, or the business when the record names no owner (Codex review of #130).
+  const who=r.business&&r.business.toLowerCase()===r.name.toLowerCase()?r.business:r.name;
+  const named=new RegExp(`(^|[^a-z0-9])${norm(who).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}([^a-z0-9]|$)`).test(norm(found));
+  return named?null:{expected,found};
 }
 /** A first letter built only from the public record. The advisor edits and approves it. */
 export function draftLetter(p:Pick<Prospect,'record'>,from:{name:string;firm:string;phone?:string;email?:string},details:LetterDetails={}){
