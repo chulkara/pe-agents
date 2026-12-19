@@ -15,6 +15,7 @@ import {Button,StatusPill,Panel,EmptyState,Field} from '../design/ui';
 import {emailParts,mailto,subjectFor,toEmail,toLetter,type Channel,type EmailKind} from '../../lib/emails';
 import {buildFromLists,detectList,filterRows,lineFilter,listNames,reportLine,type ListKind,type ListReport} from '../../lib/publicLists';
 import {outreachBlock,type ListOrigin,type OutreachClearance} from '../../lib/outreach';
+import {publishedEmails,readOwnerWebsite} from '../../lib/ownerWebsite';
 
 const tone=(t:Tier)=>t==='Contact first'?'green':t==='Worth a letter'?'peri':t==='Check first'?'warn':'plain';
 // Kalling's postal address goes on every email. It is the firm's own address, kept in this browser for convenience.
@@ -29,6 +30,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
   const [s,setS]=useState<SourcingState>(emptySourcing),[region,setRegion]=useState<Region|''>(''),[size,setSize]=useState<'target'|'all'>('target'),[shown,setShown]=useState(10);
   const [brief,setBrief]=useState('');const buyers=useAdvisor().d?.buyers||[];
   const [open,setOpen]=useState(''),[mode,setMode]=useState<'first'|'follow'>('first'),[replying,setReplying]=useState(''),[draft,setDraft]=useState(''),[contact,setContact]=useState(''),[postal,setPostal]=useState(readPostal),[channel,setChannelState]=useState<Channel>('Letter'),[emailTo,setEmailTo]=useState(''),[kind,setKind]=useState<EmailKind>('first'),[err,setErr]=useState(''),[msg,setMsg]=useState('');
+  const [siteFor,setSiteFor]=useState(''),[siteUrl,setSiteUrl]=useState(''),[siteNote,setSiteNote]=useState('');
   // The hosted database's clearance ('missing' before that update). Until it loads, nothing is approved.
   const [dbClearance,setDbClearance]=useState<OutreachClearance|null|'missing'|'loading'>('loading');
   const [origin,setOrigin]=useState<ListOrigin>('sample'),[reports,setReports]=useState<ListReport[]>([]),[reading,setReading]=useState('');
@@ -153,6 +155,21 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     setS(latest=>({...latest,decisions:{...latest.decisions,[license]:saved}}));
   }
 
+  /** Reads an owner's own website through the page reader. The pages stay in this browser while the list is open. */
+  async function readSite(p:RichProspect){
+    const no=p.record.licenseNo;
+    setBusy(true);setErr('');setMsg('');setSiteNote('');
+    try{
+      const {snapshot,failed}=await readOwnerWebsite(siteUrl,{businessName:p.business||'',licenseNo:no,by:actor,
+        onPage:(n,url)=>setSiteNote(`Reading page ${n} of up to 4: ${new URL(url).pathname==='/'?'home page':new URL(url).pathname}…`)});
+      setS(latest=>{const src=latest.sources||{filings:[],websites:[],reviews:[],labels:[]};
+        return {...latest,sources:{...src,websites:[...src.websites.filter(w=>w.chosenFor!==no),snapshot]}};});
+      setSiteFor('');setSiteUrl('');
+      setMsg(`Read ${snapshot.pages.length} page${snapshot.pages.length===1?'':'s'} from ${snapshot.site}. The ranking and the brief now use what ${snapshot.pages.length===1?'it says':'they say'}, each fact linked to its page.${failed.length?` ${failed.length} page${failed.length===1?'':'s'} could not be read.`:''} Pages are kept only while this list is open.`);
+    }catch(error){setErr((error as Error).message);}
+    finally{setBusy(false);setSiteNote('');}
+  }
+
   async function saveReply(p:RichProspect,x:ReplySave){
     await decide(p,x.status,undefined,{reply:x.reply,followUpOn:x.followUpOn,note:x.note});
   }
@@ -274,6 +291,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
           {(()=>{const f=followUpDue(d,today);return f&&<p className={'src-due'+(f.due?' src-due-now':'')}>{f.text}</p>;})()}
           {open!==no&&replying!==no&&<div className="adv-buttons">
             <Button tone="quiet" aria-expanded={brief===no} onClick={()=>setBrief(b=>b===no?'':no)}>{brief===no?'Close brief':'Open brief'}</Button>
+            {d?.status!=='Do not contact'&&<Button tone="quiet" aria-expanded={siteFor===no} disabled={busy} onClick={()=>{setSiteFor(f=>f===no?'':no);setSiteUrl(p.links.website?.basis==='Added by an advisor'?'https://'+p.links.website.snapshot.site:'');}}>{p.links.website?.basis==='Added by an advisor'?'Read website again':'Add website'}</Button>}
             {(!d||d.status==='New'||d.status==='Letter drafted')&&<Button tone="primary" disabled={busy} onClick={()=>void startLetter(p)}>{d?.letter?'Edit letter':'Draft letter'}</Button>}
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&d.channel==='Email'&&optedOutEmail(s,d.emailTo,no)&&<p className="error-banner src-email-to" role="alert">Someone at {d.emailTo} asked not to be contacted since this email was approved. Do not send it: mark this owner do not contact, or record a reply.</p>}
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&!(d.channel==='Email'&&optedOutEmail(s,d.emailTo,no))&&(d.channel==='Email'&&d.emailTo&&d.letter?<>
@@ -287,12 +305,18 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
               return ready&&<Button tone="primary" disabled={busy} onClick={()=>void startFollowUp(p)}>{d?.status==='Follow-up drafted'?'Edit follow-up':k==='interested'||k==='question'?'Draft reply':'Draft follow-up'}</Button>;})()}
             {d?.status==='Mailed'&&!answeredLatest(d)&&(d.letters||0)>=followUpRule.maxUnanswered&&<Button disabled={busy} onClick={()=>void decide(p,'Not interested',undefined,{note:`No reply to ${d.letters} letters.`})}>Close: no reply</Button>}
             <Button tone="quiet" disabled={busy} onClick={()=>void decide(p,'Do not contact')}>Do not contact</Button></div>}
+          {siteFor===no&&open!==no&&<form className="src-site" onSubmit={e=>{e.preventDefault();void readSite(p);}}>
+            <Field label={`${p.business||p.record.name}'s website`} hint="Their own site, starting with https://. Kalling's page reader reads the home page and up to three about, services and contact pages. Nothing is sent to the owner."><input type="url" inputMode="url" value={siteUrl} disabled={busy} onChange={e=>setSiteUrl(e.target.value)} placeholder="https://"/></Field>
+            {siteNote&&<p role="status">{siteNote}</p>}
+            <div className="adv-buttons"><Button tone="primary" type="submit" disabled={busy||!siteUrl.trim()}>Read website</Button><Button tone="quiet" type="button" disabled={busy} onClick={()=>setSiteFor('')}>Cancel</Button></div>
+          </form>}
           {replying===no&&<ReplyPanel name={p.record.name} busy={busy} onCancel={()=>setReplying('')} onSave={x=>void saveReply(p,x)}/>}
           {open===no&&<div className="src-letter">
             <fieldset className="src-channel" disabled={busy}><legend>Send it as</legend>
               {(['Letter','Email'] as const).map(c=><label key={c}><input type="radio" name={'channel-'+no} checked={channel===c} onChange={()=>void chooseChannel(p,c)}/>{c==='Letter'?'A printed letter':'An email'}</label>)}
             </fieldset>
             {channel==='Email'&&<Field label={`${p.record.name}'s email address`} hint="Only an address the owner published for the business, such as on its website. Kalling never sends email: you send it from your own email app once it is approved."><input type="email" value={emailTo} onChange={e=>setEmailTo(e.target.value)} placeholder="owner@example.com" autoComplete="off"/></Field>}
+            {channel==='Email'&&p.links.website&&(()=>{const found=publishedEmails(p.links.website.snapshot);return found.length>0&&<div className="src-found"><p>Published on the website:</p><ul>{found.map(f=><li key={f.email}><Button tone="quiet" type="button" disabled={busy} onClick={()=>setEmailTo(f.email)}>Use {f.email}</Button> <a href={f.url} target="_blank" rel="noreferrer noopener">from {new URL(f.url).pathname==='/'?'the home page':new URL(f.url).pathname}</a></li>)}</ul></div>;})()}
             <Field label={`${mode==='follow'?'Follow-up':channel==='Email'?'Email':'Letter'} to ${p.record.name}`} hint={channel==='Email'?'The first line is the subject. The email keeps the opt-out sentence, says it is a business solicitation, and ends with Kalling\'s postal address.':mode==='follow'?`A new letter, with its own approval. ${followUpRule.label}`:'Drafted from public records only. A firm owner or admin approves it before it can be marked mailed.'}><textarea rows={14} value={draft} disabled={busy} onChange={e=>setDraft(e.target.value)}/></Field>
             {channel==='Email'&&emailParts(draft)&&<p className="adv-muted">Subject: {emailParts(draft)!.subject}</p>}
             <div className="src-mentions"><p>This draft mentions only:</p><ul>{letterDetails(p).mentions.map(m=><li key={m}>{m}</li>)}</ul></div>
