@@ -371,3 +371,17 @@ test('Follow-up from review of #108: someone else\'s staff is not this business\
   assert.deepEqual(num('We are a Trane partner; our 9 technicians are certified.','technicians'),[9],'a new clause starts afresh');
   assert.deepEqual(num('Our 14 licensed technicians serve Somerset County.','technicians'),[14]);
 });
+test('Follow-up from review of #108: pages that disagree on the founding year make no founding claim',()=>{
+  const s=state(),w=s.sources.websites.find(x=>readWebsite(x).some(f=>f.key==='founded'));assert.ok(w,'the sample has a website with a founding year');
+  const year=readWebsite(w).find(f=>f.key==='founded').num,other=year+5;
+  const before=rankWithSignals(s,today,{size:'all'}).prospects.find(p=>p.links.website?.snapshot===w||p.links.website?.snapshot.pages[0].url===w.pages[0].url);
+  assert.ok(before&&letterDetails(before).since,'one year: the letter may use it');
+  const page={...w.pages[0],url:w.pages[0].url.replace(/\/?$/,'/history'),text:`${w.businessName} was founded in ${other}.`};
+  const s2={...s,sources:{...s.sources,websites:s.sources.websites.map(x=>x===w?{...x,pages:[...x.pages,page]}:x)}};
+  const p=rankWithSignals(s2,today,{size:'all'}).prospects.find(x=>x.record.licenseNo===before.record.licenseNo);
+  assert.equal(letterDetails(p).since,undefined,'no "in business since" in the letter');
+  assert.ok(!p.signals.some(x=>x.key==='founded'),'no founding signal');
+  const line=ownerBrief(p,[],today).facts.find(f=>f.label==='On the website since');
+  assert.match(line.value,new RegExp(`The pages disagree: (${year} or ${other}|${other} or ${year})\\. Check before using either`));
+  assert.equal(line.src.length,2,'both pages are cited');
+});

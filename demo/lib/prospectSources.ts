@@ -227,6 +227,13 @@ export function founding(s:string,business=''){
   return '';
 }
 const OTHER_PARTY=/\b(supplier|vendor|manufacturer|distributor|partner|parent company|brand|carrier|lender|bank|client|customer|they|their|his|her)\b/i;
+/** The founding year the website gives: the fact when every page agrees, 'conflict' when pages give different years
+ *  (then nothing is claimed in a letter and the brief shows the years for a person to check; follow-up from Codex's
+ *  review of #108), or null when no page says. */
+export function foundingFact(facts:WebFact[]):WebFact|'conflict'|null{
+  const f=facts.filter(x=>x.key==='founded');if(!f.length)return null;
+  return new Set(f.map(x=>x.value)).size>1?'conflict':f[0];
+}
 /** A count that belongs to someone else: the clause before it names another party ("our supplier has 40
  *  technicians") and no "we" or "our team" comes after that party (follow-up from Codex's review of #108). */
 function othersCount(before:string){
