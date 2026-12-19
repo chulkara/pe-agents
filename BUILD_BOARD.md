@@ -87,7 +87,7 @@ of holding up the merge. Each is a small PR of its own, after the merge, in this
 | A minus set apart from the dollar sign ("- $12,500") is read as a loss, not a gain | #115 | First: it can reverse a loss. Claude, `claude/minus-dollar-20261218`, In review |
 | A fiscal-year return whose dates sit in separate table cells is left for a person, not filed under the calendar year | #115 |Claude, `claude/fiscal-cells-20261218`, In review. Stacked on the minus fix |
 | Mark an owner's messages read only when they open Messages, not on Home | #107 | Unread advisor messages can lose their badge. Claude, `claude/owner-messages-read-20261218`, In review. Stacked on the fiscal fix |
-| Keep an owner's unsaved edits on Your business when they switch pages (flush the autosave) | #107 | |
+| Keep an owner's unsaved edits on Your business when they switch pages (flush the autosave) | #107 |Claude, `claude/business-autosave-20261218`, In review. Stacked on the messages fix |
 | "Write again after March 2028" waits until April 2028, like "after March" | #109 | |
 | The sourcing summary counts approved follow-ups as approved letters | #109 | |
 | A failed tax-form check holds that year's recast proposals | #116 | |

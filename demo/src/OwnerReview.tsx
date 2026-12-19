@@ -11,8 +11,16 @@ type Key=keyof Omit<OwnerAnswers,'portalId'|'updatedAt'>;
 
 export function AboutBusiness({b,store,readOnly,refresh}:P){
   const [v,setV]=useState<Record<Key,string>>(()=>({history:b.answers?.history||'',services:b.answers?.services||'',strengths:b.answers?.strengths||'',team:b.answers?.team||'',afterSale:b.answers?.afterSale||''})),[saved,setSaved]=useState(''),timer=useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(()=>()=>clearTimeout(timer.current),[]);
-  const change=(k:Key,t:string)=>{setV(x=>({...x,[k]:t}));setSaved('Saving…');clearTimeout(timer.current);timer.current=setTimeout(()=>{void store.saveAnswers(b.portal.id,{[k]:t}).then(()=>{setSaved('Saved');void refresh();}).catch(e=>setSaved('Not saved: '+e.message));},900);};
+  // Every answer typed since the last save waits here, so typing in a second box never drops the first, and leaving
+  // the page (another page in the menu) saves what is waiting at once instead of dropping it (follow-up from Codex's
+  // review of #107).
+  const pending=useRef<Partial<Record<Key,string>>>({}),live=useRef({store,id:b.portal.id,refresh});live.current={store,id:b.portal.id,refresh};
+  const flush=()=>{clearTimeout(timer.current);timer.current=undefined;const p=pending.current;pending.current={};
+    if(!Object.keys(p).length)return Promise.resolve();
+    // A failed save keeps its answers waiting (newer typing wins), so the next save sends them again.
+    return live.current.store.saveAnswers(live.current.id,p).catch(e=>{pending.current={...p,...pending.current};throw e;});};
+  useEffect(()=>()=>{void flush().then(()=>live.current.refresh()).catch(()=>{});},[]);
+  const change=(k:Key,t:string)=>{setV(x=>({...x,[k]:t}));setSaved('Saving…');pending.current[k]=t;clearTimeout(timer.current);timer.current=setTimeout(()=>{void flush().then(()=>{setSaved('Saved');void refresh();}).catch(e=>setSaved('Not saved: '+e.message));},900);};
   const [mode,setMode]=useState<'chat'|'form'>(()=>!readOnly&&answered(v)<answerQuestions.length?'chat':'form');
   return <section id="portal-about" className="portal-section"><h2>About your business</h2>
     <p className="portal-lede">Your answers help us write the memorandum buyers read after signing a confidentiality agreement. Write as you would talk, and come back any time. <em className="portal-saved" aria-live="polite">{saved}</em></p>
