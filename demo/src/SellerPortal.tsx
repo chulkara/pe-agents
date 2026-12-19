@@ -42,13 +42,18 @@ export default function SellerPortal({store,portalId,preview=false,sample=false,
   // The transaction, not the stored stage, says what happened after an offer was chosen.
   const [txs,setTxs]=useState<Transaction[]>([]);
   useEffect(()=>{let live=true;const load=()=>store.execution.list().then(r=>{if(live)setTxs(r.map(x=>x.transaction).filter(t=>t.portalId===portalId));}).catch(()=>{/* execution may not be active */});void load();const t=setInterval(()=>{if(document.visibilityState!=='hidden')void load();},20000);return()=>{live=false;clearInterval(t);};},[store,portalId]);
-  const seenOnce=useRef(false),[openState,setOpenState]=useState<string|null>(null),setOpenId=(id:string)=>setOpenState(id);
-  useEffect(()=>{if(b&&!preview&&!seenOnce.current){seenOnce.current=true;void store.seen(portalId).catch(()=>{});}},[b,preview,store,portalId]);
+  const seeing=useRef(''),[openState,setOpenState]=useState<string|null>(null),setOpenId=(id:string)=>setOpenState(id);
   // Pages (Dec 15): Home, Your business, Documents, Buyers and offers, Messages. Before the engagement letter is signed
   // only Home, Documents and Messages have anything in them. Hooks stay above the loading return.
   const isGated=!!b?.portal.requestsHidden&&b?.side==='seller';
   const pages:PortalPage[]=isGated?['home','documents','messages']:['home','business','documents','buyers','messages'];
   const [page,setPage]=usePortalPage(portalId,pages,!sample&&!preview),[size,setSize]=useTextSize(!sample),[pending,setPending]=useState('');
+  // Messages count as read only once the Messages page is open, never on Home or another page, so a new message keeps
+  // its badge until it is actually seen (follow-up from Codex's review of #107). New ones that arrive while the page is
+  // open are read too.
+  // One try per newest message, so a clock difference can never turn this into a loop of saves.
+  useEffect(()=>{if(!b||preview||page!=='messages'||!unread(b))return;const newest=b.messages.length+':'+b.messages.reduce((t,m)=>m.createdAt>t?m.createdAt:t,'');if(seeing.current===newest)return;seeing.current=newest;
+    void store.seen(portalId).then(refresh).catch(()=>{});},[b,preview,page,store,portalId,refresh]);
   // An unsent message survives moving between pages; it clears when sent.
   // The draft and its send live here, so switching pages mid-send neither loses the words nor allows a second send.
   const [draft,setDraft]=useState(''),[sending,setSending]=useState(false),[sendError,setSendError]=useState('');

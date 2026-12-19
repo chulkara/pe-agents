@@ -1,0 +1,41 @@
+// Follow-up from Codex's review of #107: an owner's messages count as read only when the Messages page is open, so a
+// new advisor message keeps its badge on Home. The deployed project is mocked; fictional data only.
+const {chromium}=require('playwright');const assert=require('node:assert/strict');
+const H=require('./helpers.cjs');
+const DEV=process.env.BASE||'http://127.0.0.1:4173/',HOST='http://kalling.co/',PROJECT='https://ymbciapnzdmymtthevjp.supabase.co';
+const b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+const user={id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'pat@example.test',app_metadata:{provider:'email'},user_metadata:{},created_at:'2026-11-01T00:00:00Z'};
+const jwt=[b64({alg:'HS256',typ:'JWT'}),b64({sub:user.id,email:user.email,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+3600}),'sig'].join('.');
+const portal={id:'p1',firm_id:'f1',company_id:'cp1',business_name:'Fictional Heating & Air',firm_name:'Kalling',owner_name:'Pat Fictional',owner_email:user.email,help:{name:'Fictional Advisor',email:'advisor@kalling.test'},welcome:'',status:'Active',created_at:'2026-11-01T00:00:00Z',invited_at:null,accepted_at:'2026-11-02T00:00:00Z',seller_seen_at:null,firm_seen_at:null};
+(async()=>{const b=await chromium.launch(),errs=[],seen=[];let seenAt=null;
+  const message={id:'m1',portal_id:'p1',side:'firm',author:'Fictional Advisor',body:'A fictional question about your van fleet.',created_at:'2026-12-18T15:00:00Z'};
+  const ctx=await b.newContext({viewport:{width:390,height:844}});
+  await ctx.route('http://kalling.co/**',async r=>{const res=await r.fetch({url:r.request().url().replace('http://kalling.co/',DEV)});await r.fulfill({response:res});});
+  await ctx.route(/^https:\/\/(?!ymbciapnzdmymtthevjp)[a-z0-9-]+\.supabase\.co\//,r=>r.abort());
+  await ctx.route(PROJECT+'/**',async r=>{const u=new URL(r.request().url());
+    const json=(body,status=200)=>r.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
+    if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}});
+    if(u.pathname==='/auth/v1/token')return json({access_token:jwt,token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'r1',user});
+    if(u.pathname==='/auth/v1/user')return json(user);
+    if(u.pathname==='/rest/v1/kalling_portals')return json([{...portal,seller_seen_at:seenAt}]);
+    if(u.pathname==='/rest/v1/kalling_portal_messages')return json([message]);
+    if(u.pathname==='/rest/v1/rpc/kalling_portal_access')return json({team:[],seller:[]});
+    if(u.pathname==='/rest/v1/rpc/kalling_portal_seen'){seen.push(r.request().postDataJSON());seenAt='2026-12-18T16:00:00Z';return r.fulfill({status:204,headers:{'access-control-allow-origin':'*'}});}
+    return json([]);});
+  const p=await ctx.newPage();p.on('pageerror',e=>{if(!/@vite\/client/.test(e.stack||''))errs.push(e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' '));});
+  const tab=()=>p.locator('.pp-menu-bottom .pp-tab').filter({hasText:'Messages'}).getAttribute('aria-label');
+  await p.goto(HOST+'#owner');
+  await p.fill('input[name=email]',user.email);await p.fill('input[name=password]','a-long-password-1');await p.getByRole('button',{name:'Sign in'}).click();
+  await p.locator('.pp-body[data-page]').first().waitFor({timeout:15000});
+  await H.ownerPage(p,'Home');await new Promise(t=>setTimeout(t,800));
+  assert.equal(seen.length,0,'opening Home does not mark the message read');
+  assert.match(await tab(),/1 waiting/,'Messages keeps its badge on Home');
+  await H.ownerPage(p,'Documents');await new Promise(t=>setTimeout(t,500));
+  assert.equal(seen.length,0,'nor does another page');
+  await H.ownerPage(p,'Messages');
+  await p.waitForFunction(()=>!/waiting/.test(document.querySelector('.pp-menu-bottom .pp-tab[aria-current=page]')?.getAttribute('aria-label')||'x'),null,{timeout:10000});
+  assert.deepEqual(seen,[{p_portal:'p1'}],'opening Messages marks it read, once');
+  await H.ownerPage(p,'Home');await new Promise(t=>setTimeout(t,500));
+  assert.doesNotMatch(await tab(),/waiting/,'the badge stays cleared afterwards');
+  assert.equal(seen.length,1,'no further saves');
+  assert.deepEqual(errs,[]);console.log('owner messages read only on Messages: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});
