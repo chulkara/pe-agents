@@ -91,7 +91,7 @@ of holding up the merge. Each is a small PR of its own, after the merge, in this
 | "Write again after March 2028" waits until April 2028, like "after March" | #109 | Claude, `claude/followup-dates-20261218`, In review. Stacked on the autosave fix |
 | The sourcing summary counts approved follow-ups as approved letters | #109 |Claude, `claude/summary-followups-20261218`, In review. Stacked on the dates fix |
 | A failed tax-form check holds that year's recast proposals | #116 |Claude, `claude/form-check-hold-20261218`, In review. Stacked on the summary fix |
-| Record another reply while an owner is Replied, keeping earlier replies | #109 | Needs a new migration: the transition tables are in the applied `20261216090000` |
+| Record another reply while an owner is Replied, keeping earlier replies | #109 | Needs a new migration: the transition tables are in the applied `20261216090000`. Claude, `claude/replied-again-20261219`, In review. Migration `20261219090000` |
 | A follow-up's numeric contact date ("until 1/10/2028") is read, not defaulted to six months | #109 | Until then the advisor sets the date by hand. Claude, `claude/followup-dates-20261218`, In review. Stacked on the autosave fix |
 | Alias decisions that disagree (draft under the city id, mailed under the filing id) go to a person | #108 | |
 | Keep the source record id separate from the decision key, so the brief cites the right license | #108 | |

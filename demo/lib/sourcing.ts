@@ -17,6 +17,8 @@ export type ProspectStatus='New'|'Letter drafted'|'Letter approved'|'Mailed'|'Re
 export type ReplyRecord={text:string;channel:ReplyChannel;receivedOn:string;kind:ReplyClass;evidence:string;by:'rules'|'person'|'local model'};
 export type Decision={status:ProspectStatus;letter?:string;approvedBy?:string;approvedAt?:string;mailedAt?:string;note?:string;updatedBy?:string;updatedAt:string;
   reply?:ReplyRecord;followUpOn?:string;
+  /** Replies before the latest, oldest first (the 20 most recent). A new reply never erases the one before it. */
+  earlierReplies?:ReplyRecord[];
   /** The last letter actually mailed, word for word. A withdrawn follow-up puts it back as the record's letter. */
   lastMailed?:string;
   /** How the next letter goes: on paper or as an email the advisor sends from their own email app. */
@@ -171,7 +173,7 @@ const next_:Record<ProspectStatus,ProspectStatus[]>={
   'Letter drafted':['Letter drafted','Letter approved','Do not contact'],
   'Letter approved':['Mailed','Do not contact'],
   'Mailed':['Replied','Follow up later','Follow-up drafted','Not interested','Do not contact'],
-  'Replied':['Follow up later','Follow-up drafted','Not interested','Do not contact'],
+  'Replied':['Replied','Follow up later','Follow-up drafted','Not interested','Do not contact'],
   'Follow up later':['Follow up later','Follow-up drafted','Replied','Not interested','Do not contact'],
   // An owner can answer the last letter while the next one is still a draft or waiting to be mailed. Recording the
   // reply withdraws that pending letter.
@@ -248,6 +250,7 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
     else if(/^Subject: /.test(text))throw Error('This draft is an email. Choose email as the way to send it, or turn it back into a letter.');
   }
   const reply=next.reply;
+  if(from==='Replied'&&next.status==='Replied'&&!reply)throw Error('Write down what they said before saving another reply.');
   if(reply){
     const t=clean(reply.text,4000);
     if(!t||chars(reply.text)>2000)throw Error('Write down what they said, in 2,000 characters or fewer.');
@@ -265,6 +268,7 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
   const {expect:_seen,...fields}=next;void _seen;
   const d:Decision={...prev,...fields,letter,
     ...(reply?{reply:{...reply,text:clean(reply.text,2000),evidence:clean(reply.evidence,EVIDENCE_LIMIT)}}:{}),
+    ...(reply&&prev?.reply?{earlierReplies:[...(prev.earlierReplies||[]),prev.reply].slice(-20)}:{}),
     followUpOn:next.status==='Follow up later'||next.followUpOn?followUpOn:prev?.followUpOn,
     letters:next.status==='Mailed'?(prev?.letters||0)+1:prev?.letters,
     lastMailed:next.status==='Mailed'?letter:prev?.lastMailed,
