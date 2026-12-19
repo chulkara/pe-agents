@@ -95,7 +95,7 @@ of holding up the merge. Each is a small PR of its own, after the merge, in this
 | A follow-up's numeric contact date ("until 1/10/2028") is read, not defaulted to six months | #109 | Until then the advisor sets the date by hand. Claude, `claude/followup-dates-20261218`, In review. Stacked on the autosave fix |
 | Alias decisions that disagree (draft under the city id, mailed under the filing id) go to a person | #108 | |
 | Keep the source record id separate from the decision key, so the brief cites the right license | #108 | |
-| A count of someone else's staff ("our supplier has 40 technicians") is not this business's size | #108 | |
+| A count of someone else's staff ("our supplier has 40 technicians") is not this business's size | #108 |Claude, `claude/staff-counts-20261218`, In review. Stacked on the statement fix |
 | Website pages that disagree on the founding year: the letter makes no founding claim until a person picks | #108 | |
 | Reloading a list whose owner or name changed sends an approved letter back for review | #112 | |
 | Statement checks restart at each new statement in one PDF (2024 then 2025) | #116 |Claude, `claude/statement-checks-20261218`, In review. Stacked on the form-check fix |

@@ -361,3 +361,16 @@ test('Codex review of #112: matching thousands of filings against thousands of c
   assert.ok(Date.now()-t<3000,`took ${Date.now()-t} ms`);
   assert.equal(out.filter(r=>r.aliases?.length).length,2500);assert.equal(out.length,5000+2500);
 });
+test('Follow-up from review of #108: someone else\'s staff is not this business\'s size',()=>{
+  const read=(text)=>readWebsite({businessName:'Fictional Air LLC',pages:[{url:'https://fictional-air.test/',retrievedAt:'2026-12-16',text}]});
+  const num=(text,key)=>read(text).filter(f=>f.key===key).map(f=>f.num);
+  assert.deepEqual(num('Our supplier has 40 technicians across the state.','technicians'),[],'a supplier\'s technicians');
+  assert.deepEqual(num('Our parts distributor runs 120 trucks.','trucks'),[],'a distributor\'s trucks');
+  assert.deepEqual(num('The manufacturer, a fictional brand, has 900 employees.','employees'),[]);
+  assert.deepEqual(num('Like our supplier, we have 12 technicians.','technicians'),[12],'"we" after the other party is this business');
+  assert.deepEqual(num('We are a Trane partner; our 9 technicians are certified.','technicians'),[9],'a new clause starts afresh');
+  assert.deepEqual(num('Our 14 licensed technicians serve Somerset County.','technicians'),[14]);
+  assert.deepEqual(num('As a certified equipment partner, our 12 technicians serve Somerset County.','technicians'),[12],'the business\'s own affiliation, then "our" (Codex review of #126)');
+  assert.deepEqual(num('As a Trane dealer and partner, our fleet of 9 vans covers the county.','trucks'),[9]);
+  assert.deepEqual(num('Our distributor\'s 40 technicians are busy.','technicians'),[],'"our" with another party between is theirs');
+});
