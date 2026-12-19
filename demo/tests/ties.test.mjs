@@ -284,3 +284,13 @@ test('Codex GitHub review (round 3) of #116: a failed subtotal holds the whole s
   for(const [n,titles] of [['Balance sheet year-to-date.pdf',[]],['Balance sheet 2025.pdf',['Profit and loss statements']]])assert.equal(classifyDoc(n,titles),'balance',n);
   assert.equal(classifyDoc('Profit and loss and balance sheet 2025.pdf'),'pl','a combined statement is read as a P&L');
 });
+test('Follow-up from review of #116: a tax form that does not add up holds that year\'s proposals, not other years\'',()=>{
+  const page=['FICTIONAL SAMPLE','Form 1120-S U.S. Income Tax Return for an S Corporation','For calendar year 2025',
+    '1a Gross receipts or sales 1a 2,000,000','1b Returns and allowances 1b 20,000','c Balance. Subtract line 1b from line 1a 1c 1,980,000',
+    '2 Cost of goods sold (attach Form 1125-A) 2 900,000','3 Gross profit. Subtract line 2 from line 1c 3 1,800,000'].join('\n');
+  const ties=accountingTies([line('pl25',2025,'revenue',1980000),line('pl24',2024,'revenue',1700000)],[doc('ret','tax',page)]);
+  const failed=ties.filter(t=>t.kind==='form'&&t.ok===false);
+  assert.equal(failed.length,1);assert.equal(failed[0].wholeYear,true);
+  assert.equal(untied({year:2025,field:'revenue',citation:{fileId:'pl25',page:1}},ties).length,1,'a 2025 figure from the P&L waits for a person');
+  assert.equal(untied({year:2024,field:'revenue',citation:{fileId:'pl24',page:1}},ties).length,0,'2024 is not held');
+});
