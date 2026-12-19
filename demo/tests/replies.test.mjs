@@ -203,3 +203,18 @@ test('Codex review (round 2) of #109: a refusal in its own words beside a Not no
   assert.equal(s.kind,'Not now');assert.ok(s.also.includes('Not interested'),JSON.stringify(s));
   assert.deepEqual(sortReply("I'm not interested right now.",'2026-12-16').also,[],'the words Not now matched are not a second reading');
 });
+test('Follow-ups from review of #109: "after March 2028" and dates in numbers',async()=>{
+  const {followUpDate:f}=await import('../lib/replies.ts');const on='2026-12-18';
+  assert.deepEqual(f('Write again after March 2028.',on),{on:'2028-04-01',timing:'after march 2028'},'after a month and year is the start of the next month');
+  assert.equal(f('Not until March 2028.',on).on,'2028-03-15','until a month and year stays mid-month');
+  assert.equal(f('After the end of March 2028 please.',on).on,'2028-04-01');
+  assert.deepEqual(f('Not until 1/10/2028.',on),{on:'2028-01-10',timing:'1/10/2028'},'a numeric date with a year');
+  assert.equal(f('not until 1/10/28',on).on,'2028-01-10','a two-digit year');
+  assert.deepEqual(f('Call me after 3/15.',on),{on:'2027-03-16',timing:'after 3/15'},'after a numeric date is the day after');
+  assert.equal(f('After 12/31/2027 works.',on).on,'2028-01-01');
+  assert.equal(f('We sold 1/2 of the business in 2019.',on).timing,'','a fraction is not a date');
+  assert.equal(f('Back on 2/30.',on).timing,'','a day the calendar does not have is not a date');
+  assert.equal(f('Not until 1/10/2025.',on).on,'2026-12-19','a date already past is the next day, never the past');
+  assert.equal(f('Write again on 2/29',  '2027-12-18').on,'2028-02-29','February 29 waits for a leap year (Codex review of #122)');
+  assert.equal(f('after 2/29','2027-12-18').on,'2028-03-01','and "after" is the day after it');
+});

@@ -86,8 +86,25 @@ export function followUpDate(text:string,receivedOn:string):{on:string;timing:st
       return {on:next(month,day+(after?1:0)),timing:m[0]};
     }
   }
+  // A date in numbers, as Americans write it ("until 1/10/2028", "after 3/15"): month first. Without a year it needs a
+  // word of time before it, so "1/2 of the business" is never a date (follow-up from Codex's review of #109).
+  if((m=t.match(/\b(\d{1,2})\/(\d{1,2})\/((?:19|20)\d\d|\d\d)\b/)||t.match(/\b(?:until|till|after|on|before|by|around|from|back|past)\s+(?:the\s+)?(\d{1,2})\/(\d{1,2})\b(?!\/)/))){
+    const pre=t.slice(0,m.index).match(/\bafter\s+(?:the\s+)?$/)?.[0]||'',after=!!pre||/^after\b/.test(m[0]),timing=pre+m[0];
+    const month=+m[1]-1,day=+m[2],year=m[3]?(m[3].length===2?2000+ +m[3]:+m[3]):0;
+    // A day the calendar has ("2/30" is not one; "2/29" is, in a leap year).
+    const real=new Date(Date.UTC(year||2028,month,day,12)).getUTCDate()===day&&month>=0&&month<12;
+    if(real){
+      if(year){const d=new Date(Date.UTC(year,month,day+(after?1:0),12));return {on:iso(d<=base?new Date(base.getTime()+864e5):d),timing};}
+      // The next year that has this day, so February 29 waits for a leap year instead of becoming March 1 (Codex
+      // review of #122); "after" is the day after that.
+      for(let Y=y;Y<=y+8;Y++){const d=new Date(Date.UTC(Y,month,day,12));if(d.getUTCMonth()!==month)continue;const e=new Date(d.getTime()+(after?864e5:0));if(e>base)return {on:iso(e),timing};}
+    }
+  }
+  // "March 2028" is mid-March 2028; "after March 2028" is the start of April 2028, like "after March" (follow-up from
+  // Codex's review of #109).
   if((m=t.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december),?\s+((?:19|20)\d\d)\b/))&&+m[2]>=y){
-    const d=new Date(Date.UTC(+m[2],MONTHS.indexOf(m[1]),15,12));if(d>base)return {on:iso(d),timing:m[0]};
+    const pre=t.slice(0,m.index).match(/\bafter\s+(?:the\s+)?(?:end\s+of\s+)?$/)?.[0]||'',after=!!pre;
+    const d=new Date(Date.UTC(+m[2],MONTHS.indexOf(m[1])+(after?1:0),after?1:15,12));if(d>base)return {on:iso(d),timing:pre+m[0]};
   }
   if((m=t.match(/\b(?:until|till|after|in|by|before) (january|february|march|april|may|june|july|august|september|october|november|december)\b/)))
   {const month=['january','february','march','april','may','june','july','august','september','october','november','december'].indexOf(m[1]),after=m[0].startsWith('after');
