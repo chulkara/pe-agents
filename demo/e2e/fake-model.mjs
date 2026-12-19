@@ -3,6 +3,7 @@
 // mistakes the application must catch: one figure with a wrong amount, a city name in the teaser,
 // and one memorandum paragraph with no source.
 import {recastSystem,teaserSystem,cimSystem,compsSystem,compExtractSystem} from '../lib/drafting.ts';
+import {replySystem} from '../lib/replyModel.ts';
 
 const rules=[
   [/Revenue, service and installation/,'revenue'],[/Cost of goods sold \(equipment and parts\)/,'cogs'],[/Gross profit/,'grossProfit'],[/Net income before tax/,'netIncome'],
@@ -39,10 +40,20 @@ function cim(input){const src=input.sources||[],ids=src.map(s=>s.id);
 function comps(input){const c=input.comparables||[];return {commentary:`The closest sales sold for ${c.slice(0,2).map(x=>x.multiple+' times earnings').join(' and ')}. This business is similar in size and mix.`,cited:c.slice(0,2).map(x=>x.id)};}
 function extract(input){const out=[];for(const m of String(input.text).matchAll(/([A-Za-z ]*HVAC[A-Za-z ]*) in ([A-Za-z ]+), (NJ|NY) sold in (20\d\d) for \$([\d,]+) on \$([\d,]+) revenue and \$([\d,]+) SDE/g))out.push({businessType:m[1].trim(),region:m[2].trim(),state:m[3],year:Number(m[4]),price:Number(m[5].replace(/,/g,'')),revenue:Number(m[6].replace(/,/g,'')),sde:Number(m[7].replace(/,/g,'')),excerpt:m[0]});return {candidates:out};}
 
+/** Reply sorting: quotes the reply exactly, except for a reply containing "mumbled", which is misquoted once so
+ *  the worker's retry is exercised; the second try, after the rejection message, quotes correctly. */
+function reply(input,retry){
+  const t=String(input.reply||''),find=re=>{const m=t.match(re);return m?m[0]:'';};
+  if(/mumbled/i.test(t)&&!retry)return {kind:'Not now',quote:'they said maybe later',reason:'They might be open later.'};
+  const rules=[[/[^.]*\b(health|depends|later)\b[^.]*\./i,'Not now','They might be open later.'],[/[^.]*\b(wife|husband|partner) (handles|runs)[^.]*\./i,'Wrong person','The letter should go to someone else.'],[/[^.]*\b(price|worth)\b[^?]*\?/i,'Question','They want to know more first.']];
+  for(const [re,kind,reason] of rules){const q=find(re).trim();if(q)return {kind,quote:q,reason};}
+  return {kind:'Unclear',quote:'',reason:'The reply does not say what they want.'};
+}
+
 /** Returns an Ollama /api/chat reply for a request body, or null if it is not a drafting call. */
 export function scriptedReply(body){
   const sys=body.messages?.[0]?.content||'',input=JSON.parse(body.messages?.[1]?.content||'{}');
-  const content=sys===recastSystem?recast(input):sys===teaserSystem?teaser(input):sys===cimSystem?cim(input):sys===compsSystem?comps(input):sys===compExtractSystem?extract(input):null;
+  const content=sys===replySystem?reply(input,(body.messages?.length||0)>2):sys===recastSystem?recast(input):sys===teaserSystem?teaser(input):sys===cimSystem?cim(input):sys===compsSystem?comps(input):sys===compExtractSystem?extract(input):null;
   return content?{done:true,done_reason:'stop',prompt_eval_count:500,eval_count:200,message:{content:JSON.stringify(content)}}:null;
 }
 export function fakeRequest(){return async(path,body)=>{

@@ -1,0 +1,9 @@
+{
+  "id": "r02",
+  "about": "A stop request with none of the usual verbs",
+  "text": "I'd rather you lose my address.",
+  "receivedOn": "2026-12-15",
+  "expect": "Remove me",
+  "allow": [],
+  "quote": "I'd rather you lose my address."
+}

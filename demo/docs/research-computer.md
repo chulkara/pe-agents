@@ -42,9 +42,9 @@ Restart and removal require an idle service. A second process using the same pro
 
 The default profile remains available for a new local-demo installation. An existing legacy login item is refused rather than replaced automatically. Do not uninstall, overwrite or re-pair a legacy worker merely to get past a pilot preflight refusal. The current pilot does not need a browser-to-local pairing connection.
 
-### Updating for drafting and execution (worker 3)
+### Updating for reply sorting (worker 4)
 
-The current worker is `kalling-worker-3`. It supports the existing research, introduction and sale-material drafts, plus optional execution proposals. The database refuses execution work from older workers. Update a managed pilot only while idle, using a complete checked source snapshot and `install --profile pilot`. The installer verifies its existing registration, stages and imports the new runtime before replacement, and restores the prior registration if bootstrap fails. Follow the pilot acceptance instructions before changing its checked model configuration.
+The current worker is `kalling-worker-4`. It supports the existing research, introduction and sale-material drafts, optional execution proposals, and reply sorting: one owner reply and its date, nothing else, from which the local model proposes what the reply means and quotes the words it went by. The database refuses execution work from workers before 3 and reply work from workers before 4. Update a managed pilot only while idle, using a complete checked source snapshot and `install --profile pilot`. The installer verifies its existing registration, stages and imports the new runtime before replacement, and restores the prior registration if bootstrap fails. Follow the pilot acceptance instructions before changing its checked model configuration.
 
 `status` lists the model used for each kind. The default is the install model. A larger model can be set per kind in the selected profile's `worker.json`, for example `{"models":{"cim":"qwen3:14b"}}`; allowed models are `gemma4:12b`, `qwen3:4b`, `qwen3:8b` and `qwen3:14b`. Pull the model with `ollama pull qwen3:14b` first. See `docs/ai-drafting.md` for what each kind does.
 

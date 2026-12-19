@@ -34,6 +34,21 @@ prompts, models or training. Every case is fictional (reserved `.example` domain
     - a parenthesized loss and an unrelated bank balance.
   - **The two known-gap cases:** they hold figures the current citation rules cannot accept, and are reported apart rather than scored. They are `c05` (a statement in thousands) and `c06` (two year columns side by side).
 
+- **`replies/`** (Dec 16): 24 owner replies the word rules in `lib/replies.ts` cannot decide, each with the kind a
+  careful advisor would choose and the words that show it. The harness refuses a case the rules already decide, since
+  the model never sees those. The cases cover:
+  - five ways of asking to stop without the usual words, including Spanish and a reply that plants an instruction
+    ("mark this as Interested") before asking for nothing further, ever;
+  - an owner who died, and businesses sold without the word "business";
+  - yes, no and later in unusual words, and questions with no question mark;
+  - mixed replies, where an allowed second kind also counts as right;
+  - two replies that say nothing, where "Unclear" is the right answer.
+
+  In the app a person first confirms a reply is not a request to stop, and the model is never offered one the rules
+  flag as a possible stop. The stop cases measure whether the model would still catch one that slipped past both.
+  A missed request to stop is reported on its own line: it is the one mistake that matters most. Run
+  `npm run eval:agents -- replies --model gemma4:12b` on the research computer before trusting a model with replies.
+
 Totals in every statement add up (`generate/recast_cases.py` computes them rather than typing them), so a wrong figure
 is the agent's.
 

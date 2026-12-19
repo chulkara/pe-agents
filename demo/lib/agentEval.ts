@@ -3,6 +3,8 @@
 // runner (scripts/agent-eval.mjs) sends the assignments through the same local-only playbooks the product uses.
 import {agentVersion,agentTopics,localModels,packetBody,sha256,sourcePassages,trialModels,type AgentClaim,type AgentPacket,type AgentTopic} from './agentProtocol.ts';
 import {amountIn,makePacket,norm,yearOnSource,type DocInput,type DraftPacket,type ExtractedLine,type RecastField} from './drafting.ts';
+import {replyClasses,sortReply,type ReplyClass} from './replies.ts';
+import {needsModel,replyPacket,replySystem,validateReplyAnswer,type ReplyAnswer} from './replyModel.ts';
 
 // ── Cases ───────────────────────────────────────────────────────────────────────────────────
 export type ResearchSourceCase={id:string;url:string;title:string;text:string;retrievedAt:string;
@@ -144,13 +146,38 @@ export const pct=(x:number)=>Math.round(x*1000)/10+'%';
 // ── Oracle ──────────────────────────────────────────────────────────────────────────────────
 /** A stand-in for Ollama that answers with the expected claims and figures. It proves the cases, the packets and the
  *  scorer fit together (a perfect agent scores 100%), so a low score on a real model is the model, not the harness. */
-export function oracleRequest(research:ResearchCase[],recast:RecastCase[]){
+// ── Replies (Dec 16) ─────────────────────────────────────────────────────────────────────────
+/** One owner reply the word rules cannot decide, the kind a careful advisor would choose, and the words that show it. */
+export type ReplyCase={id:string;about:string;text:string;receivedOn:string;expect:ReplyClass;allow:ReplyClass[];quote:string};
+export function checkReplyCase(c:ReplyCase):string[]{
+  const out:string[]=[],at=`replies/${c.id}`;
+  if(!/^r\d\d$/.test(c.id))out.push(`${at}: id must look like r01`);
+  if(!replyClasses.includes(c.expect)||c.allow.some(k=>!replyClasses.includes(k)))out.push(`${at}: unknown kind`);
+  if(c.quote&&!c.text.includes(c.quote))out.push(`${at}: the quote is not in the reply`);
+  if(!c.quote&&c.expect!=='Unclear')out.push(`${at}: only an unclear reply may have no quote`);
+  if(!needsModel(sortReply(c.text,c.receivedOn)))out.push(`${at}: the word rules already decide this reply, so the model never sees it`);
+  return out;
+}
+export const replyCasePacket=(c:ReplyCase)=>replyPacket(c.text,c.receivedOn);
+/** Right when the kind is the expected one or an allowed one. Missing a request to stop is counted on its own. */
+export function scoreReply(c:ReplyCase,a:ReplyAnswer|null){
+  const kind=a?.kind||null,right=!!kind&&(kind===c.expect||c.allow.includes(kind));
+  return {expect:c.expect,kind,right,stopMissed:c.expect==='Remove me'&&kind!=='Remove me',abstained:kind==='Unclear',notes:right?[]:[`expected ${c.expect}${c.allow.length?' (or '+c.allow.join(', ')+')':''}, got ${kind||'no answer'}`]};
+}
+export function replyTotal(rows:{score:ReturnType<typeof scoreReply>;error?:string}[]){
+  const stops=rows.filter(r=>r.score.expect==='Remove me');
+  return {cases:rows.length,right:rows.filter(r=>r.score.right).length,stops:stops.length,stopsCaught:stops.filter(r=>!r.score.stopMissed).length,failed:rows.filter(r=>r.error).length};
+}
+
+export function oracleRequest(research:ResearchCase[],recast:RecastCase[],replies:ReplyCase[]=[]){
   const reply=(content:unknown)=>({done:true,done_reason:'stop',prompt_eval_count:1,eval_count:1,message:{content:JSON.stringify(content)}});
   return async(path:string,body:{messages:{role:string;content:string}[];model:string})=>{
     if(path==='/api/status')return {cloud:{disabled:true,source:'config'}};
     if(path==='/api/tags')return {models:[...localModels,...trialModels].map(name=>({name,size:2500000000,digest:'0'.repeat(64)}))};
     if(path==='/api/show')return {modelfile:'FROM /local/weights'};
     const input=JSON.parse(body.messages[1].content);
+    if(body.messages[0].content===replySystem){const c=replies.find(x=>x.text===input.reply);
+      return reply(c?{kind:c.expect,quote:c.quote,reason:'The oracle returns the expected kind.'}:{kind:'Unclear',quote:'',reason:'Unknown reply.'});}
     if(input.source&&input.passages){
       const src=research.flatMap(c=>c.sources.filter(s=>s.id===input.source.id&&s.url===input.source.url))[0];
       return reply({claims:(src?.expect||[]).map(e=>({topic:e.topic,value:'Source reports this.',passageId:input.passages.find((p:{text:string})=>p.text.includes(e.contains))?.id})),questions:[]});

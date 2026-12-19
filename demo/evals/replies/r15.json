@@ -1,0 +1,11 @@
+{
+  "id": "r15",
+  "about": "Not the whole business, maybe half",
+  "text": "Not interested in selling the whole thing. Would you look at selling half to a partner?",
+  "receivedOn": "2026-12-15",
+  "expect": "Question",
+  "allow": [
+    "Interested"
+  ],
+  "quote": "Would you look at selling half to a partner?"
+}

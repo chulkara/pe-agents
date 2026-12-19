@@ -1,0 +1,11 @@
+{
+  "id": "r07",
+  "about": "A yes that sounds like a question",
+  "text": "Send it over. Curious what you think it would bring.",
+  "receivedOn": "2026-12-15",
+  "expect": "Interested",
+  "allow": [
+    "Question"
+  ],
+  "quote": "Send it over."
+}

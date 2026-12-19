@@ -289,3 +289,7 @@
 .src-due{margin:0;font-size:14px;color:var(--k-grey-2)}.src-due-now{color:var(--k-green-2);font-weight:600}
 @media (max-width:760px){.src-reply-row{grid-template-columns:1fr}}
 .src-sorted select,.src-sorted input[type=date]{max-width:320px}
+.src-model{display:grid;gap:8px;padding:10px 12px;border-left:3px solid var(--k-purple);background:#fff}
+.src-model p{margin:0;font-size:14.5px;line-height:1.5}
+.src-check{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.5;cursor:pointer}
+.src-check input{width:20px;height:20px;margin-top:2px;flex:none}
