@@ -182,7 +182,8 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     const {name}=p.record,licenseNo=p.key;
     // While an owner's records disagree, no letter is drafted, approved or sent until a person settles it; a reply, a no
     // or an opt-out can still be recorded (Codex reviews of #129).
-    if(p.conflict&&['Letter drafted','Letter approved','Mailed','Follow-up drafted','Follow-up approved'].includes(status))throw Error(HELD_CONFLICT);
+    const back=(p.decision?.status==='Letter approved'||p.decision?.status==='Follow-up approved')&&(status==='Letter drafted'||status==='Follow-up drafted');
+    if(p.conflict&&!back&&['Letter drafted','Letter approved','Mailed','Follow-up drafted','Follow-up approved'].includes(status))throw Error(HELD_CONFLICT);
     setBusy(true);setErr('');setMsg('');
     try{
       const hold=['Letter approved','Follow-up approved','Mailed'].includes(status)?held(status==='Mailed'?p.decision?.channel||'Letter':channel):null;
