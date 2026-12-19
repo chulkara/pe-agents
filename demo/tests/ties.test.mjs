@@ -294,3 +294,19 @@ test('Follow-up from review of #116: a tax form that does not add up holds that 
   assert.equal(untied({year:2025,field:'revenue',citation:{fileId:'pl25',page:1}},ties).length,1,'a 2025 figure from the P&L waits for a person');
   assert.equal(untied({year:2024,field:'revenue',citation:{fileId:'pl24',page:1}},ties).length,0,'2024 is not held');
 });
+test('Follow-ups from review of #116: income taxes are an expense, and each statement in one PDF is checked on its own',()=>{
+  // Operating income 100,000 less income taxes 21,000 is a net income of 79,000.
+  const taxed=['FICTIONAL SAMPLE','Profit and Loss','January through December 2025','Income','Service 300,000','Total Income 300,000','Expense','Wages 200,000','Total Expense 200,000',
+    'Operating Income 100,000','Income taxes 21,000','Net Income 79,000'].join('\n');
+  const t=statementTies(doc('tx','pl',taxed));
+  assert.deepEqual(t.filter(x=>!x.ok).map(x=>x.detail),[],'income taxes are taken away, not added');
+  assert.ok(t.some(x=>/Net Income”$/.test(x.what)&&x.ok));
+  const provision=taxed.replace('Income taxes 21,000','Provision for income taxes 21,000');
+  assert.deepEqual(statementTies(doc('tx','pl',provision)).filter(x=>!x.ok).map(x=>x.detail),[]);
+  // A 2024 statement on page 1 and a 2025 statement on page 2 of the same file: neither borrows the other's lines.
+  const year=(y,a,b)=>['FICTIONAL SAMPLE','Profit and Loss',`January through December ${y}`,'Income',`Service ${a}`,'Total Income '+a,'Expense',`Wages ${b}`,'Total Expense '+b,
+    'Net Ordinary Income '+(Number(a.replace(/,/g,''))-Number(b.replace(/,/g,''))).toLocaleString('en-US'),'Net Income '+(Number(a.replace(/,/g,''))-Number(b.replace(/,/g,''))).toLocaleString('en-US')].join('\n');
+  const both=statementTies(doc('two','pl',year(2024,'250,000','180,000'),year(2025,'300,000','200,000')));
+  assert.deepEqual(both.filter(x=>!x.ok).map(x=>x.what+': '+x.detail),[]);
+  assert.deepEqual([...new Set(both.map(x=>x.year))].sort(),[2024,2025]);
+});
