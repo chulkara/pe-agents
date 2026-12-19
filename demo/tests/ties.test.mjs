@@ -310,3 +310,15 @@ test('Follow-ups from review of #116: income taxes are an expense, and each stat
   assert.deepEqual(both.filter(x=>!x.ok).map(x=>x.what+': '+x.detail),[]);
   assert.deepEqual([...new Set(both.map(x=>x.year))].sort(),[2024,2025]);
 });
+test('Codex review of #125: tax-exempt income is income, income before taxes is a result, and an amount like 2024 is not a new statement',()=>{
+  const st=(...lines)=>statementTies(doc('s','pl',['FICTIONAL SAMPLE','Profit and Loss','January through December 2025',...lines].join('\n')));
+  const exempt=st('Income','Service 300,000','Total Income 300,000','Expense','Wages 200,000','Total Expense 200,000','Operating Income 100,000','Tax-exempt interest income 1,000','Net Income 101,000');
+  assert.deepEqual(exempt.filter(x=>!x.ok).map(x=>x.detail),[],'tax-exempt interest income is added');
+  const before=st('Income','Service 300,000','Total Income 300,000','Expense','Wages 200,000','Total Expense 200,000','Operating Income 100,000','Income before income taxes 100,000','Income taxes 21,000','Net Income 79,000');
+  assert.deepEqual(before.filter(x=>!x.ok).map(x=>x.detail),[],'income before income taxes is a step, not a line to add');
+  // One 2025 statement over two pages; the second page has an amount that reads like a year.
+  const p1=['FICTIONAL SAMPLE','Profit and Loss','January through December 2025','Income','Service 100,000','Total Income 100,000','Expense','Wages 20,000'].join('\n');
+  const p2=['Rent 2024','Total Expense 22,024','Net Income 77,976'].join('\n');
+  const two=statementTies(doc('c','pl',p1,p2));
+  assert.deepEqual(two.filter(x=>!x.ok).map(x=>x.what+': '+x.detail),[],'a continuation page keeps its lines');
+});
