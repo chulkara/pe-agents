@@ -227,6 +227,12 @@ export function founding(s:string,business=''){
   return '';
 }
 const OTHER_PARTY=/\b(supplier|vendor|manufacturer|distributor|partner|parent company|brand|carrier|lender|bank|client|customer|they|their|his|her)\b/i;
+/** A count that belongs to someone else: the clause before it names another party ("our supplier has 40
+ *  technicians") and no "we" or "our team" comes after that party (follow-up from Codex's review of #108). */
+function othersCount(before:string){
+  const clause=before.split(/[;:]/).at(-1)||'',hits=[...clause.matchAll(new RegExp(OTHER_PARTY.source,'gi'))];if(!hits.length)return false;
+  const last=hits.at(-1)!;return !/\b(we|us|our (team|company|business|crew|staff|shop))\b/i.test(clause.slice(last.index!+last[0].length));
+}
 /** Facts a person can check on the page: the sentence each came from is kept word for word. */
 export function readWebsite(w:WebsiteSnapshot):WebFact[]{
   const out:WebFact[]=[];const add=(f:Omit<WebFact,'url'|'retrievedAt'>,p:WebsitePage)=>{if(!out.some(x=>x.key===f.key&&x.value===f.value))out.push({...f,url:p.url,retrievedAt:p.retrievedAt});};
@@ -241,10 +247,13 @@ export function readWebsite(w:WebsiteSnapshot):WebFact[]{
     m=s.match(new RegExp(N+String.raw`\s+(?:(?:licensed|certified|full[- ]time|experienced|nate[- ]certified|trained|skilled)\s+)*(?:service\s+)?(?:technicians|techs|installers)\b`,'i'));
     // A hiring target is not today's staff: "we are hiring 20 technicians" (Codex review of #108).
     if(m&&/\b(hiring|hire|recruit\w*|looking for|seeking|wanted|openings?|positions?|join (our|the) team|need|adding|grow(ing)? to)\b/i.test(s))m=null;
+    if(m&&othersCount(s.slice(0,m.index)))m=null;
     let n=m?count(m[1]):NaN;if(n>0)add({key:'technicians',value:n.toLocaleString('en-US')+' technicians',num:n,quote:q},p);
     m=s.match(new RegExp(String.raw`\bfleet of `+N+'|'+N+String.raw`\s+(?:service\s+)?(?:trucks|vans|vehicles)\b`,'i'));
+    if(m&&othersCount(s.slice(0,m.index)))m=null;
     n=m?count(m[1]||m[2]):NaN;if(n>0)add({key:'trucks',value:n.toLocaleString('en-US')+' service vehicles',num:n,quote:q},p);
     m=s.match(new RegExp(String.raw`\bteam of `+N+'|'+N+String.raw`\s+employees\b`,'i'));
+    if(m&&othersCount(s.slice(0,m.index)))m=null;
     n=m?count(m[1]||m[2]):NaN;if(n>0)add({key:'employees',value:n.toLocaleString('en-US')+' people',num:n,quote:q},p);
     if(/\b(now hiring|we('| a)re hiring|join our team|open positions)\b/i.test(s))add({key:'hiring',value:'Hiring',quote:q},p);
     m=s.match(/\b(?:serving|service area[^.]{0,10}|we serve)\b[^.]{0,140}?\b([A-Z][a-z]+(?:,\s*[A-Z][a-z]+)*(?:,?\s*and\s+[A-Z][a-z]+)?\s+[Cc]ount(?:y|ies))/);
