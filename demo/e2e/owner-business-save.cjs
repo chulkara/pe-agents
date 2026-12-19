@@ -39,4 +39,18 @@ const portal={id:'p1',firm_id:'f1',company_id:'cp1',business_name:'Fictional Hea
   const n=saves.length;
   await H.ownerPage(p,'Your business');await new Promise(t=>setTimeout(t,1200));
   assert.equal(saves.length,n,'nothing more is saved when nothing was typed');
+  // Codex review of #121: a slow save that fails after a newer one succeeded never puts the older answer back.
+  let hold=null;const failFirst=[];
+  await p.route(PROJECT+'/rest/v1/rpc/kalling_portal_save_answers',async r=>{const body=r.request().postDataJSON();failFirst.push(body.p);
+    if(failFirst.length===1){await new Promise(res=>{hold=res;});return r.fulfill({status:500,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({message:'fictional failure'})});}
+    return r.fulfill({status:204,headers:{'access-control-allow-origin':'*'}});});
+  await p.locator('#portal-about').getByRole('button',{name:'See all questions'}).click();
+  await boxes.nth(0).fill('An older fictional answer.');for(let i=0;i<30&&!hold;i++)await new Promise(t=>setTimeout(t,100));
+  assert.ok(hold,'the first save is on its way');
+  await boxes.nth(0).fill('A newer fictional answer.');for(let i=0;i<30&&failFirst.length<2;i++)await new Promise(t=>setTimeout(t,100));
+  assert.equal(failFirst[1]?.history,'A newer fictional answer.','the newer answer is saved');
+  hold();await new Promise(t=>setTimeout(t,500));
+  await boxes.nth(2).fill('Fictional strengths.');for(let i=0;i<30&&failFirst.length<3;i++)await new Promise(t=>setTimeout(t,100));
+  assert.deepEqual(failFirst[2],{strengths:'Fictional strengths.'},'the failed older answer is not sent again');
+  errs.splice(0,errs.length,...errs.filter(e=>!/fictional failure/.test(e)));
   assert.deepEqual(errs,[]);console.log('owner business answers kept when switching pages: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});
