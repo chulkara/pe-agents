@@ -93,8 +93,9 @@ of holding up the merge. Each is a small PR of its own, after the merge, in this
 | A failed tax-form check holds that year's recast proposals | #116 |Claude, `claude/form-check-hold-20261218`, In review. Stacked on the summary fix |
 | Record another reply while an owner is Replied, keeping earlier replies | #109 | Needs a new migration: the transition tables are in the applied `20261216090000`. Claude, `claude/replied-again-20261219`, In review. Migration `20261219090000` |
 | A follow-up's numeric contact date ("until 1/10/2028") is read, not defaulted to six months | #109 | Until then the advisor sets the date by hand. Claude, `claude/followup-dates-20261218`, In review. Stacked on the autosave fix |
-| Alias decisions that disagree (draft under the city id, mailed under the filing id) go to a person | #108 | |
-| Keep the source record id separate from the decision key, so the brief cites the right license | #108 | |
+| Alias decisions that disagree (draft under the city id, mailed under the filing id) go to a person | #108 |Claude, `claude/alias-decisions-20261219`, In review. Stacked on the replied-again fix |
+| Keep the source record id separate from the decision key, so the brief cites the right license | #108 |Claude, `claude/alias-decisions-20261219`, In review. Stacked on the replied-again fix |
+| A way to settle an owner's ids that disagree (today their letters wait, and a reply, a no or an opt-out can still be recorded) | #129 | Codex reviews of #129 |
 | A count of someone else's staff ("our supplier has 40 technicians") is not this business's size | #108 |Claude, `claude/staff-counts-20261218`, In review. Stacked on the statement fix |
 | Website pages that disagree on the founding year: the letter makes no founding claim until a person picks | #108 |Claude, `claude/founding-conflicts-20261218`, In review. Stacked on the staff fix. No picker yet: the brief shows both years with their pages |
 | Reloading a list whose owner or name changed sends an approved letter back for review | #112 | |
