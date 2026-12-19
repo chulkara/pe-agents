@@ -36,7 +36,7 @@ export type Tier='Contact first'|'Worth a letter'|'Later';
  *  saved under (an alias when the decision was made there), and `ids` every id the owner has. `conflict` lists the
  *  decisions when two ids disagree, so a person checks before writing again (follow-ups from Codex's review of #108). */
 export type Prospect={record:LicenseRecord;key:string;ids:string[];region:Region|null;years:number;sharedAddress:number;renewalDue:boolean;score:number;tier:Tier;reason:string;decision?:Decision;
-  conflict?:{id:string;status:ProspectStatus;letters:number}[]};
+  conflict?:{id:string;status:ProspectStatus;letters:number;followUpOn?:string}[]};
 
 export const njCounties:Record<string,Region>={
   bergen:'North Jersey',essex:'North Jersey',hudson:'North Jersey',morris:'North Jersey',passaic:'North Jersey',sussex:'North Jersey',union:'North Jersey',warren:'North Jersey',
@@ -116,6 +116,13 @@ const addrKey=(r:LicenseRecord)=>(r.address+'|'+r.zip).toLowerCase().replace(/[^
 const fmt=(iso:string)=>new Date(iso+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 const inactive=(r:LicenseRecord,today:string)=>(r.expires&&r.expires<today)||/expired|inactive|revoked|suspended|retired|surrender/i.test(r.status);
 
+/** The decisions under an owner's ids when they disagree on the step, the letters mailed or the contact date (Codex
+ *  reviews of #129), or undefined. Used when ranking and again just before a letter is released. */
+export function disagreement(decisions:Record<string,Decision>,ids:string[]){
+  const decided=ids.filter(i=>decisions[i]&&decisions[i].status!=='New');
+  const sig=(d:Decision)=>[d.status,d.letters||0,d.followUpOn||''].join('|');
+  return new Set(decided.map(i=>sig(decisions[i]))).size>1?decided.map(i=>({id:i,status:decisions[i].status,letters:decisions[i].letters||0,...(decisions[i].followUpOn?{followUpOn:decisions[i].followUpOn}:{})})):undefined;
+}
 /** How far along a decision is, to pick the one to show when an owner's ids disagree. */
 const stage=(x:ProspectStatus)=>x==='Not interested'?4:['Mailed','Replied','Follow up later','Follow-up drafted','Follow-up approved'].includes(x)?3:x==='Letter approved'?2:x==='Letter drafted'?1:0;
 /** Ranks every record that can be contacted. Expired licenses and do-not-contact owners are left out. */
@@ -133,7 +140,7 @@ export function rankProspects(s:SourcingState,today=new Date().toISOString().sli
     const rank=(i:string)=>[stage(s.decisions[i].status),s.decisions[i].letters||0,s.decisions[i].updatedAt] as const;
     const ahead=(a:string,b:string)=>{const x=rank(a),y=rank(b);return y[0]!==x[0]?y[0]>x[0]:y[1]!==x[1]?y[1]>x[1]:y[2]>x[2];};
     const key=decided.length?decided.reduce((a,b)=>ahead(a,b)?b:a):s.decisions[r.licenseNo]?r.licenseNo:ids.find(i=>s.decisions[i])||r.licenseNo,d=s.decisions[key];
-    const conflict=new Set(decided.map(i=>s.decisions[i].status+'|'+(s.decisions[i].letters||0))).size>1?decided.map(i=>({id:i,status:s.decisions[i].status,letters:s.decisions[i].letters||0})):undefined;
+    const conflict=disagreement(s.decisions,ids);
     // A lapsed license drops an owner from new outreach, but never from a conversation already under way.
     const talking=!!d&&['Letter approved','Mailed','Replied','Follow up later','Follow-up drafted','Follow-up approved'].includes(d.status);
     if(ids.some(i=>dnc.has(i)||s.decisions[i]?.status==='Do not contact')||(inactive(r,today)&&!talking))continue;

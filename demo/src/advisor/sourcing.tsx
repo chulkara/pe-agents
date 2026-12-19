@@ -1,6 +1,6 @@
 // Only fictional licenses are loaded here. The hosted store records decisions, not prospect records.
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,releasableLetter,staleApproval,type SourcingState,type ProspectStatus,type Decision} from '../../lib/sourcing';
+import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,releasableLetter,staleApproval,disagreement,type SourcingState,type ProspectStatus,type Decision} from '../../lib/sourcing';
 import {sampleSourcing} from '../../lib/sourcingSample';
 import {rankWithSignals,usd,type RichProspect,type SizeFilter,type Tier} from '../../lib/prospects';
 import {ownerBrief,letterDetails} from '../../lib/ownerBrief';
@@ -183,9 +183,11 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     // While an owner's records disagree, no letter is drafted, approved or sent until a person settles it; a reply, a no
     // or an opt-out can still be recorded (Codex reviews of #129).
     const back=(p.decision?.status==='Letter approved'||p.decision?.status==='Follow-up approved')&&(status==='Letter drafted'||status==='Follow-up drafted');
-    if(p.conflict&&!back&&['Letter drafted','Letter approved','Mailed','Follow-up drafted','Follow-up approved'].includes(status))throw Error(HELD_CONFLICT);
+    const outreach=!back&&['Letter drafted','Letter approved','Mailed','Follow-up drafted','Follow-up approved'].includes(status);
+    if(p.conflict&&outreach)throw Error(HELD_CONFLICT);
     setBusy(true);setErr('');setMsg('');
     try{
+      if(outreach&&hosted&&disagreement((await refreshDecisions()).decisions,p.ids))throw Error(HELD_CONFLICT);
       const hold=['Letter approved','Follow-up approved','Mailed'].includes(status)?held(status==='Mailed'?p.decision?.channel||'Letter':channel):null;
       if(hold)throw Error(hold);
       if(letter!==undefined)await keepEmailTo(p);
@@ -238,7 +240,11 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
    *  moved on or anyone at the address has since asked not to be contacted (fourth review of #111). */
   async function releasable(p:RichProspect){
     if(p.conflict)throw Error(HELD_CONFLICT);
-    const d=releasableLetter(hosted?await refreshDecisions():s,p.key);
+    const fresh=hosted?await refreshDecisions():s;
+    // Read again: another advisor may have saved a different step under one of this owner's other ids meanwhile (Codex
+    // review of #129).
+    if(disagreement(fresh.decisions,p.ids))throw Error(HELD_CONFLICT);
+    const d=releasableLetter(fresh,p.key);
     if(staleApproval({record:p.record,decision:d}))throw Error('The loaded list now names this owner differently from the approved letter. Send it back for review first.');
     // The clearance in force now, read again: a letter approved under wider clearance is not handed off after it
     // narrows (fourth review of #112).
@@ -297,7 +303,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
           <p className="src-why">{p.reason}</p>
           {(()=>{const more=p.signals.filter(x=>!['tenure','sole','shared','renewal','nosite'].includes(x.key)&&x.tone!=='info');return more.length>0&&<ul className="src-signals">{more.map(x=><li key={x.key} className={'src-sig-'+x.tone}>{x.text}</li>)}</ul>;})()}
           <p className="src-size">{p.size?`About ${usd(p.size.low)} to ${usd(p.size.high)} in revenue, from ${p.size.count} ${p.size.unit} on the website.`:'Size not known from public sources.'}</p>
-          {p.conflict&&<p className="src-mixed src-conflict" role="note">This owner's records disagree: {p.conflict.map(c=>`${c.id} is at ${c.status}${c.letters?` with ${c.letters} letter${c.letters===1?'':'s'} mailed`:''}`).join(', ')}. Kalling shows {p.key}, the one furthest along. Letters wait until a person settles which record is right; a reply, a no or an opt-out can still be recorded.</p>}
+          {p.conflict&&<p className="src-mixed src-conflict" role="note">This owner's records disagree: {p.conflict.map(c=>`${c.id} is at ${c.status}${c.letters?` with ${c.letters} letter${c.letters===1?'':'s'} mailed`:''}${c.followUpOn?`, write again ${c.followUpOn}`:''}`).join(', ')}. Kalling shows {p.key}, the one furthest along. Letters wait until a person settles which record is right; a reply, a no or an opt-out can still be recorded.</p>}
           {d?.reply&&<ReplySummary reply={d.reply}/>}
           {!!d?.earlierReplies?.length&&<details className="adv-earlier"><summary>{d.earlierReplies.length} earlier repl{d.earlierReplies.length===1?'y':'ies'}</summary>{[...d.earlierReplies].reverse().map((r,i)=><ReplySummary key={i} reply={r}/>)}</details>}
           {(()=>{const f=followUpDue(d,today);return f&&<p className={'src-due'+(f.due?' src-due-now':'')}>{f.text}</p>;})()}
