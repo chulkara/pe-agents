@@ -121,7 +121,8 @@ const REV=/^(total )?(income|revenues?|sales)\b/,COGS=/^(total )?(cost of goods 
 // Income taxes (and a provision for them) are an expense, though the words say "income" (follow-up from Codex's
 // review of #116). Only a tax on income counts: tax-exempt interest income is still income (Codex review of #125).
 const INCOME_TAX=/\b(?:income|federal|state|franchise) tax(?:es)?\b|\bprovision for (?:income )?tax(?:es)?\b|\btax (?:expense|provision)\b|\btaxes on income\b/;
-const plus=(l:string)=>/income|revenue|sales|gain/.test(l)&&!/expense|loss|cost/.test(l)&&!INCOME_TAX.test(l);
+// A tax benefit, refund or credit adds to the result (third Codex review of #125).
+const plus=(l:string)=>/income|revenue|sales|gain/.test(l)&&!/expense|loss|cost/.test(l)&&!(INCOME_TAX.test(l)&&!/\b(benefit|refund|credit)s?\b/.test(l));
 const rowCite=(r:Row):Citation=>({fileId:r.fileId,name:r.name,page:r.page,excerpt:r.raw});
 /** Column by column, when every row has the same columns; null when they cannot be lined up. */
 function columns(rows:{amounts:number[];aligned?:boolean;sign:number}[],n:number){
