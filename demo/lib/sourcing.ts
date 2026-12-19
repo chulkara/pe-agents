@@ -154,6 +154,16 @@ export function rankProspects(s:SourcingState,today=new Date().toISOString().sli
 /** Facts a letter may mention, each from a public record. Signals such as succession, reviews or the state of the
  *  website never go in a letter: they guide whom to write to, not what to say. */
 export type LetterDetails={business?:string;since?:string};
+/** How a letter to this record opens. */
+export const salutationFor=(r:Pick<LicenseRecord,'name'|'business'>)=>r.business&&r.business.toLowerCase()===r.name.toLowerCase()?`Dear owner of ${r.business},`:`Dear ${r.name},`;
+/** An approved letter whose opening no longer matches the loaded record: the list now names the owner or business
+ *  differently, so a person sends it back for review before it goes out (follow-up from Codex's review of #112). */
+export function staleApproval(p:{record:Pick<LicenseRecord,'name'|'business'>;decision?:Decision}):{expected:string;found:string}|null{
+  const d=p.decision;if(!d?.letter||(d.status!=='Letter approved'&&d.status!=='Follow-up approved'))return null;
+  const norm=(t:string)=>t.replace(/\s+/g,' ').trim().toLowerCase(),found=d.letter.split('\n').map(l=>l.trim()).find(l=>/^dear\b/i.test(l));
+  if(!found)return null;const expected=salutationFor(p.record);
+  return norm(found)===norm(expected)?null:{expected,found};
+}
 /** A first letter built only from the public record. The advisor edits and approves it. */
 export function draftLetter(p:Pick<Prospect,'record'>,from:{name:string;firm:string;phone?:string;email?:string},details:LetterDetails={}){
   const r=p.record,town=r.city||'your area',contact=[from.phone,from.email].filter(Boolean).join(' or ');
@@ -165,7 +175,7 @@ export function draftLetter(p:Pick<Prospect,'record'>,from:{name:string;firm:str
     :r.kind==='NYC home improvement license'?`${business||'Your business'} has been licensed in New York City since ${year}.`
     :since?`${business||'Your business'} has been in business since ${since}.`:`${business||'Your business'} has been registered in New York since ${year}.`;
   // A business with no named owner is written to as its owner, never as "Dear Some Company LLC".
-  const salutation=r.business&&r.business.toLowerCase()===r.name.toLowerCase()?`Dear owner of ${r.business},`:`Dear ${r.name},`;
+  const salutation=salutationFor(r);
   return [salutation,'',
     `My name is ${from.name}. I'm an advisor at ${from.firm}, a firm that helps owners of heating and cooling businesses in New Jersey and New York plan what comes next: selling in a few years, bringing in a partner, or simply knowing what the business is worth today.`,'',
     `${record} If you have started thinking about the future of your business${nj&&!business?` in ${town}`:''}, it can help to know where you stand.`,'',
@@ -182,14 +192,14 @@ export const OPT_OUT="If you'd rather not hear from us, tell me and I won't writ
 const next_:Record<ProspectStatus,ProspectStatus[]>={
   'New':['Letter drafted','Letter approved','Do not contact'],
   'Letter drafted':['Letter drafted','Letter approved','Do not contact'],
-  'Letter approved':['Mailed','Do not contact'],
+  'Letter approved':['Mailed','Letter drafted','Do not contact'],
   'Mailed':['Replied','Follow up later','Follow-up drafted','Not interested','Do not contact'],
   'Replied':['Replied','Follow up later','Follow-up drafted','Not interested','Do not contact'],
   'Follow up later':['Follow up later','Follow-up drafted','Replied','Not interested','Do not contact'],
   // An owner can answer the last letter while the next one is still a draft or waiting to be mailed. Recording the
   // reply withdraws that pending letter.
   'Follow-up drafted':['Follow-up drafted','Follow-up approved','Replied','Follow up later','Not interested','Do not contact'],
-  'Follow-up approved':['Mailed','Replied','Follow up later','Not interested','Do not contact'],
+  'Follow-up approved':['Mailed','Follow-up drafted','Replied','Follow up later','Not interested','Do not contact'],
   'Not interested':['Do not contact'],
   'Do not contact':[],
 };
@@ -260,6 +270,9 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
     if(prev?.channel==='Email'){const problem=emailProblem(text,prev.emailTo);if(problem)throw Error(problem);}
     else if(/^Subject: /.test(text))throw Error('This draft is an email. Choose email as the way to send it, or turn it back into a letter.');
   }
+  // Sent back for review (Codex review of #112): the approval no longer stands, and the reason is written down.
+  const back=(from==='Letter approved'||from==='Follow-up approved')&&(next.status==='Letter drafted'||next.status==='Follow-up drafted');
+  if(back&&!clean(next.note,400))throw Error('Say why the letter goes back for review.');
   const reply=next.reply;
   if(from==='Replied'&&next.status==='Replied'&&!reply)throw Error('Write down what they said before saving another reply.');
   if(reply){
@@ -288,7 +301,8 @@ export function transitionDecision(s:SourcingDecisions,licenseNo:string,next:Par
     ...(withdrawn?{channel:prev?.lastChannel==='Email'?'Email' as const:undefined,emailTo:prev?.lastEmailTo}:{}),
     // An opt-out keeps the pending address too, before the record goes back (Codex review of #111).
     ...(withdrawn&&next.status==='Do not contact'&&prev?.channel==='Email'&&prev.emailTo?{emailedTo:[...new Set([...(prev.emailedTo||[]),prev.emailTo])]}:{}),
-    approvedAt:next.status==='Letter approved'||next.status==='Follow-up approved'?now():prev?.approvedAt,
+    approvedAt:next.status==='Letter approved'||next.status==='Follow-up approved'?now():back?undefined:prev?.approvedAt,
+    ...(back?{approvedBy:undefined}:{}),
     mailedAt:next.status==='Mailed'?now():prev?.mailedAt,updatedAt:now()};
   for(const k of ['channel','emailTo','lastEmailTo'] as const)if(d[k]===undefined)delete d[k];
   if(d.letter===undefined)delete d.letter;if(d.lastMailed===undefined)delete d.lastMailed;if(d.followUpOn===undefined)delete d.followUpOn;if(d.letters===undefined)delete d.letters;

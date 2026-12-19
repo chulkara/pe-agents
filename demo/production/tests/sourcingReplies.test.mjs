@@ -190,3 +190,26 @@ test('Dec 19 (follow-up from review of #109): another reply while Replied keeps 
   assert.equal(d3.reply_text, 'Fictional reply 21.');
   await assert.rejects(s.db.query("update public.kalling_sourcing_decisions set earlier_replies='{}'::jsonb where license_no='FICTIONAL-AGAIN-1'"), /earlier_replies/, 'the column is always a list');
 });
+
+test('Dec 19 (follow-up from review of #112): an approved letter goes back for review with a reason, and needs a new approval', async () => {
+  await step(analyst.id, 'FICTIONAL-BACK-1', 'Letter drafted', {text: letter(1)});
+  await step(admin.id, 'FICTIONAL-BACK-1', 'Letter approved');
+  await assert.rejects(step(analyst.id, 'FICTIONAL-BACK-1', 'Letter drafted'), {code: '22023', message: /Say why the letter goes back for review/});
+  const back = await step(analyst.id, 'FICTIONAL-BACK-1', 'Letter drafted', {note: 'The list now names a different owner.'});
+  assert.equal(back.status, 'Letter drafted');
+  assert.equal(back.letter, letter(1));
+  assert.equal(back.approved_by, null);
+  assert.equal(back.approved_at, null);
+  await assert.rejects(step(s.owner, 'FICTIONAL-BACK-1', 'Mailed'), {code: '55000'}, 'nothing goes out without a new approval');
+  await step(analyst.id, 'FICTIONAL-BACK-1', 'Letter drafted', {text: letter(2)});
+  assert.equal((await step(admin.id, 'FICTIONAL-BACK-1', 'Letter approved')).status, 'Letter approved');
+  assert.equal((await step(s.owner, 'FICTIONAL-BACK-1', 'Mailed')).letters, 1);
+  const h = await events('FICTIONAL-BACK-1');
+  assert.ok(h.some(e => e.from_status === 'Letter approved' && e.to_status === 'Letter drafted'), 'the history shows it went back');
+  // A follow-up goes back the same way.
+  await step(analyst.id, 'FICTIONAL-BACK-1', 'Follow-up drafted', {text: letter(3)});
+  await step(admin.id, 'FICTIONAL-BACK-1', 'Follow-up approved');
+  assert.equal((await step(analyst.id, 'FICTIONAL-BACK-1', 'Follow-up drafted', {note: 'The list now names a different owner.'})).status, 'Follow-up drafted');
+  // The buyer-side and anonymous roles still cannot touch it.
+  await assert.rejects(step(cpa.id, 'FICTIONAL-BACK-1', 'Follow-up approved'), permissionDenied);
+});
