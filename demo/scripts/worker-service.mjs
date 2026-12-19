@@ -22,13 +22,13 @@ export function servicePaths({home=homedir(),profile='default',stateDir}={}){
     logDir:join(home,'Library','Logs','Kalling',...(profile==='pilot'?['pilot']:[])),plist:join(home,'Library','LaunchAgents',label+'.plist'),manifest:join(root,'service.json')};
 }
 
-/** Copy code only, using a content-addressed directory so an old Downloads ZIP is expendable. */
+/** Copy code only (including the document reader's Python script), using a content-addressed directory so an old Downloads ZIP is expendable. */
 export async function stageRuntime(sourceRoot,paths,{node=process.execPath,run=command}={}){
   const files=[];
   async function walk(dir){for(const name of (await readdir(join(sourceRoot,dir))).sort()){
     const rel=join(dir,name),s=await lstat(join(sourceRoot,rel));
     ok(!s.isSymbolicLink(),'Worker source cannot contain symbolic links.');
-    if(s.isDirectory())await walk(rel);else if(s.isFile()&&/\.(?:mjs|ts|js)$/.test(name))files.push([rel,await readFile(join(sourceRoot,rel))]);
+    if(s.isDirectory())await walk(rel);else if(s.isFile()&&/\.(?:mjs|ts|js|py)$/.test(name))files.push([rel,await readFile(join(sourceRoot,rel))]);
   }}
   await walk('scripts');await walk('lib');
   files.push(['package.json',Buffer.from('{"name":"kalling-worker-runtime","private":true,"type":"module"}\n')]);

@@ -42,6 +42,17 @@ Restart and removal require an idle service. A second process using the same pro
 
 The default profile remains available for a new local-demo installation. An existing legacy login item is refused rather than replaced automatically. Do not uninstall, overwrite or re-pair a legacy worker merely to get past a pilot preflight refusal. The current pilot does not need a browser-to-local pairing connection.
 
+### Reading scanned documents on this Mac (Dec 16)
+
+"Read on this Mac" sends a scanned PDF from the browser straight to the worker on `127.0.0.1`, which reads it with Docling (Apple text recognition on a Mac), returns page text only and deletes its working copy. Copies left by a read that never finished are removed every time the worker starts.
+
+* The default profile serves it on its local port, 47311. The hosted pilot serves only the reader, on 47312, and nothing else.
+* Only Kalling's own sites may ask (kalling.co and chulkara.github.io). Local development pages are allowed only when the worker runs with `KALLING_DEV_ORIGINS=1`.
+* Every read also needs this Mac's reader key. Show it with `node --experimental-strip-types scripts/kalling-worker.mjs reader-key --profile pilot` and paste it when Kalling asks; the page keeps it only until you leave it.
+* One read at a time, PDFs only, 30 MB at most.
+
+Set up Docling once in its own environment, outside the repo and the installed worker: `python3.12 -m venv ~/.kalling-reader`, then `~/.kalling-reader/bin/pip install docling ocrmac`, then `npm run reader:check` from `demo/`. Reinstall the pilot afterwards so it serves the reader, and confirm with `curl -s http://127.0.0.1:47312/v1/status`, which should show `"ready":true`.
+
 ### Updating for reply sorting (worker 4)
 
 The current worker is `kalling-worker-4`. It supports the existing research, introduction and sale-material drafts, optional execution proposals, and reply sorting: one owner reply and its date, nothing else, from which the local model proposes what the reply means and quotes the words it went by. The database refuses execution work from workers before 3 and reply work from workers before 4. Update a managed pilot only while idle, using a complete checked source snapshot and `install --profile pilot`. The installer verifies its existing registration, stages and imports the new runtime before replacement, and restores the prior registration if bootstrap fails. Follow the pilot acceptance instructions before changing its checked model configuration.

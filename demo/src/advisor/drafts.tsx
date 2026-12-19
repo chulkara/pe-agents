@@ -6,6 +6,7 @@ import {materialsOf,recordDraft,updateDraft,latestDraft,isStale,useAnyway,type D
 import {recastTable,mismatches,proposals,applyProposals,trend,type Proposal,type Decision} from '../../lib/recastDraft';
 import {saveRecast,type DealCompany} from '../../lib/deals';
 import {acceptedInputs,type Extract} from '../../lib/extract';
+import {readTaxPages,taxRecastLines,claimedPages,withoutClaimed,formName,formConflicts,formFieldName,liveFormLines} from '../../lib/taxForms';
 import {lastFullYears} from '../../lib/engagement';
 import {checkTeaser,blocking,applySuggestion,type Finding} from '../../lib/anonymity';
 import {money} from '../../lib/hvacValuation';
@@ -42,8 +43,8 @@ export function useDrafts(c:Company,w:Workspace,commit:(n:Workspace)=>Promise<bo
     if(changed){saving.current=true;void commit(next).finally(()=>{saving.current=false;});}
   },[jobs]);// eslint-disable-line react-hooks/exhaustive-deps
   const ready=!rt.backend?'Connect a research computer in Accounts and cloud.':computer.state==='unreachable'||computer.state==='not-connected'?computer.detail:computer.version&&!supportsDrafting(computer.version)?`Update the worker on your Mac to draft documents. Run: ${workerUpdateCommand}`:'';
-  async function start(packet:DraftPacket){if(!rt.backend)throw Error('Connect a research computer first.');if(computer.version&&!supportsDrafting(computer.version))throw Error(`Update the worker on your Mac first: ${workerUpdateCommand}`);
-    await rt.backend.submit(packet.kind,packet);await commit(recordDraft(wRef.current,c.id,{id:packet.id,kind:packet.kind,inputHash:packet.inputHash},actor));}
+  async function start(packet:DraftPacket,forms?:DraftRecord['forms']){if(!rt.backend)throw Error('Connect a research computer first.');if(computer.version&&!supportsDrafting(computer.version))throw Error(`Update the worker on your Mac first: ${workerUpdateCommand}`);
+    await rt.backend.submit(packet.kind,packet);await commit(recordDraft(wRef.current,c.id,{id:packet.id,kind:packet.kind,inputHash:packet.inputHash,...(forms?{forms}:{})},actor));}
   return {m,jobs,start,computer,blocked:ready,role:rt.role};
 }
 
@@ -65,23 +66,42 @@ export function RecastDraftPanel({c,w,commit,actor,readOnly}:{c:Company;w:Worksp
   const usable=docs.filter(d=>['pl','tax','ledger'].includes(d.kind)&&d.pages.length);
   const [packet,setPacket]=useState<DraftPacket|null>(null),[err,setErr]=useState(''),[busy,setBusy]=useState(false),[dec,setDec]=useState<Record<string,{decision:Decision;amount?:number}>>({}),[msg,setMsg]=useState('');
   const years=lastFullYears(new Date());
-  useEffect(()=>{let live=true;if(!usable.length){setPacket(null);return;}void makePacket('recast',{id:c.id,name:c.name,region:dc.region||'',state:c.state,industry:c.industry},{documents:usable.map(({status:_s,note:_n,...d})=>d),years}).then(p=>{if(live)setPacket(p);});return()=>{live=false;};},[usable.map(d=>d.textHash).join()]);// eslint-disable-line react-hooks/exhaustive-deps
-  const d=latestDraft(D.m,'recast'),rawResult=d?.result as {lines:ExtractedLine[];rejected:number}|undefined,stale=isStale(d,packet?.inputHash);
-  const res=useMemo(()=>{if(!rawResult)return;const checked=checkedRecastLines(rawResult.lines,usable,years);return {...rawResult,lines:checked.lines,rejected:(Number(rawResult.rejected)||0)+checked.rejected};},[rawResult,usable.map(d=>d.textHash).join()]);// eslint-disable-line react-hooks/exhaustive-deps
+  // Tax forms are read here, by code, line by line; the model sees only the pages no form reader claimed (Dec 16).
+  const hashes=usable.map(d=>d.textHash).join();
+  const formPages=useMemo(()=>usable.flatMap(d=>readTaxPages(d)).filter(p=>years.includes(p.year)),[hashes]);// eslint-disable-line react-hooks/exhaustive-deps
+  const formLines=useMemo(()=>taxRecastLines(formPages),[formPages]);
+  const modelDocs=useMemo(()=>withoutClaimed(usable,claimedPages(formPages)),[formPages]);// eslint-disable-line react-hooks/exhaustive-deps
+  // The form figures are part of the draft's inputs: a changed return gives a new draft, never an old review.
+  const forms=useMemo(()=>({lines:formLines,pages:[...claimedPages(formPages)]}),[formLines,formPages]);
+  useEffect(()=>{let live=true;if(!usable.length){setPacket(null);return;}void makePacket('recast',{id:c.id,name:c.name,region:dc.region||'',state:c.state,industry:c.industry},{documents:modelDocs.map(({status:_s,note:_n,...d})=>d),years,forms:forms.lines.map(l=>[l.year,l.field,l.amount,l.fileId,l.page,l.excerpt]),formPages:forms.pages}).then(p=>{if(live)setPacket(p);});return()=>{live=false;};},[hashes,modelDocs]);// eslint-disable-line react-hooks/exhaustive-deps
+  const d=latestDraft(D.m,'recast'),rawResult=d?.result as {lines:ExtractedLine[];rejected:number}|undefined,stale=!!d&&(!usable.length||isStale(d,packet?.inputHash));// With no accepted document left, any draft is out of date (Codex review of #115).
+  // Statements read by the model come first, so they win over a tax return for the same year and field; figures the
+  // model proposes from a page a form reader claimed are dropped (code reads those pages).
+  // The review uses the form figures stored with the draft, not today's reading.
+  const res=useMemo(()=>{if(!rawResult)return;const claimed=new Set(d?.forms?.pages||[]),stored=(d?.forms?.lines||[]) as ExtractedLine[];
+    // Stored form figures still need a document that is accepted now: one sent back for changes is never applied.
+    const draftForms=liveFormLines(stored,usable);
+    const checked=checkedRecastLines(rawResult.lines,usable,years);const model=checked.lines.filter(l=>!claimed.has(l.fileId+'#'+l.page));
+    return {...rawResult,lines:[...model,...draftForms],rejected:(Number(rawResult.rejected)||0)+checked.rejected+stored.length-draftForms.length};},[rawResult,hashes,d?.id]);// eslint-disable-line react-hooks/exhaustive-deps
   const table=useMemo(()=>res?recastTable(res.lines,years):[],[res]);// eslint-disable-line react-hooks/exhaustive-deps
   const mis=useMemo(()=>res?mismatches(res.lines):[],[res]);
   const props=useMemo(()=>res?proposals(res.lines,docs):[],[res]);// eslint-disable-line react-hooks/exhaustive-deps
   const tr=trend(table);const baseline=w.firm.draftBaselines?.recast;
-  async function start(){if(!packet)return;setBusy(true);setErr('');try{await D.start(packet);setDec({});}catch(e){setErr((e as Error).message);}finally{setBusy(false);}}
+  // With every page read by a form reader there is nothing for the model: the draft is ready at once.
+  const onlyForms=!!packet&&modelDocs.length===0&&formLines.length>0;
+  async function start(){if(!packet)return;setBusy(true);setErr('');try{
+    if(onlyForms){const nw=updateDraft(recordDraft(w,c.id,{id:packet.id,kind:'recast',inputHash:packet.inputHash,forms},actor),c.id,packet.id,{status:'ready',result:{lines:[],rejected:0},model:'form readers'});await commit(nw);}
+    else await D.start(packet,forms);setDec({});}catch(e){setErr((e as Error).message);}finally{setBusy(false);}}
   async function apply(){if(!d)return;setBusy(true);setErr('');try{const cur=dc.recast||{inputs:{...(await import('../../lib/deals')).defaultInputs},addBacks:[],askingPrice:0,updatedAt:'',updatedBy:''};
     const next=applyProposals(cur,props,dec);let nw=saveRecast(w,c.id,{...next,sourceDraftId:d.id},actor,'draft',`From draft ${d.id.slice(-8)}`);nw=updateDraft(nw,c.id,d.id,{status:'applied',decidedAt:new Date().toISOString(),decidedBy:actor});
     if(await commit(nw))setMsg(`Applied ${Object.values(dec).filter(x=>x.decision==='accept').length} lines to the recast.${baseline?` This draft saved you about ${baseline} minutes.`:''}`);}catch(e){setErr((e as Error).message);}finally{setBusy(false);}}
   const decided=props.filter(p=>dec[p.id]);
   return <Panel title="Draft from documents" className="drf-panel" action={d&&<StatusPill tone={d.status==='ready'?'purple':d.status==='applied'?'green':d.status==='failed'?'warn':'peri'}>{d.status==='ready'?'Ready for review':d.status==='queued'?'Drafting':d.status[0].toUpperCase()+d.status.slice(1)}</StatusPill>}>
-    <p className="adv-muted">The research computer reads the accepted profit and loss statements and tax returns and proposes each figure with its page. Code does the arithmetic. Nothing changes the recast until you apply the lines you accept.</p>
+    <p className="adv-muted">Code reads federal tax forms line by line. The research computer reads the profit and loss statements and anything else, and proposes each figure with its page. Code does the arithmetic. Nothing changes the recast until you apply the lines you accept.</p>
+    {formPages.length>0&&<ul className="drf-forms">{formPages.map(f=><li key={f.fileId+f.page}>{formName(f.form)} for {f.year}, {f.name} page {f.page}: read by code, {f.figures.length} figure{f.figures.length===1?'':'s'}.{f.missing.length>0&&` Not found: ${f.missing.join(', ').toLowerCase()}.`}</li>)}{formConflicts(formPages).map(x=><li key={'c'+x.year+x.field} className="drf-conflict">{x.year}: the returns disagree on {formFieldName[x.field]||x.field} ({x.figures.map(f=>`${money(f.amount)} in ${f.name}, page ${f.page}`).join('; ')}). Neither is proposed: choose the right one in the recast.</li>)}</ul>}
     {docs.length?<ul className="drf-docs">{docs.map(x=><li key={x.fileId}><span>{x.name}</span><small>{x.kind==='pl'?'Profit and loss':x.kind==='tax'?'Tax return':x.kind==='ledger'?'General ledger':'Other'}. {x.status==='ok'?`${x.pages.length} page${x.pages.length===1?'':'s'} read`:x.note}</small></li>)}</ul>:<EmptyState title="No accepted documents yet">Accept the owner’s profit and loss statements and tax returns in the Documents tab. Their text is read when you accept them.</EmptyState>}
     {err&&<p className="error-banner" role="alert">{err}</p>}{D.blocked&&<p className="drf-blocked" role="status">{D.blocked}</p>}
-    {!readOnly&&<div className="adv-buttons"><Button tone={d?'plain':'primary'} disabled={busy||!packet||!!D.blocked||d?.status==='queued'} onClick={()=>void start()}>{d?'Draft again':'Draft recast'}</Button>{!usable.length&&docs.length>0&&<span className="adv-muted">No readable statements yet.</span>}</div>}
+    {!readOnly&&<div className="adv-buttons"><Button tone={d?'plain':'primary'} disabled={busy||!packet||(!onlyForms&&!!D.blocked)||d?.status==='queued'} onClick={()=>void start()}>{d?'Draft again':'Draft recast'}</Button>{!usable.length&&docs.length>0&&<span className="adv-muted">No readable statements yet.</span>}</div>}
     <DraftStatus d={d} job={d?D.jobs[d.id]:undefined} stale={stale} onRetry={()=>void start()} onUseAnyway={readOnly?undefined:n=>void commit(useAnyway(w,c.id,d!.id,n,actor))}/>
     {res&&d?.status!=='queued'&&<>
       <h3 className="deal-sub">Extracted figures by year · proposals</h3><p className="adv-muted">This table retains the extraction before your decisions. The memorandum uses the saved recast after your edits and skips.</p>
