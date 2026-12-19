@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,releasableLetter,type SourcingState,type ProspectStatus,type Decision} from '../../lib/sourcing';
 import {sampleSourcing} from '../../lib/sourcingSample';
-import {rankWithSignals,usd,type RichProspect,type Tier} from '../../lib/prospects';
+import {rankWithSignals,usd,type RichProspect,type SizeFilter,type Tier} from '../../lib/prospects';
 import {ownerBrief,letterDetails} from '../../lib/ownerBrief';
 import {OwnerBriefView} from './ownerBrief';
 import {ReplyPanel,ReplySummary,type ReplySave} from './replies';
@@ -27,7 +27,7 @@ const njRegions=regions.filter(r=>/Jersey/.test(r)),nyRegions=regions.filter(r=>
 export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hostedStore?:SourcingDecisionStore;canApprove:boolean}){
   const store=useMemo(()=>hostedStore??localSourcingStore(actor),[hostedStore,actor]);
   const hosted=store.mode==='cloud';
-  const [s,setS]=useState<SourcingState>(emptySourcing),[region,setRegion]=useState<Region|''>(''),[size,setSize]=useState<'target'|'all'>('target'),[shown,setShown]=useState(10);
+  const [s,setS]=useState<SourcingState>(emptySourcing),[region,setRegion]=useState<Region|''>(''),[size,setSize]=useState<SizeFilter>('target'),[shown,setShown]=useState(10);
   const [brief,setBrief]=useState('');const buyers=useAdvisor().d?.buyers||[];
   const [open,setOpen]=useState(''),[mode,setMode]=useState<'first'|'follow'>('first'),[replying,setReplying]=useState(''),[draft,setDraft]=useState(''),[contact,setContact]=useState(''),[postal,setPostal]=useState(readPostal),[channel,setChannelState]=useState<Channel>('Letter'),[emailTo,setEmailTo]=useState(''),[kind,setKind]=useState<EmailKind>('first'),[err,setErr]=useState(''),[msg,setMsg]=useState('');
   const [siteFor,setSiteFor]=useState(''),[siteUrl,setSiteUrl]=useState(''),[siteNote,setSiteNote]=useState('');
@@ -275,9 +275,9 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
       {reports.length>0&&<ul className="src-reports">{reports.map(r=><li key={r.kind}>{reportLine(r)}</li>)}</ul>}
       {loadState==='ready'&&(!s.records.length?<EmptyState title="No list loaded">Load the fictional sample to see how ranking works.</EmptyState>:<>
         <div className="src-bar">
-          <p><strong>{sum.ranked.toLocaleString()}</strong> owners to consider from {s.source}, <strong>{sum.first}</strong> to contact first. {sum.approved} letter{sum.approved===1?'':'s'} approved, {sum.mailed} mailed, {sum.replied} replied, {sum.doNotContact} not to contact.{due>0?` ${due} follow-up${due===1?'':'s'} due.`:''}{hiddenBySize>0&&size==='target'?` ${hiddenBySize} outside $1M to $5M in revenue ${hiddenBySize===1?'is':'are'} hidden.`:''}</p>
+          <p><strong>{sum.ranked.toLocaleString()}</strong> owners to consider from {s.source}, <strong>{sum.first}</strong> to contact first. {sum.approved} letter{sum.approved===1?'':'s'} approved, {sum.mailed} mailed, {sum.replied} replied, {sum.doNotContact} not to contact.{due>0?` ${due} follow-up${due===1?'':'s'} due.`:''}{hiddenBySize>0&&size!=='all'?` ${hiddenBySize} outside $1M to ${size==='stretch'?'$8M':'$5M'} in revenue ${hiddenBySize===1?'is':'are'} hidden.`:''}</p>
           <Field label="Region"><select value={region} onChange={e=>{setRegion(e.target.value as Region|'');setShown(10);}}><option value="">New Jersey and New York</option><optgroup label="New Jersey">{njRegions.map(r=><option key={r}>{r}</option>)}</optgroup><optgroup label="New York">{nyRegions.map(r=><option key={r}>{r}</option>)}</optgroup></select></Field>
-          <Field label="Size"><select value={size} onChange={e=>{setSize(e.target.value as 'target'|'all');setShown(10);}}><option value="target">$1M to $5M, or not known</option><option value="all">All sizes</option></select></Field>
+          <Field label="Size"><select value={size} onChange={e=>{setSize(e.target.value as SizeFilter);setShown(10);}}><option value="target">$1M to $5M, or not known</option><option value="stretch">Up to $8M, or not known</option><option value="all">All sizes</option></select></Field>
           <Field label="Your phone or email, for letters"><input value={contact} onChange={e=>setContact(e.target.value)} placeholder="you@example.com"/></Field>
           <Field label="Kalling's postal address, for emails" hint="Business email must include one."><input value={postal} onChange={e=>{setPostal(e.target.value);keepPostal(e.target.value);}} placeholder="12 Main Street, Edison, NJ 08817"/></Field>
         </div>

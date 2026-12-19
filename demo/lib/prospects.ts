@@ -8,7 +8,8 @@ import type {Buyer,Region} from './brokerage.ts';
 export type Tier=BaseTier|'Check first';
 export type Signal={key:string;text:string;points:number;tone:'toward'|'against'|'check'|'info';source:SourceRef};
 export type SizeBand={low:number;high:number;count:number;unit:'technicians'|'service vehicles';input:NamedInput;source:SourceRef};
-export type SizeRange='In range'|'Likely under $1M'|'Likely over $5M'|'Size unknown';
+export type SizeRange='In range'|'Likely under $1M'|'Likely over $5M'|'Likely over $8M'|'Size unknown';
+export type SizeFilter='target'|'stretch'|'all';
 export type RichProspect=Omit<Prospect,'tier'>&{tier:Tier;links:Linked;signals:Signal[];size:SizeBand|null;range:SizeRange;business:string;
   /** Set when the owner's name comes from the linked state filing because the record itself names only the business. */
   ownerFromFiling?:boolean};
@@ -18,8 +19,9 @@ export type NamedInput={label:string;low:number;high:number;source:{title:string
 const simpro={title:'Simpro, "20+ HVAC Industry Statistics 2026" (June 15, 2026)',url:'https://simprogroup.com/blog/hvac-industry-statistics-2026'};
 export const revenuePerTechnician:NamedInput={label:'Revenue per field technician',low:150000,high:250000,source:simpro};
 export const revenuePerVehicle:NamedInput={label:'Revenue per service truck',low:290000,high:310000,source:simpro};
-/** Kalling's range: heating and cooling companies with $1M to $5M in revenue. */
-export const targetRevenue={low:1000000,high:5000000};
+/** Kalling's range: heating and cooling companies with $1M to $5M in revenue. Up to $8M when an owner wants Kalling
+ *  to run the sale (Karan, Dec 16), but letters aim at $1M to $5M. */
+export const targetRevenue={low:1000000,high:5000000,most:8000000};
 
 const yearsAgo=(iso:string,today:string)=>Math.floor((Date.parse(today+'T12:00:00Z')-Date.parse(iso.slice(0,10)+'T12:00:00Z'))/(365.25*864e5));
 const nice=(iso:string)=>new Date(iso.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
@@ -39,7 +41,7 @@ export function sizeBand(facts:WebFact[]):SizeBand|null{
 }
 export function sizeRange(b:SizeBand|null):SizeRange{
   if(!b)return 'Size unknown';
-  return b.high<targetRevenue.low?'Likely under $1M':b.low>targetRevenue.high?'Likely over $5M':'In range';
+  return b.high<targetRevenue.low?'Likely under $1M':b.low>targetRevenue.most?'Likely over $8M':b.low>targetRevenue.high?'Likely over $5M':'In range';
 }
 
 const badStanding=/revoked|dissolved|forfeit|inactive|cancel|not in good standing|withdrawn|suspended|void/i;
@@ -87,15 +89,20 @@ export function signalsFor(p:Prospect,links:Linked,today:string):Signal[]{
   return out;
 }
 
-/** Ranks owners with every source taken into account. Hidden by default: owners clearly outside $1M to $5M. */
-export function rankWithSignals(s:SourcingState,today=new Date().toISOString().slice(0,10),filter:{region?:Region|'';size?:'target'|'all'}={}):{prospects:RichProspect[];hiddenBySize:number}{
+/** Ranks owners with every source taken into account. Hidden by default: owners clearly outside $1M to $5M. With
+ *  'stretch', owners likely between $5M and $8M are shown too, as later letters. */
+export function rankWithSignals(s:SourcingState,today=new Date().toISOString().slice(0,10),filter:{region?:Region|'';size?:SizeFilter}={}):{prospects:RichProspect[];hiddenBySize:number}{
   const src=s.sources||emptySources();let hidden=0;const out:RichProspect[]=[];
   for(const p of rankProspects(s,today,{region:filter.region})){
     const links=linkSources(p.record,src),signals=signalsFor(p,links,today),size=sizeBand(links.website?.facts||[]),range=sizeRange(size);
-    if(filter.size!=='all'&&(range==='Likely under $1M'||range==='Likely over $5M')){hidden++;continue;}
+    const outside=range==='Likely under $1M'||range==='Likely over $8M'||(range==='Likely over $5M'&&filter.size!=='stretch');
+    if(filter.size!=='all'&&outside){hidden++;continue;}
     const score=p.score+signals.reduce((n,x)=>n+x.points,0);
     const base:BaseTier=score>=70?'Contact first':score>=50?'Worth a letter':'Later';
-    const tier:Tier=signals.some(x=>x.tone==='check')?'Check first':range==='In range'||range==='Size unknown'?base:'Later';
+    // Size first: an owner likely outside $1M to $5M is a later letter even with a filing to check, so the larger
+    // owners in the "Up to $8M" view never rank ahead of owners in range (review of #114). The check still shows.
+    const inRange=range==='In range'||range==='Size unknown';
+    const tier:Tier=!inRange?'Later':signals.some(x=>x.tone==='check')?'Check first':base;
     const business=links.filing?.record.name||links.website?.snapshot.businessName||p.record.business||'';
     const principal=links.filing?.record.principal||'',namesOnlyBusiness=!!p.record.business&&p.record.name.toLowerCase()===p.record.business.toLowerCase();
     const ownerFromFiling=namesOnlyBusiness&&!!principal;
@@ -103,7 +110,10 @@ export function rankWithSignals(s:SourcingState,today=new Date().toISOString().s
   }
   // Owners to check sit right after the first letters: a quick look decides whether to write at all.
   const order:Record<Tier,number>={'Contact first':0,'Check first':1,'Worth a letter':2,'Later':3};
-  out.sort((a,b)=>order[a.tier]-order[b.tier]||b.score-a.score||b.years-a.years||a.record.name.localeCompare(b.record.name));
+  // Within a tier, owners in range (or of unknown size) come before larger ones, whatever their scores (third review
+  // of #114); then the score decides.
+  const big=(p:RichProspect)=>p.range==='Likely over $5M'||p.range==='Likely over $8M'?1:0;
+  out.sort((a,b)=>order[a.tier]-order[b.tier]||big(a)-big(b)||b.score-a.score||b.years-a.years||a.record.name.localeCompare(b.record.name));
   return {prospects:out,hiddenBySize:hidden};
 }
 
