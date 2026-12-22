@@ -23,6 +23,19 @@ const fixedPages = {
   stories: 'Accounts of completed sales',
 };
 
+// The titles the build writes into each page's own HTML file (lib/siteMeta.ts).
+const pageTitles = {
+  sell: 'Sell your HVAC company | Kalling',
+  buy: 'Buy an HVAC company | Kalling',
+  guide: 'Selling an HVAC company in NJ and NY: the guide | Kalling',
+  resources: 'Resources for HVAC owners and buyers | Kalling',
+  press: 'Press | Kalling',
+  value: 'What is my HVAC company worth? | Kalling',
+  listings: 'HVAC companies for sale in NJ and NY | Kalling',
+  account: 'Your buyer account | Kalling',
+  stories: 'Owner stories | Kalling',
+};
+
 async function main() {
   const fallback = await readFile(resolve(dist, '404.html')).catch(error => {
     if (error.code === 'ENOENT') return null;
@@ -93,8 +106,20 @@ async function main() {
         assert.ok(!response.request().redirectedFrom(), url + ' served without a redirect');
         assert.equal(page.url(), url);
         await page.getByRole('heading', {level:1, name:heading, exact:true}).waitFor();
-        assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex,nofollow', url);
+        assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'index,follow', url + ' is open to search engines');
+        assert.equal(await page.title(), pageTitles[path], url + ' carries its own title in the built file');
+        assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://kalling.co/' + path, url + ' names its one address');
       }
+    }
+    // The project base is served by request interception, which page.request bypasses, so the files are
+    // checked on the local server alone.
+    for (const base of [local]) {
+      const map = await page.request.get(base + '/sitemap.xml');
+      assert.equal(map.status(), 200, 'the sitemap is served');
+      assert.ok((await map.text()).includes('https://kalling.co/sell'), 'the sitemap lists the real domain');
+      const robots = await page.request.get(base + '/robots.txt');
+      assert.equal(robots.status(), 200, 'the robots file is served');
+      assert.ok((await robots.text()).includes('Sitemap: https://kalling.co/sitemap.xml'), 'the robots file points at the sitemap');
     }
     page.off('response', recordAssetError);
     assert.deepEqual(assetErrors, [], 'fixed pages load their assets from the site root');
@@ -108,7 +133,7 @@ async function main() {
       assert.equal(page.url(), deepLink);
       await page.reload();
       await notFound.waitFor();
-      assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex,nofollow');
+      assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex');
       const resources = page.getByRole('link', {name:'See all resources'});
       assert.equal(new URL(await resources.getAttribute('href'), base).pathname, new URL(base + '/resources').pathname);
       await resources.click();

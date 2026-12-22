@@ -1,3 +1,4 @@
+import {pageMeta,SITE_ORIGIN} from '../../lib/siteMeta';
 import {PressPage} from './Press';
 import {LicenseCheckPage} from './LicenseCheck';
 import {PublicStories} from '../execution/PublicStories';
@@ -79,7 +80,11 @@ export default function BrokerSite(){
   else if(a==='professional')page=<ProfessionalPage token={route.token}/>;
   else if(a==='account')page=<AccountPage route={route}/>;
   else page=<section className="ks-wrap ks-notfound"><h1>That page isn’t here.</h1><p><a href={href('/')}>Go to the home page</a> or <a href={href('/listings')}>browse listings</a>.</p></section>;
-  useEffect(()=>{document.title=({'':'Kalling: sell or buy an HVAC company in New Jersey and New York',sell:'Sell your HVAC company | Kalling',guide:'Selling an HVAC company in NJ and NY: the guide | Kalling',resources:'Resources for HVAC owners and buyers | Kalling',press:'Press | Kalling','license-check':'Who holds the license after you sell? | Kalling',value:'What is my HVAC company worth? | Kalling',listings:'HVAC companies for sale in NJ and NY | Kalling',buy:'Buy an HVAC company | Kalling',account:'Your buyer account | Kalling'} as Record<string,string>)[a||'']||'Kalling';},[a]);
+  useEffect(()=>{const m=pageMeta[a||'']||{title:'Kalling',description:pageMeta[''].description};document.title=m.title;
+    document.querySelector('meta[name=description]')?.setAttribute('content',m.description);
+    let canon=document.head.querySelector('link[rel=canonical]');
+    if(!canon){canon=document.createElement('link');canon.setAttribute('rel','canonical');document.head.append(canon);}
+    canon.setAttribute('href',SITE_ORIGIN+(route.path==='/'?'/':route.path));},[a,route.path]);
   if(checked&&connectionError&&['account','listings','value','unsubscribe','deal-invite','deal-room','stories','professional'].includes(a))page=<section className="ks-wrap ks-page-head"><h1>Online marketplace unavailable</h1><p role="alert">{connectionError} Contact Kalling before submitting real information.</p><button className="ks-btn ks-btn-primary" onClick={chooseDemo}>Explore fictional demo</button></section>;
   return <Ctx.Provider value={session}><div className="ks" onClick={followLink}>
     <a className="ks-skip" href="#ks-main" onClick={e=>{e.preventDefault();document.getElementById('ks-main')?.focus();}}>Skip to content</a>
