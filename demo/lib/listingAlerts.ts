@@ -1,8 +1,8 @@
-import {regions,type Region,type Listing,type BrokerDb,type Viewer} from './brokerage.ts';
+import {regions,focuses,type Focus,type Region,type Listing,type BrokerDb,type Viewer} from './brokerage.ts';
 export const frequencies=['Off','Individual alerts','Daily digest','Weekly digest'] as const;
 export type AlertFrequency=typeof frequencies[number];
-export type AlertPreference={buyerId:string;version:number;regions:Region[];allRegions:boolean;minPrice:number|null;maxPrice:number|null;frequency:AlertFrequency;consentAt:string|null;updatedAt:string;token:string};
-export type AlertPreferenceInput=Pick<AlertPreference,'regions'|'allRegions'|'minPrice'|'maxPrice'|'frequency'>&{consent:boolean};
+export type AlertPreference={buyerId:string;version:number;regions:Region[];allRegions:boolean;minPrice:number|null;maxPrice:number|null;focus:Focus|null;minSde:number|null;recurringOnly:boolean;sellerFinancing:boolean;realEstate:boolean;frequency:AlertFrequency;consentAt:string|null;updatedAt:string;token:string};
+export type AlertPreferenceInput=Pick<AlertPreference,'regions'|'allRegions'|'minPrice'|'maxPrice'|'frequency'>&Partial<Pick<AlertPreference,'focus'|'minSde'|'recurringOnly'|'sellerFinancing'|'realEstate'>>&{consent:boolean};
 export type PublicAlertItem={id:string;number:string;headline:string;region:Region;askingPrice:number;summary:string;reason:string};
 export type AlertState='Awaiting review'|'Approved'|'Sending'|'Provider accepted'|'Failed'|'Delivery uncertain'|'Suppressed'|'Simulated';
 export type AlertMessage={id:string;key:string;buyerId:string;preferenceVersion:number;recipient:string;subject:string;text:string;items:PublicAlertItem[];status:AlertState;createdAt:string;approvedBy?:string;approvedSnapshot?:string;attempts:number;lease?:{token:string;until:number};nextAttempt?:number;notice:string;providerId?:string};
@@ -11,15 +11,26 @@ type Db=BrokerDb&AlertData;
 function need(ok:unknown,m:string):asserts ok{if(!ok)throw Error(m);}
 const mine=(d:Db,v:Viewer)=>{need(v.kind==='buyer','Sign in as a buyer.');const b=d.buyers.find(x=>x.email===v.email);need(b,'Create a buyer profile first.');return b;};
 const advisor=(v:Viewer)=>need(v.kind==='advisor'&&v.canWrite,'Only an authorized advisor can review notifications.');
-export const blankPreference=(buyerId=''):AlertPreference=>({buyerId,version:0,regions:[],allRegions:false,minPrice:null,maxPrice:null,frequency:'Off',consentAt:null,updatedAt:'',token:''});
-export function matchListing(p:Pick<AlertPreference,'regions'|'allRegions'|'minPrice'|'maxPrice'>,l:Pick<Listing,'status'|'region'|'askingPrice'|'sample'|'visibility'>,preview=false):{match:boolean;reason:string}{
+export const blankPreference=(buyerId=''):AlertPreference=>({buyerId,version:0,regions:[],allRegions:false,minPrice:null,maxPrice:null,focus:null,minSde:null,recurringOnly:false,sellerFinancing:false,realEstate:false,frequency:'Off',consentAt:null,updatedAt:'',token:''});
+type Box=Pick<AlertPreference,'regions'|'allRegions'|'minPrice'|'maxPrice'|'focus'|'minSde'|'recurringOnly'|'sellerFinancing'|'realEstate'>;
+/** The box uses the directory's own filter meanings: recurring means 50%+ recurring revenue,
+ * real estate means it is available with the business. The reason names what fits, or the first
+ * thing that does not, so every line in the feed explains itself. */
+export function matchListing(p:Box,l:Pick<Listing,'status'|'region'|'askingPrice'|'sample'|'visibility'|'focus'|'sde'|'recurringPct'|'sellerFinancing'|'realEstate'>,preview=false):{match:boolean;reason:string}{
  if(!p.allRegions&&!p.regions.length)return {match:false,reason:'Choose regions or explicitly select all NJ/NY regions.'};
  if(p.maxPrice===null||!Number.isFinite(p.maxPrice)||p.maxPrice<=0)return {match:false,reason:'Set a maximum purchase-price budget.'};
  if(!Number.isFinite(l.askingPrice)||l.askingPrice<=0)return {match:false,reason:'Asking price is not disclosed.'};
  if(l.status!=='Live'||l.sample&&!preview)return {match:false,reason:'Only available live listings are eligible.'};
  if(l.visibility==='Private')return {match:false,reason:'Private listings are shared only with buyers Kalling invites.'};
- const fit=(p.allRegions||p.regions.includes(l.region))&&l.askingPrice>=(p.minPrice??0)&&l.askingPrice<=p.maxPrice;
- return {match:fit,reason:fit?`${l.region}; asking price is within your selected budget.`:'Outside your selected region or purchase-price budget.'};
+ if(!(p.allRegions||p.regions.includes(l.region)))return {match:false,reason:'Outside your selected regions.'};
+ if(!(l.askingPrice>=(p.minPrice??0)&&l.askingPrice<=p.maxPrice))return {match:false,reason:'Outside your purchase-price budget.'};
+ if(p.focus&&l.focus!==p.focus)return {match:false,reason:'A different kind of work: '+l.focus+'.'};
+ if(p.minSde!=null&&p.minSde>0&&!(l.sde>=p.minSde))return {match:false,reason:l.sde>0?'Earnings below your minimum.':'Earnings are not disclosed yet.'};
+ if(p.recurringOnly&&!(l.recurringPct>=50))return {match:false,reason:'Less than half the revenue is recurring.'};
+ if(p.sellerFinancing&&!l.sellerFinancing)return {match:false,reason:'No seller financing is offered.'};
+ if(p.realEstate&&l.realEstate!=='Real estate available')return {match:false,reason:'No real estate with this one.'};
+ const extras=[p.focus?l.focus:'',p.minSde?'earnings at or above your minimum':'',p.recurringOnly?l.recurringPct+'% recurring revenue':'',p.sellerFinancing?'seller financing offered':'',p.realEstate?'real estate available':''].filter(Boolean);
+ return {match:true,reason:`${l.region}; asking price is within your selected budget${extras.length?'; '+extras.join('; '):''}.`};
 }
 export const publicAlertItem=(p:AlertPreference,l:Listing):PublicAlertItem=>({id:l.id,number:l.number,headline:l.headline,region:l.region,askingPrice:l.askingPrice,summary:l.summary,reason:matchListing(p,l).reason});
 const publicBase='https://kalling.co';
@@ -29,8 +40,13 @@ export function saveAlertPreference(d:Db,v:Viewer,i:AlertPreferenceInput):Db{
  const b=mine(d,v);need(frequencies.includes(i.frequency),'Choose an alert frequency.');
  for(const n of [i.minPrice,i.maxPrice])need(n===null||Number.isFinite(n)&&Number.isSafeInteger(n)&&n>=0,'Use whole-dollar purchase-price boundaries.');
  need(i.minPrice===null||i.maxPrice===null||i.minPrice<=i.maxPrice,'Minimum price cannot exceed maximum.');need(i.regions.every(r=>regions.includes(r)),'Choose a NJ/NY region.');
+ // A box saved before these fields existed sends none of them: a missing field means no constraint.
+ const box={focus:i.focus??null,minSde:i.minSde??null,recurringOnly:i.recurringOnly??false,sellerFinancing:i.sellerFinancing??false,realEstate:i.realEstate??false};
+ need(box.focus===null||focuses.includes(box.focus),'Choose a real kind of work, or leave it open.');
+ need(box.minSde===null||Number.isSafeInteger(box.minSde)&&box.minSde>=0&&box.minSde<=1e12,'Use whole-dollar minimum earnings.');
+ for(const flag of [box.recurringOnly,box.sellerFinancing,box.realEstate])need(typeof flag==='boolean','The box switches are yes or no.');
  need(i.frequency==='Off'||i.consent&&(i.allRegions||i.regions.length>0)&&i.maxPrice!==null&&i.maxPrice>0,'Confirm consent, regions and maximum asking price before subscribing.');
- const old=d.alertPreferences?.find(x=>x.buyerId===b.id),at=new Date().toISOString();const p:AlertPreference={buyerId:b.id,version:(old?.version||0)+1,regions:[...new Set(i.regions)],allRegions:i.allRegions,minPrice:i.minPrice,maxPrice:i.maxPrice,frequency:i.frequency,consentAt:i.frequency==='Off'?null:at,updatedAt:at,token:old?.token||crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')};
+ const old=d.alertPreferences?.find(x=>x.buyerId===b.id),at=new Date().toISOString();const p:AlertPreference={buyerId:b.id,version:(old?.version||0)+1,regions:[...new Set(i.regions)],allRegions:i.allRegions,minPrice:i.minPrice,maxPrice:i.maxPrice,...box,frequency:i.frequency,consentAt:i.frequency==='Off'?null:at,updatedAt:at,token:old?.token||crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')};
  return {...d,alertPreferences:[...(d.alertPreferences||[]).filter(x=>x.buyerId!==b.id),p],alertOutbox:(d.alertOutbox||[]).map(m=>m.buyerId===b.id&&['Awaiting review','Approved','Sending','Failed'].includes(m.status)?{...m,status:'Suppressed',notice:'Preferences changed. Prepare a new reviewed message.',lease:undefined}:m)};
 }
 export function unsubscribeAlerts(d:Db,token:string):Db{const p=d.alertPreferences?.find(p=>p.token===token);if(!p)return d;return {...d,alertPreferences:d.alertPreferences!.map(x=>x===p?{...x,frequency:'Off',consentAt:null,version:x.version+1}:x),alertOutbox:(d.alertOutbox||[]).map(m=>m.buyerId===p.buyerId&&['Awaiting review','Approved','Sending','Failed'].includes(m.status)?{...m,status:'Suppressed',notice:'Subscription stopped.',lease:undefined}:m)};}
