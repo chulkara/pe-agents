@@ -61,10 +61,21 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   assert.match(await p.locator('.kb3-plan').nth(1).locator('li').last().innerText(),/What you pay\s+No fee to Kalling/);
   assert.doesNotMatch(await p.locator('main,body').first().innerText(),/no fee to buy|free to join/i,'buyers pay a success fee (Karan, Dec 1): the page never says buying is free');
   assert.match(await p.locator('.kb3-compare').innerText(),/your own lawyer and accountant/);
-  // Whoever is buying: the four kinds of buyer the profile asks about.
-  assert.deepEqual(await p.locator('.kb3-kinds h3').allInnerTexts(),['Owner-operator','Search fund','Strategic HVAC operator','Private equity / family office']);
+  // Whoever is buying: the six buyer doors, each a page of its own (Dec 22).
+  assert.deepEqual(await p.locator('.kb3-kinds h3').allInnerTexts(),['Search funds','First-time buyers','HVAC companies','Private equity','Family offices','Buying together']);
   // One way to start, not one per card (Karan, Dec 4)
-  assert.equal(await p.locator('.kb3-kinds .kb3-card a').count(),0,'the buyer-type cards carry no repeated link');
+  assert.equal(await p.locator('.kb3-kinds .kb3-card a').count(),6,'each door card links to its page');
+  await p.locator('.kb3-kinds .kb3-card a').first().click();
+  await p.waitForURL('**/buy/search-funds');
+  await p.getByRole('heading',{level:1,name:'Buying through Kalling as a search fund'}).waitFor();
+  assert.match(await p.locator('.kb2-fine').first().innerText(),/choose “Search fund”/,'the door names the profile choice');
+  assert.equal(await p.locator('.kdoor-verify .kb2-facts li').count(),3);
+  // The co-buyers door explains a pair, and names no profile type of its own.
+  await p.goto(BASE+'buy/co-buyers');
+  await p.getByRole('heading',{level:1,name:'Buying together'}).waitFor();
+  assert.equal(await p.locator('.kb2-fine').count(),0,'co-buyers pick a type each');
+  assert.equal(await p.locator('.kb3-kinds h3, [aria-labelledby=kdoor-others-h] h3').count(),5,'the other five doors are offered');
+  await p.goBack();await p.goBack();
   assert.equal(await p.locator('.kb3-kinds .kb2-head a').innerText(),'Create a buyer profile','one link in the section head');
   // The paperwork, in order (after a shredder animation): scrolling pulls the crowd of papers into the Kalling machine
   // and a signed closing summary comes out underneath; scrolling back puts the papers back.

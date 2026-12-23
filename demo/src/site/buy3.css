@@ -157,3 +157,11 @@
   .kb3-math-stage{padding:8px;border-radius:24px}
 }
 @media (prefers-reduced-motion:reduce){.kb3-step-win{animation:none}.kb3-tab{transition:none}}
+
+/* Buyer door pages (one per kind of buyer, Dec 22) */
+.kdoor-kicker{font-size:14px;color:var(--k-grey-2,#5b6472);margin:0 0 10px}
+.kdoor-kicker a{color:inherit;text-decoration:none}
+.kdoor-kicker a:hover{text-decoration:underline}
+.kdoor-photo .kb2-photo{border-radius:16px;width:100%;height:100%;object-fit:cover;min-height:280px}
+.kdoor-verify .kb2-facts{margin-top:8px}
+.kdoor-why{max-width:720px;margin-top:20px;font-size:17px;line-height:1.6}

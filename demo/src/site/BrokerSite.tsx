@@ -1,4 +1,5 @@
 import {pageMeta,SITE_ORIGIN} from '../../lib/siteMeta';
+import {BuyerDoorPage} from './BuyerDoors';
 import {PressPage} from './Press';
 import {LicenseCheckPage} from './LicenseCheck';
 import {PublicStories} from '../execution/PublicStories';
@@ -74,13 +75,14 @@ export default function BrokerSite(){
   else if(a==='value')page=<ValuePage key={route.query.toString()}/>;
   else if(a==='listings'&&b)page=<ListingPage id={b}/>;
   else if(a==='listings')page=<ListingsPage key={route.query.toString()} route={route}/>;
+  else if(a==='buy'&&b)page=<BuyerDoorPage slug={b}/>;
   else if(a==='buy')page=<BuyPage/>;
   else if(a==='stories')page=<PublicStories id={b}/>;
   else if(a==='deal-invite'||a==='deal-room')page=<SpecialistPortal token={route.token}/>;
   else if(a==='professional')page=<ProfessionalPage token={route.token}/>;
   else if(a==='account')page=<AccountPage route={route}/>;
   else page=<section className="ks-wrap ks-notfound"><h1>That page isn’t here.</h1><p><a href={href('/')}>Go to the home page</a> or <a href={href('/listings')}>browse listings</a>.</p></section>;
-  useEffect(()=>{const m=pageMeta[a||'']||{title:'Kalling',description:pageMeta[''].description};document.title=m.title;
+  useEffect(()=>{const m=pageMeta[route.parts.join('/')]||pageMeta[a||'']||{title:'Kalling',description:pageMeta[''].description};document.title=m.title;
     document.querySelector('meta[name=description]')?.setAttribute('content',m.description);
     let canon=document.head.querySelector('link[rel=canonical]');
     if(!canon){canon=document.createElement('link');canon.setAttribute('rel','canonical');document.head.append(canon);}

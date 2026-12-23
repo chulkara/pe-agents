@@ -3,7 +3,8 @@ import {Bell,Check,FileText,Lock} from 'lucide-react';
 import {buyMath,buyMathStart,BUYER_FEE_PCT} from '../../lib/buyMath';
 import {SBA_MIN_COVERAGE} from '../../lib/sba';
 import {money} from '../../lib/hvacValuation';
-import {buyerTypes,fundBands,regionState,type BuyerType} from '../../lib/brokerage';
+import {buyerTypes,fundBands,regionState} from '../../lib/brokerage';
+import {buyerDoors} from '../../lib/buyerDoors';
 import {preparationItems} from '../../lib/lenderPreparation';
 import type {ViewListing} from '../../lib/brokerStore';
 import {href,useAsync,useSession,Arrow} from './BrokerSite';
@@ -251,16 +252,11 @@ function Compare(){
   </section>;
 }
 
-/** Who buys (Mollie's "A solution for every stage of growth"): the four kinds of buyer the profile asks about. */
-const kindText:Record<BuyerType,string>={
-  'Owner-operator':'Buying the company you will run, often with an SBA loan and a seller note.',
-  'Search fund':'A searcher and their investors, looking for one company to buy and run.',
-  'Strategic HVAC operator':'An HVAC company adding a territory, a crew or a book of maintenance agreements.',
-  'Private equity / family office':'Investors building a group of service companies, with their own operators.',
-};
+/** Who buys (Mollie's "A solution for every stage of growth"): the six buyer doors, each with its own page
+ *  (lib/buyerDoors.ts; Karan, Dec 22). */
 function Kinds(){
   return <section className="kh-wrap kh-sec kb3-kinds" aria-labelledby="kb3-kinds-h">
-    <div className="kb2-head"><div><h2 id="kb3-kinds-h">Whoever is buying</h2><p>Every kind of buyer uses the same listings, the same agreement and the same review.</p></div><a className="ks-link" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a></div>
-    <ul className="kb3-cards kb3-cards-4">{buyerTypes.map(t=><li key={t} className="kb3-card kb3-kind"><h3>{t}</h3><p>{kindText[t]}</p></li>)}</ul>
+    <div className="kb2-head"><div><h2 id="kb3-kinds-h">Whoever is buying</h2><p>Every kind of buyer uses the same listings, the same agreement and the same review. Pick your door.</p></div><a className="ks-link" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a></div>
+    <ul className="kb3-cards kb3-cards-4">{buyerDoors.map(d=><li key={d.slug} className="kb3-card kb3-kind"><h3>{d.name}</h3><p>{d.card}</p><a className="ks-link" href={href('/buy/'+d.slug)}>How it works for you<Arrow/></a></li>)}</ul>
   </section>;
 }
