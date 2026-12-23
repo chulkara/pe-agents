@@ -24,7 +24,10 @@ export type GlassPipeline = {
   closeChecks: number;
 };
 
-const days = (from: string, to: number) => Math.max(0, Math.floor((to - Date.parse(from.slice(0, 10) + 'T12:00:00Z')) / 864e5));
+/** Whole calendar days between the record's start date and a calendar date, the same convention
+ * as the hosted calculation: date minus date, never an instant, so both layers agree all day. */
+const nyDate = (at: number) => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(at));
+const days = (from: string, toDate: string) => Math.max(0, Math.round((Date.parse(toDate + 'T00:00:00Z') - Date.parse(from.slice(0, 10) + 'T00:00:00Z')) / 864e5));
 
 /** One tracker for everyone, from the one record. Pass the party's own actor: counts and days are
  * the same for all parties; titles follow what that party may already read elsewhere in the room. */
@@ -64,7 +67,7 @@ export function glassPipeline(d: TxDb, t: Transaction, a: ExecutionActor, at = D
   return {
     stage, step, steps: glassStages.length, stopped,
     startedOn: t.createdAt.slice(0, 10),
-    daysIn: days(t.createdAt, t.state === 'Closed' && close ? Date.parse(close.date + 'T12:00:00Z') : at),
+    daysIn: days(t.createdAt, t.state === 'Closed' && close ? close.date : nyDate(at)),
     ...(t.state === 'Closed' && close ? {closedOn: close.date} : {}),
     blocking, blockingHidden: now.length - blocking.length, closeChecks,
     owes: [...owes.entries()].map(([who, count]) => ({who, count})).sort((x, y) => y.count - x.count || x.who.localeCompare(y.who)),

@@ -29,11 +29,12 @@ create function kalling_private.execution_glass(t kalling_private.execution_tran
   select c->>'title',c->'due','condition',c->'audience' from jsonb_array_elements(open_conditions) c
  ), shaped as (
   select title,kind,audience ? r as mine,r in ('advisor','viewer') or audience ? r as is_named,
-   case coalesce(due->>'kind','') when 'Date' then (due->>'date')::date when 'Relative' then nullif(due->>'confirmedDate','')::date when 'Time' then ((due->>'instant')::timestamptz at time zone 'America/New_York')::date else null end as due_date
+   case coalesce(due->>'kind','') when 'Date' then (due->>'date')::date when 'Relative' then nullif(due->>'confirmedDate','')::date when 'Time' then ((due->>'instant')::timestamptz at time zone 'America/New_York')::date else null end as due_date,
+   case when due->>'kind'='Time' then (due->>'instant')::timestamptz else null end as due_instant
   from b)
  select coalesce(jsonb_agg(jsonb_build_object('title',title,'kind',kind,'mine',mine,
    'due',case when due_date is null then 'date to confirm' else 'by '||to_char(due_date,'Mon FMDD, YYYY') end,
-   'overdue',due_date is not null and due_date<today) order by title) filter (where is_named),'[]'),count(*) filter (where not is_named)
+   'overdue',case when due_instant is not null then due_instant<now() else due_date is not null and due_date<today end) order by title) filter (where is_named),'[]'),count(*) filter (where not is_named)
   into blocking,hidden from shaped;
  select coalesce((select jsonb_agg(jsonb_build_object('who',who,'count',n) order by n desc,who) from (
   select case when r in ('advisor','viewer') or o->'audience' ? r then coalesce(nullif(trim(o->>'owner'),''),'Unassigned') else 'With your advisor' end as who,count(*)::integer as n

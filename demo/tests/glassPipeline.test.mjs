@@ -74,6 +74,14 @@ test('ready to close waits for the same checks that gate preparing the close',()
   }
 });
 
+test('the day count moves on calendar dates, the hosted convention, not on an hour of day',()=>{
+  const {d,buyer}=signedLoi();
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const start=new Date(Date.parse(today+'T00:00:00Z')-3*864e5).toISOString().slice(0,10)+'T15:00:00.000Z';
+  const d2={...d,transactions:[{...tx(d),createdAt:start}]};
+  assert.equal(glassPipeline(d2,tx(d2),buyer).daysIn,3,'three calendar days, whatever the hour');
+});
+
 test('a stopped negotiation says so',()=>{
   let {d,buyer}=signedLoi();
   d={...d,transactions:[{...tx(d),state:'Abandoned'}]};

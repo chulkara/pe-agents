@@ -36,5 +36,14 @@ test('open questions give every party the same counts; hidden titles stay with t
   assert.ok(buy.owes.some(x=>x.who==='With your advisor'&&x.count===1),'the buyer counts the unshared item with the advisor');
   assert.ok(sel.owes.some(x=>x.who==='Fictional Owner'),'the seller reads the owner name on their own item');
   assert.ok(adv.blocking.some(b=>b.kind==='question'&&b.title===request.title&&/by |date to confirm/.test(b.due)));
-  assert.equal(buy.blocking[0].title,request.title,'the shared blocking title is named to the buyer');
+  assert.ok(buy.blocking.some(b=>b.title===request.title),'the shared blocking title is named to the buyer');
+});
+
+test('a timed deadline reads as past due from its instant, not the next day',async()=>{
+  const hourAgo=new Date(Date.now()-3600000).toISOString();
+  await diligence('item',{...request,title:'Deliver the signed lease consent',audience:['seller','buyer'],due:{kind:'Time',instant:hourAgo,timezone:'America/New_York'}});
+  const g=await glass(s.buyer);
+  const b=g.blocking.find(x=>x.title==='Deliver the signed lease consent');
+  assert.ok(b,'the timed blocker is named to the buyer');
+  assert.equal(b.overdue,true,'an instant an hour past is overdue today, not tomorrow');
 });
