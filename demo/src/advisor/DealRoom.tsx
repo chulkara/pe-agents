@@ -11,6 +11,7 @@ import {AccessRequests,OfferComparison,QuestionThreads,ListingEditor,BuyerMatche
 import {regionOf} from './pages';
 import {Button,StatusPill,Figure,Panel,KeylineList,EmptyState,Field,Tabs} from '../design/ui';
 import {CloseBlockers} from './closeBlockers';
+import {HoursClock} from './hoursClock';
 import OwnerPortalAdmin,{PortalContextRef} from '../OwnerPortalAdmin';
 import {AdvisorProfessionals} from '../pro/Professionals';
 import {unread,currentLetter} from '../../lib/portal';
@@ -74,6 +75,7 @@ export default function DealRoom(p:Props){
       <aside className="deal-rail" aria-label="Deal summary">
         <NextSteps c={c} readOnly={p.readOnly}/>
         {exb&&exb.transaction.state!=='Closed'&&<CloseBlockers store={x.store.execution} t={exb.transaction} go={t=>p.setTab(t)}/>}
+        {exb&&<HoursClock store={x.store.execution} t={exb.transaction}/>}
         <Panel title="Key dates"><Timeline c={c} listing={listing}/></Panel>
         <Panel title="What happens next"><ol className="deal-check">{stageChecklist[stage].map(t=><li key={t}>{t}</li>)}</ol></Panel>
       </aside>

@@ -49,6 +49,7 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Executi
           assert.equal(await frame.getByText('What blocks the close').count(),0,'the runway panel rests once the deal is closed');
         } else {
           assert.equal(await frame.locator('.ex-glass-advisor').count(),0,'parties never see the advisor layer');
+          assert.equal(await frame.locator('text=Hours on this deal').count(),0,'parties never see the hours clock');
         }
       }
       if(surface==='owner'){
