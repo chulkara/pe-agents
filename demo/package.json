@@ -30,6 +30,7 @@
     "e2e:owner": "node e2e/owner-path.cjs",
     "e2e:owner-send": "node e2e/owner-send.cjs",
     "e2e:owner-read": "node e2e/owner-messages-read.cjs",
+    "e2e:owner-business": "node e2e/owner-business-save.cjs",
     "e2e:type": "node e2e/typography.cjs",
     "e2e:owner-hosted": "node e2e/owner-hosted.cjs",
     "e2e:showcase": "node e2e/showcase.cjs",
