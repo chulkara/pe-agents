@@ -64,12 +64,13 @@ function GlassStrip({g,seller}:{g:GlassPipeline;seller:boolean}){
  const day=(s:string)=>new Date(s+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'});
  return <section className="ex-glass" aria-label="Where this sale stands">
   <ol className="ex-glass-steps">{labels.map((l,i)=><li key={l} aria-current={i+1===g.step?'step':undefined} data-done={i+1<g.step?'true':undefined}><span>{l}</span></li>)}</ol>
-  <p className="ex-glass-line"><strong>{g.stage}.</strong> Day {g.daysIn}, {g.closedOn?'closed '+day(g.closedOn):'started '+day(g.startedOn)}.{g.step<5&&!g.blocking.length&&!g.blockingHidden&&!g.owes.length?' Nothing is waiting on anyone right now.':''}</p>
+  <p className="ex-glass-line"><strong>{g.stage}.</strong> Day {g.daysIn}, {g.closedOn?'closed '+day(g.closedOn):'started '+day(g.startedOn)}.{g.step<5&&!g.blocking.length&&!g.blockingHidden&&!g.owes.length&&!g.closeChecks?' Nothing is waiting on anyone right now.':''}</p>
   {(g.blocking.length>0||g.blockingHidden>0)&&<div className="ex-glass-blocking"><h4>In the way right now</h4><ul>
    {g.blocking.map(x=><li key={x.kind+x.title}><span>{x.title}</span><small>{x.kind==='question'?'Diligence question':'Closing condition'}, {x.due}{x.overdue?', past due':''}</small></li>)}
    {g.blockingHidden>0&&<li><span>{g.blockingHidden===1?'1 more item':g.blockingHidden+' more items'} with {seller?'your advisor':'the advisor'}</span><small>Counted for both sides; the details stay with the people they were shared with</small></li>}
   </ul></div>}
   {g.owes.length>0&&<p className="ex-glass-owes"><strong>Who owes what:</strong> {g.owes.map(x=>x.who+', '+(x.count===1?'1 item':x.count+' items')).join(' · ')}</p>}
+  {g.closeChecks>0&&g.step>=3&&<p className="ex-glass-owes">{g.closeChecks===1?'1 closing check remains':g.closeChecks+' closing checks remain'} with Kalling before the close can be prepared.</p>}
   <p className="ex-glass-note">{seller?'You and the buyer':'You and the seller'} see this same tracker, computed from the same records.</p>
  </section>;
 }

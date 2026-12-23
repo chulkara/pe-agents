@@ -7,6 +7,7 @@
 import {latestLoi, actorKey, txWriter, deadlineOverdue, deadlineDate, type TxDb, type Transaction, type ExecutionActor, type DiligenceItem, type ClosingCondition, type Deadline} from './transactions.ts';
 import {itemCurrent} from './sharedDiligence.ts';
 import {conditionCurrent} from './closingTimeline.ts';
+import {closingBlockers} from './controlledClose.ts';
 
 /** The deadline in plain words, dates only: times and unconfirmed dates read as what they are. */
 export const dueText = (d: Deadline) => d.kind === 'Unknown' ? 'date to confirm' : d.kind === 'Time' ? 'by ' + new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', dateStyle: 'medium'}).format(new Date(d.instant)) : (x => /^\d{4}-\d{2}-\d{2}$/.test(x) ? 'by ' + new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', dateStyle: 'medium'}).format(new Date(x + 'T12:00:00Z')) : 'date to confirm')(deadlineDate(d));
@@ -18,6 +19,9 @@ export type GlassPipeline = {
   startedOn: string; daysIn: number; closedOn?: string;
   blocking: GlassBlocker[]; blockingHidden: number;
   owes: {who: string; count: number}[];
+  /** How many of the standing closing checks (the same ones that gate preparing the close) are
+   * not yet satisfied. The same number for every party; the check names stay with the advisor. */
+  closeChecks: number;
 };
 
 const days = (from: string, to: number) => Math.max(0, Math.floor((to - Date.parse(from.slice(0, 10) + 'T12:00:00Z')) / 864e5));
@@ -32,8 +36,11 @@ export function glassPipeline(d: TxDb, t: Transaction, a: ExecutionActor, at = D
   // The stage, from the record: a reviewed letter first, then questions, then conditions.
   const loiDone = !!latestLoi(t)?.review, items = t.items, conditions = t.conditions;
   const itemsOpen = items.filter(openItem), conditionsOpen = conditions.filter(openCondition);
-  // Ready to close only when closing conditions exist and every required one is fully current.
-  let step = !loiDone ? 1 : itemsOpen.length ? 2 : conditionsOpen.length || !conditions.filter(c => c.required).length ? 3 : 4;
+  // Ready to close only when the standing closing checks - the same ones that gate preparing the
+  // close - are all satisfied: reviewed letter, confirmed obligations, financial diligence, the
+  // minimum conditions recorded and every required one fully current.
+  const closeChecks = t.state === 'Closed' || t.state === 'Abandoned' ? 0 : closingBlockers(d, t).length;
+  let step = !loiDone ? 1 : itemsOpen.length ? 2 : closeChecks ? 3 : 4;
   if (t.state === 'Closed') step = 5;
   const stopped = t.state === 'Abandoned';
   const stage = stopped ? 'Stopped' : ['The letter of intent is being signed', 'Working through diligence questions', 'Clearing the closing conditions', 'Ready to close', 'Closed'][step - 1];
@@ -59,7 +66,7 @@ export function glassPipeline(d: TxDb, t: Transaction, a: ExecutionActor, at = D
     startedOn: t.createdAt.slice(0, 10),
     daysIn: days(t.createdAt, t.state === 'Closed' && close ? Date.parse(close.date + 'T12:00:00Z') : at),
     ...(t.state === 'Closed' && close ? {closedOn: close.date} : {}),
-    blocking, blockingHidden: now.length - blocking.length,
+    blocking, blockingHidden: now.length - blocking.length, closeChecks,
     owes: [...owes.entries()].map(([who, count]) => ({who, count})).sort((x, y) => y.count - x.count || x.who.localeCompare(y.who)),
   };
 }

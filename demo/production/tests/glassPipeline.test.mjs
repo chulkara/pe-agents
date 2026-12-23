@@ -21,14 +21,18 @@ test('open questions give every party the same counts; hidden titles stay with t
   await signedLoi(s);
   assert.equal((await glass(s.buyer)).step,3,'a reviewed letter with nothing open yet is at the conditions stage');
   await diligence('item',{...request,audience:['seller','buyer']});
-  await diligence('item',{...request,title:'Reconcile the owner add-backs',owner:'Fictional Owner',audience:['seller'],blocking:false});
+  await diligence('item',{...request,title:'Reconcile the owner add-backs',owner:'Fictional Owner',audience:['seller'],blocking:true});
   // One connection, one auth context at a time: read the three parties in turn, never concurrently.
   const adv=await glass(s.owner),sel=await glass(s.seller),buy=await glass(s.buyer);
   for(const g of [adv,sel,buy]){
     assert.equal(g.step,2,'diligence');
     assert.equal(g.owes.reduce((n,x)=>n+x.count,0),2,'same total for everyone');
-    assert.equal(g.blocking.length+g.blockingHidden,1,'one blocking question in the way');
+    assert.equal(g.blocking.length+g.blockingHidden,2,'two blocking questions in the way, shared or not');
+    assert.equal(g.closeChecks,adv.closeChecks,'the same closing-check count for every party');
   }
+  assert.ok(adv.closeChecks>0,'the standing closing checks are counted');
+  assert.equal(buy.blockingHidden,1,'the unshared blocker is counted for the buyer, not named');
+  assert.ok(sel.blocking.some(b=>b.title==='Reconcile the owner add-backs'),'the seller reads their own title');
   assert.ok(buy.owes.some(x=>x.who==='With your advisor'&&x.count===1),'the buyer counts the unshared item with the advisor');
   assert.ok(sel.owes.some(x=>x.who==='Fictional Owner'),'the seller reads the owner name on their own item');
   assert.ok(adv.blocking.some(b=>b.kind==='question'&&b.title===request.title&&/by |date to confirm/.test(b.due)));
