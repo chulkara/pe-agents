@@ -16,7 +16,7 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Executi
     await page.waitForFunction(()=>document.querySelector('#result').textContent.includes('PASS: twelve'),null,{timeout:30000});
     assert.match(await page.locator('#result').innerText(),/Stopped branch: no Sold transition/);
     console.log('PASS: twelve fictional acquisition stages.');
-    const frame=page.frameLocator('#app');
+    const frame=page.frameLocator('#app');const glassDays={};
     const headings={advisor:'Fictional HVAC',owner:'Fictional HVAC',buyer:'Welcome back, Fictional',public:'Fictional HVAC execution example',guest:'Transaction specialist'};
     for(const surface of Object.keys(headings)){
       await page.locator('#surface').selectOption(surface);
@@ -26,6 +26,16 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Executi
         await frame.locator('.pp-menu').getByRole('button',{name:/^Buyers( and offers)?(,|$)/}).locator('visible=true').first().dispatchEvent('click');}
       else await frame.getByRole('heading',{name:headings[surface],exact:true,level:1}).waitFor();
       if(['advisor','owner','buyer'].includes(surface))await frame.getByRole('heading',{name:surface==='owner'?'Your completed sale':'Your completed acquisition',exact:true}).waitFor();
+      // The glass pipeline (Dec 23): every party reads the same tracker, computed from the same records.
+      if(['advisor','owner','buyer'].includes(surface)){
+        const g=frame.locator('.ex-glass');await g.waitFor();
+        let text='';for(let i=0;i<20&&!/Day \d+/.test(text);i++){text=await g.innerText();if(i)await page.waitForTimeout(250);}
+        assert.equal(await g.locator('.ex-glass-steps li').count(),5,'five steps, letter to closed');
+        assert.equal((await g.locator('.ex-glass-steps li[aria-current]').innerText()).trim(),'Closed');
+        assert.match(text,/Closed\. Day \d+, closed [A-Z][a-z]{2} \d{1,2}, \d{4}/);
+        assert.match(text,/see this same tracker, computed from the same records/);
+        glassDays[surface]=(text.match(/Day (\d+)/)||[])[1];
+      }
       if(surface==='owner'){
         // After the sale, the owner's past offers fold away instead of listing every field.
         assert.match(await frame.locator('#portal-offers h2').innerText(),/Offers you compared/);assert.equal(await frame.locator('#portal-offers details[open]').count(),0);
@@ -64,6 +74,8 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Executi
     await frame.getByText('Proposal for reviewer judgment').waitFor();
     await frame.locator('.ex-judgment-standing').waitFor();
     assert.match(await frame.locator('.ex-judgment-standing').innerText(),/^Reviewed by /,'the judgment survives a reload');
+    assert.ok(glassDays.owner&&glassDays.owner===glassDays.buyer&&glassDays.owner===glassDays.advisor,'every party reads the same day count: '+JSON.stringify(glassDays));
+    console.log('PASS: the glass pipeline shows every party the same tracker.');
     console.log('PASS: in-app proposal judgment recorded against the marked source and kept.');
     assert.deepEqual(errors,[],'Unexpected browser page errors');
     await page.getByRole('button',{name:'Restore previous demo',exact:true}).click();
