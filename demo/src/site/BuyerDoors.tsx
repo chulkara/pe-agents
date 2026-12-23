@@ -31,7 +31,7 @@ export function BuyerDoorPage({slug}: {slug: string}) {
           <h1 className="ks-display kh-title kh-title-sub">{d.title}</h1>
           <p className="kb3-lede">{d.lede}</p>
           <div className="kh-actions">
-            <a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>
+            <a className="ks-btn ks-btn-primary" href={href('/account?next=profile&door='+d.slug)}>
               Create a buyer profile
               <Arrow />
             </a>
@@ -107,7 +107,7 @@ export function BuyerDoorPage({slug}: {slug: string}) {
           photo={photos.office}
           title="Find your next company"
           text="A named advisor from first look to closing day."
-          to="/account?next=profile"
+          to={'/account?next=profile&door='+d.slug}
           button="Create a buyer profile"
         />
       </section>

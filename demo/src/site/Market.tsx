@@ -10,6 +10,7 @@ import {fitsTypicalSba,comparePrice} from '../../lib/listingSignals';
 import {ndaText,regions,focuses,buyerTypes,fundBands,buyerTimelines,filterListings,listingTags,regionState,type ListingFilter,type Region,type Focus,type BuyerType,type Funds,type Buyer,type BuyerTimeline} from '../../lib/brokerage';
 import type {ViewListing} from '../../lib/brokerStore';
 import {href,go,useAsync,useSession,Arrow,type Route} from './BrokerSite';
+import {buyerDoorBySlug} from '../../lib/buyerDoors';
 import {BuyerDataRoom,OpenedHistory} from './DataRoom';
 import {TermsEditor,BuyerOffers} from '../buyer/Offers';
 import {verificationBadge} from '../../lib/buyerVerification';
@@ -167,10 +168,11 @@ function OfferForm({l,busy,submit}:{l:ViewListing;busy:boolean;submit:(o:Paramet
 
 export function AccountPage({route}:{route:Route}){
   const s=useSession();const res=useAsync(()=>s.store.me(),[s.store]);const next=route.query.get('next')||'';
+  const door=buyerDoorBySlug(route.query.get('door')||'');
   const [error,setError]=useState(''),[saved,setSaved]=useState(false);
   const listings=useAsync(()=>s.store.listings(),[s.store]);
   const proofs=useAsync(()=>s.buyerEmail?s.store.verification.list():Promise.resolve([]),[s.store,s.buyerEmail]);
-  if(!s.buyerEmail)return s.client?<CloudSignIn/>:<section className="ks-wrap ks-auth"><h1>Buyer sign in</h1><p>Use your email to save listings, sign NDAs and follow your requests.</p>
+  if(!s.buyerEmail)return s.client?<CloudSignIn door={door}/>:<section className="ks-wrap ks-auth"><h1>Buyer sign in</h1>{door&&<p className="ks-door-note">The {door.name.toLowerCase()} door: sign in and your profile starts set up for it.</p>}<p>Use your email to save listings, sign NDAs and follow your requests.</p>
     <form onSubmit={e=>{e.preventDefault();s.signIn(String(new FormData(e.currentTarget).get('email')).trim().toLowerCase());}}><label className="ks-field"><span>Email</span><input name="email" type="email" required autoComplete="email" autoFocus/></label><button className="ks-btn ks-btn-primary">Continue</button></form>
     <p className="ks-fine">Demo marketplace: there’s no password and records stay in this browser.</p></section>;
   if(!res.data&&res.loading)return <section className="ks-wrap ks-page-head"><p>Loading…</p></section>;
@@ -179,11 +181,12 @@ export function AccountPage({route}:{route:Route}){
   return <section className="ks-wrap ks-account">
     <div className="ks-section-head"><h1>{me?`Welcome back, ${me.buyer.name.split(' ')[0]}`:'Create your buyer profile'}</h1><button className="ks-link" onClick={s.signOut}>Sign out of {s.buyerEmail}</button></div>
     {editing?<form className="ks-profile" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setError('');if(parseAmount(String(d.get('maxPrice')||''))===null){setError('Enter the most you’d pay as an amount, like 3,000,000 or $3 million.');return;}void s.store.saveProfile({name:String(d.get('name')),phone:String(d.get('phone')),type:String(d.get('type')) as BuyerType,company:String(d.get('company')),funds:String(d.get('funds')) as Funds,financing:d.getAll('financing').map(String),experience:String(d.get('experience')),regions:d.getAll('regions').map(String) as Region[],maxPrice:parseAmount(String(d.get('maxPrice')||''))??0,timeline:String(d.get('timeline')) as BuyerTimeline,alerts:d.get('alerts')==='on'}).then(()=>{setSaved(true);if(next&&next!=='profile')go(next);else{history.replaceState(null,'',href('/account'));res.reload();}}).catch(err=>setError(err.message));}}>
+      {door&&!me&&(door.type?<p className="ks-door-note">You came through the {door.name.toLowerCase()} door, so the buyer type below is already chosen. Change anything that does not fit.</p>:<p className="ks-door-note">Co-buyers each create their own profile. Pick the type that fits you; when two verified buyers ask about the same listing together, Kalling pairs the profiles into one room.</p>)}
       <p className="ks-lede">Sellers see your buyer type and progress, not your contact details. Advisors use the rest to approve requests quickly.</p>
       <div className="ks-form-grid">
         <label className="ks-field"><span>Full legal name</span><input name="name" required defaultValue={me?.buyer.name} autoComplete="name"/></label>
         <label className="ks-field"><span>Phone · optional</span><input name="phone" defaultValue={me?.buyer.phone} autoComplete="tel"/></label>
-        <label className="ks-field"><span>What kind of buyer are you?</span><select name="type" defaultValue={me?.buyer.type}>{buyerTypes.map(t=><option key={t}>{t}</option>)}</select></label>
+        <label className="ks-field"><span>What kind of buyer are you?</span><select name="type" defaultValue={me?.buyer.type??door?.type??undefined}>{buyerTypes.map(t=><option key={t}>{t}</option>)}</select></label>
         <label className="ks-field"><span>Company or fund · optional</span><input name="company" defaultValue={me?.buyer.company}/></label>
         <label className="ks-field"><span>Cash available for a down payment</span><select name="funds" defaultValue={me?.buyer.funds}>{fundBands.map(t=><option key={t}>{t}</option>)}</select></label>
         <label className="ks-field"><span>Most you’d pay</span><input name="maxPrice" inputMode="numeric" defaultValue={me?.buyer.maxPrice?me.buyer.maxPrice.toLocaleString():''} placeholder="3,000,000"/></label>
@@ -207,11 +210,11 @@ export function AccountPage({route}:{route:Route}){
   </section>;
 }
 
-function CloudSignIn(){
+function CloudSignIn({door}:{door?:ReturnType<typeof buyerDoorBySlug>}){
   const {client}=useSession();const [mode,setMode]=useState<'in'|'up'>('in'),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
-  return <section className="ks-wrap ks-auth"><h1>{mode==='in'?'Buyer sign in':'Create a buyer account'}</h1><p>Save listings, sign NDAs and follow your requests.</p>
+  return <section className="ks-wrap ks-auth"><h1>{mode==='in'?'Buyer sign in':'Create a buyer account'}</h1>{door&&<p className="ks-door-note">The {door.name.toLowerCase()} door: sign in and your profile starts set up for it.</p>}<p>Save listings, sign NDAs and follow your requests.</p>
     <form onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget),email=String(d.get('email')).trim(),password=String(d.get('password'));setBusy(true);setError('');setNotice('');
-      void (mode==='in'?client!.auth.signInWithPassword({email,password}):client!.auth.signUp({email,password,options:{emailRedirectTo:location.origin+href('/account')}})).then(({error})=>{if(error)throw error;if(mode==='up')setNotice('Check your email and click the confirmation link, then sign in.');}).catch(err=>setError(err.message)).finally(()=>setBusy(false));}}>
+      void (mode==='in'?client!.auth.signInWithPassword({email,password}):client!.auth.signUp({email,password,options:{emailRedirectTo:location.origin+href(door?'/account?next=profile&door='+door.slug:'/account')}})).then(({error})=>{if(error)throw error;if(mode==='up')setNotice('Check your email and click the confirmation link, then sign in.');}).catch(err=>setError(err.message)).finally(()=>setBusy(false));}}>
       <label className="ks-field"><span>Email</span><input name="email" type="email" required autoComplete="email"/></label>
       <label className="ks-field"><span>Password{mode==='up'?' · at least 12 characters':''}</span><input name="password" type="password" required minLength={12} autoComplete={mode==='up'?'new-password':'current-password'}/></label>
       {error&&<p className="ks-error" role="alert">{error}</p>}{notice&&<p className="ks-ok" role="status">{notice}</p>}
