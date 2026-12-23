@@ -194,3 +194,11 @@ test('Follow-up from review of #115: a minus set apart from the amount or after 
   assert.equal(signs('Form 1120-S'),'Form 1120-S','a hyphen inside a word is not a sign');
   assert.equal(signs('line 16a-b'),'line 16a-b');
 });
+test('Follow-up from review of #115: a fiscal year whose dates sit in table cells is left for a person',()=>{
+  for(const row of ['| For calendar year 2025 or tax year beginning | 07/01/2025 | ending | 06/30/2026 |','| tax year beginning | July 1, 2025 | , ending | June 30, 2026 |',
+    'For calendar year 2025 or tax year beginning\n07/01/2025\nending 06/30/2026','| tax year beginning | 2025-07-01 | ending | 2026-06-30 |']){
+    const page=['Form 1120-S U.S. Income Tax Return for an S Corporation',row,'| 21 | Ordinary business income (loss) | 21 | 12,500 |'].join('\n');
+    assert.equal(pageYear(page),0,row);assert.deepEqual(readTaxPages(doc(page)),[],row);
+  }
+  assert.equal(pageYear('| For calendar year 2025 or tax year beginning | | , 2025, ending | | , 20 |'),2025,'blank fiscal cells on a calendar-year return');
+});

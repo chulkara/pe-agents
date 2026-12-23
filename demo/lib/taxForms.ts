@@ -63,7 +63,9 @@ const forms:{form:TaxForm;title:RegExp;lines:LineDef[]}[]=[
 export function pageYear(text:string){
   // A filled-in fiscal period ("tax year beginning July 1, 2025, ending June 30, 2026") is not the calendar year
   // printed on the form: such a page is left for a person (review of #115).
-  if(/tax year beginning\s*[,:]?\s*(?:[A-Za-z]{3,9}\.?\s+\d{1,2}|\d{1,2}\s*[/-]\s*\d{1,2})/i.test(text))return 0;
+  // Docling can put the dates in table cells of their own ("| tax year beginning | 07/01/2025 | ending |"), so cell bars
+  // count as spaces here, and an ISO date ("2025-07-01") counts too (follow-up from review of #115).
+  if(/tax year beginning\s*[,:]?\s*(?:[A-Za-z]{3,9}\.?\s+\d{1,2}|\d{1,2}\s*[/-]\s*\d{1,2}|\d{4}-\d{1,2}-\d{1,2})/i.test(text.replace(/\|/g,' ')))return 0;
   const years=new Set<number>();
   for(const m of text.matchAll(/\b(?:calendar|tax)\s+year\s+(20\d\d)\b|\bquarter\s+of\s+(20\d\d)\b|\bform\s+[\w-]+(?:\s*-\s*s)?\s*\((20\d\d)\)|profit or loss from business,?\s+(20\d\d)\b|^\s*(20\d\d)\s*$/gim)){
     const y=Number(m[1]||m[2]||m[3]||m[4]||m[5]);if(y>=2000&&y<=2099)years.add(y);
