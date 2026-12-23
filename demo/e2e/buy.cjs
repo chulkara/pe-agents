@@ -70,12 +70,25 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   await p.getByRole('heading',{level:1,name:'Buying through Kalling as a search fund'}).waitFor();
   assert.match(await p.locator('.kb2-fine').first().innerText(),/choose “Search fund”/,'the door names the profile choice');
   assert.equal(await p.locator('.kdoor-verify .kb2-facts li').count(),3);
+  // Per-door sign-up: the door's button carries the door into the account page, the sign-in
+  // names it, and the profile form starts on the door's buyer type.
+  await p.locator('.kh-actions a',{hasText:'Create a buyer profile'}).first().click();
+  await p.waitForURL('**/account?next=profile&door=search-funds');
+  assert.match(await p.locator('.ks-door-note').innerText(),/search funds door: sign in and your profile starts set up for it/);
+  await p.fill('input[name=email]','door@buyer.test');await p.getByRole('button',{name:'Continue'}).click();
+  await p.locator('.ks-door-note').filter({hasText:'came through the search funds door'}).waitFor();
+  assert.equal(await p.locator('select[name=type]').inputValue(),'Search fund','the door preselects the matching type');
   // The co-buyers door explains a pair, and names no profile type of its own.
   await p.goto(BASE+'buy/co-buyers');
   await p.getByRole('heading',{level:1,name:'Buying together'}).waitFor();
   assert.equal(await p.locator('.kb2-fine').count(),0,'co-buyers pick a type each');
   assert.equal(await p.locator('.kb3-kinds h3, [aria-labelledby=kdoor-others-h] h3').count(),5,'the other five doors are offered');
-  await p.goBack();await p.goBack();
+  // Through the co-buyers door: no preselect, and the note explains the pairing instead.
+  await p.locator('.kh-actions a',{hasText:'Create a buyer profile'}).first().click();
+  await p.waitForURL('**/account?next=profile&door=co-buyers');
+  await p.locator('.ks-door-note').filter({hasText:'Co-buyers each create their own profile'}).waitFor();
+  assert.equal(await p.locator('select[name=type]').inputValue(),'Owner-operator','no door type: the list stays on its first choice');
+  await p.goto(BASE+'buy/co-buyers');await p.goBack();await p.goto(BASE+'buy');
   assert.equal(await p.locator('.kb3-kinds .kb2-head a').innerText(),'Create a buyer profile','one link in the section head');
   // The paperwork, in order (after a shredder animation): scrolling pulls the crowd of papers into the Kalling machine
   // and a signed closing summary comes out underneath; scrolling back puts the papers back.

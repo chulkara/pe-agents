@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixedPublicPages} from '../lib/publicRoutes.ts';
 import {indexedPages,pageMeta,SITE_ORIGIN} from '../lib/siteMeta.ts';
-import {buyerDoors} from '../lib/buyerDoors.ts';
+import {buyerDoors,buyerDoorBySlug} from '../lib/buyerDoors.ts';
+import {buyerTypes} from '../lib/brokerage.ts';
 import {publishedArticles} from '../lib/articles.ts';
 import {regionPages,listNames} from '../lib/regionPages.ts';
 
@@ -60,4 +61,12 @@ test('the area pages cover every New Jersey county once, and the regions match t
   assert.equal(new Set(nj).size,21,'each county in exactly one region');
   assert.equal(regionPages.find(r=>r.region==='New York City').counties.length,5,'the five boroughs');
   assert.equal(listNames(['Nassau','Suffolk'],'County'),'Nassau and Suffolk counties');
+});
+test('per-door sign-up: every door carries a real profile type; only co-buyers pick freely',()=>{
+ for(const d of buyerDoors){
+  if(d.slug==='co-buyers')assert.equal(d.type,null);
+  else assert.ok(buyerTypes.includes(d.type),d.slug+' maps to a real buyer type');
+  assert.equal(buyerDoorBySlug(d.slug),d);
+ }
+ assert.equal(buyerDoorBySlug('no-such-door'),null);
 });
