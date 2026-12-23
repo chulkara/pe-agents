@@ -15,3 +15,16 @@
 .ob-home article{display:grid;gap:10px;align-content:start;padding:16px;border:1px solid var(--k-line);border-radius:var(--k-radius-input);background:#fff}
 .ob-home h4{margin:0;font-size:15px}.ob-big{margin:0;font-size:14px;color:var(--k-grey-1)}.ob-big span{display:block;font:400 30px/1.1 var(--k-figure);color:var(--k-purple);font-variant-numeric:tabular-nums}
 .ob-total{padding-top:6px;border-top:1px solid var(--k-line)}.ob-total dt{color:#000;font-weight:500}
+
+/* Plain-words structure cards: how each buyer would pay, with what can go wrong as a label. */
+.ob-structure{display:grid;gap:12px;margin:18px 0}.ob-structure h3{margin:0}
+.ob-structure article{display:grid;gap:10px;align-content:start;padding:16px;border:1px solid var(--k-line);border-radius:var(--k-radius-input);background:#fff}
+.ob-structure h4{margin:0;font-size:15px}
+.ob-structure-kind{margin:0;font-weight:600;font-size:14px;color:var(--k-ink,#000)}
+.ob-parts{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.ob-parts li{display:grid;gap:4px;padding-top:10px;border-top:1px solid var(--k-line);font-size:13.5px;line-height:1.5}
+.ob-parts li p{margin:0;color:var(--k-grey-1)}
+.ob-part-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.ob-part-head span{font-variant-numeric:tabular-nums;font-weight:600}
+.ob-part-risk{border-left:3px solid var(--k-line-strong,#aaa);padding-left:10px}
+.ob-part-risk strong{color:var(--k-ink,#000);font-weight:600}

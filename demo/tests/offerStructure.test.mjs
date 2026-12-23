@@ -1,0 +1,56 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {offerStructure,saysSba} from '../lib/offerStructure.ts';
+// Plain-words structure cards: the label and parts come only from the offer's stated terms,
+// every amount passes through unchanged, and every risk reads like a label.
+const base={kind:'Letter of intent',price:2000000,cashAtClose:2000000,sellerNote:0,earnout:0,financing:'',closeDays:60,conditions:''};
+
+test('all cash is called all cash, one part, the stated amount',()=>{
+  const s=offerStructure(base);
+  assert.equal(s.label,'All cash at closing');
+  assert.equal(s.parts.length,1);
+  assert.equal(s.parts[0].amount,2000000);
+  assert.match(s.parts[0].plain,/100% of the headline price/);
+});
+
+test('a mix is named part by part, amounts pass through',()=>{
+  const s=offerStructure({...base,cashAtClose:1400000,sellerNote:400000,earnout:200000});
+  assert.equal(s.label,'Cash, a seller note plus an earnout');
+  assert.deepEqual(s.parts.map(p=>p.name),['Cash on closing day','A seller note','An earnout, only if earned']);
+  assert.deepEqual(s.parts.map(p=>p.amount),[1400000,400000,200000]);
+  assert.match(s.parts[0].plain,/^70% of the headline price/);
+  assert.match(s.parts[1].risk,/payments can come late or stop/);
+  assert.match(s.parts[2].risk,/Count on the fixed parts/);
+});
+
+test('SBA is read from the buyer’s own words, anywhere they stated financing',()=>{
+  for(const t of [{...base,financing:'SBA 7(a) loan'},{...base,financingConditions:'Subject to sba approval'},{...base,conditions:'Closing subject to SBA loan approval.'}]){
+    assert.equal(saysSba(t),true);
+    const s=offerStructure(t);
+    assert.equal(s.label,'All cash at closing, SBA-financed');
+    const loan=s.parts.find(p=>p.name==='An SBA loan pays part of it');
+    assert.ok(loan&&!('amount' in loan&&loan.amount!==undefined),'the loan part states no figure of its own');
+    assert.match(loan.risk,/delayed or fall through/);
+  }
+  assert.equal(saysSba({...base,financing:'Asbal Partners fund'}),false,'only the word SBA counts, not letters inside a name');
+});
+
+test('other stated financing gets the to-be-arranged part, not the SBA one',()=>{
+  const s=offerStructure({...base,financing:'Conventional bank loan'});
+  assert.equal(s.label,'All cash at closing, financing to be arranged');
+  assert.ok(s.parts.some(p=>p.name==='A loan still to be arranged'));
+});
+
+test('a stated transition becomes the stay-on part; silence adds nothing',()=>{
+  const s=offerStructure({...base,transition:'Owner consults 20 hours a week for 6 months.'});
+  const stay=s.parts.find(p=>p.name==='You stay involved for a time');
+  assert.ok(stay);assert.match(stay.risk,/in writing before you sign/);
+  assert.equal(offerStructure(base).parts.some(p=>p.name==='You stay involved for a time'),false);
+  assert.equal(offerStructure({...base,transition:'   '}).parts.some(p=>p.name==='You stay involved for a time'),false,'blank words are not a stated term');
+});
+
+test('no card text uses jargon or double dashes',()=>{
+  const s=offerStructure({...base,cashAtClose:1000000,sellerNote:600000,earnout:400000,financing:'SBA loan',transition:'3 months'});
+  const text=s.label+' '+s.parts.map(p=>p.name+' '+p.plain+' '+p.risk).join(' ');
+  assert.doesNotMatch(text,/--/);
+  assert.doesNotMatch(text,/\bEBITDA\b|\bconsideration\b|\bcontingent\b/i);
+});
