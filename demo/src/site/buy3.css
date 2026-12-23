@@ -165,3 +165,6 @@
 .kdoor-photo .kb2-photo{border-radius:16px;width:100%;height:100%;object-fit:cover;min-height:280px}
 .kdoor-verify .kb2-facts{margin-top:8px}
 .kdoor-why{max-width:720px;margin-top:20px;font-size:17px;line-height:1.6}
+
+/* Area pages: air between one question's answer and the next question. */
+:root .kdoor-why+.kb2-head{margin-top:44px}

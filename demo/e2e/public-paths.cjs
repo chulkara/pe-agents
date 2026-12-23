@@ -36,6 +36,10 @@ const doorPages = {
 // A published article's built file, found and cited like any page.
 doorPages['resources/what-a-buyer-looks-for'] = ['What a buyer looks for in an HVAC company', 'What a buyer looks for in an HVAC company | Kalling'];
 
+// Two area pages, one per state: built files with their own titles, found and cited like any page.
+doorPages['sell/north-jersey'] = ['Sell your HVAC business in North Jersey', 'Sell an HVAC business in North Jersey | Kalling'];
+doorPages['sell/long-island'] = ['Sell your HVAC business in Long Island', 'Sell an HVAC business in Long Island | Kalling'];
+
 const pageTitles = {
   sell: 'Sell your HVAC company | Kalling',
   buy: 'Buy an HVAC company | Kalling',
@@ -112,7 +116,7 @@ async function main() {
       // On a page in a folder (/buy/search-funds), the browser's preload scanner guesses './assets/...' against
       // the folder before the base-setting script has run; the parser refetches the right URL at once. The guess
       // 404s harmlessly, so only misses outside a page folder count.
-      if (response.status() >= 400 && pathname.includes('/assets/') && !/\/(buy|resources)\/assets\//.test(pathname)) {
+      if (response.status() >= 400 && pathname.includes('/assets/') && !/\/(buy|resources|sell)\/assets\//.test(pathname)) {
         assetErrors.push(response.status() + ' ' + response.url());
       }
     };
@@ -141,6 +145,18 @@ async function main() {
     }
     // The project base is served by request interception, which page.request bypasses, so the files are
     // checked on the local server alone.
+    // The area page answers like a page should: question headings, the counties, the other areas, and a phone fit.
+    {await page.goto(local + '/sell/north-jersey');
+     const t = await page.locator('body').innerText();
+     for (const q of ['What is your company worth?', 'What is different about selling in New Jersey?', 'Who buys HVAC companies in North Jersey?', 'What does it cost?']) assert.ok(t.includes(q), 'question heading: ' + q);
+     assert.match(t, /Bergen, Essex, Hudson, Passaic, Morris, Sussex and Warren counties/);
+     assert.match(t, /Form C-9600/);
+     assert.ok(await page.locator('a', {hasText: 'Selling in '}).count() >= 7, 'links to the other areas');
+     const vp = page.viewportSize();
+     await page.setViewportSize({width: 390, height: 844});
+     await page.waitForTimeout(300);
+     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'the area page fits a phone');
+     await page.setViewportSize(vp);}
     for (const base of [local]) {
       const map = await page.request.get(base + '/sitemap.xml');
       assert.equal(map.status(), 200, 'the sitemap is served');

@@ -5,9 +5,10 @@ import {fixedPublicPages} from '../lib/publicRoutes.ts';
 import {indexedPages,pageMeta,SITE_ORIGIN} from '../lib/siteMeta.ts';
 import {buyerDoors} from '../lib/buyerDoors.ts';
 import {publishedArticles} from '../lib/articles.ts';
+import {regionPages,listNames} from '../lib/regionPages.ts';
 
 test('every public page has a title and a description sized for search results',()=>{
-  for(const page of ['',...fixedPublicPages,...buyerDoors.map(d=>'buy/'+d.slug),...publishedArticles().map(a=>'resources/'+a.slug)]){
+  for(const page of ['',...fixedPublicPages,...buyerDoors.map(d=>'buy/'+d.slug),...publishedArticles().map(a=>'resources/'+a.slug),...regionPages.map(r=>'sell/'+r.slug)]){
     const m=pageMeta[page];
     assert.ok(m,page||'home');
     assert.ok(m.title.length>0&&m.title.length<=70,`${page||'home'} title: ${m.title.length} characters`);
@@ -29,7 +30,7 @@ test('the six buyer doors are distinct and honest about the shared spine',()=>{
 });
 
 test('the sitemap lists only public pages meant to be found',()=>{
-  const all=new Set(['',...fixedPublicPages,...buyerDoors.map(d=>'buy/'+d.slug),...publishedArticles().map(a=>'resources/'+a.slug)]);
+  const all=new Set(['',...fixedPublicPages,...buyerDoors.map(d=>'buy/'+d.slug),...publishedArticles().map(a=>'resources/'+a.slug),...regionPages.map(r=>'sell/'+r.slug)]);
   for(const page of indexedPages)assert.ok(all.has(page),page);
   assert.ok(!indexedPages.includes('account'),'a buyer account is not a landing page');
   assert.equal(SITE_ORIGIN,'https://kalling.co');
@@ -47,4 +48,16 @@ test('an article\'s built card says who wrote what and when, and its sitemap dat
     assert.notEqual(lastmodFor('resources/'+a.slug,'2099-01-01'),'2099-01-01','an article keeps its own date');
   }
   assert.equal(lastmodFor('sell','2026-12-22'),'2026-12-22','other pages move with the build');
+});
+
+test('the area pages cover every New Jersey county once, and the regions match the product',async()=>{
+  const {regions,regionState}=await import('../lib/brokerage.ts');
+  assert.equal(regionPages.length,regions.length,'one page per product region');
+  assert.equal(new Set(regionPages.map(r=>r.slug)).size,regionPages.length,'unique slugs');
+  for(const r of regionPages)assert.equal(r.state,regionState(r.region),'the state comes from the product');
+  const nj=regionPages.filter(r=>r.state==='NJ').flatMap(r=>r.counties);
+  assert.equal(nj.length,21,'all 21 New Jersey counties');
+  assert.equal(new Set(nj).size,21,'each county in exactly one region');
+  assert.equal(regionPages.find(r=>r.region==='New York City').counties.length,5,'the five boroughs');
+  assert.equal(listNames(['Nassau','Suffolk'],'County'),'Nassau and Suffolk counties');
 });

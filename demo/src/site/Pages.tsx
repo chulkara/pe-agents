@@ -8,6 +8,7 @@ import {HeroScrub,Orbits,SaleFlow,SaleNotes,TurningLine,TwoWays,saleNotesText} f
 import {photos} from './photos';
 import {EndCall,Pic,BuyerChecks} from './Stages';
 import {DEFAULT_SUCCESS_FEE_PCT} from '../../lib/engagement';
+import {regionPages} from '../../lib/regionPages';
 import './home.css';
 import './pages.css';
 
@@ -251,6 +252,9 @@ export function SellPage(){
         <li>Buyers agree not to contact your staff, customers or suppliers except through Kalling.</li>
       </ul></div></section>
     <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>Common questions</h2><p>Anything else, ask us on the first call. It is free and confidential.</p></div><div><Faq/></div></section>
+    {/* Where we work: one page per area, naming its counties, so owners can start from their own place. */}
+    <section className="kh-wrap kh-sec" aria-labelledby="kh-areas-h"><div className="kb2-head"><h2 id="kh-areas-h">Where we work</h2></div>
+      <ul className="kh-areas">{regionPages.map(r=><li key={r.slug}><a className="ks-link" href={href('/sell/'+r.slug)}>Selling in {r.region}</a></li>)}</ul></section>
     {/* The closing call looks past the sale: a quiet horizon */}
     <section className="kh-wrap kh-sec kh-endwrap"><EndCall photo={photos.horizon}/></section>
   </div>;
