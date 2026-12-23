@@ -172,7 +172,7 @@ export function AccountPage({route}:{route:Route}){
   const [error,setError]=useState(''),[saved,setSaved]=useState(false);
   const listings=useAsync(()=>s.store.listings(),[s.store]);
   const proofs=useAsync(()=>s.buyerEmail?s.store.verification.list():Promise.resolve([]),[s.store,s.buyerEmail]);
-  if(!s.buyerEmail)return s.client?<CloudSignIn/>:<section className="ks-wrap ks-auth"><h1>Buyer sign in</h1>{door&&<p className="ks-door-note">The {door.name.toLowerCase()} door: sign in and your profile starts set up for it.</p>}<p>Use your email to save listings, sign NDAs and follow your requests.</p>
+  if(!s.buyerEmail)return s.client?<CloudSignIn door={door}/>:<section className="ks-wrap ks-auth"><h1>Buyer sign in</h1>{door&&<p className="ks-door-note">The {door.name.toLowerCase()} door: sign in and your profile starts set up for it.</p>}<p>Use your email to save listings, sign NDAs and follow your requests.</p>
     <form onSubmit={e=>{e.preventDefault();s.signIn(String(new FormData(e.currentTarget).get('email')).trim().toLowerCase());}}><label className="ks-field"><span>Email</span><input name="email" type="email" required autoComplete="email" autoFocus/></label><button className="ks-btn ks-btn-primary">Continue</button></form>
     <p className="ks-fine">Demo marketplace: there’s no password and records stay in this browser.</p></section>;
   if(!res.data&&res.loading)return <section className="ks-wrap ks-page-head"><p>Loading…</p></section>;
@@ -210,11 +210,11 @@ export function AccountPage({route}:{route:Route}){
   </section>;
 }
 
-function CloudSignIn(){
+function CloudSignIn({door}:{door?:ReturnType<typeof buyerDoorBySlug>}){
   const {client}=useSession();const [mode,setMode]=useState<'in'|'up'>('in'),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
-  return <section className="ks-wrap ks-auth"><h1>{mode==='in'?'Buyer sign in':'Create a buyer account'}</h1><p>Save listings, sign NDAs and follow your requests.</p>
+  return <section className="ks-wrap ks-auth"><h1>{mode==='in'?'Buyer sign in':'Create a buyer account'}</h1>{door&&<p className="ks-door-note">The {door.name.toLowerCase()} door: sign in and your profile starts set up for it.</p>}<p>Save listings, sign NDAs and follow your requests.</p>
     <form onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget),email=String(d.get('email')).trim(),password=String(d.get('password'));setBusy(true);setError('');setNotice('');
-      void (mode==='in'?client!.auth.signInWithPassword({email,password}):client!.auth.signUp({email,password,options:{emailRedirectTo:location.origin+href('/account')}})).then(({error})=>{if(error)throw error;if(mode==='up')setNotice('Check your email and click the confirmation link, then sign in.');}).catch(err=>setError(err.message)).finally(()=>setBusy(false));}}>
+      void (mode==='in'?client!.auth.signInWithPassword({email,password}):client!.auth.signUp({email,password,options:{emailRedirectTo:location.origin+href(door?'/account?next=profile&door='+door.slug:'/account')}})).then(({error})=>{if(error)throw error;if(mode==='up')setNotice('Check your email and click the confirmation link, then sign in.');}).catch(err=>setError(err.message)).finally(()=>setBusy(false));}}>
       <label className="ks-field"><span>Email</span><input name="email" type="email" required autoComplete="email"/></label>
       <label className="ks-field"><span>Password{mode==='up'?' · at least 12 characters':''}</span><input name="password" type="password" required minLength={12} autoComplete={mode==='up'?'new-password':'current-password'}/></label>
       {error&&<p className="ks-error" role="alert">{error}</p>}{notice&&<p className="ks-ok" role="status">{notice}</p>}
