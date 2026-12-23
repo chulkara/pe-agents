@@ -58,3 +58,12 @@
 .pro-upload label{display:grid;gap:6px;font-size:14px;min-width:0}
 .pro-upload input{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--k-line,#ccc);border-radius:10px;min-width:0;max-width:100%}
 .pro-upload .pro-btn{justify-self:start}.pro-upload .pro-fine{grid-column:1/-1}
+
+/* The trusted-helper seat: what they may do, and drafted replies waiting for the owner. */
+.pro-can{border:1px solid var(--k-line,#ccc);border-radius:10px;padding:10px 12px;display:grid;gap:8px;margin:0}
+.pro-can legend{font-size:14px;font-weight:600;padding:0 4px}
+.pro-can-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:14px;margin:6px 0}
+.pro-can-label{font-weight:600}
+.pro-draft blockquote{margin:6px 0 0;padding:8px 12px;border-left:3px solid var(--k-line,#ccc);background:var(--k-paper,#fafafa);border-radius:0 8px 8px 0;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.pro-draft-form textarea{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--k-line,#ccc);border-radius:10px;min-width:0;max-width:100%;resize:vertical}
+.pro-draft-form{grid-template-columns:1fr}

@@ -1,7 +1,7 @@
 import {href} from '../lib/publicRoutes';
 // The owner's Home page (Dec 15, redesigned for older owners): one thing to do next, where the sale stands, what is
 // waiting on each page, what is coming up, and a clear way to reach the advisor. Every button opens the right page.
-import {ArrowRight,Check,ChevronRight,FileText,MessageSquare,Users,Building2,Mail,Phone} from 'lucide-react';
+import {ArrowRight,Check,ChevronRight,FileText,MessageSquare,Users,UserPlus,Building2,Mail,Phone} from 'lucide-react';
 import type {ReactNode} from 'react';
 import {saleStages,saleStage,nextAction} from '../lib/ownerHome';
 import {unread,type PortalBundle} from '../lib/portal';
@@ -19,7 +19,7 @@ function Row({icon,title,status,onClick,attention}:{icon:ReactNode;title:string;
     <span className="oh-row-text"><strong>{title}</strong><span>{status}</span></span><ChevronRight className="oh-row-go" size={22} aria-hidden="true"/></button></li>;
 }
 
-export default function OwnerHome({b,txs,go,open,gated}:{b:PortalBundle;txs:Pick<Transaction,'state'>[];go:(target:string)=>void;open:(page:PortalPage)=>void;gated:boolean}){
+export default function OwnerHome({b,txs,go,open,gated,trust}:{b:PortalBundle;txs:Pick<Transaction,'state'>[];go:(target:string)=>void;open:(page:PortalPage)=>void;gated:boolean;trust?:{none:boolean;line:string;waiting:number}}){
   const at=saleStage(b,txs),next=nextAction(b,txs),stage=saleStages[at],first=b.portal.help.name.split(' ')[0]||b.portal.firmName;
   const waiting=b.requests.filter(r=>['Open','In progress','Needs changes'].includes(r.status)).length,fixes=b.requests.filter(r=>r.status==='Needs changes').length;
   const n=unread(b),snap=b.saleReady?.[0],worth=snap?saleReadyReport(snap.input).valuation:null;
@@ -56,6 +56,10 @@ export default function OwnerHome({b,txs,go,open,gated}:{b:PortalBundle;txs:Pick
         {!gated&&<Row icon={<Users size={24}/>} title="Buyers and offers" attention={offers>0} onClick={()=>open('buyers')}
           status={offers?plural(offers,'offer to look at','offers to look at'):active?plural(active,'buyer is interested','buyers are interested'):'No buyers yet. We’ll tell you when one is interested.'}/>}
         <Row icon={<MessageSquare size={24}/>} title="Messages" attention={n>0} onClick={()=>open('messages')} status={n?plural(n,'new message','new messages')+' from '+first:'No new messages'}/>
+        {!gated&&trust&&(trust.none
+          ?<Row icon={<UserPlus size={24}/>} title="Invite someone you trust" onClick={()=>open('documents')} status="A family member or office manager can gather documents and draft replies for you. You approve everything."/>
+          :<Row icon={<UserPlus size={24}/>} title="Someone you trust helping" attention={trust.waiting>0} onClick={()=>open('documents')}
+            status={trust.waiting?(trust.line?trust.line+' ':'')+plural(trust.waiting,'item waits for your OK','items wait for your OK'):trust.line||'Nothing new from them yet'}/>)}
       </ul>
     </div>
 

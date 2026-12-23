@@ -3,6 +3,7 @@ import {PartyProfessionals} from './pro/Professionals';
 import type {ProfessionalStore} from '../lib/professionalStore';
 import type {HelperStore} from '../lib/helperStore';
 import {OwnerHelpers} from './pro/Helpers';
+import {trustSummary} from '../lib/helpers';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {Check,ChevronDown,Download,FileText,Lock,Send,Upload,X,Loader2,AlertTriangle,Paperclip} from 'lucide-react';
 import {buyerStanding} from '../lib/buyerStanding';
@@ -43,6 +44,11 @@ export default function SellerPortal({store,portalId,preview=false,sample=false,
   const [txs,setTxs]=useState<Transaction[]>([]);
   useEffect(()=>{let live=true;const load=()=>store.execution.list().then(r=>{if(live)setTxs(r.map(x=>x.transaction).filter(t=>t.portalId===portalId));}).catch(()=>{/* execution may not be active */});void load();const t=setInterval(()=>{if(document.visibilityState!=='hidden')void load();},20000);return()=>{live=false;clearInterval(t);};},[store,portalId]);
   const seeing=useRef(''),[openState,setOpenState]=useState<string|null>(null),setOpenId=(id:string)=>setOpenState(id);
+  // The Home line about the person the owner trusts: what they did, what waits for the owner's OK.
+  const [trust,setTrust]=useState<{none:boolean;line:string;waiting:number}|undefined>();
+  useEffect(()=>{if(!helpers||preview||b?.side!=='seller'||b?.portal.requestsHidden){setTrust(undefined);return;}let live=true;
+    const load=()=>helpers.list(portalId).then(l=>{if(live)setTrust(trustSummary(l));}).catch(()=>{});void load();
+    const t=setInterval(()=>{if(document.visibilityState!=='hidden')void load();},20000);return()=>{live=false;clearInterval(t);};},[helpers,preview,portalId,b?.side,b?.portal.requestsHidden,b]);
   // Pages (Dec 15): Home, Your business, Documents, Buyers and offers, Messages. Before the engagement letter is signed
   // only Home, Documents and Messages have anything in them. Hooks stay above the loading return.
   const isGated=!!b?.portal.requestsHidden&&b?.side==='seller';
@@ -77,7 +83,7 @@ export default function SellerPortal({store,portalId,preview=false,sample=false,
     {error&&<p role="alert" className="error-banner">{error}</p>}
     <div className="pp-body" style={{zoom:textSizes[size].zoom}} data-page={page}>
       {page==='home'&&<>
-        {ownerSide?<OwnerHome b={b} txs={txs} go={go} open={open} gated={gated}/>:<h1 className="oh-hello">{p.businessName}</h1>}
+        {ownerSide?<OwnerHome b={b} txs={txs} go={go} open={open} gated={gated} trust={trust}/>:<h1 className="oh-hello">{p.businessName}</h1>}
         {welcome&&<blockquote className="portal-welcome"><span>A note from {p.help.name.split(' ')[0]||p.firmName}</span>{welcome}</blockquote>}
       </>}
 
