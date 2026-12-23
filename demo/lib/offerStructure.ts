@@ -13,6 +13,10 @@ const said = (s?: string) => String(s ?? '').trim().length > 0;
 export const saysSba = (t: OfferTerms) => /\bsba\b/i.test([t.financing, t.financingConditions, t.conditions].filter(Boolean).join(' '));
 /** Financing words that say there is nothing to arrange: own funds, no lender, no condition. */
 const saysNoFinancing = (s?: string) => /\bno\s+(financing|lender|loan)\b|\ball\s+cash\b|\bown\s+funds\b|\bcash\s+purchase\b|\bwithout\s+financing\b|\bnot\s+financed\b/i.test(String(s ?? ''));
+/** Whether the financing words, with their denials removed, still state borrowed money.
+ * "All cash at closing, funded by a conventional bank loan" stays a loan; "own funds, no lender" does not. */
+const stillLends = (s?: string) => /\bloan\b|\blender\b|\bbank\b|\bborrow|\bfinanced\s+by\b|\bfinancing\s+from\b/i.test(
+  String(s ?? '').replace(/\b(no|without)\s+(financing|lender|loan|borrowing)\b|\bnot\s+financed\b|\bno\s+financing\s+condition\b/ig, ''));
 /** Transition words that say the owner is not needed: those are not a stay-on ask. */
 const saysNoStay = (s?: string) => /\b(no|without)\s+(owner\s+)?(involvement|transition|assistance|help|handover)\b|\bnot\s+(required|needed|expected)\b|^\s*none\b/i.test(String(s ?? ''));
 
@@ -20,7 +24,7 @@ export function offerStructure(t: OfferTerms): OfferStructure {
   const m = offerMath(t), parts: StructurePart[] = [];
   // "All cash; no financing condition" states there is no loan: that is not financing to arrange.
   // A separately stated condition or deadline still counts, and the word SBA always does.
-  const denies = saysNoFinancing(t.financing) && !said(t.financingConditions) && !said(t.financingDeadline);
+  const denies = saysNoFinancing(t.financing) && !stillLends(t.financing) && !said(t.financingConditions) && !said(t.financingDeadline);
   const financed = saysSba(t) || (!denies && (said(t.financing) || said(t.financingConditions) || said(t.financingDeadline)));
 
   parts.push({name: 'Cash on closing day', amount: t.cashAtClose,

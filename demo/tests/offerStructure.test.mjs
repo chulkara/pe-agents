@@ -73,3 +73,10 @@ test('transition words that say the owner is not needed are not a stay-on ask',(
   }
   assert.equal(offerStructure({...base,transition:'Owner stays 3 months for handover.'}).parts.some(p=>p.name==='You stay involved for a time'),true);
 });
+
+test('all-cash wording with a stated loan keeps the loan part',()=>{
+  const s=offerStructure({...base,financing:'All cash at closing, funded by a conventional bank loan'});
+  assert.equal(s.parts.some(p=>p.name==='A loan still to be arranged'),true,'stated bank funding outweighs the all-cash words');
+  assert.equal(offerStructure({...base,financing:'All cash; no financing condition'}).parts.some(p=>p.name==='A loan still to be arranged'),false);
+  assert.equal(offerStructure({...base,financing:'Own funds, no lender involved'}).parts.some(p=>p.name==='A loan still to be arranged'),false);
+});
