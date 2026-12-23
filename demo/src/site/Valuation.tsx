@@ -120,6 +120,18 @@ export function ValuePage(){
         </>}
       </aside>
     </div>
+    <section className="ks-wrap ks-value-next" aria-labelledby="kv-next">
+      <h2 id="kv-next">What you get, step by step</h2>
+      <ol className="kv-steps">
+        <li><strong>Your estimate, right here.</strong> Free, from your own numbers, in about 15 minutes. Every adjustment is shown with its reason, and nothing is saved or sent unless you ask.</li>
+        <li><strong>A confidential review.</strong> An advisor checks your numbers against recent HVAC sales in New Jersey and New York and tells you what buyers will ask about. No fee, no obligation, and nobody around you hears about it.</li>
+        <li><strong>Your sale-ready page.</strong> When you work with Kalling: what your company is worth today, what holds the price back, and each fix with the dollar gain it’s worth, kept current as things change.</li>
+      </ol>
+      <div className="kv-sample">
+        <div><h3>See it as an owner first</h3><p>Russo Heating &amp; Air is a made-up company. Tap through its whole sale, from the first estimate to closing day, exactly as the owner sees it - the sale-ready page included. No sign-up, nothing to enter.</p></div>
+        <a className="ks-btn" href={href('/sample')}>Open the sample portal<Arrow/></a>
+      </div>
+    </section>
     <div className="ks-value-sticky" data-show={bar&&!sent?'true':'false'} aria-hidden={!bar||!!sent}>
       <button type="button" className="ks-value-sticky-est" tabIndex={bar?0:-1} onClick={()=>goTo(resultRef.current)}><span>Estimated value</span><strong>{v?`${money(v.low)} to ${money(v.high)}`:'Enter your numbers'}</strong></button>
       <button type="button" className="ks-btn ks-btn-primary" tabIndex={bar?0:-1} onClick={()=>goTo(reviewRef.current,'input[name=name]')}>Get a review</button>

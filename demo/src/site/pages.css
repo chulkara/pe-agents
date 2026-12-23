@@ -52,3 +52,16 @@
 .kp-compare-row .kp-several dt{color:var(--k-purple)}
 .kp-compare-note{margin:20px 0 0;font-size:16px;line-height:1.55;color:var(--k-grey-1);max-width:60ch}
 @media (max-width:640px){.kp-compare-row dl{grid-template-columns:minmax(0,1fr);gap:12px}}
+
+/* What the valuation leads to, and the fictional sample to try first. */
+:root .ks-value-next{margin-top:96px}
+:root .ks-value-next h2{font-size:clamp(24px,3vw,32px);margin:0 0 24px}
+:root .kv-steps{list-style:none;counter-reset:kv;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+:root .kv-steps li{counter-increment:kv;background:var(--k-surface,#fff);border:1px solid var(--k-line);border-radius:var(--k-radius-panel,16px);padding:24px;font-size:16px;line-height:1.55;color:var(--k-grey-1)}
+:root .kv-steps li::before{content:counter(kv);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--k-french-blue);color:var(--k-white,#fff);font-weight:600;font-size:14px;margin-bottom:12px}
+:root .kv-steps li strong{display:block;color:var(--k-ink);margin-bottom:4px}
+:root .kv-sample{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:24px;padding:28px;border:1px solid var(--k-line);border-radius:var(--k-radius-panel,16px);background:var(--k-wheat-tint)}
+:root .kv-sample h3{margin:0 0 6px;font-size:19px}
+:root .kv-sample p{margin:0;max-width:62ch}
+:root .kv-sample .ks-btn{flex-shrink:0}
+@media(max-width:900px){:root .kv-steps{grid-template-columns:1fr}:root .kv-sample{flex-direction:column;align-items:flex-start}}
