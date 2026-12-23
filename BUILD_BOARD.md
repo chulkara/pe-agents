@@ -99,7 +99,7 @@ of holding up the merge. Each is a small PR of its own, after the merge, in this
 | A way to settle an owner's ids that disagree (today their letters wait, and a reply, a no or an opt-out can still be recorded) | #129 | Codex reviews of #129 |
 | A count of someone else's staff ("our supplier has 40 technicians") is not this business's size | #108 |Claude, `claude/staff-counts-20261218`, In review. Stacked on the statement fix |
 | Website pages that disagree on the founding year: the letter makes no founding claim until a person picks | #108 |Claude, `claude/founding-conflicts-20261218`, In review. Stacked on the staff fix. No picker yet: the brief shows both years with their pages |
-| Reloading a list whose owner or name changed sends an approved letter back for review | #112 | |
+| Reloading a list whose owner or name changed sends an approved letter back for review | #112 |Claude, `claude/list-reload-review-20261219`, In review. Stacked on the alias fix. Migration `20261219100000` |
 | Statement checks restart at each new statement in one PDF (2024 then 2025) | #116 |Claude, `claude/statement-checks-20261218`, In review. Stacked on the form-check fix |
 | "Income taxes" is an expense in result checks | #116 |Claude, `claude/statement-checks-20261218`, In review. Stacked on the form-check fix |
 

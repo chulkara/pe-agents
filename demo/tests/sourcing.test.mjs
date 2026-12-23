@@ -107,3 +107,25 @@ test('Follow-up from review of #109: another reply while Replied keeps the earli
   assert.equal(s.decisions.X.earlierReplies.length,20,'the 20 most recent, as the database keeps');
   assert.equal(s.decisions.X.earlierReplies.at(-1).text,'Reply 20.');
 });
+test('Follow-up from review of #112: an approved letter that no longer matches the list goes back for review',async()=>{
+  const {staleApproval,salutationFor}=await import('../lib/sourcing.ts');
+  const rec={licenseNo:'L1',name:'Fictional Owner',business:'Fictional Air LLC'};
+  const letter=`Dear Fictional Owner,\n\nA fictional letter.\n\n${OPT_OUT}\n\nFictional Advisor`;
+  let s={decisions:{L1:{status:'Letter drafted',letter,updatedAt:'2026-12-01T00:00:00Z'}},doNotContact:[]};
+  s=transitionDecision(s,'L1',{status:'Letter approved',approvedBy:'Fictional Admin'},'2026-12-18');
+  assert.equal(staleApproval({record:rec,decision:s.decisions.L1}),null,'same owner: nothing to do');
+  const renamed={...rec,name:'New Fictional Owner'};
+  assert.deepEqual(staleApproval({record:renamed,decision:s.decisions.L1}),{expected:'Dear New Fictional Owner,',found:'Dear Fictional Owner,'});
+  const ownerless={...rec,name:'Fictional Air LLC'};
+  assert.equal(salutationFor(ownerless),'Dear owner of Fictional Air LLC,');
+  assert.ok(staleApproval({record:ownerless,decision:s.decisions.L1}),'a business with no named owner now');
+  assert.throws(()=>transitionDecision(s,'L1',{status:'Letter drafted'},'2026-12-18'),/Say why the letter goes back for review/);
+  const back=transitionDecision(s,'L1',{status:'Letter drafted',note:'The list now names a different owner.'},'2026-12-18').decisions.L1;
+  assert.equal(back.status,'Letter drafted');assert.equal(back.letter,letter,'the letter stays, ready to edit');
+  assert.equal(back.approvedAt,undefined);assert.equal(back.approvedBy,undefined);
+  assert.throws(()=>transitionDecision({decisions:{L1:back},doNotContact:[]},'L1',{status:'Mailed'},'2026-12-18'),/Approve the letter before marking it mailed/);
+  assert.equal(staleApproval({record:renamed,decision:{...s.decisions.L1,status:'Mailed'}}),null,'only an approved letter waiting to go out');
+  const personal={...s.decisions.L1,letter:letter.replace('Dear Fictional Owner,','Dear Mr. Fictional Owner,')};
+  assert.equal(staleApproval({record:rec,decision:personal}),null,'a personalized greeting that still names the owner stands (Codex review of #130)');
+  assert.ok(staleApproval({record:renamed,decision:personal}),'but not once the record names someone else');
+});

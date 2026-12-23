@@ -1,6 +1,6 @@
 // Only fictional licenses are loaded here. The hosted store records decisions, not prospect records.
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,releasableLetter,disagreement,type SourcingState,type ProspectStatus,type Decision} from '../../lib/sourcing';
+import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,releasableLetter,staleApproval,disagreement,type SourcingState,type ProspectStatus,type Decision} from '../../lib/sourcing';
 import {sampleSourcing} from '../../lib/sourcingSample';
 import {rankWithSignals,usd,type RichProspect,type SizeFilter,type Tier} from '../../lib/prospects';
 import {ownerBrief,letterDetails} from '../../lib/ownerBrief';
@@ -182,7 +182,8 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     const {name}=p.record,licenseNo=p.key;
     // While an owner's records disagree, no letter is drafted, approved or sent until a person settles it; a reply, a no
     // or an opt-out can still be recorded (Codex reviews of #129).
-    const outreach=['Letter drafted','Letter approved','Mailed','Follow-up drafted','Follow-up approved'].includes(status);
+    const back=(p.decision?.status==='Letter approved'||p.decision?.status==='Follow-up approved')&&(status==='Letter drafted'||status==='Follow-up drafted');
+    const outreach=!back&&['Letter drafted','Letter approved','Mailed','Follow-up drafted','Follow-up approved'].includes(status);
     if(p.conflict&&outreach)throw Error(HELD_CONFLICT);
     setBusy(true);setErr('');setMsg('');
     try{
@@ -244,6 +245,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     // review of #129).
     if(disagreement(fresh.decisions,p.ids))throw Error(HELD_CONFLICT);
     const d=releasableLetter(fresh,p.key);
+    if(staleApproval({record:p.record,decision:d}))throw Error('The loaded list now names this owner differently from the approved letter. Send it back for review first.');
     // The clearance in force now, read again: a letter approved under wider clearance is not handed off after it
     // narrows (fourth review of #112).
     let c=dbClearance;
@@ -295,7 +297,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
           <Field label="Your phone or email, for letters"><input value={contact} onChange={e=>setContact(e.target.value)} placeholder="you@example.com"/></Field>
           <Field label="Kalling's postal address, for emails" hint="Business email must include one."><input value={postal} onChange={e=>{setPostal(e.target.value);keepPostal(e.target.value);}} placeholder="12 Main Street, Edison, NJ 08817"/></Field>
         </div>
-        <ol className="src-list">{ranked.slice(0,shown).map(p=>{const d=p.decision,no=p.key;return <li key={no}>
+        <ol className="src-list">{ranked.slice(0,shown).map(p=>{const d=p.decision,no=p.key,stale=staleApproval(p);return <li key={no}>
           <div className="src-head"><div><strong>{p.record.name}</strong>{p.business&&p.business!==p.record.name&&<span className="src-biz">{p.business}</span>}<small>{[p.record.city,p.record.county&&p.record.county+' County',p.region].filter(Boolean).join(', ')}. {p.record.kind==='NY business filing'?'DOS ID '+no.replace(/^NYDOS-/,''):p.record.kind==='NYC home improvement license'?'NYC license '+no:'License '+no}</small></div>
             <div className="src-pills"><StatusPill tone={tone(p.tier)}>{p.tier}</StatusPill>{d&&<StatusPill tone={['Mailed','Replied','Follow up later'].includes(d.status)?'green':'plain'}>{d.status}</StatusPill>}{d?.letters&&d.letters>1?<StatusPill tone="plain">{d.letters} letters</StatusPill>:null}{d?.channel==='Email'&&d.status!=='Do not contact'&&<StatusPill tone="peri">Email</StatusPill>}</div></div>
           <p className="src-why">{p.reason}</p>
@@ -310,7 +312,9 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
             {d?.status!=='Do not contact'&&<Button tone="quiet" aria-expanded={siteFor===no} disabled={busy} onClick={()=>{setSiteFor(f=>f===no?'':no);setSiteUrl(p.links.website?.basis==='Added by an advisor'?'https://'+p.links.website.snapshot.site:'');}}>{p.links.website?.basis==='Added by an advisor'?'Read website again':'Add website'}</Button>}
             {!p.conflict&&(!d||d.status==='New'||d.status==='Letter drafted')&&<Button tone="primary" disabled={busy} onClick={()=>void startLetter(p)}>{d?.letter?'Edit letter':'Draft letter'}</Button>}
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&d.channel==='Email'&&optedOutEmail(s,d.emailTo,no)&&<p className="error-banner src-email-to" role="alert">Someone at {d.emailTo} asked not to be contacted since this email was approved. Do not send it: mark this owner do not contact, or record a reply.</p>}
-            {!p.conflict&&(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&!(d.channel==='Email'&&optedOutEmail(s,d.emailTo,no))&&(d.channel==='Email'&&d.emailTo&&d.letter?<>
+            {stale&&d&&<><p className="error-banner src-email-to" role="alert">The loaded list now names this owner differently: the approved letter opens “{stale.found}”, the record says “{stale.expected}”. Send it back for review before it goes out.</p>
+              <Button tone="primary" disabled={busy} onClick={()=>void decide(p,d.status==='Letter approved'?'Letter drafted':'Follow-up drafted',undefined,{note:`Sent back for review: the list now names this owner “${stale.expected}”, the approved letter opened “${stale.found}”.`.slice(0,400)})}>Send back for review</Button></>}
+            {!stale&&!p.conflict&&(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&!(d.channel==='Email'&&optedOutEmail(s,d.emailTo,no))&&(d.channel==='Email'&&d.emailTo&&d.letter?<>
               <Button disabled={busy||!!held('Email')} onClick={()=>void openEmail(p)}>Open in email app</Button>
               <Button disabled={busy||!!held('Email')} onClick={()=>void copy(p)}>Copy email</Button>
               {canApprove&&<Button tone="primary" disabled={busy||!!held('Email')} onClick={()=>void decide(p,'Mailed')}>Mark sent</Button>}</>
