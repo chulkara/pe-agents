@@ -9,14 +9,19 @@ export type StructurePart = {name: string; amount?: number; plain: string; risk:
 export type OfferStructure = {label: string; parts: StructurePart[]};
 
 const said = (s?: string) => String(s ?? '').trim().length > 0;
-/** Whether the buyer's own stated financing words mention an SBA loan. */
-export const saysSba = (t: OfferTerms) => /\bsba\b/i.test([t.financing, t.financingConditions, t.conditions].filter(Boolean).join(' '));
+/** The clauses of stated terms that assert something, with negated clauses ("no SBA loan or other
+ * borrowing required") dropped whole, so a denial never reads as the thing it denies. */
+const keptClauses = (s?: string) => String(s ?? '').split(/[.;\u00b7]/).filter(c => c.trim() && !/\b(no|not|without|none)\b/i.test(c)).join('; ');
+const finText = (t: OfferTerms) => keptClauses([t.financing, t.financingConditions].filter(Boolean).join('. '));
+/** Whether the buyer's own words, denials removed, assert an SBA loan. */
+export const saysSba = (t: OfferTerms) => /\bsba\b/i.test(finText(t) + ' ' + keptClauses(t.conditions));
+/** Asserted borrowing: broad words in the financing fields (they are about the financing method),
+ * but in general diligence conditions only with approval context, so "payoff of the company's
+ * truck loans at closing" does not read as the buyer borrowing. */
+const assertsLoan = (t: OfferTerms) => /\bloan\b|\blender\b|\bborrow|\bfinanced\s+by\b/i.test(finText(t))
+  || /\b(subject\s+to|pending|conditional\s+on|contingent\s+on)[^;]*\b(loan|financing|lender)\b|\bloan\s+approval\b|\bfinancing\s+(approval|commitment)\b/i.test(keptClauses(t.conditions));
 /** Financing words that say there is nothing to arrange: own funds, no lender, no condition. */
 const saysNoFinancing = (s?: string) => /\bno\s+(financing|lender|loan)\b|\ball\s+cash\b|\bown\s+funds\b|\bcash\s+purchase\b|\bwithout\s+financing\b|\bnot\s+financed\b/i.test(String(s ?? ''));
-/** Whether the financing words, with their denials removed, still state borrowed money.
- * "All cash at closing, funded by a conventional bank loan" stays a loan; "own funds, no lender" does not. */
-const stillLends = (s?: string) => /\bloan\b|\blender\b|\bbank\b|\bborrow|\bfinanced\s+by\b|\bfinancing\s+from\b/i.test(
-  String(s ?? '').replace(/\b(no|without)\s+(financing|lender|loan|borrowing)\b|\bnot\s+financed\b|\bno\s+financing\s+condition\b/ig, ''));
 /** Transition words that say the owner is not needed: those are not a stay-on ask. */
 const saysNoStay = (s?: string) => /\b(no|without)\s+(owner\s+)?(involvement|transition|assistance|help|handover)\b|\bnot\s+(required|needed|expected)\b|^\s*none\b/i.test(String(s ?? ''));
 
@@ -24,8 +29,8 @@ export function offerStructure(t: OfferTerms): OfferStructure {
   const m = offerMath(t), parts: StructurePart[] = [];
   // "All cash; no financing condition" states there is no loan: that is not financing to arrange.
   // A separately stated condition or deadline still counts, and the word SBA always does.
-  const denies = saysNoFinancing(t.financing) && !stillLends(t.financing) && !said(t.financingConditions) && !said(t.financingDeadline);
-  const financed = saysSba(t) || (!denies && (said(t.financing) || said(t.financingConditions) || said(t.financingDeadline)));
+  const denies = saysNoFinancing(t.financing) && !saysSba(t) && !assertsLoan(t) && !said(t.financingConditions) && !said(t.financingDeadline);
+  const financed = saysSba(t) || assertsLoan(t) || (!denies && (said(t.financing) || said(t.financingConditions) || said(t.financingDeadline)));
 
   parts.push({name: 'Cash on closing day', amount: t.cashAtClose,
     plain: `${m.cashPercent}% of the headline price, paid when the sale completes. Debts the business owes, taxes and fees come out of your side afterwards.`,

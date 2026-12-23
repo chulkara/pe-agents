@@ -80,3 +80,18 @@ test('all-cash wording with a stated loan keeps the loan part',()=>{
   assert.equal(offerStructure({...base,financing:'All cash; no financing condition'}).parts.some(p=>p.name==='A loan still to be arranged'),false);
   assert.equal(offerStructure({...base,financing:'Own funds, no lender involved'}).parts.some(p=>p.name==='A loan still to be arranged'),false);
 });
+
+test('a denial that names SBA is not SBA financing',()=>{
+  const t={...base,financing:'Own funds; no SBA loan or other borrowing required'};
+  assert.equal(saysSba(t),false);
+  const s=offerStructure(t);
+  assert.equal(s.label,'All cash at closing');
+  assert.equal(s.parts.length,1,'no loan part and no SBA part');
+});
+
+test('a loan stated only under diligence conditions still warns; the company’s own debts do not',()=>{
+  const s=offerStructure({...base,conditions:'Subject to conventional bank loan approval.'});
+  assert.equal(s.parts.some(p=>p.name==='A loan still to be arranged'),true,'financing stated in conditions counts');
+  const own=offerStructure({...base,conditions:'Payoff of the company’s truck loans at closing.'});
+  assert.equal(own.parts.some(p=>p.name==='A loan still to be arranged'),false,'the business’s own debts are not buyer financing');
+});
