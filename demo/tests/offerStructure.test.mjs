@@ -95,3 +95,12 @@ test('a loan stated only under diligence conditions still warns; the company’s
   const own=offerStructure({...base,conditions:'Payoff of the company’s truck loans at closing.'});
   assert.equal(own.parts.some(p=>p.name==='A loan still to be arranged'),false,'the business’s own debts are not buyer financing');
 });
+
+test('a negation cuts only its own words, not the rest of the sentence',()=>{
+  const s=offerStructure({...base,conditions:'Subject to bank loan approval, no seller note required.'});
+  assert.equal(s.parts.some(p=>p.name==='A loan still to be arranged'),true,'the loan approval survives an unrelated denial');
+  const t={...base,financing:'SBA 7(a) loan with no seller note'};
+  assert.equal(saysSba(t),true,'the SBA loan survives an unrelated denial');
+  assert.equal(offerStructure(t).parts.some(p=>p.name==='An SBA loan pays part of it'),true);
+  assert.equal(saysSba({...base,financing:'Without an SBA loan; buyer funds from savings'}),false,'a denial before the words still denies them');
+});

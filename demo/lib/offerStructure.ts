@@ -9,9 +9,12 @@ export type StructurePart = {name: string; amount?: number; plain: string; risk:
 export type OfferStructure = {label: string; parts: StructurePart[]};
 
 const said = (s?: string) => String(s ?? '').trim().length > 0;
-/** The clauses of stated terms that assert something, with negated clauses ("no SBA loan or other
- * borrowing required") dropped whole, so a denial never reads as the thing it denies. */
-const keptClauses = (s?: string) => String(s ?? '').split(/[.;\u00b7]/).filter(c => c.trim() && !/\b(no|not|without|none)\b/i.test(c)).join('; ');
+/** The stated words that assert something. Within each comma- or semicolon-separated segment,
+ * everything from a negation word to the segment's end is cut, so "no SBA loan or other borrowing
+ * required" asserts nothing, while "subject to bank loan approval, no seller note required" still
+ * asserts the loan approval, and "SBA 7(a) loan with no seller note" still asserts the SBA loan. */
+const keptClauses = (s?: string) => String(s ?? '').split(/[.;,\u00b7]/)
+  .map(c => c.replace(/\b(no|not|without|none)\b[\s\S]*$/i, '')).filter(c => c.trim()).join('; ');
 const finText = (t: OfferTerms) => keptClauses([t.financing, t.financingConditions].filter(Boolean).join('. '));
 /** Whether the buyer's own words, denials removed, assert an SBA loan. */
 export const saysSba = (t: OfferTerms) => /\bsba\b/i.test(finText(t) + ' ' + keptClauses(t.conditions));
