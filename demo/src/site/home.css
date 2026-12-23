@@ -26,13 +26,22 @@
 .kh-title>span{display:block;color:inherit}
 .kh .kh-lede{margin:clamp(16px,3svh,28px) 0 0;max-width:44ch;font-size:20px;line-height:1.5;color:var(--k-grey-1)}
 .kh-hero .kh-actions{margin-top:clamp(20px,3.5svh,32px)}
+/* The hero's working tool (Dec 23): the valuation field with the page's one primary button, the quiet buyer line under it */
+.kh-eyebrow{letter-spacing:.02em}
+.kh-hero-tool{flex-direction:column;align-items:center;gap:14px;width:100%}
+.kh-hero-form{display:flex;gap:10px;width:min(620px,100%)}
+/* The field itself keeps the site's form styling (.ks input); here only how it shares the row */
+.kh-hero-form input{flex:1 1 auto;min-width:0}
+.kh-hero-form .ks-btn{flex-shrink:0}
+.kh-buyline{margin:0;font:500 15px/22px var(--k-ui);color:var(--kh-ink-2)}
+@media (max-width:540px){.kh-hero-form{flex-direction:column}}
 .kh-facts{list-style:none;margin:clamp(28px,8svh,88px) 0 0;padding:clamp(16px,3svh,28px) 0 0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--k-line)}
 .kh-facts li{display:flex;justify-content:center;align-items:center;gap:8px;font:500 16px/1.35 var(--k-ui);color:#000;padding:0 16px;text-wrap:balance}
 .kh-facts svg{color:var(--k-french-blue)}
 .kh-facts li+li{border-left:1px solid var(--k-line)}
 @media (prefers-reduced-motion:no-preference){
-  .kh-title>span{animation:kh-rise .9s cubic-bezier(.2,.7,.2,1) both}
-  .kh-title>span+span{animation-delay:.12s}
+  .kh-hero .kh-eyebrow,.kh-hero .kh-title{animation:kh-rise .9s cubic-bezier(.2,.7,.2,1) both}
+  .kh-hero .kh-title{animation-delay:.12s}
   .kh-hero .kh-lede,.kh-hero .kh-actions{animation:kh-fade .9s .3s ease-out both}
 }
 @keyframes kh-rise{from{opacity:0;transform:translateY(.35em)}to{opacity:1;transform:none}}
@@ -264,11 +273,16 @@
 @media (max-width:440px) and (max-height:740px),(max-width:340px) and (max-height:800px){.kh .kh-lede{font-size:16px;line-height:1.45}.kh-facts li{padding:8px 10px}}
 /* Very short phones (320x568): a tighter hero so the facts strip still ends on the first screen */
 @media (max-width:440px) and (max-height:740px),(max-width:340px) and (max-height:800px){
-  .kh-hero{padding-top:14px}
+  .kh-hero{padding-top:8px}
+  .kh .kh-eyebrow{font-size:12px;line-height:16px}
   .kh-title{font-size:32px!important}
-  .kh .kh-lede{font-size:15px;line-height:1.4;margin-top:12px}
-  .kh-hero .kh-actions{margin-top:14px;gap:8px}
-  .kh-hero .kh-actions .ks-btn{min-height:44px;padding-top:0;padding-bottom:0}
+  .kh .kh-lede{font-size:15px;line-height:1.35;margin-top:8px}
+  .kh-hero .kh-actions{margin-top:10px;gap:6px}
+  .kh-hero .kh-actions .ks-btn{min-height:44px;height:44px;padding-top:0;padding-bottom:0}
+  .kh-hero-form{gap:6px}
+  /* The !important outruns the .ks input baseline (min-height 50) only here, where the first screen is short */
+  .kh-hero-form input{min-height:44px!important;height:44px;padding-top:6px!important;padding-bottom:6px!important;font-size:15px}
+  .kh-buyline{font-size:13px;line-height:18px}
   .kh-facts{margin-top:14px}
   .kh-facts li{padding:6px 8px;font-size:13px}
   .ks .buyer-demo{padding:6px 10px;font-size:12px;line-height:1.35}
@@ -333,8 +347,6 @@
    While the menu is open the header drops the blur, so the sheet fills the screen below it. */
 :root .ks-header.open{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--k-seashell)}
 
-/* Hero: the second sentence is quieter, so "Sell your HVAC company" leads */
-.kh-title .kh-title-soft{color:#8c8085}
 
 /* Meet Kalling: the real portal in a browser frame, tilted back on the powder-blue stage, the phone in front */
 .kh-meet{min-height:660px;padding:64px 24px 0;justify-items:start;align-items:start}

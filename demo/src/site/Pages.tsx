@@ -1,10 +1,10 @@
-import {href,useAsync,useSession,Arrow} from './BrokerSite';
+import {go,href,useAsync,useSession,Arrow} from './BrokerSite';
 import {QuickEstimate} from './Valuation';
 import {Nameplate} from './Market';
 import {useEffect,useRef,useState} from 'react';
 import {AirVent,BadgeCheck,Check,Handshake,Sparkles,FileCheck,FileSearch,Lock,MapPin,Send,ShieldCheck,UserCheck} from 'lucide-react';
 import {FeatureCarousel} from './Carousel';
-import {HeroScrub,Orbits,SaleFlow,SaleNotes,TurningLine,TwoWays,saleNotesText} from './Showcase';
+import {HeroScrub,Orbits,SaleFlow,SaleNotes,TwoWays,saleNotesText} from './Showcase';
 import {photos} from './photos';
 import {EndCall,Pic,BuyerChecks} from './Stages';
 import {DEFAULT_SUCCESS_FEE_PCT} from '../../lib/engagement';
@@ -53,7 +53,6 @@ export function Faq(){return <div className="ks-acc ks-acc-faq">{faqs.map(([q,a]
 
 // The home page's first screen comes in two versions while Karan chooses (?hero=b before the # shows the second).
 const heroStyle:'a'|'b'=typeof location!=='undefined'&&new URLSearchParams(location.search).get('hero')==='b'?'b':'a';
-const turning=['privately.','to a checked buyer.','with one advisor.'];
 
 export function HomePage(){
   const {store}=useSession();const recent=useAsync(()=>store.listings(),[store]);
@@ -64,8 +63,22 @@ export function HomePage(){
   useEffect(()=>{let frame=0;const check=()=>{frame=0;const a=heroCta.current,z=end.current;if(!a||!z)return;setPastHero(a.getBoundingClientRect().bottom<0);setAtEnd(z.getBoundingClientRect().top<innerHeight);};
     const onScroll=()=>{if(!frame)frame=requestAnimationFrame(check);};check();addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);
     return()=>{removeEventListener('scroll',onScroll);removeEventListener('resize',onScroll);if(frame)cancelAnimationFrame(frame);};},[]);
-  const lede=<p className="kh-lede">Owners sell confidentially, and we check every buyer before they learn a company’s name. You pay only if it sells.</p>;
-  const doors=<><a className="ks-btn ks-btn-primary" href={href('/value')}>Value my company<Arrow/></a><a className="ks-btn" href={href('/listings')}>Browse companies for sale</a></>;
+  // Three tiers (Dec 23, after OffDeal and Zamp): who we are in one small line, a short declarative headline,
+  // and one quiet promise. The old lede's facts live on in the facts strip and the mission section.
+  const eyebrow=<p className="kh-label kh-eyebrow">HVAC business brokerage, New Jersey and New York</p>;
+  const headline=<h1 className="ks-display kh-title">Know what yours is worth</h1>;
+  const lede=<p className="kh-lede">A free, private valuation from your own numbers, in about two minutes. You don’t have to decide anything, and you pay only if it sells.</p>;
+  // The hero's working tool: the valuation, started right here. The valuation page asks for the company name
+  // later, with the review, and has no prefill for it - so the field is a soft start (optional, never required)
+  // and the button simply opens the valuation. Carrying the name over is a follow-up, not built here.
+  const doors=<div className="kh-actions kh-hero-tool" ref={heroCta}>
+    <form className="kh-hero-form" onSubmit={e=>{e.preventDefault();go('/value');}}>
+      <label className="kf-sr" htmlFor="kh-company">Company name - optional</label>
+      <input id="kh-company" name="company" type="text" placeholder="Your company name - optional" autoComplete="organization"/>
+      <button type="submit" className="ks-btn ks-btn-primary">Value my company<Arrow/></button>
+    </form>
+    <p className="kh-buyline">Looking to buy? <a className="ks-link" href={href('/listings')}>Browse companies for sale</a></p>
+  </div>;
   const facts=<ul className="kh-facts" aria-label="What Kalling is">
     <li><AirVent size={16} aria-hidden="true"/><span>Heating, cooling and refrigeration only</span></li><li><MapPin size={16} aria-hidden="true"/><span>New Jersey and New York</span></li><li><ShieldCheck size={16} aria-hidden="true"/><span>Every buyer checked</span></li><li><Lock size={16} aria-hidden="true"/><span>Your name kept private</span></li>
   </ul>;
@@ -75,10 +88,7 @@ export function HomePage(){
         b: Revolut's: the photo behind the headline, with the sale's notes beside it. */}
     {heroStyle==='a'?<>
     <section className="kh-hero kh-hero-a">
-      <div className="kh-hero-row">
-        <h1 className="ks-display kh-title" aria-label={'Sell your HVAC company '+turning.join(' ')}><span>Sell your HVAC company</span> <TurningLine lines={turning}/></h1>
-        <div className="kh-hero-side">{lede}<div className="kh-actions" ref={heroCta}>{doors}</div></div>
-      </div>
+      {eyebrow}{headline}{lede}{doors}
       {facts}
     </section>
     <HeroScrub/>
@@ -86,8 +96,7 @@ export function HomePage(){
       <Pic p={photos.rooftop} className="kh-hero-photo" sizes="100vw" eager/>
       <div className="kh-hero-in">
         <div className="kh-hero-copy">
-          <h1 className="ks-display kh-title" aria-label={'Sell your HVAC company '+turning.join(' ')}><span>Sell your HVAC company</span> <TurningLine lines={turning}/></h1>
-          {lede}<div className="kh-actions" ref={heroCta}>{doors}</div>
+          {eyebrow}{headline}{lede}{doors}
         </div>
         <div className="kh-hero-glass"><span className="kf-tag kb-tag">Sample</span><SaleNotes className="kh-hero-notes"/><p className="kf-sr">A heating and cooling crew at work on a rooftop. Sample updates from a sale: {saleNotesText()}.</p></div>
       </div>
@@ -111,7 +120,8 @@ export function HomePage(){
       <div className="kh-center-head"><h2 id="kh-meet">One place for the whole sale</h2><p>A sample sale, start to finish. Your advisor and Kalling’s AI do the work. You decide at every step.</p></div>
       <SaleFlow/>
       <div className="kh-center-foot">
-        <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/sample')}>Open the sample portal<Arrow/></a><a className="ks-btn" href={href('/sell')}>How selling works</a></div></div>
+        {/* One primary action per audience on this page (Dec 23): the hero's valuation button for owners. These stay quiet. */}
+        <div className="kh-actions"><a className="ks-btn" href={href('/sample')}>Open the sample portal<Arrow/></a><a className="ks-btn" href={href('/sell')}>How selling works</a></div></div>
     </section>
 
     {/* 4. AI does the grunt work: rotating feature cards, each with a piece of the product */}
@@ -183,7 +193,7 @@ export function HomePage(){
         <div className="kh-buyers-text">
           <h2>Buying an HVAC company?</h2>
           <p>Create a profile with your region and budget. Sign a listing’s confidentiality agreement online and an advisor reviews your request, usually within one business day.</p>
-          <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a><a className="ks-btn" href={href('/buy')}>How buying works</a></div>
+          <div className="kh-actions"><a className="ks-btn" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a><a className="ks-btn" href={href('/buy')}>How buying works</a></div>
         </div>
         <BuyerChecks/>
       </div>

@@ -185,7 +185,7 @@ const step=async(name,fn)=>{
   }catch(e){log('Resume sign-in failed: '+(e.message||e));await failShots?.().catch(()=>{});save?.();throw e;}
 
   await step('public site is honest while intake is paused',async()=>{
-    await pub.goto(U);await pub.waitForSelector('text=Sell your HVAC company');await noOverflow(pub,'home at 390');await shoot(pub,'public-home-390');
+    await pub.goto(U);await pub.waitForSelector('text=Know what yours is worth');await noOverflow(pub,'home at 390');await shoot(pub,'public-home-390');
     // Anonymous visitors can open a listing page: the regression that broke every
     // public detail page for signed-out users stays fixed.
     await pub.goto(U+'listings');await pub.waitForSelector('.ks-plate');
