@@ -54,7 +54,7 @@ test('a person approves before anything is marked mailed; do-not-contact sticks 
   s=importRecords(s,parseLicenseList(sampleLicenseFile(new Date(today+'T12:00:00Z'))).records,'Fictional sample again');
   assert.ok(!rankProspects(s,today).some(x=>x.record.licenseNo===other));
   assert.equal(s.decisions[no].status,'Mailed','decisions survive a new import');
-  assert.deepEqual(sourcingSummary(s,rankProspects(s,today)),{ranked:31,first:6,approved:0,mailed:1,replied:0,doNotContact:1});
+  assert.deepEqual(sourcingSummary(s,rankProspects(s,today)),{ranked:31,first:6,approved:0,followUpsApproved:0,mailed:1,replied:0,doNotContact:1});
 });
 
 test('approval never changes or drops the letter: too long is refused, the opt-out line must stay',()=>{
@@ -89,4 +89,9 @@ test('an owner already being written to stays on the list after the license laps
   const later='2027-06-01',again=rankProspects(s,later).find(x=>x.record.licenseNo===no);
   assert.ok(again,'still listed');assert.match(again.reason,/license expired /);
   assert.ok(!rankProspects(s,later).some(x=>x.record.licenseNo!==no&&x.record.expires&&x.record.expires<later),'lapsed owners with no letter are left out');
+});
+test('Follow-up from review of #109: the summary counts approved follow-ups on their own',()=>{
+  const s={...emptySourcing(),decisions:{a:{status:'Letter approved'},b:{status:'Follow-up approved'},c:{status:'Follow-up approved'},d:{status:'Mailed'}}};
+  const sum=sourcingSummary(s,[]);
+  assert.equal(sum.approved,1,'first letters approved');assert.equal(sum.followUpsApproved,2,'follow-ups approved');assert.equal(sum.mailed,1);
 });

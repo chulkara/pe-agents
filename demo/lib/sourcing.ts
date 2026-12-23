@@ -301,5 +301,7 @@ export function importRecords(s:SourcingState,records:LicenseRecord[],source:str
 }
 export function sourcingSummary(s:SourcingState,ranked:{tier:string}[]){
   const count=(st:ProspectStatus)=>Object.values(s.decisions).filter(d=>d.status===st).length;
-  return {ranked:ranked.length,first:ranked.filter(p=>p.tier==='Contact first').length,approved:count('Letter approved'),mailed:count('Mailed'),replied:count('Replied'),doNotContact:s.doNotContact.length};
+  // An approved follow-up is waiting to go out just like an approved first letter, so it is counted too, on its own
+  // (follow-up from Codex's review of #109).
+  return {ranked:ranked.length,first:ranked.filter(p=>p.tier==='Contact first').length,approved:count('Letter approved'),followUpsApproved:count('Follow-up approved'),mailed:count('Mailed'),replied:count('Replied'),doNotContact:s.doNotContact.length};
 }
