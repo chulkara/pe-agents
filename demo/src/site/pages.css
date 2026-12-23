@@ -65,3 +65,7 @@
 :root .kv-sample p{margin:0;max-width:62ch}
 :root .kv-sample .ks-btn{flex-shrink:0}
 @media(max-width:900px){:root .kv-steps{grid-template-columns:1fr}:root .kv-sample{flex-direction:column;align-items:flex-start}}
+
+/* Where we work: quiet links to the area pages on the sell page. */
+:root .kh-areas{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 26px}
+:root .kh-areas li{font-size:16px}

@@ -4,6 +4,7 @@
 
 import {buyerDoors} from './buyerDoors.ts';
 import {publishedArticles} from './articles.ts';
+import {regionPages} from './regionPages.ts';
 
 export const SITE_ORIGIN = 'https://kalling.co';
 
@@ -66,6 +67,7 @@ export const pageMeta: Record<string, PageMeta> = {
 
 for (const d of buyerDoors) pageMeta['buy/' + d.slug] = d.meta;
 for (const a of publishedArticles()) pageMeta['resources/' + a.slug] = {title: a.title + ' | Kalling', description: a.summary};
+for (const r of regionPages) pageMeta['sell/' + r.slug] = r.meta;
 
 /** Pages whose built file carries a JSON-LD card, so answer engines read who wrote what and when. */
 export const pageJsonLd: Record<string, object> = {};
@@ -86,4 +88,4 @@ export const lastmodFor = (page: string, buildDay: string) => {
 };
 
 /** The pages the sitemap lists: public, stable and meant to be found. Account pages and token links stay out. */
-export const indexedPages: string[] = ['', 'sell', 'value', 'guide', 'license-check', 'resources', ...publishedArticles().map(a => 'resources/' + a.slug), 'buy', ...buyerDoors.map(d => 'buy/' + d.slug), 'listings', 'press'];
+export const indexedPages: string[] = ['', 'sell', ...regionPages.map(r => 'sell/' + r.slug), 'value', 'guide', 'license-check', 'resources', ...publishedArticles().map(a => 'resources/' + a.slug), 'buy', ...buyerDoors.map(d => 'buy/' + d.slug), 'listings', 'press'];

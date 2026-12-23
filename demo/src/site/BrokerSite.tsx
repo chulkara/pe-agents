@@ -1,5 +1,6 @@
 import {pageMeta,SITE_ORIGIN} from '../../lib/siteMeta';
 import {BuyerDoorPage} from './BuyerDoors';
+import {RegionAreaPage} from './SellRegions';
 import {PressPage} from './Press';
 import {LicenseCheckPage} from './LicenseCheck';
 import {PublicStories} from '../execution/PublicStories';
@@ -65,6 +66,7 @@ export default function BrokerSite(){
   let page:ReactNode;
   if(!a)page=<HomePage/>;
   else if(a==='unsubscribe')page=<UnsubscribeAlerts store={store.alerts} token={route.token}/>;
+  else if(a==='sell'&&b)page=<RegionAreaPage slug={b}/>;
   else if(a==='sell')page=<SellPage/>;
   else if(a==='guide')page=<SaleGuide/>;
   else if(a==='resources'&&b)page=<ArticlePage slug={b}/>;
