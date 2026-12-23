@@ -1,0 +1,43 @@
+// A buyer saves a full box (regions, budget, kind of work, earnings floor, recurring, seller
+// financing) and the feed shows every listing that fits, each line saying why it fits.
+const {chromium,devices}=require('playwright');const assert=require('node:assert/strict');
+const U=process.env.BASE||'http://127.0.0.1:4173/';
+(async()=>{const b=await chromium.launch();const p=await b.newPage({...devices['iPhone 13']});await p.addInitScript(()=>localStorage.setItem('kalling-marketplace-demo-v1','true'));const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(U+'account');await p.fill('input[name=email]','box@buyer.test');await p.getByRole('button',{name:'Continue'}).click();
+  await p.fill('input[name=name]','Box Buyer');await p.selectOption('select[name=type]','Owner-operator');await p.selectOption('select[name=funds]','$250K to $500K');await p.selectOption('select[name=timeline]','Ready now');await p.fill('input[name=maxPrice]','4,000,000');
+  await p.check('input[value="Central Jersey"]');
+  await p.fill('textarea[name=experience]','Fictional HVAC service manager used only by the automated tests.');
+  await p.getByRole('button',{name:'Save profile'}).click();await p.waitForTimeout(600);
+  await p.goto(U+'account');const panel=p.locator('#buyer-alerts');await panel.waitFor();
+  // Before anything is saved, the feed explains what to choose.
+  assert.match(await panel.locator('.buyer-matches').innerText(),/Choose regions and a maximum asking price/);
+  // Save a full box.
+  await panel.locator('select[name=frequency]').selectOption('Individual alerts');
+  await panel.locator('input[name=maxPrice]').fill('4000000');
+  await panel.locator('select[name=focus]').selectOption('Residential service & replacement');
+  await panel.locator('input[name=minSde]').fill('500000');
+  await panel.locator('input[name=recurringOnly]').check();
+  await panel.locator('input[name=sellerFinancing]').check();
+  await panel.locator('input[value="Central Jersey"]').check();
+  await panel.locator('input[name=consent]').check();
+  await panel.getByRole('button',{name:'Save alert preferences'}).click();
+  await panel.locator('[role=status]').filter({hasText:'Preferences saved'}).waitFor();
+  // The feed counts what fits and each line explains itself with the box's own criteria.
+  const feed=panel.locator('.buyer-matches');
+  await feed.getByRole('heading',{name:'Fits your box'}).waitFor();
+  const text=await feed.innerText();
+  assert.match(text,/\d+ listings? fits? your box today/);
+  assert.match(text,/and in your email alerts/);
+  assert.match(text,/% recurring revenue/);
+  assert.match(text,/seller financing offered/);
+  assert.match(text,/Residential service & replacement/);
+  // Narrow the box until nothing fits: the empty state says so in plain words.
+  await panel.locator('input[name=minSde]').fill('900000000');
+  await panel.getByRole('button',{name:'Save alert preferences'}).click();
+  await feed.locator('p').filter({hasText:'Nothing on the market fits your box today'}).waitFor();
+  // The form reads back what was saved.
+  assert.equal(await panel.locator('select[name=focus]').inputValue(),'Residential service & replacement');
+  assert.equal(await panel.locator('input[name=minSde]').inputValue(),'900000000');
+  assert.ok(await panel.locator('input[name=recurringOnly]').isChecked());
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);
+  assert.deepEqual(errs,[]);console.log('saved search: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});
