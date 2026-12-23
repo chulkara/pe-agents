@@ -99,8 +99,21 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
   assert.match(adv.url(),/\/Offers$/);await shot(adv,'deal-offers-1440');
   await adv.locator('textarea[name=ownerNote]').fill('Fictional offer terms prepared for the seller to discuss.');await adv.getByRole('button',{name:'Share version 1 with seller',exact:true}).click();await adv.getByRole('columnheader').filter({hasText:'Shared with seller'}).waitFor();step(10,'offer shared');
   await adv.locator('textarea[name=instruction]').fill('Fictional owner confirmed version 1 by telephone for this software test.');await adv.getByRole('button',{name:'Record owner instruction for version 1',exact:true}).click();await adv.waitForSelector('text=Owner instruction recorded.');
-  assert.notEqual(await adv.inputValue('.deal-stage select'),'Under LOI');await adv.waitForSelector('text=No execution transaction yet');step(11,'owner instruction recorded; signed LOI remains unconfirmed');
-  await owner.reload();await H.ownerAt(owner,'portal-buyers');assert.match(await owner.locator('#portal-buyers').innerText(),/Offer made/);
+  assert.notEqual(await adv.inputValue('.deal-stage select'),'Under LOI');await adv.waitForSelector('text=No execution transaction yet');
+  // 11b. Starting execution raises the advisor's runway panel: what blocks the close, each step on its tab.
+  await adv.locator('select[name=offer]').selectOption({index:1});
+  await adv.getByRole('button',{name:/^Start execution/}).click();
+  await adv.waitForSelector('text=What blocks the close');
+  {const rail=await adv.locator('.deal-rail').innerText();
+   assert.match(rail,/\d+ steps between this deal and a prepared close/);
+   assert.match(rail,/Review the current externally signed LOI\./);
+   assert.match(rail,/financial diligence/i);}
+  await adv.locator('.deal-runway li button').filter({hasText:'Diligence'}).first().click();await adv.waitForTimeout(300);
+  assert.equal(await adv.getByRole('tab',{selected:true}).innerText(),'Diligence');
+  if(OUT)await adv.locator('.deal-rail').screenshot({path:OUT+'/runway-rail.png'});
+  await adv.getByRole('tab',{name:/^LOI/}).click();await adv.waitForTimeout(250);
+  console.log('the runway panel names what blocks the close and jumps to the right tab');step(11,'owner instruction recorded; signed LOI remains unconfirmed');
+  await owner.reload();await H.ownerAt(owner,'portal-buyers');assert.match(await owner.locator('#portal-buyers').innerText(),/Working toward closing/,'execution has started, so the owner sees the chosen buyer working toward closing');
   {await H.ownerAt(owner,'portal-offers');const cmp=await owner.innerText('#portal-offers');
    // The owner reads offers in plain words, without empty rows or an unexplained review status.
    assert.match(cmp,/Compare shared offers/);assert.match(cmp,/Price, not counting any earnout/);assert.match(cmp,/Cash at closing/);

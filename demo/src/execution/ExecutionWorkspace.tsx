@@ -34,6 +34,7 @@ export function ExecutionWorkspace({store,listingId,portalId,starter,initialTab,
  <div className="ex-summary"><span className={'ex-status '+(t.state==='Closed'?'ex-green':'')}>{seller?ownerLoiStatus(t):t.state==='Planning'?'LOI unconfirmed':t.state==='LOI reviewed'?'External signatures reviewed':t.state}</span><span>{t.buyerLabel}</span>{t.terms&&<span>{seller?'Based on offer version':'Source offer version'} {t.offerVersion}</span>}{rows&&rows.length>1&&<Input label={seller?'Which buyer':'Transaction attempt'} name="attempt"><select value={t.id} onChange={e=>{setSelected(e.target.value);sessionStorage.setItem('kalling-execution:'+String(listingId||portalId),e.target.value);}}>{rows.map(x=><option key={x.transaction.id} value={x.transaction.id}>{x.transaction.buyerLabel}: {x.transaction.state}, {x.transaction.createdAt.slice(0,10)}</option>)}</select></Input>}</div>
  {t.state==='Closed'&&t.closes.at(-1)&&<dl className="ex-metrics"><div><dt>{seller?'Price, not counting any earnout':'Fixed consideration'}</dt><dd>{dollars(t.closes.at(-1)!.amounts.fixed)}</dd></div><div><dt>{seller?'Cash at closing':'Cash consideration at close'}</dt><dd>{dollars(t.closes.at(-1)!.amounts.cash)}</dd></div><div><dt>{seller?'Earnout, the most it can pay':'Maximum contingent consideration'}</dt><dd>{dollars(t.closes.at(-1)!.amounts.earnoutMax)}</dd></div></dl>}
  {b.glass&&!b.glass.stopped&&<GlassStrip g={b.glass} seller={seller}/>}
+ {b.glass&&context.b.role==='advisor'&&<AdvisorLayer b={context.b}/>}
  {t.state==='Abandoned'&&<p className="ex-message">Negotiations stopped. This attempt is retained as an archive. A replacement buyer gets a separate transaction and separate permissions.</p>}
  <nav className="ex-tabs" aria-label="Execution sections">{(initialTab?(initialTab==='Closing'&&t.state==='Closed'?['Closing','After closing']:[]):['LOI','Diligence','Closing',...(t.state==='Closed'?['After closing']:[])]).map(k=><button key={k} aria-current={tab===k?'page':undefined} onClick={()=>setTab(k)}>{seller&&k==='LOI'?'Letter of intent':k}<ChevronRight size={14}/></button>)}</nav>
  <fieldset className="ex-all" disabled={busy||context.readonly}><legend className="sr-only">Transaction controls</legend>
@@ -73,4 +74,17 @@ function GlassStrip({g,seller}:{g:GlassPipeline;seller:boolean}){
   {g.closeChecks>0&&g.step>=3&&<p className="ex-glass-owes">{g.closeChecks===1?'1 closing check remains':g.closeChecks+' closing checks remain'} with Kalling before the close can be prepared.</p>}
   <p className="ex-glass-note">{seller?'You and the buyer':'You and the seller'} see this same tracker, computed from the same records.</p>
  </section>;
+}
+/** The advisor-only layer under the glass strip (leapfrog plan): what the parties can't see -
+ * holds on documents, records not yet shared with anyone, and the audit log of the record. */
+function AdvisorLayer({b}:{b:ExecutionBundle}){
+ const t=b.transaction;
+ const holds=b.files.filter(f=>f.status==='Stored'&&!f.review).length;
+ const unshared=[...t.items,...t.conditions].filter(r=>!r.audience.some(k=>['seller','buyer'].includes(k)||t.participants.some(p=>p.id===k&&p.status==='Active'))).length;
+ return <details className="ex-glass-advisor">
+  <summary>What the parties can’t see: {holds===1?'1 document hold':holds+' document holds'}, {unshared===1?'1 unshared record':unshared+' unshared records'}, and the audit log</summary>
+  <p className="ex-glass-note">Only the brokerage sees this. {holds>0?'A document hold is a stored file no reviewer has signed off on yet; it cannot be cited or shared until one does. ':''}{unshared>0?'An unshared record is a question or condition no party has been given; its title stays here. ':''}The audit log is every change to this record, newest first.</p>
+  <ul className="ex-audit">{t.history.slice(-30).reverse().map(e=><li key={e.id}><strong>{e.action}</strong><span>{e.by}, {new Date(e.at).toLocaleString()}</span>{e.note&&<small>{e.note}</small>}</li>)}</ul>
+  {t.history.length>30&&<p className="ex-glass-note">Showing the latest 30 of {t.history.length} entries. The full log stays on the record.</p>}
+ </details>;
 }

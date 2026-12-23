@@ -50,3 +50,18 @@
 .ex-glass-blocking small{color:var(--k-grey-2,#5b6472)}
 .ex-glass-note{margin:0;font-size:12.5px;color:var(--k-grey-2,#5b6472)}
 @media(max-width:700px){.ex-glass-steps li span{display:none}.ex-glass-steps li[aria-current] span{display:inline}.ex-glass-steps li:not(:last-child)::after{width:12px;margin:0 5px}}
+
+/* The advisor-only layer under the glass strip: holds, unshared records, the audit log. */
+.ex-glass-advisor{border:1px dashed var(--k-line-strong,#aaa);border-radius:12px;padding:10px 14px;margin:-4px 0 14px;font-size:13.5px}
+.ex-glass-advisor summary{cursor:pointer;font-weight:600}
+.ex-audit{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;max-height:300px;overflow:auto}
+.ex-audit li{display:grid;gap:1px;padding-left:10px;border-left:3px solid var(--k-line,#ccc);font-size:13px;line-height:1.4}
+.ex-audit li span{color:var(--k-grey-2,#5b6472)}
+.ex-audit li small{color:var(--k-grey-2,#5b6472);overflow-wrap:anywhere}
+
+/* The approval card states its three facts before asking for a judgment. */
+.ex-card-facts{display:grid;gap:8px;margin:10px 0;padding:12px 14px;border:1px solid var(--k-line,#ccc);border-radius:12px}
+.ex-card-facts div{display:grid;grid-template-columns:170px 1fr;gap:10px;font-size:13px;line-height:1.5}
+.ex-card-facts dt{font-weight:600;color:var(--k-ink,#000)}
+.ex-card-facts dd{margin:0;color:var(--k-grey-1,#333)}
+@media(max-width:700px){.ex-card-facts div{grid-template-columns:1fr}}
