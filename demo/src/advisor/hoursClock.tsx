@@ -17,7 +17,10 @@ export function HoursClock({store, t}: {store: ExecutionStore; t: Transaction}) 
     let live = true;
     store.hours(t.id).then(c => {if (live) {setClock(c); setLoadError('');}}).catch(e => {if (live) setLoadError((e as Error).message);});
     return () => {live = false;};
-  }, [store, t.id, version]);
+    // `t` (not t.id): the advisor data provider re-reads the deal every 20 seconds and hands a
+    // fresh object, so a draft finished by an agent or minutes logged by another advisor appear
+    // without a reload, the same way the runway panel stays current.
+  }, [store, t, version]);
   if (loadError || clock === null) return <Panel title="Hours on this deal">{loadError ? <p className="adv-muted">{loadError}</p> : <p className="adv-muted">Reading the clock…</p>}</Panel>;
   return (
     <Panel title="Hours on this deal">
