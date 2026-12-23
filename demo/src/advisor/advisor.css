@@ -287,6 +287,7 @@
 .src-sorted{display:grid;gap:10px}.src-sorted p{margin:0;font-size:14.5px;line-height:1.5}
 .src-mixed{color:#8a4b12}.src-next{color:var(--k-grey-2)}
 .src-replied{margin:0;font-size:14px;line-height:1.5}
+.adv-earlier{font-size:14px;line-height:1.5}.adv-earlier summary{cursor:pointer;color:var(--k-grey-2)}.adv-earlier .src-replied{margin-top:6px;overflow-wrap:anywhere}
 .src-due{margin:0;font-size:14px;color:var(--k-grey-2)}.src-due-now{color:var(--k-green-2);font-weight:600}
 @media (max-width:760px){.src-reply-row{grid-template-columns:1fr}}
 .src-sorted select,.src-sorted input[type=date]{max-width:320px}

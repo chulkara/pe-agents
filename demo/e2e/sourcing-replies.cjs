@@ -52,6 +52,13 @@ const start=new Date('2026-12-16T15:00:00Z'),plus=days=>new Date(start.getTime()
     assert.match(await g.locator('.src-sorted [role=status]').innerText(),/^Reads as: Interested\./);
     await g.getByRole('button',{name:'Save reply'}).click();
     await i.locator('.k-pill',{hasText:/^Replied$/}).waitFor();assert.match(await i.innerText(),/Call them within one business day/);
+    // Another reply before Kalling writes back: it is recorded, and the first one stays under "earlier replies".
+    g=await reply(i,'Me again: yes, please call me on Monday.','Email');
+    assert.match(await g.locator('.src-sorted [role=status]').innerText(),/^Reads as: Interested\./);
+    await g.getByRole('button',{name:'Save reply'}).click();
+    await i.locator('.adv-earlier summary',{hasText:'1 earlier reply'}).waitFor();
+    assert.match(await i.locator('.src-replied').first().innerText(),/call me on Monday/);
+    await i.locator('.adv-earlier summary').click();assert.match(await i.locator('.adv-earlier').innerText(),/Yes, please call me\./);
     await i.getByRole('button',{name:'Draft reply'}).click();
     const replyDraft=await i.locator('textarea').inputValue();
     assert.match(replyDraft,/^Dear Maria Ostrowski,\n\nThank you for writing back about a sale-ready check for Ostrowski Heating & Cooling LLC\./);
