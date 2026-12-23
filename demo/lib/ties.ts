@@ -408,7 +408,9 @@ export function accountingTies(lines:ExtractedLine[],docs:Doc[],years?:number[])
   const whole=(t:Tie)=>t.ok===false?{...t,wholeYear:true}:t;
   // A statement total that fails holds every page of its document: later pages build on it (Codex review of #116).
   const wholeDoc=(d:Doc)=>(t:Tie)=>t.ok===false?{...t,pages:d.pages.map(p=>`${d.fileId}#${p.page}`)}:t;
-  const all=[...formTies(forms),...withText.filter(d=>d.kind==='pl').flatMap(d=>statementTies(d).map(wholeDoc(d))),...withText.filter(d=>d.kind==='balance').flatMap(statementTies).map(whole),
+  // A tax form whose own lines do not add up may have been misread anywhere on it, and the year's other proposals are
+  // compared against it, so its failure holds the whole year too (follow-up from Codex's review of #116).
+  const all=[...formTies(forms).map(whole),...withText.filter(d=>d.kind==='pl').flatMap(d=>statementTies(d).map(wholeDoc(d))),...withText.filter(d=>d.kind==='balance').flatMap(statementTies).map(whole),
     ...withText.filter(d=>d.kind==='pl'||d.kind==='balance'||d.kind==='tax').flatMap(balanceTies).map(whole),
     ...figureTies(lines,withText),...bookTies(lines,withText),...bankTies(lines,withText)];
   return all.filter(t=>!years||!t.year||years.includes(t.year));
