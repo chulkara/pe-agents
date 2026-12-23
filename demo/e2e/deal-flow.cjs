@@ -106,6 +106,17 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
    assert.match(cmp,/Compare shared offers/);assert.match(cmp,/Price, not counting any earnout/);assert.match(cmp,/Cash at closing/);
    for(const w of ['Headline maximum consideration','Fixed consideration','Maximum contingent earnout','Not reviewed'])assert.ok(!cmp.includes(w),'owner offers show '+w);}
   {await owner.waitForSelector('.ob-home');const t=await owner.innerText('.ob-home');assert.match(t,/\$1,748,000\s*at closing/);assert.match(t,/Kalling's fee due at closing\s*-\$152,000/);assert.match(t,/8% at closing, minimum \$60,000, from your signed engagement letter, version 1\. Before taxes/);{const vp=owner.viewportSize();await owner.setViewportSize({width:390,height:900});if(OUT)await owner.locator('.ob-home').screenshot({path:OUT+'/take-home-390.png'});assert.equal(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'take-home fits 390px');await owner.setViewportSize(vp);}console.log('owner sees take-home after the fee from the signed letter');}
+  // Plain-words structure cards (leapfrog plan, Dec 22): how this buyer would pay, each part with its label.
+  {await owner.waitForSelector('.ob-structure');const t=await owner.innerText('.ob-structure');
+   assert.match(t,/How each buyer would pay you/);
+   assert.match(t,/SBA-financed/);
+   assert.match(t,/Cash on closing day/);
+   assert.match(t,/An SBA loan pays part of it/);
+   assert.ok((t.match(/What can go wrong:/g)||[]).length>=2,'each part carries the what-can-go-wrong label');
+   assert.match(t,/not legal, tax or financing advice/);
+   for(const w of ['consideration','contingent','EBITDA'])assert.ok(!t.includes(w),'plain words only, saw '+w);
+   {const vp=owner.viewportSize();await owner.setViewportSize({width:390,height:900});if(OUT)await owner.locator('.ob-structure').screenshot({path:OUT+'/structure-cards-390.png'});assert.equal(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'structure cards fit 390px');await owner.setViewportSize(vp);}
+   console.log('owner reads how the buyer would pay, in plain words, with what can go wrong');}
 
   // Back button returns to the same Deal Room tab.
   await adv.getByRole('button',{name:'Deals',exact:true}).click();await adv.waitForSelector('.adv-board, .adv-table');await adv.goBack();await adv.waitForSelector('.deal-head h1');
