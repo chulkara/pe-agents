@@ -1,6 +1,6 @@
 // Only fictional licenses are loaded here. The hosted store records decisions, not prospect records.
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,releasableLetter,type SourcingState,type ProspectStatus,type Decision} from '../../lib/sourcing';
+import {importRecords,emptySourcing,draftLetter,sourcingSummary,optedOutEmail,releasableLetter,disagreement,type SourcingState,type ProspectStatus,type Decision} from '../../lib/sourcing';
 import {sampleSourcing} from '../../lib/sourcingSample';
 import {rankWithSignals,usd,type RichProspect,type SizeFilter,type Tier} from '../../lib/prospects';
 import {ownerBrief,letterDetails} from '../../lib/ownerBrief';
@@ -97,7 +97,8 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
   }
 
   async function startLetter(p:RichProspect){
-    const license=p.record.licenseNo;
+    if(p.conflict){setErr(HELD_CONFLICT);return;}
+    const license=p.key;
     setBusy(true);setErr('');setMsg('');
     try{
       const current=hosted?(await refreshDecisions()).decisions[license]:p.decision;
@@ -113,7 +114,8 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
 
   /** Opens the next letter: a second or last letter when there was no reply, or an answer to a reply. */
   async function startFollowUp(p:RichProspect){
-    const license=p.record.licenseNo;
+    if(p.conflict){setErr(HELD_CONFLICT);return;}
+    const license=p.key;
     setBusy(true);setErr('');setMsg('');
     try{
       const current=hosted?(await refreshDecisions()).decisions[license]:p.decision;
@@ -135,7 +137,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
 
   /** Letter or email for the next letter. The draft is rewritten to match, and the choice is saved for the firm. */
   async function chooseChannel(p:RichProspect,how:Channel){
-    const license=p.record.licenseNo;
+    const license=p.key;
     setBusy(true);setErr('');setMsg('');
     try{
       const saved=await store.channel(license,{channel:how,emailTo:how==='Email'?emailTo:undefined});
@@ -148,7 +150,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
 
   /** Saves a changed email address before the draft or approval that depends on it. */
   async function keepEmailTo(p:RichProspect){
-    const license=p.record.licenseNo,typed=emailTo.trim().toLowerCase();
+    const license=p.key,typed=emailTo.trim().toLowerCase();
     if(channel!=='Email'||typed===(s.decisions[license]?.emailTo||''))return;
     if(!typed)throw Error("Add the owner's email address, or choose letter instead.");
     const saved=await store.channel(license,{channel:'Email',emailTo:typed});
@@ -157,6 +159,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
 
   /** Reads an owner's own website through the page reader. The pages stay in this browser while the list is open. */
   async function readSite(p:RichProspect){
+    // The website belongs to the record (the brief cites it), not to the id a decision is saved under.
     const no=p.record.licenseNo;
     setBusy(true);setErr('');setMsg('');setSiteNote('');
     try{
@@ -174,10 +177,16 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
     await decide(p,x.status,undefined,{reply:x.reply,followUpOn:x.followUpOn,note:x.note});
   }
 
+  const HELD_CONFLICT='This owner\'s records disagree, so letters wait until a person settles which one is right.';
   async function decide(p:RichProspect,status:ProspectStatus,letter?:string,extra:{reply?:ReplySave['reply'];followUpOn?:string;note?:string}={}){
-    const {licenseNo,name}=p.record;
+    const {name}=p.record,licenseNo=p.key;
+    // While an owner's records disagree, no letter is drafted, approved or sent until a person settles it; a reply, a no
+    // or an opt-out can still be recorded (Codex reviews of #129).
+    const outreach=['Letter drafted','Letter approved','Mailed','Follow-up drafted','Follow-up approved'].includes(status);
+    if(p.conflict&&outreach)throw Error(HELD_CONFLICT);
     setBusy(true);setErr('');setMsg('');
     try{
+      if(outreach&&hosted&&disagreement((await refreshDecisions()).decisions,p.ids))throw Error(HELD_CONFLICT);
       const hold=['Letter approved','Follow-up approved','Mailed'].includes(status)?held(status==='Mailed'?p.decision?.channel||'Letter':channel):null;
       if(hold)throw Error(hold);
       if(letter!==undefined)await keepEmailTo(p);
@@ -196,7 +205,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
       // An opt-out is saved under every id the owner has (a city license and its state filing), so it holds whichever
       // lists are loaded next time (Codex review of #112).
       const also:Record<string,Decision>={};
-      if(saved.status==='Do not contact')for(const alias of p.record.aliases||[]){
+      if(saved.status==='Do not contact')for(const alias of p.ids.filter(i=>i!==licenseNo)){
         const prev=(await store.list()).decisions[alias];
         if(prev?.status!=='Do not contact')also[alias]=await store.decide(alias,{status:'Do not contact',note:`Same owner as ${licenseNo}, who asked not to be contacted.`});
       }
@@ -229,7 +238,12 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
   /** The approved letter or email as it stands now: refreshed from the firm's decisions first, and refused if this owner
    *  moved on or anyone at the address has since asked not to be contacted (fourth review of #111). */
   async function releasable(p:RichProspect){
-    const d=releasableLetter(hosted?await refreshDecisions():s,p.record.licenseNo);
+    if(p.conflict)throw Error(HELD_CONFLICT);
+    const fresh=hosted?await refreshDecisions():s;
+    // Read again: another advisor may have saved a different step under one of this owner's other ids meanwhile (Codex
+    // review of #129).
+    if(disagreement(fresh.decisions,p.ids))throw Error(HELD_CONFLICT);
+    const d=releasableLetter(fresh,p.key);
     // The clearance in force now, read again: a letter approved under wider clearance is not handed off after it
     // narrows (fourth review of #112).
     let c=dbClearance;
@@ -281,21 +295,22 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
           <Field label="Your phone or email, for letters"><input value={contact} onChange={e=>setContact(e.target.value)} placeholder="you@example.com"/></Field>
           <Field label="Kalling's postal address, for emails" hint="Business email must include one."><input value={postal} onChange={e=>{setPostal(e.target.value);keepPostal(e.target.value);}} placeholder="12 Main Street, Edison, NJ 08817"/></Field>
         </div>
-        <ol className="src-list">{ranked.slice(0,shown).map(p=>{const d=p.decision,no=p.record.licenseNo;return <li key={no}>
+        <ol className="src-list">{ranked.slice(0,shown).map(p=>{const d=p.decision,no=p.key;return <li key={no}>
           <div className="src-head"><div><strong>{p.record.name}</strong>{p.business&&p.business!==p.record.name&&<span className="src-biz">{p.business}</span>}<small>{[p.record.city,p.record.county&&p.record.county+' County',p.region].filter(Boolean).join(', ')}. {p.record.kind==='NY business filing'?'DOS ID '+no.replace(/^NYDOS-/,''):p.record.kind==='NYC home improvement license'?'NYC license '+no:'License '+no}</small></div>
             <div className="src-pills"><StatusPill tone={tone(p.tier)}>{p.tier}</StatusPill>{d&&<StatusPill tone={['Mailed','Replied','Follow up later'].includes(d.status)?'green':'plain'}>{d.status}</StatusPill>}{d?.letters&&d.letters>1?<StatusPill tone="plain">{d.letters} letters</StatusPill>:null}{d?.channel==='Email'&&d.status!=='Do not contact'&&<StatusPill tone="peri">Email</StatusPill>}</div></div>
           <p className="src-why">{p.reason}</p>
           {(()=>{const more=p.signals.filter(x=>!['tenure','sole','shared','renewal','nosite'].includes(x.key)&&x.tone!=='info');return more.length>0&&<ul className="src-signals">{more.map(x=><li key={x.key} className={'src-sig-'+x.tone}>{x.text}</li>)}</ul>;})()}
           <p className="src-size">{p.size?`About ${usd(p.size.low)} to ${usd(p.size.high)} in revenue, from ${p.size.count} ${p.size.unit} on the website.`:'Size not known from public sources.'}</p>
+          {p.conflict&&<p className="src-mixed src-conflict" role="note">This owner's records disagree: {p.conflict.map(c=>`${c.id} is at ${c.status}${c.letters?` with ${c.letters} letter${c.letters===1?'':'s'} mailed`:''}${c.followUpOn?`, write again ${c.followUpOn}`:''}`).join(', ')}. Kalling shows {p.key}, the one furthest along. Letters wait until a person settles which record is right; a reply, a no or an opt-out can still be recorded.</p>}
           {d?.reply&&<ReplySummary reply={d.reply}/>}
           {!!d?.earlierReplies?.length&&<details className="adv-earlier"><summary>{d.earlierReplies.length} earlier repl{d.earlierReplies.length===1?'y':'ies'}</summary>{[...d.earlierReplies].reverse().map((r,i)=><ReplySummary key={i} reply={r}/>)}</details>}
           {(()=>{const f=followUpDue(d,today);return f&&<p className={'src-due'+(f.due?' src-due-now':'')}>{f.text}</p>;})()}
           {open!==no&&replying!==no&&<div className="adv-buttons">
             <Button tone="quiet" aria-expanded={brief===no} onClick={()=>setBrief(b=>b===no?'':no)}>{brief===no?'Close brief':'Open brief'}</Button>
             {d?.status!=='Do not contact'&&<Button tone="quiet" aria-expanded={siteFor===no} disabled={busy} onClick={()=>{setSiteFor(f=>f===no?'':no);setSiteUrl(p.links.website?.basis==='Added by an advisor'?'https://'+p.links.website.snapshot.site:'');}}>{p.links.website?.basis==='Added by an advisor'?'Read website again':'Add website'}</Button>}
-            {(!d||d.status==='New'||d.status==='Letter drafted')&&<Button tone="primary" disabled={busy} onClick={()=>void startLetter(p)}>{d?.letter?'Edit letter':'Draft letter'}</Button>}
+            {!p.conflict&&(!d||d.status==='New'||d.status==='Letter drafted')&&<Button tone="primary" disabled={busy} onClick={()=>void startLetter(p)}>{d?.letter?'Edit letter':'Draft letter'}</Button>}
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&d.channel==='Email'&&optedOutEmail(s,d.emailTo,no)&&<p className="error-banner src-email-to" role="alert">Someone at {d.emailTo} asked not to be contacted since this email was approved. Do not send it: mark this owner do not contact, or record a reply.</p>}
-            {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&!(d.channel==='Email'&&optedOutEmail(s,d.emailTo,no))&&(d.channel==='Email'&&d.emailTo&&d.letter?<>
+            {!p.conflict&&(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&!(d.channel==='Email'&&optedOutEmail(s,d.emailTo,no))&&(d.channel==='Email'&&d.emailTo&&d.letter?<>
               <Button disabled={busy||!!held('Email')} onClick={()=>void openEmail(p)}>Open in email app</Button>
               <Button disabled={busy||!!held('Email')} onClick={()=>void copy(p)}>Copy email</Button>
               {canApprove&&<Button tone="primary" disabled={busy||!!held('Email')} onClick={()=>void decide(p,'Mailed')}>Mark sent</Button>}</>
@@ -303,7 +318,7 @@ export function SourcingPanel({actor,hostedStore,canApprove}:{actor:string;hoste
             {(d?.status==='Letter approved'||d?.status==='Follow-up approved')&&d.channel==='Email'&&d.emailTo&&<p className="adv-muted src-email-to">To {d.emailTo}. Kalling never sends it: you send it from your own email, as approved.</p>}
             {d&&['Mailed','Replied','Follow up later','Follow-up drafted','Follow-up approved'].includes(d.status)&&<Button tone={followUpDue(d,today)?.due||d.status.startsWith('Follow-up')?'plain':'primary'} disabled={busy} onClick={()=>{setReplying(no);setOpen('');}}>Record a reply</Button>}
             {(()=>{const k=followUpKind(d),f=followUpDue(d,today);const ready=d?.status==='Follow-up drafted'||(k&&(d?.status==='Replied'||f?.due));
-              return ready&&<Button tone="primary" disabled={busy} onClick={()=>void startFollowUp(p)}>{d?.status==='Follow-up drafted'?'Edit follow-up':k==='interested'||k==='question'?'Draft reply':'Draft follow-up'}</Button>;})()}
+              return ready&&!p.conflict&&<Button tone="primary" disabled={busy} onClick={()=>void startFollowUp(p)}>{d?.status==='Follow-up drafted'?'Edit follow-up':k==='interested'||k==='question'?'Draft reply':'Draft follow-up'}</Button>;})()}
             {d?.status==='Mailed'&&!answeredLatest(d)&&(d.letters||0)>=followUpRule.maxUnanswered&&<Button disabled={busy} onClick={()=>void decide(p,'Not interested',undefined,{note:`No reply to ${d.letters} letters.`})}>Close: no reply</Button>}
             <Button tone="quiet" disabled={busy} onClick={()=>void decide(p,'Do not contact')}>Do not contact</Button></div>}
           {siteFor===no&&open!==no&&<form className="src-site" onSubmit={e=>{e.preventDefault();void readSite(p);}}>

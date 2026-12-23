@@ -345,7 +345,8 @@ test('Codex review (round 2) of #108: a decision under an alias keeps its id; tw
   const rec={licenseNo:'CITY1',name:'Fictional Heating Corp',address:'12 Example Street',city:'Queens',state:'NY',zip:'11101',county:'Queens',firstLicensed:'1990-01-01',expires:'2027-12-31',status:'Active',business:'Fictional Heating Corp',aliases:['NYDOS-1']};
   const st={source:'x',importedAt:'',records:[rec],decisions:{'NYDOS-1':{status:'Letter approved',letter:'Dear owner',updatedAt:''}},doNotContact:[]};
   const [p]=rankProspects(st,'2026-12-16');
-  assert.equal(p.record.licenseNo,'NYDOS-1');assert.equal(p.decision.status,'Letter approved');assert.deepEqual(p.record.aliases,['CITY1']);
+  assert.equal(p.key,'NYDOS-1');assert.equal(p.decision.status,'Letter approved');assert.deepEqual(p.ids,['CITY1','NYDOS-1']);
+  assert.equal(p.record.licenseNo,'CITY1','the record keeps its own license, so the brief cites it (follow-up from review of #108)');
   const r={licenseNo:'L9',name:'Fictional Owner',business:'Fictional Heating LLC',address:'12 Example Road',city:'Edison',state:'NJ',zip:'08817',county:'Middlesex',firstLicensed:'1990-01-01',expires:'2027-12-31',status:'Active'};
   const filing={state:'NJ',entityId:'1',name:'Fictional Heating LLC',principal:'Fictional Owner',address:'12 Example Road',city:'Edison',addressState:'NJ',zip:'08817',county:'',formed:'1990-01-01',status:'Active'};
   const listing=id=>({id,businessName:'Fictional Heating LLC',zip:'08817',rating:4.5,count:10,retrievedAt:'2026-12-01',url:'https://reviews.example/'+id});
@@ -387,4 +388,27 @@ test('Follow-up from review of #108: pages that disagree on the founding year ma
   const line=ownerBrief(p,[],today).facts.find(f=>f.label==='On the website since');
   assert.match(line.value,new RegExp(`The pages disagree: (${year} or ${other}|${other} or ${year})\\. Check before using either`));
   assert.equal(line.src.length,2,'both pages are cited');
+});
+test('Follow-ups from review of #108: decisions that disagree across an owner\'s ids go to a person; the brief cites the record\'s own license',async()=>{
+  const {rankProspects}=await import('../lib/sourcing.ts');const {ownerBrief}=await import('../lib/ownerBrief.ts');
+  const rec={licenseNo:'CITY2',kind:'NYC home improvement license',name:'Fictional Cooling Corp',address:'14 Example Street',city:'Queens',state:'NY',zip:'11101',county:'Queens',firstLicensed:'1992-01-01',expires:'2027-12-31',status:'Active',business:'Fictional Cooling Corp',aliases:['NYDOS-2']};
+  const st={source:'x',importedAt:'',records:[rec],decisions:{CITY2:{status:'Letter drafted',letter:'Dear owner',updatedAt:'2026-12-10T00:00:00Z'},'NYDOS-2':{status:'Mailed',letter:'Dear owner',updatedAt:'2026-12-01T00:00:00Z',letters:1}},doNotContact:[]};
+  const [p]=rankProspects(st,'2026-12-16');
+  assert.equal(p.key,'NYDOS-2','the one furthest along is shown and acted on, so nothing is mailed twice');
+  assert.equal(p.decision.status,'Mailed');
+  assert.deepEqual(p.conflict,[{id:'CITY2',status:'Letter drafted',letters:0},{id:'NYDOS-2',status:'Mailed',letters:1}]);
+  assert.equal(p.record.licenseNo,'CITY2');
+  const rich=rankWithSignals({...st,sources:{filings:[],websites:[],reviews:[],labels:[]}},'2026-12-16',{size:'all'}).prospects[0];
+  assert.equal(rich.key,'NYDOS-2');const brief=ownerBrief(rich,[],'2026-12-16');
+  assert.match(JSON.stringify(brief),/CITY2/,'the brief cites the city license it was built from');assert.doesNotMatch(brief.facts.find(f=>/License/.test(f.label))?.value||'',/NYDOS/);
+  const same={...st,decisions:{CITY2:{status:'Mailed',updatedAt:'2026-12-10T00:00:00Z',letters:1},'NYDOS-2':{status:'Mailed',updatedAt:'2026-12-01T00:00:00Z',letters:1}}};
+  const [q]=rankProspects(same,'2026-12-16');assert.equal(q.conflict,undefined,'the same step under both ids is not a disagreement');assert.equal(q.key,'CITY2','the latest of equals');
+  const counts={...st,decisions:{CITY2:{status:'Mailed',updatedAt:'2026-12-01T00:00:00Z',letters:3},'NYDOS-2':{status:'Mailed',updatedAt:'2026-12-10T00:00:00Z',letters:1}}};
+  const [c]=rankProspects(counts,'2026-12-16');
+  assert.equal(c.key,'CITY2','more letters mailed wins over a newer record, so the letter limit holds (Codex review of #129)');
+  assert.equal(c.decision.letters,3);assert.equal(c.conflict.length,2,'different letter counts are a disagreement too');
+  const dates={...st,decisions:{CITY2:{status:'Follow up later',updatedAt:'2026-12-01T00:00:00Z',letters:1,followUpOn:'2028-12-01'},'NYDOS-2':{status:'Follow up later',updatedAt:'2026-12-10T00:00:00Z',letters:1,followUpOn:'2026-12-20'}}};
+  const mailed={...st,decisions:{CITY2:{status:'Mailed',updatedAt:'2026-12-01T00:00:00Z',letters:1,mailedAt:'2026-12-18T15:00:00Z'},'NYDOS-2':{status:'Mailed',updatedAt:'2026-12-10T00:00:00Z',letters:1,mailedAt:'2026-01-01T15:00:00Z'}}};
+  assert.equal(rankProspects(mailed,'2026-12-16')[0].conflict?.length,2,'different mailing dates are a disagreement too');
+  const [f]=rankProspects(dates,'2026-12-16');assert.equal(f.conflict?.length,2,'different contact dates are a disagreement, so letters wait (Codex review of #129)');
 });
