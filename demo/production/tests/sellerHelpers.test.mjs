@@ -25,7 +25,7 @@ test('the helper sees only assigned titles and descriptions, nothing about buyer
  await s.one(s.seller,'select public.kalling_helper_assign($1,$2)',[hid,[req]]);
  const home=await s.one(helper(),'select public.kalling_helper_home()');assert.equal(home[0].requests.length,1);
  const json=JSON.stringify(home);for(const leak of ['Buyers will ask','approved buyers','Customer list','Fictional brokerage'])assert.ok(!json.includes(leak),'leak: '+leak);
- assert.deepEqual(Object.keys(home[0].requests[0]).sort(),['complete','due','id','needed','title','uploads']);
+ assert.deepEqual(Object.keys(home[0].requests[0]).sort(),['complete','drafts','due','id','needed','title','uploads']);
  assert.equal((await s.as(helper(),'select * from public.kalling_portal_requests where portal_id=$1',[s.portal])).length,0,'no direct table access to requests');
  await assert.rejects(s.as(helper(),'select * from public.kalling_offers'),/permission denied/);
  await assert.rejects(s.one(helper(),'select public.kalling_helper_reserve($1,$2,$3,$4,$5,$6,$7)',[hid,req2,'c.pdf','application/pdf',100,'c'.repeat(64),'']),/not assigned/);

@@ -47,3 +47,51 @@ test('removal, expiry and completed requests end the helper’s access',()=>{
   assert.throws(()=>H.helperUpload(accepted,mary,add.id,pl,{name:'pl.pdf',mime:'application/pdf',size:100,sha256:sha('d')}),/already complete/);
   const hidden={...db,portals:db.portals.map(p=>({...p,requestsHidden:true}))};assert.equal(H.helperHome(hidden,mary)[0].requests.length,0);
 });
+
+test('the owner names what a helper may do; drafting and uploads obey it',()=>{
+  let {db,portal,pl}=world();
+  const add=H.addHelper(db,owner,portal,{name:'Fictional Priya',email:'priya@russo.invalid',can:{upload:false,draft:true}});
+  db=H.acceptHelper(add.db,{email:'priya@russo.invalid',confirmed:true},add.token);db=H.assignRequests(db,owner,add.id,[pl]);
+  const priya={email:'priya@russo.invalid',confirmed:true};
+  assert.deepEqual(H.helperHome(db,priya)[0].can,{upload:false,draft:true});
+  assert.throws(()=>H.helperUpload(db,priya,add.id,pl,{name:'a.pdf',mime:'application/pdf',size:10,sha256:sha('a')}),/not turned on document uploads/);
+  assert.throws(()=>H.draftReply(db,priya,add.id,pl,'Hi'),/5 to 2,000/);
+  const d=H.draftReply(db,priya,add.id,pl,'The 2019 return is with the old accountant.');db=d.db;
+  assert.throws(()=>H.draftReply(db,priya,add.id,pl,'Another one.'),/already sent a draft/);
+  // Nothing reaches the request until the owner decides; the firm cannot decide.
+  assert.equal(db.requests.find(r=>r.id===pl).sellerNote,'');
+  assert.throws(()=>H.decideDraft(db,firm,d.id,'Used'),/Only the business owner/);
+  db=H.decideDraft(db,owner,d.id,'Used');
+  const r=db.requests.find(x=>x.id===pl);
+  assert.equal(r.sellerNote,'The 2019 return is with the old accountant.');
+  assert.equal(r.status,'In progress','saved, not sent: the owner still sends');
+  assert.throws(()=>H.decideDraft(db,owner,d.id,'Used'),/no longer waiting/);
+  // Access flips: drafting off blocks new drafts, uploads on allows files.
+  assert.throws(()=>H.setHelperAccess(db,firm,add.id,{upload:true,draft:false}),/Only the business owner/);
+  db=H.setHelperAccess(db,owner,add.id,{upload:true,draft:false});
+  assert.throws(()=>H.draftReply(db,priya,add.id,pl,'One more thought.'),/not turned on drafting/);
+  db=H.helperUpload(db,priya,add.id,pl,{name:'a.pdf',mime:'application/pdf',size:10,sha256:sha('a')}).db;
+  // Withdraw and decline leave the saved reply alone; removal withdraws waiting drafts.
+  db=H.setHelperAccess(db,owner,add.id,{upload:true,draft:true});
+  const d2=H.draftReply(db,priya,add.id,pl,'Second note.');
+  db=H.withdrawDraft(d2.db,priya,d2.id);
+  const d3=H.draftReply(db,priya,add.id,pl,'Third, wrong year.');db=H.decideDraft(d3.db,owner,d3.id,'Declined','Check the year');
+  assert.equal(db.requests.find(x=>x.id===pl).sellerNote,'The 2019 return is with the old accountant.');
+  const views=H.ownerHelpers(db,owner,portal);
+  assert.equal(views[0].drafts.find(x=>x.id===d3.id).ownerNote,'Check the year');
+  const d4=H.draftReply(db,priya,add.id,pl,'Waiting when removed.');db=H.removeHelper(d4.db,owner,add.id);
+  assert.equal(db.helperDrafts.find(x=>x.id===d4.id).status,'Withdrawn');
+});
+
+test('the Home line says what the trusted person did and what waits',()=>{
+  assert.deepEqual(H.trustSummary([]),{none:true,line:'',waiting:0});
+  const today=new Date().toISOString();
+  const v=(name,uploads,drafts)=>({helper:{name,status:'Active'},expired:false,uploads,drafts});
+  const one=H.trustSummary([v('Fictional Priya R',[{status:'Waiting for owner',createdAt:today}],[])]);
+  assert.equal(one.none,false);assert.equal(one.waiting,1);assert.equal(one.line,'Fictional uploaded a file today.');
+  const two=H.trustSummary([v('Priya',[{status:'Waiting for owner',createdAt:today},{status:'Approved',createdAt:today}],[{status:'Waiting for owner',createdAt:today}])]);
+  assert.equal(two.waiting,2);assert.equal(two.line,'Priya uploaded 2 files and drafted a reply today.');
+  const old=new Date(Date.now()-864e5).toISOString();
+  assert.equal(H.trustSummary([v('Priya',[{status:'Approved',createdAt:old}],[])]).line,'Priya uploaded a file yesterday.');
+  assert.equal(H.trustSummary([v('Priya',[],[])]).line,'');
+});
