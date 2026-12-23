@@ -117,7 +117,13 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
   await adv.waitForSelector('text=Hours on this deal');
   {const clock=adv.locator('.deal-rail');
    assert.match(await clock.innerText(),/0m\s+of people time\./);
+   // A rejected entry (three spaces pass the browser check, fail the trimmed one) keeps the
+   // form and the clock on screen, with the reason beside the button.
    await adv.locator('.deal-hours-form input[name=minutes]').fill('30');
+   await adv.locator('.deal-hours-form input[name=what]').fill('   ');
+   await adv.locator('.deal-hours-form button').click();
+   await adv.locator('.deal-hours-error').filter({hasText:'3 to 120 characters'}).waitFor();
+   assert.match(await clock.innerText(),/0m\s+of people time\./);
    await adv.locator('.deal-hours-form input[name=what]').fill('Reviewed the fictional signed letter');
    await adv.locator('.deal-hours-form button').click();
    await adv.locator('.deal-hours-total').filter({hasText:'30m'}).waitFor();

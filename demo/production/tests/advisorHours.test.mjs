@@ -16,6 +16,17 @@ test('advisors log hours and read the computed clock',async()=>{
  assert.equal(typeof c.agentDrafts,'number');
 });
 
+test('agentDrafts counts only succeeded jobs, never queued or failed assignments',async()=>{
+ // Seed jobs in three states directly; the queueing guard (execution_job_input) is covered by
+ // its own tests, and here only the counting is under test.
+ const packet=JSON.stringify({data:{transactionId:s.id}});
+ await s.db.query('alter table public.kalling_agent_jobs disable trigger execution_job_input');
+ for(const status of ['queued','failed','succeeded']) await s.db.query("insert into public.kalling_agent_jobs(firm_id,kind,company_id,assignment_id,packet,status,requested_by) values($1,'execution','c1','fictional-'||gen_random_uuid(),$2,$3,$4)",[s.firm,packet,status,s.owner]);
+ await s.db.query('alter table public.kalling_agent_jobs enable trigger execution_job_input');
+ const c=await s.one(s.owner,'select public.kalling_execution_hours($1)',[s.id]);
+ assert.equal(c.agentDrafts,1);
+});
+
 test('junk entries are rejected in plain words',async()=>{
  for(const m of [0,-5,721,null]) await assert.rejects(s.one(s.owner,'select public.kalling_execution_hours_log($1,$2,$3)',[s.id,m,'Call']),/1 to 720/);
  for(const w of ['','ab','x'.repeat(121)]) await assert.rejects(s.one(s.owner,'select public.kalling_execution_hours_log($1,$2,$3)',[s.id,10,w]),/3 to 120/);

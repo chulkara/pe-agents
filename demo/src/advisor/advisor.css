@@ -329,3 +329,4 @@
 .deal-hours-form input{width:100%}
 .deal-hours-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
 .deal-hours-when{color:var(--k-grey-1);font-variant-numeric:tabular-nums;margin-right:2px}
+.deal-hours-error{color:var(--k-error);font-size:14px;margin:0}

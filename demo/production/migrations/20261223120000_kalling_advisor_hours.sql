@@ -2,6 +2,8 @@
 -- transaction carries a log of the minutes Kalling people spent on it. Internal to the firm:
 -- advisors log, advisors and firm viewers read, and no buyer, seller or outsider can touch it.
 -- Totals are computed here in SQL, never by a model, and mirror lib/advisorHours.ts exactly.
+-- agentDrafts counts only succeeded jobs: a queued, running, failed or cancelled assignment
+-- is not a draft the agents prepared.
 begin;
 
 create table kalling_private.advisor_hours(
@@ -24,7 +26,7 @@ declare r text;begin
   'totalMinutes',coalesce((select sum(minutes) from kalling_private.advisor_hours where transaction_id=p_transaction),0),
   'weekMinutes',coalesce((select sum(minutes) from kalling_private.advisor_hours where transaction_id=p_transaction and at<=now() and now()-at<interval '7 days'),0),
   'entries',coalesce((select jsonb_agg(jsonb_build_object('id',id,'transactionId',transaction_id,'advisorId',advisor_id,'advisorName',advisor_name,'minutes',minutes,'what',what,'at',at) order by at desc) from kalling_private.advisor_hours where transaction_id=p_transaction),'[]'),
-  'agentDrafts',(select count(*) from public.kalling_agent_jobs where kind='execution' and packet::jsonb#>>'{data,transactionId}'=p_transaction::text)
+  'agentDrafts',(select count(*) from public.kalling_agent_jobs where kind='execution' and status='succeeded' and packet::jsonb#>>'{data,transactionId}'=p_transaction::text)
  );
 end $$;
 
