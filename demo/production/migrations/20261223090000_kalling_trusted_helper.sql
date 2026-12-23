@@ -126,6 +126,9 @@ create function public.kalling_helper_draft_decide(p_draft uuid,p_decision text,
  if p_decision='Declined' then update kalling_private.helper_drafts set status='Declined',decided_at=now(),owner_note=left(trim(coalesce(p_note,'')),600) where id=d.id;return;end if;
  if p_decision<>'Used' then raise exception 'Choose use or send back.' using errcode='22023';end if;
  if exists(select 1 from public.kalling_portal_requests where id=d.request_id and status in ('Accepted','Not applicable')) then raise exception 'This request is already complete.' using errcode='42501';end if;
+ -- A request already sent for review keeps its sent words: using a draft then would change what
+ -- the firm is reading with no new send. Sending back still works.
+ if exists(select 1 from public.kalling_portal_requests where id=d.request_id and status='Submitted') then raise exception 'This request was sent for review. Message your contact before changing the reply.' using errcode='42501';end if;
  update public.kalling_portal_requests set seller_note=left(d.text,2000),updated_at=now(),
   status=case when status in ('Open','Needs changes') then 'In progress' else status end where id=d.request_id;
  update kalling_private.helper_drafts set status='Used',decided_at=now(),owner_note=left(trim(coalesce(p_note,'')),600) where id=d.id;

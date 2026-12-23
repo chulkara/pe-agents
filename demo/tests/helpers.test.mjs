@@ -79,6 +79,17 @@ test('the owner names what a helper may do; drafting and uploads obey it',()=>{
   assert.equal(db.requests.find(x=>x.id===pl).sellerNote,'The 2019 return is with the old accountant.');
   const views=H.ownerHelpers(db,owner,portal);
   assert.equal(views[0].drafts.find(x=>x.id===d3.id).ownerNote,'Check the year');
+  // A request sent for review keeps its sent words: a waiting draft cannot be used until the
+  // firm sends it back, though sending the draft back still works.
+  const d5=H.draftReply(db,priya,add.id,pl,'Use me after submission.');db=d5.db;
+  db=P.submitRequest(db,owner,pl);
+  assert.throws(()=>H.decideDraft(db,owner,d5.id,'Used'),/sent for review/);
+  db=H.decideDraft(db,owner,d5.id,'Declined','Already sent');
+  assert.equal(db.requests.find(x=>x.id===pl).status,'Submitted');
+  db=P.reviewRequest(db,firm,pl,'Needs changes','Wrong year on the return.');
+  const d6=H.draftReply(db,priya,add.id,pl,'Corrected year note.');db=H.decideDraft(d6.db,owner,d6.id,'Used');
+  assert.equal(db.requests.find(x=>x.id===pl).sellerNote,'Corrected year note.');
+  assert.equal(db.requests.find(x=>x.id===pl).status,'In progress');
   const d4=H.draftReply(db,priya,add.id,pl,'Waiting when removed.');db=H.removeHelper(d4.db,owner,add.id);
   assert.equal(db.helperDrafts.find(x=>x.id===d4.id).status,'Withdrawn');
 });

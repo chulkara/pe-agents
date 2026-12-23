@@ -60,6 +60,17 @@ test('withdrawing, sending back, and access changes',async()=>{
  assert.ok(up.id,'uploads work once the owner turns them on');
 });
 
+test('a submitted request keeps its sent words until the firm sends it back',async()=>{
+ await s.one(s.seller,'select public.kalling_helper_access($1,$2,$3)',[hid,true,true]);
+ const d=await s.one(helper(),'select public.kalling_helper_draft($1,$2,$3)',[hid,req,'Use me after submission, please.']);
+ await s.one(s.seller,'select public.kalling_portal_submit($1)',[req]);
+ await assert.rejects(s.one(s.seller,'select public.kalling_helper_draft_decide($1,$2,$3)',[d,'Used','']),/sent for review/);
+ await s.one(s.owner,'select public.kalling_portal_review($1,$2,$3)',[req,'Needs changes','Wrong year on the return.']);
+ await s.one(s.seller,'select public.kalling_helper_draft_decide($1,$2,$3)',[d,'Used','']);
+ const r=(await s.as(s.owner,'select seller_note,status from public.kalling_portal_requests where id=$1',[req]))[0];
+ assert.equal(r.seller_note,'Use me after submission, please.');assert.equal(r.status,'In progress');
+});
+
 test('removal withdraws waiting drafts',async()=>{
  await s.one(s.seller,'select public.kalling_helper_access($1,$2,$3)',[hid,true,true]);
  const d4=await s.one(helper(),'select public.kalling_helper_draft($1,$2,$3)',[hid,req,'Waiting when the owner removes me.']);

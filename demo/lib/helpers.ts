@@ -129,6 +129,9 @@ export function decideDraft(db:HelperDb,a:Actor,draftId:string,decision:'Used'|'
   ownerPortal(db,a,d.portalId);const at=now();
   const mark=(x:HelperDraft)=>x.id===draftId?{...x,status:decision,decidedAt:at,ownerNote:String(note).trim().slice(0,600)}:x;
   if(decision==='Declined')return {...db,helperDrafts:db.helperDrafts!.map(mark)};
+  // A request already sent for review keeps its sent words: using a draft then would change what
+  // the firm is reading with no new send. Sending back still works.
+  need(db.requests.find(x=>x.id===d.requestId)?.status!=='Submitted','This request was sent for review. Message your contact before changing the reply.');
   const out=saveSellerNote(db,a,d.requestId,d.text) as HelperDb;
   return {...out,helperDrafts:out.helperDrafts!.map(mark)};
 }
