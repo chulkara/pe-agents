@@ -66,3 +66,10 @@ test('the builder’s own all-cash offer never reads as financing to arrange',as
   assert.equal(offerStructure({...all.terms,financing:'Cash purchase from own funds, no lender'}).parts.some(p=>p.name==='A loan still to be arranged'),false);
   assert.equal(offerStructure({...all.terms,financingConditions:'Subject to investor committee approval'}).parts.some(p=>p.name==='A loan still to be arranged'),true,'a stated condition outweighs the all-cash words');
 });
+
+test('transition words that say the owner is not needed are not a stay-on ask',()=>{
+  for(const words of ['No owner involvement required after closing.','None','Buyer expects no transition help.','Not required.']){
+    assert.equal(offerStructure({...base,transition:words}).parts.some(p=>p.name==='You stay involved for a time'),false,words);
+  }
+  assert.equal(offerStructure({...base,transition:'Owner stays 3 months for handover.'}).parts.some(p=>p.name==='You stay involved for a time'),true);
+});

@@ -13,6 +13,8 @@ const said = (s?: string) => String(s ?? '').trim().length > 0;
 export const saysSba = (t: OfferTerms) => /\bsba\b/i.test([t.financing, t.financingConditions, t.conditions].filter(Boolean).join(' '));
 /** Financing words that say there is nothing to arrange: own funds, no lender, no condition. */
 const saysNoFinancing = (s?: string) => /\bno\s+(financing|lender|loan)\b|\ball\s+cash\b|\bown\s+funds\b|\bcash\s+purchase\b|\bwithout\s+financing\b|\bnot\s+financed\b/i.test(String(s ?? ''));
+/** Transition words that say the owner is not needed: those are not a stay-on ask. */
+const saysNoStay = (s?: string) => /\b(no|without)\s+(owner\s+)?(involvement|transition|assistance|help|handover)\b|\bnot\s+(required|needed|expected)\b|^\s*none\b/i.test(String(s ?? ''));
 
 export function offerStructure(t: OfferTerms): OfferStructure {
   const m = offerMath(t), parts: StructurePart[] = [];
@@ -38,7 +40,7 @@ export function offerStructure(t: OfferTerms): OfferStructure {
       : 'The buyer still needs the financing stated above before they can pay.',
     risk: 'If the lender does not approve, the sale can be delayed or fall through. Ask how far along the approval is and what happens to the deal if it fails.'});
 
-  if (said(t.transition)) parts.push({name: 'You stay involved for a time',
+  if (said(t.transition) && !saysNoStay(t.transition)) parts.push({name: 'You stay involved for a time',
     plain: 'The buyer is asking for your help after closing, as stated under owner transition above.',
     risk: 'Your time after the sale is part of what they are buying. Agree the length, the hours and the pay in writing before you sign.'});
 
