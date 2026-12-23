@@ -115,10 +115,14 @@ export function statementRows(doc:Pick<Doc,'fileId'|'name'|'pages'>):Row[]{
   }
   return out;
 }
-const TOTAL=/^total\b/,RESULT=/^(gross (profit|margin)|net (ordinary |operating )?(income|profit|loss|earnings)|net other income|operating (income|profit))\b/;
+const TOTAL=/^total\b/,RESULT=/^(gross (profit|margin)|net (ordinary |operating )?(income|profit|loss|earnings)|net other income|operating (income|profit)|(net )?(income|earnings|profit) before (income )?taxes)\b/;
 const NET_OTHER=/^net other income\b/,GROSS=/^gross (profit|margin)\b/;
 const REV=/^(total )?(income|revenues?|sales)\b/,COGS=/^(total )?(cost of goods sold|cogs|cost of sales|cost of revenue)\b/;
-const plus=(l:string)=>/income|revenue|sales|gain/.test(l)&&!/expense|loss|cost/.test(l);
+// Income taxes (and a provision for them) are an expense, though the words say "income" (follow-up from Codex's
+// review of #116). Only a tax on income counts: tax-exempt interest income is still income (Codex review of #125).
+const INCOME_TAX=/\b(?:income|federal|state|franchise) tax(?:es)?\b|\bprovision for (?:income )?tax(?:es)?\b|\btax (?:expense|provision)\b|\btaxes on income\b/;
+// A tax benefit, refund or credit adds to the result (third Codex review of #125).
+const plus=(l:string)=>/income|revenue|sales|gain/.test(l)&&!/expense|loss|cost/.test(l)&&!(INCOME_TAX.test(l)&&!/\b(benefit|refund|credit)s?\b/.test(l));
 const rowCite=(r:Row):Citation=>({fileId:r.fileId,name:r.name,page:r.page,excerpt:r.raw});
 /** Column by column, when every row has the same columns; null when they cannot be lined up. */
 function columns(rows:{amounts:number[];aligned?:boolean;sign:number}[],n:number){
@@ -127,6 +131,18 @@ function columns(rows:{amounts:number[];aligned?:boolean;sign:number}[],n:number
 }
 const showCols=(xs:number[])=>xs.map(usd).join(' and ');
 /** The year a statement page is for: the one year it names, else the one in the file name. */
+/** The year a page's statement heading names ("January through December 2025", "For the year ended December 31,
+ *  2025", "2025" alone on a line), or 0. Amounts that look like years ("Rent 2024") are never headings, so a page that
+ *  continues the same statement never starts a new one (Codex review of #125). */
+function headingYear(text:string){
+  const ys=new Set<number>();
+  for(const line of text.split('\n').map(l=>l.trim())){
+    if(!/^(?:20\d\d)$/.test(line)&&!/\b(january|february|march|april|may|june|july|august|september|october|november|december|year|period|through|ended|ending|as of)\b/i.test(line))continue;
+    if(/\d{1,3},\d{3}/.test(line))continue;
+    for(const m of line.matchAll(/\b20\d\d\b/g))ys.add(+m[0]);
+  }
+  return ys.size===1?[...ys][0]:0;
+}
 function rowYear(doc:Pick<Doc,'name'|'pages'>,page:number){
   const ys=(s:string)=>[...new Set([...s.matchAll(/\b20\d\d\b/g)].map(m=>Number(m[0])))];
   const p=ys(doc.pages.find(x=>x.page===page)?.text||'');if(p.length===1)return p[0];
@@ -144,8 +160,11 @@ export function statementTies(doc:Doc):Tie[]{
   };
   type Group={label:string;items:Row[];since:number};
   const stack:Group[]=[{label:'',items:[],since:0}];
-  let pending:Row[]=[],lastMain:Row|null=null,side:Row|null=null;
+  let pending:Row[]=[],lastMain:Row|null=null,side:Row|null=null,at={page:0,year:0};
   for(const r of rows){
+    // One PDF can hold one statement after another (2024, then 2025). When the page's year changes, the earlier
+    // statement's headings, lines and results never count toward the next one (follow-up from Codex's review of #116).
+    if(r.page!==at.page){const y=headingYear(doc.pages.find(x=>x.page===r.page)?.text||'');if(at.year&&y&&y!==at.year){stack.length=1;stack[0]={label:'',items:[],since:0};pending=[];lastMain=null;side=null;}at={page:r.page,year:y||at.year};}
     const k=key(r.label);
     if(!r.amounts.length){if(!TOTAL.test(k)&&!RESULT.test(k))stack.push({label:k,items:[],since:0});continue;}
     if(TOTAL.test(k)){

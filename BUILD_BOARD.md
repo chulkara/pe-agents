@@ -99,8 +99,8 @@ of holding up the merge. Each is a small PR of its own, after the merge, in this
 | A count of someone else's staff ("our supplier has 40 technicians") is not this business's size | #108 | |
 | Website pages that disagree on the founding year: the letter makes no founding claim until a person picks | #108 | |
 | Reloading a list whose owner or name changed sends an approved letter back for review | #112 | |
-| Statement checks restart at each new statement in one PDF (2024 then 2025) | #116 | |
-| "Income taxes" is an expense in result checks | #116 | |
+| Statement checks restart at each new statement in one PDF (2024 then 2025) | #116 |Claude, `claude/statement-checks-20261218`, In review. Stacked on the form-check fix |
+| "Income taxes" is an expense in result checks | #116 |Claude, `claude/statement-checks-20261218`, In review. Stacked on the form-check fix |
 
 ## Handoff notes
 Short notes one AI leaves for the other: a file both are touching, a decision Karan made, a trap.
