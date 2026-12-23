@@ -3,6 +3,7 @@
  *  search and answer engines read the right words without running the app. Plain words, under 160 characters. */
 
 import {buyerDoors} from './buyerDoors.ts';
+import {publishedArticles} from './articles.ts';
 
 export const SITE_ORIGIN = 'https://kalling.co';
 
@@ -64,6 +65,25 @@ export const pageMeta: Record<string, PageMeta> = {
 };
 
 for (const d of buyerDoors) pageMeta['buy/' + d.slug] = d.meta;
+for (const a of publishedArticles()) pageMeta['resources/' + a.slug] = {title: a.title + ' | Kalling', description: a.summary};
+
+/** Pages whose built file carries a JSON-LD card, so answer engines read who wrote what and when. */
+export const pageJsonLd: Record<string, object> = {};
+for (const a of publishedArticles()) {
+  const url = SITE_ORIGIN + '/resources/' + a.slug;
+  pageJsonLd['resources/' + a.slug] = {
+    '@context': 'https://schema.org', '@type': 'Article',
+    headline: a.title, description: a.summary, url, mainEntityOfPage: url,
+    datePublished: a.published, dateModified: [a.published, a.checkedOn].sort().at(-1),
+    author: {'@type': 'Organization', name: 'Kalling', url: SITE_ORIGIN + '/'},
+  };
+}
+
+/** The sitemap date per page: an article moves when it is checked or published, the rest with the build. */
+export const lastmodFor = (page: string, buildDay: string) => {
+  const a = page.startsWith('resources/') ? publishedArticles().find(x => 'resources/' + x.slug === page) : null;
+  return a ? [a.published || '', a.checkedOn].sort().at(-1) || buildDay : buildDay;
+};
 
 /** The pages the sitemap lists: public, stable and meant to be found. Account pages and token links stay out. */
-export const indexedPages: string[] = ['', 'sell', 'value', 'guide', 'license-check', 'resources', 'buy', ...buyerDoors.map(d => 'buy/' + d.slug), 'listings', 'press'];
+export const indexedPages: string[] = ['', 'sell', 'value', 'guide', 'license-check', 'resources', ...publishedArticles().map(a => 'resources/' + a.slug), 'buy', ...buyerDoors.map(d => 'buy/' + d.slug), 'listings', 'press'];

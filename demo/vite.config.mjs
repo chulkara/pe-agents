@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fixedPublicPages,projectPagesRoot,siteBase} from './lib/publicRoutes.ts';
-import {indexedPages,pageMeta,SITE_ORIGIN} from './lib/siteMeta.ts';
+import {indexedPages,lastmodFor,pageJsonLd,pageMeta,SITE_ORIGIN} from './lib/siteMeta.ts';
 
 // Pages serves /page from page.html without a trailing-slash redirect, and uses 404.html for missing paths.
 // Resolve relative assets against the site root from either entry and on the GitHub project address.
@@ -38,11 +38,14 @@ document.head.append(base);`;
       return out
         .replace(/<title>[^<]*<\/title>/,'<title>'+esc(m.title)+'</title>')
         .replace(/<meta name="description" content="[^"]*"\/>/,'<meta name="description" content="'+esc(m.description)+'"/>')
-        .replace('</head>','<link rel="canonical" href="'+url+'"/><meta property="og:title" content="'+esc(m.title)+'"/><meta property="og:description" content="'+esc(m.description)+'"/><meta property="og:type" content="website"/><meta property="og:url" content="'+url+'"/>'+(page===''?org:'')+'</head>');
+        .replace('</head>','<link rel="canonical" href="'+url+'"/><meta property="og:title" content="'+esc(m.title)+'"/><meta property="og:description" content="'+esc(m.description)+'"/><meta property="og:type" content="'+(page.startsWith('resources/')?'article':'website')+'"/><meta property="og:url" content="'+url+'"/>'
+          +(page===''?org:'')
+          +(pageJsonLd[page]?'<script type="application/ld+json">'+JSON.stringify(pageJsonLd[page])+'</'+'script>':'')
+          +'</head>');
     };
     const day=new Date().toISOString().slice(0,10);
     const sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-      +indexedPages.map(page=>'  <url><loc>'+SITE_ORIGIN+(page?'/'+page:'/')+'</loc><lastmod>'+day+'</lastmod></url>').join('\n')
+      +indexedPages.map(page=>'  <url><loc>'+SITE_ORIGIN+(page?'/'+page:'/')+'</loc><lastmod>'+lastmodFor(page,day)+'</lastmod></url>').join('\n')
       +'\n</urlset>\n';
     const nested=Object.keys(pageMeta).filter(k=>k.includes('/'));
     for(const page of nested)await mkdir(join(dir,page.split('/').slice(0,-1).join('/')),{recursive:true});
