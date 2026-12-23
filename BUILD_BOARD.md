@@ -86,6 +86,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 83 | Advisor-hours clock per deal: a log of the minutes Kalling people spent, totals and a 7-day window computed in code beside the count of agent-prepared drafts, internal to the firm (advisors log, firm viewers read, parties see nothing) | Claude | claude/advisor-hours-20261223 | Done | #141 |
 | 84 | Per-door sign-up: each buyer door's button carries the door into the account page, the sign-in names it, and the profile form starts on that door's buyer type (co-buyers get the pairing explanation instead) | Claude | claude/door-signup-20261223 | Done | #142 |
 | 85 | Passwordless sign-in: cloud buyers sign in with a six-digit emailed code by default (the code also creates the account, no separate confirmation), password path kept behind one link | Claude | claude/passwordless-20261223 | In review | #143 |
+| 87 | The box at the door: the first profile save seeds the saved-search box from the profile's regions and budget, so the 'Fits your box' feed is live at once with email off until explicit consent; an existing box is never overwritten | Claude | claude/box-at-door-20261223 | Building | - |
 | 49 | Real paths for the public site | Codex | `codex/public-paths-20261208` | Done | #91 (merged) | | GitHub Pages fallback, public links and browser tests; keep noindex |
 | 60 | Serve fixed public pages directly from the build | Codex | `codex/public-page-build-20261211` | Done | #102 (merged) | | Follow-up to #91: return 200 for fixed public pages and keep noindex |
 

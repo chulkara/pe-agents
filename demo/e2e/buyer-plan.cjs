@@ -12,7 +12,9 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.env.SHOTS||'';
     await p.fill('textarea[name=experience]','Twelve years as a service manager at a fictional NJ heating and cooling contractor.');
     await p.getByRole('button',{name:'Save profile'}).click();
     const plan=p.locator('.ks-plan');await plan.waitFor();
-    assert.match(await plan.locator('.ks-plan-head').innerText(),/Your plan\s+1 of 7 done/);
+    // Saving the profile also seeds the box from its regions and budget (the saved-search
+    // feed goes live at once), so two steps complete together.
+    assert.match(await plan.locator('.ks-plan-head').innerText(),/Your plan\s+2 of 7 done/);
     assert.equal(await plan.locator('li.next').count(),1);
     assert.match(await plan.locator('li.next').innerText(),/^Show how you’d pay\s*Next\s+Upload proof of funds/);
     assert.deepEqual(await plan.locator('li strong').allInnerTexts(),['Create your buyer profile','Show how you’d pay','Save what you’re looking for','Request a company','Get approved','Make an offer','Close with your advisor']);
@@ -25,7 +27,7 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.env.SHOTS||'';
     await p.getByRole('button',{name:'Review and sign the NDA'}).click();await p.check('.ks-nda input[type=checkbox]');await p.fill('.ks-nda input:not([type=checkbox])','Wren Halloway');
     await p.getByRole('button',{name:'Sign and request access'}).click();await p.waitForSelector('text=Request received');
     await p.goto(U+'account');await plan.waitFor();
-    assert.match(await plan.locator('.ks-plan-head').innerText(),/2 of 7 done/);
+    assert.match(await plan.locator('.ks-plan-head').innerText(),/3 of 7 done/);
     assert.match(await plan.locator('li',{hasText:'Request a company'}).innerText(),/Done/);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,name+' no sideways scroll');
     await H.assertType(p,'/account with the plan at '+name);assert.ok(!(await plan.innerText()).includes('--'));

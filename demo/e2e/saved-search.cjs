@@ -8,9 +8,15 @@ const U=process.env.BASE||'http://127.0.0.1:4173/';
   await p.check('input[value="Central Jersey"]');
   await p.fill('textarea[name=experience]','Fictional HVAC service manager used only by the automated tests.');
   await p.getByRole('button',{name:'Save profile'}).click();await p.waitForTimeout(600);
+  // The box at the door: the first profile save seeds the box from the profile's regions and
+  // budget, so the feed is live before any alert preference is touched - with email off.
   await p.goto(U+'account');const panel=p.locator('#buyer-alerts');await panel.waitFor();
-  // Before anything is saved, the feed explains what to choose.
-  assert.match(await panel.locator('.buyer-matches').innerText(),/Choose regions and a maximum asking price/);
+  await panel.locator('.buyer-matches').getByRole('heading',{name:'Fits your box'}).waitFor();
+  const seeded=await panel.locator('.buyer-matches').innerText();
+  assert.match(seeded,/fits? your box today/);
+  assert.doesNotMatch(seeded,/and in your email alerts/,'email stays off until explicit consent');
+  assert.equal(await panel.locator('select[name=frequency]').inputValue(),'Off');
+  assert.equal(await panel.locator('input[name=maxPrice]').inputValue(),'4000000');
   // Save a full box.
   await panel.locator('select[name=frequency]').selectOption('Individual alerts');
   await panel.locator('input[name=maxPrice]').fill('4000000');
@@ -39,5 +45,15 @@ const U=process.env.BASE||'http://127.0.0.1:4173/';
   assert.equal(await panel.locator('select[name=focus]').inputValue(),'Residential service & replacement');
   assert.equal(await panel.locator('input[name=minSde]').inputValue(),'900000000');
   assert.ok(await panel.locator('input[name=recurringOnly]').isChecked());
+  // Editing the profile later never overwrites a box that exists: re-save with a new budget
+  // and the customized box stands untouched.
+  await p.getByRole('link',{name:'Edit profile'}).click();
+  await p.waitForSelector('input[name=maxPrice]');
+  await p.fill('input[name=maxPrice]','5,000,000');
+  await p.getByRole('button',{name:'Save profile'}).click();
+  await p.waitForTimeout(600);
+  await p.goto(U+'account');await panel.waitFor();
+  assert.equal(await panel.locator('input[name=maxPrice]').inputValue(),'4000000','the box kept its own budget');
+  assert.equal(await panel.locator('input[name=minSde]').inputValue(),'900000000');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);
   assert.deepEqual(errs,[]);console.log('saved search: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

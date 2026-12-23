@@ -180,7 +180,16 @@ export function AccountPage({route}:{route:Route}){
   const all=listings.data||[];
   return <section className="ks-wrap ks-account">
     <div className="ks-section-head"><h1>{me?`Welcome back, ${me.buyer.name.split(' ')[0]}`:'Create your buyer profile'}</h1><button className="ks-link" onClick={s.signOut}>Sign out of {s.buyerEmail}</button></div>
-    {editing?<form className="ks-profile" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setError('');if(parseAmount(String(d.get('maxPrice')||''))===null){setError('Enter the most you’d pay as an amount, like 3,000,000 or $3 million.');return;}void s.store.saveProfile({name:String(d.get('name')),phone:String(d.get('phone')),type:String(d.get('type')) as BuyerType,company:String(d.get('company')),funds:String(d.get('funds')) as Funds,financing:d.getAll('financing').map(String),experience:String(d.get('experience')),regions:d.getAll('regions').map(String) as Region[],maxPrice:parseAmount(String(d.get('maxPrice')||''))??0,timeline:String(d.get('timeline')) as BuyerTimeline,alerts:d.get('alerts')==='on'}).then(()=>{setSaved(true);if(next&&next!=='profile')go(next);else{history.replaceState(null,'',href('/account'));res.reload();}}).catch(err=>setError(err.message));}}>
+    {editing?<form className="ks-profile" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setError('');if(parseAmount(String(d.get('maxPrice')||''))===null){setError('Enter the most you’d pay as an amount, like 3,000,000 or $3 million.');return;}void s.store.saveProfile({name:String(d.get('name')),phone:String(d.get('phone')),type:String(d.get('type')) as BuyerType,company:String(d.get('company')),funds:String(d.get('funds')) as Funds,financing:d.getAll('financing').map(String),experience:String(d.get('experience')),regions:d.getAll('regions').map(String) as Region[],maxPrice:parseAmount(String(d.get('maxPrice')||''))??0,timeline:String(d.get('timeline')) as BuyerTimeline,alerts:d.get('alerts')==='on'}).then(async()=>{
+      // The box at the door (benchmark doc, matrix 2): the profile already names regions and a
+      // budget, so the first save seeds the saved-search box from them and the 'Fits your box'
+      // feed is live at once. Email stays off until the buyer gives explicit consent in Listing
+      // alerts - this only sets the box, never a subscription. An existing box is never touched.
+      try{const pref=await s.store.alerts.preference();
+       if(pref.version===0){const regions=d.getAll('regions').map(String) as Region[],maxPrice=parseAmount(String(d.get('maxPrice')||''));
+        if(regions.length&&maxPrice)await s.store.alerts.save({regions,allRegions:false,minPrice:null,maxPrice,frequency:'Off',consent:false});}
+      }catch{/* the box is a convenience; profile save already succeeded */}
+      setSaved(true);if(next&&next!=='profile')go(next);else{history.replaceState(null,'',href('/account'));res.reload();}}).catch(err=>setError(err.message));}}>
       {door&&!me&&(door.type?<p className="ks-door-note">You came through the {door.name.toLowerCase()} door, so the buyer type below is already chosen. Change anything that does not fit.</p>:<p className="ks-door-note">Co-buyers each create their own profile. Pick the type that fits you; when two verified buyers ask about the same listing together, Kalling pairs the profiles into one room.</p>)}
       <p className="ks-lede">Sellers see your buyer type and progress, not your contact details. Advisors use the rest to approve requests quickly.</p>
       <div className="ks-form-grid">
