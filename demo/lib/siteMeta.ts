@@ -2,6 +2,8 @@
  *  (src/site/BrokerSite.tsx), and the build writes them into each page's own HTML file (vite.config.mjs), so
  *  search and answer engines read the right words without running the app. Plain words, under 160 characters. */
 
+import {buyerDoors} from './buyerDoors.ts';
+
 export const SITE_ORIGIN = 'https://kalling.co';
 
 export type PageMeta = {title: string; description: string};
@@ -61,5 +63,7 @@ export const pageMeta: Record<string, PageMeta> = {
   },
 };
 
+for (const d of buyerDoors) pageMeta['buy/' + d.slug] = d.meta;
+
 /** The pages the sitemap lists: public, stable and meant to be found. Account pages and token links stay out. */
-export const indexedPages = ['', 'sell', 'value', 'guide', 'license-check', 'resources', 'buy', 'listings', 'press'] as const;
+export const indexedPages: string[] = ['', 'sell', 'value', 'guide', 'license-check', 'resources', 'buy', ...buyerDoors.map(d => 'buy/' + d.slug), 'listings', 'press'];

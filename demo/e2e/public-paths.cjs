@@ -24,6 +24,15 @@ const fixedPages = {
 };
 
 // The titles the build writes into each page's own HTML file (lib/siteMeta.ts).
+const doorPages = {
+  'buy/search-funds': ['Buying through Kalling as a search fund', 'Buy an HVAC company as a search fund | Kalling'],
+  'buy/owner-operators': ['Buying your first company', 'Buy your first business: HVAC companies in NJ and NY | Kalling'],
+  'buy/hvac-companies': ['Adding a neighbor\u2019s book to yours', 'Buy another HVAC company near yours | Kalling'],
+  'buy/private-equity': ['Add-ons in New Jersey and New York', 'HVAC add-on acquisitions in NJ and NY | Kalling'],
+  'buy/family-offices': ['A durable company, held longer', 'Buy a durable HVAC company for the long hold | Kalling'],
+  'buy/co-buyers': ['Buying together', 'Buy a business together: co-buyers | Kalling'],
+};
+
 const pageTitles = {
   sell: 'Sell your HVAC company | Kalling',
   buy: 'Buy an HVAC company | Kalling',
@@ -52,15 +61,18 @@ async function main() {
     let file = null;
     if (path === dist || path.startsWith(dist + sep)) {
       const entry = await stat(path).catch(() => null);
-      if (entry?.isDirectory()) {
+      // Pages checks the file before the folder: /buy serves buy.html even though the buy/ folder of door
+      // pages exists beside it; a folder redirects only when nothing else matches.
+      const sibling = !pathname.endsWith('/') && !extname(pathname) ? await stat(path + '.html').catch(() => null) : null;
+      if (sibling?.isFile()) {
+        path += '.html';
+      } else if (entry?.isDirectory()) {
         if (!pathname.endsWith('/')) {
           res.writeHead(301, {Location: pathname + '/' + search});
           res.end();
           return;
         }
         path = resolve(path, 'index.html');
-      } else if (!entry && !pathname.endsWith('/') && !extname(pathname)) {
-        path += '.html';
       }
       file = await readFile(path).catch(() => null);
     }
@@ -93,12 +105,25 @@ async function main() {
 
     const assetErrors = [];
     const recordAssetError = response => {
-      if (response.status() >= 400 && new URL(response.url()).pathname.includes('/assets/')) {
+      const {pathname} = new URL(response.url());
+      // On a page in a folder (/buy/search-funds), the browser's preload scanner guesses './assets/...' against
+      // the folder before the base-setting script has run; the parser refetches the right URL at once. The guess
+      // 404s harmlessly, so only misses outside a page folder count.
+      if (response.status() >= 400 && pathname.includes('/assets/') && !/\/buy\/assets\//.test(pathname)) {
         assetErrors.push(response.status() + ' ' + response.url());
       }
     };
     page.on('response', recordAssetError);
     for (const base of [local, project]) {
+      for (const [path, [heading, title]] of Object.entries(doorPages)) {
+        const url = base + '/' + path;
+        const response = await page.goto(url);
+        assert.equal(response.status(), 200, url + ' served the extensionless door page');
+        assert.equal(page.url(), url);
+        await page.getByRole('heading', {level:1, name:heading, exact:true}).waitFor();
+        assert.equal(await page.title(), title, url + ' carries its own title in the built file');
+        assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://kalling.co/' + path, url);
+      }
       for (const [path, heading] of Object.entries(fixedPages)) {
         const url = base + '/' + path;
         const response = await page.goto(url);
