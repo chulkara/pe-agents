@@ -2,7 +2,7 @@
 // roughly how big it is, who might buy it, what to ask, and where every line came from. Built in code from the
 // linked public sources; nothing is written by a model, and every number is computed here.
 import {tenurePhrase,type LetterDetails} from './sourcing.ts';
-import {serviceLines,type SourceRef,type WebFact} from './prospectSources.ts';
+import {serviceLines,foundingFact,type SourceRef,type WebFact} from './prospectSources.ts';
 import {usd,buyerInterest,targetRevenue,type RichProspect} from './prospects.ts';
 import {describeTypes} from './matching.ts';
 import type {Buyer} from './brokerage.ts';
@@ -40,7 +40,11 @@ export function ownerBrief(p:RichProspect,buyers:Buyer[],today=new Date().toISOS
     if(f.agent&&f.agent!==r.name)add('Registered agent',f.agent,[n]);}
   else if(p.business)add('Business',p.business,[licN]);
   if(w){const page=w.snapshot.pages[0];add('Website',new URL(page.url).hostname.replace(/^www\./,''),[cite({kind:'Company website',label:new URL(page.url).hostname.replace(/^www\./,''),ref:page.url,url:page.url,date:page.retrievedAt.slice(0,10)})]);}
-  for(const [k,label] of [['founded','On the website since'],['family','Ownership'],['technicians','Technicians'],['trucks','Service vehicles'],['employees','Team'],['area','Service area']] as const){
+  // Pages that disagree on the founding year: every year is shown with its page, marked for a person to check.
+  const fy=foundingFact(facts);
+  if(fy==='conflict'){const all=facts.filter(x=>x.key==='founded');add('On the website since',`The pages disagree: ${[...new Set(all.map(x=>x.value))].join(' or ')}. Check before using either`,all.map(x=>cite(web(x))));}
+  else if(fy)add('On the website since',fy.value,[cite(web(fy))]);
+  for(const [k,label] of [['family','Ownership'],['technicians','Technicians'],['trucks','Service vehicles'],['employees','Team'],['area','Service area']] as const){
     const x=fact(k);if(x)add(label,x.value,[cite(web(x))]);
   }
   add('Address',[r.address,r.city,r.county&&r.county+' County',r.state].filter(Boolean).join(', '),[licN]);
@@ -81,9 +85,10 @@ export function ownerBrief(p:RichProspect,buyers:Buyer[],today=new Date().toISOS
 
 /** What the first letter may say, taken from the brief's public records only. */
 export function letterDetails(p:RichProspect):LetterDetails&{mentions:string[]}{
-  const f=p.links.filing?.record,founded=p.links.website?.facts.find(x=>x.key==='founded');
+  const f=p.links.filing?.record,fy=foundingFact(p.links.website?.facts||[]),founded=fy==='conflict'?null:fy;
   const business=p.business||undefined;
-  // "In business since" only when the business's own website says so; a filing date is not a claim about service.
+  // "In business since" only when the business's own website says so, and only one year; a filing date is not a claim
+  // about service.
   const since=founded?.value;
   const mentions=[
     p.record.kind==='NY business filing'?`Registered in New York since ${p.record.firstLicensed.slice(0,4)} (state filing, DOS ID ${p.record.licenseNo.replace(/^NYDOS-/,'')})`:`License year ${p.record.firstLicensed.slice(0,4)} (${p.record.kind||'NJ master HVACR license'} ${p.record.licenseNo})`,

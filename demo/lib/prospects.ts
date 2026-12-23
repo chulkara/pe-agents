@@ -2,7 +2,7 @@
 // reasons stay as they are, and the other public sources add or take away points. Code computes every number;
 // each signal carries the record or the exact words it came from.
 import {rankProspects,type Prospect,type SourcingState,type Tier as BaseTier} from './sourcing.ts';
-import {linkSources,emptySources,type Linked,type SourceRef,type WebFact} from './prospectSources.ts';
+import {linkSources,emptySources,foundingFact,type Linked,type SourceRef,type WebFact} from './prospectSources.ts';
 import type {Buyer,Region} from './brokerage.ts';
 
 export type Tier=BaseTier|'Check first';
@@ -73,7 +73,7 @@ export function signalsFor(p:Prospect,links:Linked,today:string):Signal[]{
     const cr=facts.find(x=>x.key==='copyright'),this_=+today.slice(0,4);
     if(cr?.num&&cr.num<=this_-3)out.push({key:'stale',text:`Website last updated in ${cr.num} (its copyright line)`,points:6,tone:'toward',source:webRef(cr)});
     if(!successor&&!sonsInName){const page=links.website.snapshot.pages[0];out.push({key:'nosuccessor',text:'The website names no successor',points:4,tone:'toward',source:{kind:'Company website',label:new URL(page.url).hostname.replace(/^www\./,''),ref:page.url,url:page.url,date:page.retrievedAt.slice(0,10)}});}
-    const founded=facts.find(x=>x.key==='founded');
+    const fy=foundingFact(facts),founded=fy==='conflict'?null:fy;
     if(founded?.num&&this_-founded.num>=25&&!out.some(s=>s.key==='formed')&&r.kind!=='NY business filing')out.push({key:'founded',text:`Serving customers since ${founded.num} (${this_-founded.num} years)`,points:5,tone:'toward',source:webRef(founded)});
     const hiring=facts.find(x=>x.key==='hiring');
     if(hiring)out.push({key:'hiring',text:'Hiring, so the business is still growing',points:0,tone:'info',source:webRef(hiring)});
