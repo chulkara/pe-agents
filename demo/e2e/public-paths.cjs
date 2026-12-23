@@ -33,6 +33,9 @@ const doorPages = {
   'buy/co-buyers': ['Buying together', 'Buy a business together: co-buyers | Kalling'],
 };
 
+// A published article's built file, found and cited like any page.
+doorPages['resources/what-a-buyer-looks-for'] = ['What a buyer looks for in an HVAC company', 'What a buyer looks for in an HVAC company | Kalling'];
+
 const pageTitles = {
   sell: 'Sell your HVAC company | Kalling',
   buy: 'Buy an HVAC company | Kalling',
@@ -109,7 +112,7 @@ async function main() {
       // On a page in a folder (/buy/search-funds), the browser's preload scanner guesses './assets/...' against
       // the folder before the base-setting script has run; the parser refetches the right URL at once. The guess
       // 404s harmlessly, so only misses outside a page folder count.
-      if (response.status() >= 400 && pathname.includes('/assets/') && !/\/buy\/assets\//.test(pathname)) {
+      if (response.status() >= 400 && pathname.includes('/assets/') && !/\/(buy|resources)\/assets\//.test(pathname)) {
         assetErrors.push(response.status() + ' ' + response.url());
       }
     };
