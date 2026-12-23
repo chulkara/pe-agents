@@ -25,8 +25,9 @@ const assertsLoan = (t: OfferTerms) => /\bloan\b|\blender\b|\bborrow|\bfinanced\
   || /\b(subject\s+to|pending|conditional\s+on|contingent\s+on)[^;]*\b(loan|financing|lender)\b|\bloan\s+approval\b|\bfinancing\s+(approval|commitment)\b/i.test(keptClauses(t.conditions));
 /** Financing words that say there is nothing to arrange: own funds, no lender, no condition. */
 const saysNoFinancing = (s?: string) => /\bno\s+(financing|lender|loan)\b|\ball\s+cash\b|\bown\s+funds\b|\bcash\s+purchase\b|\bwithout\s+financing\b|\bnot\s+financed\b/i.test(String(s ?? ''));
-/** Transition words that say the owner is not needed: those are not a stay-on ask. */
-const saysNoStay = (s?: string) => /\b(no|without)\s+(owner\s+)?(involvement|transition|assistance|help|handover)\b|\bnot\s+(required|needed|expected)\b|^\s*none\b/i.test(String(s ?? ''));
+/** Whether the transition words, denials trimmed the same way, still assert the owner's time:
+ * "three months of training; no involvement thereafter" does, "no involvement required" does not. */
+const staysOn = (s?: string) => /\b(month|week|year|day|hour|train|consult|handover|transition|stay|assist|help|support|involve|advis|introduc|employ)/i.test(keptClauses(s));
 
 export function offerStructure(t: OfferTerms): OfferStructure {
   const m = offerMath(t), parts: StructurePart[] = [];
@@ -52,7 +53,7 @@ export function offerStructure(t: OfferTerms): OfferStructure {
       : 'The buyer still needs the financing stated above before they can pay.',
     risk: 'If the lender does not approve, the sale can be delayed or fall through. Ask how far along the approval is and what happens to the deal if it fails.'});
 
-  if (said(t.transition) && !saysNoStay(t.transition)) parts.push({name: 'You stay involved for a time',
+  if (staysOn(t.transition)) parts.push({name: 'You stay involved for a time',
     plain: 'The buyer is asking for your help after closing, as stated under owner transition above.',
     risk: 'Your time after the sale is part of what they are buying. Agree the length, the hours and the pay in writing before you sign.'});
 

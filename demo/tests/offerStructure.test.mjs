@@ -104,3 +104,8 @@ test('a negation cuts only its own words, not the rest of the sentence',()=>{
   assert.equal(offerStructure(t).parts.some(p=>p.name==='An SBA loan pays part of it'),true);
   assert.equal(saysSba({...base,financing:'Without an SBA loan; buyer funds from savings'}),false,'a denial before the words still denies them');
 });
+
+test('an obligation before a later no-involvement clause keeps the stay-on part',()=>{
+  assert.equal(offerStructure({...base,transition:'Owner provides three months of training; no involvement required thereafter.'}).parts.some(p=>p.name==='You stay involved for a time'),true);
+  assert.equal(offerStructure({...base,transition:'Flexible, to be agreed'}).parts.some(p=>p.name==='You stay involved for a time'),false,'words that assert no time ask for none');
+});
