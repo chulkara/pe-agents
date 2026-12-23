@@ -23,6 +23,15 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Fiction
   await revenue.fill('$2.6M');await revenue.blur();assert.equal(await revenue.inputValue(),'2,600,000');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390,'the estimate form fits a phone');
 
+  // What the valuation leads to, with the fictional sample to try first (leapfrog plan, Dec 22).
+  const next=p.locator('.ks-value-next');
+  assert.match(await next.locator('h2').innerText(),/What you get, step by step/);
+  assert.equal(await next.locator('.kv-steps li').count(),3,'three steps, estimate to sale-ready page');
+  assert.match(await next.innerText(),/No fee, no obligation/);
+  assert.match(await next.locator('.kv-sample').innerText(),/made-up company/);
+  assert.match(await next.locator('.kv-sample a').getAttribute('href'),/sample$/,'the sample link opens the sample portal');
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390,'the what-you-get section fits a phone');
+
   // The owner asks for a call on a Saturday morning.
   const form=p.locator('.ks-review-form');
   assert.ok(await form.getByRole('radio',{name:'Email me'}).isChecked(),'email is the default');
