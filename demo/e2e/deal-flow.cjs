@@ -112,7 +112,27 @@ const step=(n,t)=>console.log(`${n}. ${t}`);
   assert.equal(await adv.getByRole('tab',{selected:true}).innerText(),'Diligence');
   if(OUT)await adv.locator('.deal-rail').screenshot({path:OUT+'/runway-rail.png'});
   await adv.getByRole('tab',{name:/^LOI/}).click();await adv.waitForTimeout(250);
-  console.log('the runway panel names what blocks the close and jumps to the right tab');step(11,'owner instruction recorded; signed LOI remains unconfirmed');
+  console.log('the runway panel names what blocks the close and jumps to the right tab');
+  // 11c. The advisor-hours clock: log an entry by hand, totals computed from the entries.
+  await adv.waitForSelector('text=Hours on this deal');
+  {const clock=adv.locator('.deal-rail');
+   assert.match(await clock.innerText(),/0m\s+of people time\./);
+   // A rejected entry (three spaces pass the browser check, fail the trimmed one) keeps the
+   // form and the clock on screen, with the reason beside the button.
+   await adv.locator('.deal-hours-form input[name=minutes]').fill('30');
+   await adv.locator('.deal-hours-form input[name=what]').fill('   ');
+   await adv.locator('.deal-hours-form button').click();
+   await adv.locator('.deal-hours-error').filter({hasText:'3 to 120 characters'}).waitFor();
+   assert.match(await clock.innerText(),/0m\s+of people time\./);
+   await adv.locator('.deal-hours-form input[name=what]').fill('Reviewed the fictional signed letter');
+   await adv.locator('.deal-hours-form button').click();
+   await adv.locator('.deal-hours-total').filter({hasText:'30m'}).waitFor();
+   const text=await clock.innerText();
+   assert.match(text,/30m\s+of people time, 30m in the last 7 days\./);
+   assert.match(text,/The agents prepared \d+ drafts? on this deal\./);
+   assert.match(text,/Reviewed the fictional signed letter/);}
+  if(OUT)await adv.locator('.deal-rail').screenshot({path:OUT+'/hours-clock.png'});
+  console.log('the hours clock logs an entry and totals it in code');step(11,'owner instruction recorded; signed LOI remains unconfirmed');
   await owner.reload();await H.ownerAt(owner,'portal-buyers');assert.match(await owner.locator('#portal-buyers').innerText(),/Working toward closing/,'execution has started, so the owner sees the chosen buyer working toward closing');
   {await H.ownerAt(owner,'portal-offers');const cmp=await owner.innerText('#portal-offers');
    // The owner reads offers in plain words, without empty rows or an unexplained review status.

@@ -321,3 +321,12 @@
 .deal-runway li>button:hover{text-decoration:underline}
 .deal-runway-clear{display:flex;gap:8px;align-items:flex-start;margin:6px 0 0;font-size:13px;line-height:1.5}
 .deal-runway-clear svg{color:var(--adv-green,#1c7c43);flex-shrink:0;margin-top:1px}
+
+/* The advisor-hours clock (internal) */
+.deal-hours-total{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.deal-hours-total svg{color:var(--k-french-blue);flex:none}
+.deal-hours-form{display:grid;gap:10px;margin:12px 0}
+.deal-hours-form input{width:100%}
+.deal-hours-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+.deal-hours-when{color:var(--k-grey-1);font-variant-numeric:tabular-nums;margin-right:2px}
+.deal-hours-error{color:var(--k-error);font-size:14px;margin:0}
