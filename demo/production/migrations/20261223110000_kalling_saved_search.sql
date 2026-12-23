@@ -1,12 +1,13 @@
 -- Saved-search feed: the buyer's box grows from regions + price to the directory's full
 -- filter set (kind of work, minimum SDE, recurring revenue, seller financing, real estate).
 -- Replaces the matcher and the preference-save RPC so cloud alerts and the in-app feed
--- apply the same box. Preferences saved before this migration have none of the new keys;
+-- apply the same box. The matcher keeps every earlier guard: live, public visibility
+-- (migration 20261205120000), not a sample, price disclosed. Preferences saved before this migration have none of the new keys;
 -- every new test treats a missing key as "no constraint", so old boxes keep matching
 -- exactly as they did.
 
 create or replace function kalling_private.alert_match(p jsonb,l public.kalling_listings) returns boolean language sql immutable set search_path='' as $$
- select l.status='Live' and not l.sample and l.asking_price>0
+ select l.status='Live' and l.visibility='Public' and not l.sample and l.asking_price>0
   and (coalesce((p->>'allRegions')::boolean,false) or p->'regions' ? l.region)
   and nullif(p->>'maxPrice','')::numeric>0 and l.asking_price<=nullif(p->>'maxPrice','')::numeric and l.asking_price>=coalesce(nullif(p->>'minPrice','')::numeric,0)
   and (nullif(p->>'focus','') is null or l.focus=p->>'focus')
