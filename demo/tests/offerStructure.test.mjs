@@ -54,3 +54,15 @@ test('no card text uses jargon or double dashes',()=>{
   assert.doesNotMatch(text,/--/);
   assert.doesNotMatch(text,/\bEBITDA\b|\bconsideration\b|\bcontingent\b/i);
 });
+
+test('the builder’s own all-cash offer never reads as financing to arrange',async()=>{
+  const {structuresFor}=await import('../lib/offerBuilder.ts');
+  const all=structuresFor({askingPrice:2000000,sde:450000,sellerFinancing:true},{}).find(x=>x.key==='all-cash');
+  assert.ok(all,'the builder offers an all-cash structure');
+  const s=offerStructure(all.terms);
+  assert.equal(s.label,'All cash at closing');
+  assert.equal(s.parts.some(p=>p.name==='A loan still to be arranged'),false,'own funds are not outstanding financing');
+  // Words that deny financing are read as such; a separately stated condition still counts.
+  assert.equal(offerStructure({...all.terms,financing:'Cash purchase from own funds, no lender'}).parts.some(p=>p.name==='A loan still to be arranged'),false);
+  assert.equal(offerStructure({...all.terms,financingConditions:'Subject to investor committee approval'}).parts.some(p=>p.name==='A loan still to be arranged'),true,'a stated condition outweighs the all-cash words');
+});

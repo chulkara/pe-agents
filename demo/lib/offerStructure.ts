@@ -11,10 +11,15 @@ export type OfferStructure = {label: string; parts: StructurePart[]};
 const said = (s?: string) => String(s ?? '').trim().length > 0;
 /** Whether the buyer's own stated financing words mention an SBA loan. */
 export const saysSba = (t: OfferTerms) => /\bsba\b/i.test([t.financing, t.financingConditions, t.conditions].filter(Boolean).join(' '));
+/** Financing words that say there is nothing to arrange: own funds, no lender, no condition. */
+const saysNoFinancing = (s?: string) => /\bno\s+(financing|lender|loan)\b|\ball\s+cash\b|\bown\s+funds\b|\bcash\s+purchase\b|\bwithout\s+financing\b|\bnot\s+financed\b/i.test(String(s ?? ''));
 
 export function offerStructure(t: OfferTerms): OfferStructure {
   const m = offerMath(t), parts: StructurePart[] = [];
-  const financed = saysSba(t) || said(t.financing) || said(t.financingConditions) || said(t.financingDeadline);
+  // "All cash; no financing condition" states there is no loan: that is not financing to arrange.
+  // A separately stated condition or deadline still counts, and the word SBA always does.
+  const denies = saysNoFinancing(t.financing) && !said(t.financingConditions) && !said(t.financingDeadline);
+  const financed = saysSba(t) || (!denies && (said(t.financing) || said(t.financingConditions) || said(t.financingDeadline)));
 
   parts.push({name: 'Cash on closing day', amount: t.cashAtClose,
     plain: `${m.cashPercent}% of the headline price, paid when the sale completes. Debts the business owes, taxes and fees come out of your side afterwards.`,
