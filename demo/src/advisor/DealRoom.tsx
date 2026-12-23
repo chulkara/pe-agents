@@ -10,6 +10,7 @@ import {useAdvisor,listingOf,stageOf,unansweredThreads} from './data';
 import {AccessRequests,OfferComparison,QuestionThreads,ListingEditor,BuyerMatches} from './market';
 import {regionOf} from './pages';
 import {Button,StatusPill,Figure,Panel,KeylineList,EmptyState,Field,Tabs} from '../design/ui';
+import {CloseBlockers} from './closeBlockers';
 import OwnerPortalAdmin,{PortalContextRef} from '../OwnerPortalAdmin';
 import {AdvisorProfessionals} from '../pro/Professionals';
 import {unread,currentLetter} from '../../lib/portal';
@@ -53,6 +54,7 @@ export default function DealRoom(p:Props){
     if(stage==='Listed'&&counts.Offers)return {label:'Share offer with seller',run:()=>p.setTab('Offers')};
     if(stage==='Listed'&&!roomLive)return {label:'Open data room',run:()=>p.setTab('Data room')};
     return {label:a.label,run:()=>p.setTab(a.tab)};})();
+  const exb=x.execution.find(b=>b.transaction.listingId===listing?.id&&b.transaction.state!=='Abandoned');
   const closed=x.execution.find(b=>b.transaction.listingId===listing?.id&&b.transaction.state==='Closed')?.transaction.closes.at(-1);
   const head=closed?{value:centsMoney(closed.amounts.fixed),label:'Fixed consideration at close'}:listing?.askingPrice?{value:money(listing.askingPrice),label:'Asking price'}:c.recast?.askingPrice?{value:money(c.recast.askingPrice),label:'Asking price'}:v&&v.mid>0?{value:`${money(v.low)} to ${money(v.high)}`,label:'Estimated value'}:{value:'Not valued',label:'Estimated value'};
   const portalPill=!pe?<StatusPill>No owner portal</StatusPill>:pe.portal.status==='Active'?<StatusPill tone="green">Owner has joined</StatusPill>:pe.portal.status==='Invited'?<StatusPill tone="peri">Owner invited</StatusPill>:<StatusPill>Portal draft</StatusPill>;
@@ -71,6 +73,7 @@ export default function DealRoom(p:Props){
     <div className="deal-body">
       <aside className="deal-rail" aria-label="Deal summary">
         <NextSteps c={c} readOnly={p.readOnly}/>
+        {exb&&exb.transaction.state!=='Closed'&&<CloseBlockers store={x.store.execution} t={exb.transaction} go={t=>p.setTab(t)}/>}
         <Panel title="Key dates"><Timeline c={c} listing={listing}/></Panel>
         <Panel title="What happens next"><ol className="deal-check">{stageChecklist[stage].map(t=><li key={t}>{t}</li>)}</ol></Panel>
       </aside>

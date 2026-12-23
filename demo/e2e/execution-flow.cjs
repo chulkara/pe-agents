@@ -35,6 +35,21 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Executi
         assert.match(text,/Closed\. Day \d+, closed [A-Z][a-z]{2} \d{1,2}, \d{4}/);
         assert.match(text,/see this same tracker, computed from the same records/);
         glassDays[surface]=(text.match(/Day (\d+)/)||[])[1];
+        // The advisor-only layer (Dec 23): holds, unshared records and the audit log stay with the brokerage.
+        if(surface==='advisor'){
+          const layer=frame.locator('.ex-glass-advisor');await layer.waitFor();
+          assert.match(await layer.locator('summary').innerText(),/What the parties can’t see/);
+          await layer.locator('summary').click();
+          assert.ok(await layer.locator('.ex-audit li').count()>0,'the audit log lists the record’s events');
+          // The approval card states its three facts before asking for a judgment.
+          const facts=frame.locator('.ex-card-facts');
+          if(await facts.count()){const ft=await facts.innerText();
+            for(const f of ['What the agent did','What the code checked','What a yes releases'])assert.ok(ft.includes(f),'card fact: '+f);
+            assert.match(ft,/approves nothing, shares nothing and sends nothing/);}
+          assert.equal(await frame.getByText('What blocks the close').count(),0,'the runway panel rests once the deal is closed');
+        } else {
+          assert.equal(await frame.locator('.ex-glass-advisor').count(),0,'parties never see the advisor layer');
+        }
       }
       if(surface==='owner'){
         // After the sale, the owner's past offers fold away instead of listing every field.
