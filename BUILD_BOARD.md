@@ -89,6 +89,7 @@ Status: `Next` (not started) · `Building` · `In review` (PR open) · `Blocked`
 | 86 | Homepage refinement: three-tier hero with the valuation field as the working tool, one primary CTA per audience, 390px clean | Claude | claude/home-refinement-20261223 | Done | #144 |
 | 87 | The box at the door: the first profile save seeds the saved-search box from the profile's regions and budget, so the 'Fits your box' feed is live at once with email off until explicit consent; an existing box is never overwritten | Claude | claude/box-at-door-20261223 | Done | #145 |
 | 88 | Verification telemetry: the buyer's financing-evidence panel gains a three-step tracker computed from the record - where the evidence stands, who holds the next move, days with Kalling, and the stated response promise | Claude | claude/verification-telemetry-20261224 | In review | #146 |
+| 89 | Sell page refinement: three-tier header, one primary CTA, the plain-words trust block (local models, files stay in the portal, every figure traces, nothing moves without a yes), and designed-for durations per process step | Claude | claude/sell-refinement-20261224 | Building | - |
 | 49 | Real paths for the public site | Codex | `codex/public-paths-20261208` | Done | #91 (merged) | | GitHub Pages fallback, public links and browser tests; keep noindex |
 | 60 | Serve fixed public pages directly from the build | Codex | `codex/public-page-build-20261211` | Done | #102 (merged) | | Follow-up to #91: return 200 for fixed public pages and keep noindex |
 

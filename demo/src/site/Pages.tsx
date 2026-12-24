@@ -12,12 +12,14 @@ import {regionPages} from '../../lib/regionPages';
 import './home.css';
 import './pages.css';
 
+// Each step carries what it is designed to take (Dec 24). Kalling has no closings to average, so these are what
+// the process is built for, never measured results; the FAQ's "no average yet" answer stays the rule.
 const steps=[
-  {t:'Find out what it’s worth',time:'Week 1',you:'Answer a few questions and talk it through with an advisor.',we:'Compare your numbers with HVAC sales in the region and tell you what buyers will push on.'},
-  {t:'Get ready to sell',time:'Weeks 2 to 5',you:'Upload statements, agreements and licenses to your private owner portal, at your own pace.',we:'Recast earnings, write the anonymous listing and the confidential memorandum, and agree a price with you.'},
-  {t:'Meet vetted buyers',time:'Months 2 to 4',you:'Review buyer summaries and take the calls you want.',we:'Market the listing without your name, collect signed confidentiality agreements, and check each buyer’s funds and experience before sharing anything.'},
-  {t:'Choose an offer',time:'Months 3 to 5',you:'Compare offers side by side and decide.',we:'Negotiate price, terms, seller financing and your transition role, then manage the letter of intent.'},
-  {t:'Close and hand over',time:'Months 5 to 9',you:'Work with your attorney and accountant on the purchase agreement.',we:'Run diligence requests, coordinate the lender and license transition, and keep the closing on schedule.'},
+  {t:'Find out what it’s worth',time:'Week 1',you:'Answer a few questions and talk it through with an advisor.',we:'Compare your numbers with HVAC sales in the region and tell you what buyers will push on.',lasts:'Designed to take about a week. The estimate itself takes about 15 minutes once your numbers are in.'},
+  {t:'Get ready to sell',time:'Weeks 2 to 5',you:'Upload statements, agreements and licenses to your private owner portal, at your own pace.',we:'Recast earnings, write the anonymous listing and the confidential memorandum, and agree a price with you.',lasts:'Designed to take 2 to 4 weeks. How quickly your records come together sets the pace.'},
+  {t:'Meet vetted buyers',time:'Months 2 to 4',you:'Review buyer summaries and take the calls you want.',we:'Market the listing without your name, collect signed confidentiality agreements, and check each buyer’s funds and experience before sharing anything.',lasts:'Designed to take 1 to 3 months. Finding the right buyers takes as long as it takes, and you agree the offer date with your advisor.'},
+  {t:'Choose an offer',time:'Months 3 to 5',you:'Compare offers side by side and decide.',we:'Negotiate price, terms, seller financing and your transition role, then manage the letter of intent.',lasts:'Designed to take 2 to 4 weeks once offers are in. You decide when you are ready.'},
+  {t:'Close and hand over',time:'Months 5 to 9',you:'Work with your attorney and accountant on the purchase agreement.',we:'Run diligence requests, coordinate the lender and license transition, and keep the closing on schedule.',lasts:'Designed to take 30 to 90 days. A buyer with a bank or SBA loan waits on the lender’s review, and the lender usually sets the pace.'},
 ];
 // Owners' questions, answered plainly (Dec 8, after The Advisory IB's FAQ). The fee comes from the firm default the
 // engagement letter starts from; timing is the steps, not an average, until Kalling has closings of its own to count.
@@ -47,7 +49,7 @@ const compare:{t:string;one:string;many:string}[]=[
 ];
 export function Steps({long=false}:{long?:boolean}){
   return <div className="ks-acc">{steps.map((s,i)=><details key={s.t} open={long||i===0}><summary><span className="ks-acc-n">{i+1}</span><span className="ks-acc-t">{s.t}</span><span className="ks-acc-time">{s.time}</span></summary>
-    <div className="ks-acc-body"><p><b>You</b>{s.you}</p><p><b>Kalling</b>{s.we}</p></div></details>)}</div>;
+    <div className="ks-acc-body"><p><b>You</b>{s.you}</p><p><b>Kalling</b>{s.we}</p>{long&&<p className="ks-acc-lasts"><b>Time</b>{s.lasts}</p>}</div></details>)}</div>;
 }
 export function Faq(){return <div className="ks-acc ks-acc-faq">{faqs.map(([q,a])=><details key={q}><summary><span className="ks-acc-t">{q}</span></summary><div className="ks-acc-body">{(Array.isArray(a)?a:[a]).map(t=><p key={t}>{t}</p>)}</div></details>)}</div>;}
 
@@ -235,14 +237,29 @@ export function SellPage(){
   // The selling guide shares the home page's language: the portal stage, sticky headings beside their content,
   // the confidentiality rule on midnight violet, and the closing call over the condensers.
   return <div className="kh kp2">
+    {/* Three tiers (Dec 24, the home page's pattern): who this is for in one small line, the headline the
+        built pages and tests already know, and one quiet promise. The old lede's "what to prepare" lives on
+        in the "What to gather" section below. One primary action on the page: the valuation. */}
     <section className="kh-hero kh-hero-sub">
+      <p className="kh-label kh-eyebrow">Selling an HVAC business, New Jersey and New York</p>
       <h1 className="ks-display kh-title kh-title-sub">Selling your HVAC company</h1>
-      <p className="kh-lede">What happens at each step, what to prepare, and how we keep your name private until you choose a buyer.</p>
-      <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/value')}>Start with a valuation<Arrow/></a><a className="ks-btn" href={href('/listings')}>See how listings look</a></div>
+      <p className="kh-lede">What happens at each step, and how your name stays private until you choose a buyer. The valuation is free, and you pay only if it sells.</p>
+      <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/value')}>Start with a valuation<Arrow/></a></div>
+      <p className="kh-buyline"><a className="ks-link" href={href('/listings')}>See how listings look</a></p>
     </section>
     <section className="kh-wrap kh-sec kh-widewrap" aria-label="The owner portal"><OwnerStage/>
       <div className="kh-center-foot"><p>Once you sign, everything about your sale lives in one private portal: interested buyers, the records still needed and why, and your next step.</p></div></section>
-    <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>Five steps</h2><p>A typical plan. Your timing depends on how quickly your records come together and how the buyer pays. You decide at every step.</p></div><div><Steps long/></div></section>
+    <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>Five steps</h2><p>A typical plan. Your timing depends on how quickly your records come together and how the buyer pays. You decide at every step.</p><p>The times are what the process is designed for, not averages from past sales.</p></div><div><Steps long/></div></section>
+    {/* The trust block (Dec 24): the product's trust mechanisms as plain sentences, each true of the product
+        today. Sits by the steps so an owner reads how the sale runs and then how their files are treated. */}
+    <section className="kh-wrap kh-sec" aria-labelledby="kp-trust-h"><div className="kp-trust">
+      <div className="kp-trust-head"><h2 id="kp-trust-h">How we treat your files</h2><p>Four rules, built into the product.</p></div>
+      <ul className="kp-trust-list">
+        <li><ShieldCheck size={20} aria-hidden="true"/><p>The models that read your files run on Kalling’s own machines. Your numbers never train anyone’s AI.</p></li>
+        <li><Lock size={20} aria-hidden="true"/><p>Your files stay in the portal. Never email, never shared drives.</p></li>
+        <li><FileSearch size={20} aria-hidden="true"/><p>Every figure a buyer sees traces to a page you approved.</p></li>
+        <li><UserCheck size={20} aria-hidden="true"/><p>Nothing goes to anyone without your yes.</p></li>
+      </ul></div></section>
     <section className="kh-wrap kh-sec kh-two" aria-labelledby="kp-compete"><div className="kh-two-side"><h2 id="kp-compete">The first buyer who calls, or several at once</h2><p>Many owners sell to whoever asks first. Here is what changes when checked buyers make offers by the same date.</p></div>
       <div className="kp-compare">{compare.map(c=><div key={c.t} className="kp-compare-row"><h3>{c.t}</h3><dl>
         <div><dt>One buyer who calls</dt><dd>{c.one}</dd></div><div className="kp-several"><dt>Several buyers, one date</dt><dd>{c.many}</dd></div></dl></div>)}
