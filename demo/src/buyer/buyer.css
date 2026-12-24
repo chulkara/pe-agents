@@ -27,3 +27,9 @@
 .buyer-telemetry-steps li[data-state=current] strong{color:var(--k-french-blue)}
 .buyer-telemetry-line{margin:0;font-size:15px}
 @media (max-width:700px){.buyer-telemetry-steps{flex-direction:column;gap:8px}}
+
+/* The feed's fit line and its two verbs */
+.buyer-feed-fit{margin:4px 0 0;font-size:14px}
+.buyer-feed-fit strong{color:var(--k-french-blue)}
+.buyer-feed-verbs{display:flex;gap:10px;margin:8px 0 0}
+.buyer-feed-verbs .ks-btn{font-size:14px;padding:7px 14px}

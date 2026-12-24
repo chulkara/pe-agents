@@ -37,6 +37,13 @@ const U=process.env.BASE||'http://127.0.0.1:4173/';
   assert.match(text,/% recurring revenue/);
   assert.match(text,/seller financing offered/);
   assert.match(text,/Residential service & replacement/);
+  // Every feed line scores the fit in code and carries the two verbs; Pursue opens the
+  // listing with the request card already up, one click from the agreement.
+  assert.match(text,/(Strong|Possible) fit, \d+ of 100\./);
+  const firstItem=feed.locator('ul li').first();
+  await firstItem.getByRole('link',{name:'Pursue'}).click();
+  await p.getByRole('heading',{name:'Confidentiality agreement'}).waitFor();
+  await p.goBack();await panel.waitFor();
   // Narrow the box until nothing fits: the empty state says so in plain words.
   await panel.locator('input[name=minSde]').fill('900000000');
   await panel.getByRole('button',{name:'Save alert preferences'}).click();
