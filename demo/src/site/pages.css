@@ -60,6 +60,20 @@
 :root .kv-steps li{counter-increment:kv;background:var(--k-surface,#fff);border:1px solid var(--k-line);border-radius:var(--k-radius-panel,16px);padding:24px;font-size:16px;line-height:1.55;color:var(--k-grey-1)}
 :root .kv-steps li::before{content:counter(kv);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--k-french-blue);color:var(--k-white,#fff);font-weight:600;font-size:14px;margin-bottom:12px}
 :root .kv-steps li strong{display:block;color:var(--k-ink);margin-bottom:4px}
+/* The worked sample, in numbers: large figures computed from the sample's own records (lib/sampleNumbers.ts),
+   quiet labels, and each figure's source under it. Every tile opens the sample portal. */
+:root .kv-numbers{margin-top:72px;text-align:center}
+:root .kv-numbers h3{margin:0 0 10px;font-size:clamp(20px,2.4vw,26px)}
+:root .kv-numbers>p{margin:0 auto;max-width:62ch;color:var(--k-grey-1);font-size:16px;line-height:1.55}
+:root .kv-numbers ul{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+:root .kv-numbers li{display:grid}
+:root .kv-numbers a{display:grid;align-content:start;justify-items:center;gap:8px;text-decoration:none;color:inherit;background:var(--k-surface,#fff);border:1px solid var(--k-line);border-radius:var(--k-radius-panel,16px);padding:28px 18px}
+:root .kv-numbers a:hover,:root .kv-numbers a:focus-visible{border-color:var(--k-french-blue)}
+:root .kv-numbers strong{font:400 clamp(30px,2.6vw,38px)/1.1 var(--k-font-figure);letter-spacing:-.01em;font-variant-numeric:lining-nums tabular-nums;text-wrap:balance}
+:root .kv-numbers a>span{font:500 14px/1.4 var(--k-font-ui);color:var(--k-ink)}
+:root .kv-numbers small{font-size:12.5px;line-height:1.4;color:var(--k-grey-1);max-width:26ch}
+@media(max-width:900px){:root .kv-numbers ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){:root .kv-numbers ul{grid-template-columns:1fr}}
 :root .kv-sample{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:24px;padding:28px;border:1px solid var(--k-line);border-radius:var(--k-radius-panel,16px);background:var(--k-wheat-tint)}
 :root .kv-sample h3{margin:0 0 6px;font-size:19px}
 :root .kv-sample p{margin:0;max-width:62ch}
