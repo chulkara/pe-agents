@@ -28,6 +28,15 @@ test('a submission moves the holder to Kalling, states the promise and counts th
  }
 });
 
+test('timestamps count on the New York calendar, not UTC',()=>{
+ // 2:00 UTC on Dec 23 is the evening of Dec 22 in New York: the tracker shows Dec 22 and
+ // counts two waiting days by Dec 24 morning, never one.
+ const t=verificationTelemetry(v('Submitted',{submittedAt:'2026-12-23T02:00:00.000Z'}),{status:'Needs review'},at);
+ assert.equal(t.steps[0].detail,'Dec 22, 2026');
+ assert.equal(t.daysWaiting,2);
+ assert.doesNotMatch(t.line,/email/);
+});
+
 test('changes needed hands the move back without a waiting clock',()=>{
  const t=verificationTelemetry(v('Changes needed'),{status:'Needs review'},at);
  assert.equal(t.holder,'you');

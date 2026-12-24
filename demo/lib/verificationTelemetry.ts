@@ -11,8 +11,14 @@ export type VerificationTelemetry={steps:TelemetryStep[];holder:'you'|'kalling'|
 export const REVIEW_PROMISE='one business day';
 
 const nyDate=(at:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(at);
-const days=(fromIso:string,at:number)=>Math.max(0,Math.round((Date.parse(nyDate(at)+'T00:00:00Z')-Date.parse(fromIso.slice(0,10)+'T00:00:00Z'))/864e5));
-const nice=(iso:string)=>new Date(iso.slice(0,10)+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+// Timestamps (submittedAt, review.at) are converted to the New York calendar before any date is
+// shown or counted, so a 2am UTC submission counts from the New York evening it happened in.
+// Date-only values (until, validUntil) are already calendar dates and pass through unchanged.
+const nyDay=(iso:string)=>iso.length>10?nyDate(Date.parse(iso)):iso.slice(0,10);
+const days=(fromIso:string,at:number)=>Math.max(0,Math.round((Date.parse(nyDate(at)+'T00:00:00Z')-Date.parse(nyDay(fromIso)+'T00:00:00Z'))/864e5));
+const show=(day:string)=>new Date(day+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+const nice=(iso:string)=>show(nyDay(iso));
+const niceDay=(iso:string)=>show(iso.slice(0,10));
 
 export function verificationTelemetry(v:Verification|undefined,badge:VerificationBadge,at=Date.now()):VerificationTelemetry{
  const step=(label:string,state:TelemetryStep['state'],detail?:string):TelemetryStep=>({label,state,...detail?{detail}:{}});
@@ -26,14 +32,14 @@ export function verificationTelemetry(v:Verification|undefined,badge:Verificatio
  if(v.status==='Submitted'||v.status==='In review'){
   const waiting=days(submitted,at);
   return {steps:[step('Evidence submitted','done',nice(submitted)),step('Kalling review','current',`With Kalling since ${nice(submitted)}`),step('Verified','todo')],
-   holder:'kalling',line:`With Kalling: we answer within ${REVIEW_PROMISE} of a submission. You will see the result here and by email.`,daysWaiting:waiting};
+   holder:'kalling',line:`With Kalling: we answer within ${REVIEW_PROMISE} of a submission. The result shows right here.`,daysWaiting:waiting};
  }
  if(v.status==='Changes needed')return {steps:[step('Evidence submitted','done',nice(submitted)),step('Kalling review','current','Changes asked for'),step('Verified','todo')],
   holder:'you',line:'With you: Kalling asked for changes - the note from the reviewer is below. Update the evidence and resubmit.',daysWaiting:null};
- if(badge.status==='Verified')return {steps:[step('Evidence submitted','done',nice(submitted)),step('Kalling review','done',badge.reviewedAt?nice(badge.reviewedAt):undefined),step('Verified','done',badge.until?'Until '+nice(badge.until):undefined)],
-  holder:'nobody',line:`Verified${badge.until?' until '+nice(badge.until):''}. Sellers see the badge, never your files.`,daysWaiting:null};
- if(badge.status==='Expired')return {steps:[step('Evidence submitted','done',nice(submitted)),step('Kalling review','done'),step('Verified','current',badge.until?'Expired '+nice(badge.until):'Expired')],
-  holder:'you',line:`With you: the review expired${badge.until?' on '+nice(badge.until):''}. Submit fresh evidence to renew the badge.`,daysWaiting:null};
+ if(badge.status==='Verified')return {steps:[step('Evidence submitted','done',nice(submitted)),step('Kalling review','done',badge.reviewedAt?nice(badge.reviewedAt):undefined),step('Verified','done',badge.until?'Until '+niceDay(badge.until):undefined)],
+  holder:'nobody',line:`Verified${badge.until?' until '+niceDay(badge.until):''}. Sellers see the badge, never your files.`,daysWaiting:null};
+ if(badge.status==='Expired')return {steps:[step('Evidence submitted','done',nice(submitted)),step('Kalling review','done'),step('Verified','current',badge.until?'Expired '+niceDay(badge.until):'Expired')],
+  holder:'you',line:`With you: the review expired${badge.until?' on '+niceDay(badge.until):''}. Submit fresh evidence to renew the badge.`,daysWaiting:null};
  // Revoked, or any review state the badge calls Needs review.
  return {steps:[step('Evidence submitted','done',nice(submitted)),step('Kalling review','current'),step('Verified','todo')],
   holder:v.status==='Revoked'?'you':'kalling',
