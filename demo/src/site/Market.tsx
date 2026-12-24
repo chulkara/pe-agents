@@ -211,13 +211,37 @@ export function AccountPage({route}:{route:Route}){
 }
 
 function CloudSignIn({door}:{door?:ReturnType<typeof buyerDoorBySlug>}){
-  const {client}=useSession();const [mode,setMode]=useState<'in'|'up'>('in'),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
-  return <section className="ks-wrap ks-auth"><h1>{mode==='in'?'Buyer sign in':'Create a buyer account'}</h1>{door&&<p className="ks-door-note">The {door.name.toLowerCase()} door: sign in and your profile starts set up for it.</p>}<p>Save listings, sign NDAs and follow your requests.</p>
-    <form onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget),email=String(d.get('email')).trim(),password=String(d.get('password'));setBusy(true);setError('');setNotice('');
-      void (mode==='in'?client!.auth.signInWithPassword({email,password}):client!.auth.signUp({email,password,options:{emailRedirectTo:location.origin+href(door?'/account?next=profile&door='+door.slug:'/account')}})).then(({error})=>{if(error)throw error;if(mode==='up')setNotice('Check your email and click the confirmation link, then sign in.');}).catch(err=>setError(err.message)).finally(()=>setBusy(false));}}>
+  // Passwordless by default (benchmark doc, matrix 1): type an email, get a six-digit code,
+  // sign in. The code confirms the email, so there is no separate confirmation step. The
+  // password path stays for accounts that already have one, behind one quiet link.
+  const {client}=useSession();
+  const [view,setView]=useState<'code'|'verify'|'in'|'up'>('code');
+  const [sentTo,setSentTo]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
+  const run=(work:Promise<{error:{message:string}|null}>,after?:()=>void)=>{setBusy(true);setError('');setNotice('');void work.then(({error:e})=>{if(e)throw e;after?.();}).catch(err=>setError((err as Error).message)).finally(()=>setBusy(false));};
+  const doorNote=door&&<p className="ks-door-note">The {door.name.toLowerCase()} door: sign in and your profile starts set up for it.</p>;
+  if(view==='verify')return <section className="ks-wrap ks-auth"><h1>Enter your code</h1>
+    <p>We emailed a six-digit code to {sentTo}. It is valid for a few minutes.</p>
+    <form onSubmit={e=>{e.preventDefault();const code=String(new FormData(e.currentTarget).get('code')||'').trim();run(client!.auth.verifyOtp({email:sentTo,token:code,type:'email'}));}}>
+      <label className="ks-field"><span>Six-digit code</span><input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required/></label>
+      {error&&<p className="ks-error" role="alert">{error}</p>}{notice&&<p className="ks-ok" role="status">{notice}</p>}
+      <button className="ks-btn ks-btn-primary" disabled={busy}>Sign in</button></form>
+    <button className="ks-link" onClick={()=>run(client!.auth.signInWithOtp({email:sentTo,options:{shouldCreateUser:true}}),()=>setNotice('We sent a new code.'))}>Send a new code</button>
+    <button className="ks-link" onClick={()=>{setView('code');setError('');setNotice('');}}>Use a different email</button></section>;
+  if(view==='code')return <section className="ks-wrap ks-auth"><h1>Buyer sign in</h1>{doorNote}
+    <p>Type your email and we send a six-digit code - no password to make or remember. New here? The same code creates your account.</p>
+    <form onSubmit={e=>{e.preventDefault();const email=String(new FormData(e.currentTarget).get('email')||'').trim();run(client!.auth.signInWithOtp({email,options:{shouldCreateUser:true}}),()=>{setSentTo(email);setView('verify');});}}>
+      <label className="ks-field"><span>Email</span><input name="email" type="email" required autoComplete="email"/></label>
+      {error&&<p className="ks-error" role="alert">{error}</p>}
+      <button className="ks-btn ks-btn-primary" disabled={busy}>Email me a code</button></form>
+    <button className="ks-link" onClick={()=>{setView('in');setError('');}}>Use a password instead</button></section>;
+  const mode=view;
+  return <section className="ks-wrap ks-auth"><h1>{mode==='in'?'Sign in with a password':'Create a buyer account'}</h1>{doorNote}<p>Save listings, sign NDAs and follow your requests.</p>
+    <form onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget),email=String(d.get('email')).trim(),password=String(d.get('password'));
+      run(mode==='in'?client!.auth.signInWithPassword({email,password}):client!.auth.signUp({email,password,options:{emailRedirectTo:location.origin+href(door?'/account?next=profile&door='+door.slug:'/account')}}),()=>{if(mode==='up')setNotice('Check your email and click the confirmation link, then sign in.');});}}>
       <label className="ks-field"><span>Email</span><input name="email" type="email" required autoComplete="email"/></label>
       <label className="ks-field"><span>Password{mode==='up'?' · at least 12 characters':''}</span><input name="password" type="password" required minLength={12} autoComplete={mode==='up'?'new-password':'current-password'}/></label>
       {error&&<p className="ks-error" role="alert">{error}</p>}{notice&&<p className="ks-ok" role="status">{notice}</p>}
       <button className="ks-btn ks-btn-primary" disabled={busy}>{mode==='in'?'Sign in':'Create account'}</button></form>
-    <button className="ks-link" onClick={()=>setMode(mode==='in'?'up':'in')}>{mode==='in'?'New here? Create an account':'Already have an account? Sign in'}</button></section>;
+    <button className="ks-link" onClick={()=>setView(mode==='in'?'up':'in')}>{mode==='in'?'New here? Create an account':'Already have an account? Sign in'}</button>
+    <button className="ks-link" onClick={()=>{setView('code');setError('');setNotice('');}}>Email me a code instead</button></section>;
 }

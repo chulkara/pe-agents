@@ -92,3 +92,22 @@ The project `ymbciapnzdmymtthevjp` is in US East under the Kalling Free organiza
 The security advisor reports an informational no-policy finding for the invitation table: default-deny is intentional because only checked server functions manage invitations. It also flags the authenticated SECURITY DEFINER write RPCs for review. Those are intentional privileged entrypoints with explicit authorization checks and fixed search paths, covered by role-isolation tests; this is not an independent security audit. Do not describe all advisor findings as cleared.
 
 The frontend uses the public project URL and publishable key automatically. Device overrides and explicit disconnect remain available. The default Auth email service requires confirmation and is suitable only for limited internal testing. In Supabase Authentication → URL Configuration, set the Site URL and allowed redirect URL to the exact deployed frontend URL before onboarding; the connector cannot change those settings. Hosted login, file uploads/downloads, and a nonempty background job have not yet been verified with a real signed-in account.
+
+## Email sign-in codes (passwordless, required since the six-digit code became the default)
+
+Supabase's standard email templates send a confirmation or magic **link**, not the six-digit
+code the sign-in screen asks for. Before the code flow works on the hosted project, make these
+dashboard changes once (Authentication → Email Templates):
+
+1. **Magic Link** template: include `{{ .Token }}` in the body - for example:
+   `Your Kalling sign-in code is {{ .Token }}. It is valid for a few minutes. If you did not ask
+   for it, ignore this email.` (Keeping `{{ .ConfirmationURL }}` in the same email is optional;
+   with both, the email carries a link and a code.)
+2. **Confirm sign up** template: include `{{ .Token }}` the same way. With email confirmation
+   enabled, a brand-new account's first code is sent through this template, so without the token
+   a new buyer receives only a link and cannot finish the code flow.
+3. Authentication → Sign In / Up: leave **Email** enabled and email confirmation on; the code
+   confirms the address, so the flow satisfies the confirmation requirement. Check the OTP
+   expiry (default 1 hour; 5-10 minutes is a reasonable tightening) and leave the OTP length 6.
+
+No database change is involved; this is dashboard configuration only.
