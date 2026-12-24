@@ -14,3 +14,16 @@
 
 /* A quiet line under the offer choices */
 .buyer-hint{margin:8px 0 0;font-size:14px;color:var(--k-grey-1)}
+
+/* Verification telemetry: where the evidence stands, who holds the next move */
+.buyer-telemetry{border:1px solid var(--k-line);border-radius:14px;padding:14px 16px;margin:0 0 16px;background:var(--k-surface)}
+.buyer-telemetry-steps{list-style:none;display:flex;gap:18px;margin:0 0 10px;padding:0;flex-wrap:wrap}
+.buyer-telemetry-steps li{display:flex;align-items:flex-start;gap:8px;font-size:14px}
+.buyer-telemetry-steps li span:last-child{display:grid}
+.buyer-telemetry-steps li small{color:var(--k-grey-1)}
+.buyer-telemetry-dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--k-line);margin-top:3px;flex:none}
+.buyer-telemetry-steps li[data-state=done] .buyer-telemetry-dot{background:var(--k-french-blue);border-color:var(--k-french-blue)}
+.buyer-telemetry-steps li[data-state=current] .buyer-telemetry-dot{border-color:var(--k-french-blue)}
+.buyer-telemetry-steps li[data-state=current] strong{color:var(--k-french-blue)}
+.buyer-telemetry-line{margin:0;font-size:15px}
+@media (max-width:700px){.buyer-telemetry-steps{flex-direction:column;gap:8px}}
