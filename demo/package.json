@@ -58,7 +58,8 @@
     "e2e:paths": "node e2e/public-paths.cjs",
     "e2e:trust": "node e2e/trusted-helper.cjs",
     "e2e:box": "node e2e/saved-search.cjs",
-    "e2e:code": "node e2e/passwordless.cjs"
+    "e2e:code": "node e2e/passwordless.cjs",
+    "e2e:telemetry": "node e2e/verification-telemetry.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",

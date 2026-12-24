@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import type {VerificationStore} from '../../lib/verificationStore';
+import {verificationTelemetry} from '../../lib/verificationTelemetry';
 import {proofKinds,reviewDefault,verificationBadge,type Verification,type VerificationBadge,type ProofInput,type ReviewInput} from '../../lib/buyerVerification';
 import {Button,Field,Panel,StatusPill} from '../design/ui';
 import './buyer.css';
@@ -28,6 +29,7 @@ export function BuyerVerification({store,name}:{store:VerificationStore;name:str
     <p className="buyer-privacy">Only you and authorized Kalling reviewers can read these files. Sellers see a review badge, never the files or your bank details. Please redact account numbers and unrelated transactions. Do not upload passwords, Social Security numbers, government ID or a credit report.</p>
     {store.mode==='local'&&<p className="buyer-demo">Local demo only. Use fictional documents. These files stay in this browser and are not a secure shared account.</p>}
     {x.loading?<p role="status">Loading verification…</p>:<>
+      <VerificationTracker current={current}/>
       {current&&<div className="buyer-evidence-current"><p><strong>Version {current.version} · {current.status}</strong>{current.submittedAt?' · Submitted '+day(current.submittedAt):''}</p><p>{current.kind}, {current.entity}. Document dated {day(current.documentDate)}.</p>{current.buyerMessage&&<p className="buyer-notice">Your advisor: {current.buyerMessage}</p>}<EvidenceFiles v={current} store={store}/></div>}
       {!draft&&(!current||editing)?<form className="buyer-proof-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void run(async()=>{await store.save({kind:String(f.get('kind')) as ProofInput['kind'],entity:String(f.get('entity')),documentDate:String(f.get('documentDate')),validUntil:String(f.get('validUntil')),explanation:String(f.get('explanation'))});setEditing(false);},'Draft saved. Upload the evidence, then send it for review.');}}>
         <div className="buyer-form-grid"><Field label="Evidence type"><select name="kind">{proofKinds.map(k=><option key={k}>{k}</option>)}</select></Field><Field label="Name or entity on the document"><input name="entity" defaultValue={name} required maxLength={160}/></Field><Field label="Document date"><input name="documentDate" type="date" required max={new Date().toISOString().slice(0,10)}/></Field><Field label="Valid through, if stated"><input name="validUntil" type="date"/></Field></div>
@@ -63,4 +65,14 @@ export function AdvisorVerification({store,buyerId,readOnly=false,onChanged}:{st
 export function VerificationPolicy({store}:{store:VerificationStore}){
  const [days,setDays]=useState(90),[message,setMessage]=useState('');useEffect(()=>{void store.policy().then(setDays).catch(e=>setMessage(e.message));},[store]);
  return <details className="buyer-history"><summary>Verification freshness policy</summary><form className="buyer-actions" onSubmit={e=>{e.preventDefault();void store.policy(days).then(()=>setMessage('Policy saved. Existing reviews keep their original expiry; new reviews use this policy.')).catch(e=>setMessage(e.message));}}><Field label="Maximum review validity in days" hint="Default 90. Only a firm owner or administrator can change the hosted policy."><input type="number" min={1} max={365} value={days} onChange={e=>setDays(Number(e.target.value))}/></Field><Button>Save review policy</Button></form><p role="status">{message}</p></details>;
+}
+
+/** The telemetry strip: three steps, who holds the next move, and the response-time promise,
+ * all computed in lib/verificationTelemetry from the record itself. */
+function VerificationTracker({current}:{current?:Verification}){
+  const t=verificationTelemetry(current,verificationBadge(current));
+  return <div className="buyer-telemetry" data-holder={t.holder}>
+    <ol className="buyer-telemetry-steps">{t.steps.map(s=><li key={s.label} data-state={s.state} aria-current={s.state==='current'?'step':undefined}><span className="buyer-telemetry-dot" aria-hidden/><span><strong>{s.label}</strong>{s.detail&&<small>{s.detail}</small>}</span></li>)}</ol>
+    <p className="buyer-telemetry-line">{t.line}{t.daysWaiting!==null&&t.daysWaiting>=1?` Day ${t.daysWaiting+1}.`:''}</p>
+  </div>;
 }
