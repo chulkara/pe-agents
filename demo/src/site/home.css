@@ -34,7 +34,8 @@
 .kh-hero-form input{flex:1 1 auto;min-width:0}
 .kh-hero-form .ks-btn{flex-shrink:0}
 .kh-buyline{margin:0;font:500 15px/22px var(--k-ui);color:var(--kh-ink-2)}
-@media (max-width:540px){.kh-hero-form{flex-direction:column}}
+/* Stacks where the site's buttons go full width (site.css, 640px), so the button never squeezes the field out */
+@media (max-width:640px){.kh-hero-form{flex-direction:column}}
 .kh-facts{list-style:none;margin:clamp(28px,8svh,88px) 0 0;padding:clamp(16px,3svh,28px) 0 0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--k-line)}
 .kh-facts li{display:flex;justify-content:center;align-items:center;gap:8px;font:500 16px/1.35 var(--k-ui);color:#000;padding:0 16px;text-wrap:balance}
 .kh-facts svg{color:var(--k-french-blue)}
