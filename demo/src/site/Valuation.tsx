@@ -132,7 +132,7 @@ export function ValuePage(){
         <h3 id="kv-num">The worked sample, in numbers</h3>
         <p>Kalling’s demo runs a complete fictional sale end to end. These figures are computed from that sample’s own records - real medians replace them after the first closings.</p>
         <ul aria-labelledby="kv-num">
-          {sampleNumbers().map(f=><li key={f.label}><a href={href('/sample')}><strong>{f.value}</strong><span>{f.label}</span><small>{f.source}</small></a></li>)}
+          {sampleNumbers().map(f=><li key={f.label}><a href={href('/sample')}><strong className={f.money?'kv-num-money':'kv-num-count'}>{f.value}</strong><span>{f.label}</span><small>{f.source}</small></a></li>)}
         </ul>
       </div>
       <div className="kv-sample">

@@ -15,6 +15,8 @@ export type SampleFigure={
   label:string;
   /** The sample record the figure is computed from. */
   source:string;
+  /** True when the figure is money (set in Instrument Serif); counts use the headline face (docs/typography.md). */
+  money:boolean;
 };
 
 /** Computes the band's figures from the sample's own records. */
@@ -25,10 +27,10 @@ export function sampleNumbers():SampleFigure[]{
   const offers=sampleOffers(v.mid);
   const checked=requests.filter(r=>r.status==='Accepted').length;
   return [
-    {value:`${money(v.low)} to ${money(v.high)}`,label:'Estimated value',source:'Worked out from the sample owner’s answers by the portal’s valuation code'},
-    {value:String(fit.total),label:`Buyers fit, ${fit.strong} of them strongly`,source:'The sample’s buyer-fit record'},
-    {value:String(offers.length),label:'Offers side by side',source:'The sample’s offers, each priced from the estimate’s middle'},
-    {value:`${checked} of ${requests.length}`,label:'Records in and checked',source:'The sample’s document request list'},
+    {value:`${money(v.low)} to ${money(v.high)}`,label:'Estimated value',source:'Worked out from the sample owner’s answers by the portal’s valuation code',money:true},
+    {value:String(fit.total),label:`Buyers fit, ${fit.strong} of them strongly`,source:'The sample’s buyer-fit record',money:false},
+    {value:String(offers.length),label:'Offers side by side',source:'The sample’s offers, each priced from the estimate’s middle',money:false},
+    {value:`${checked} of ${requests.length}`,label:'Records in and checked',source:'The sample’s document request list',money:false},
   ];
 }
 

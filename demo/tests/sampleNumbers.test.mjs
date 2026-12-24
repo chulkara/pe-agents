@@ -17,6 +17,7 @@ test('every figure on the band is computed from a sample record, not typed', ()=
   let checked=0;for(const r of sampleRequests)if(r.status==='Accepted')checked+=1;
   assert.equal(figures[3].value,`${checked} of ${sampleRequests.length}`,'record counts from the request list');
   for(const f of figures)assert.ok(f.source.length>10,`${f.label} says which record it comes from`);
+  for(const f of figures)assert.equal(f.money,f.value.startsWith('$'),`${f.value}: only money is set as money`);
 });
 
 // Pinned values: if an edit to the sample would change the public band, this fails and the change

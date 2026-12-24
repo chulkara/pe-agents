@@ -69,7 +69,9 @@
 :root .kv-numbers li{display:grid}
 :root .kv-numbers a{display:grid;align-content:start;justify-items:center;gap:8px;text-decoration:none;color:inherit;background:var(--k-surface,#fff);border:1px solid var(--k-line);border-radius:var(--k-radius-panel,16px);padding:28px 18px}
 :root .kv-numbers a:hover,:root .kv-numbers a:focus-visible{border-color:var(--k-french-blue)}
-:root .kv-numbers strong{font:400 clamp(30px,2.6vw,38px)/1.1 var(--k-font-figure);letter-spacing:-.01em;font-variant-numeric:lining-nums tabular-nums;text-wrap:balance}
+:root .kv-numbers strong{font-variant-numeric:lining-nums tabular-nums;text-wrap:balance}
+:root .kv-numbers .kv-num-money{font:400 clamp(30px,2.6vw,38px)/1.1 var(--k-font-figure);letter-spacing:-.01em}
+:root .kv-numbers .kv-num-count{font:500 clamp(28px,2.4vw,34px)/1.1 var(--k-font-grotesk);letter-spacing:-.02em}
 :root .kv-numbers a>span{font:500 14px/1.4 var(--k-font-ui);color:var(--k-ink)}
 :root .kv-numbers small{font-size:12.5px;line-height:1.4;color:var(--k-grey-1);max-width:26ch}
 @media(max-width:900px){:root .kv-numbers ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
