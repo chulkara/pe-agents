@@ -69,3 +69,19 @@
 /* Where we work: quiet links to the area pages on the sell page. */
 :root .kh-areas{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 26px}
 :root .kh-areas li{font-size:16px}
+
+/* The trust block (Dec 24): four plain mechanism sentences on a calm powder panel by the steps. */
+.kp-trust{background:var(--k-powder-blue-tint);border-radius:var(--k-radius-panel);padding:56px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:start}
+.kp-trust-head{display:grid;gap:12px}
+.kp-trust-head h2{margin:0;font:var(--k-type-headline);letter-spacing:var(--k-track-headline)}
+.kp-trust-head p{margin:0;font-size:18px;line-height:1.55;color:var(--k-grey-1)}
+.kp-trust-list{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.kp-trust-list li{display:flex;gap:14px;align-items:flex-start;padding:18px 0;border-top:1px solid var(--k-line)}
+.kp-trust-list li:last-child{border-bottom:1px solid var(--k-line)}
+.kp-trust-list svg{flex-shrink:0;color:var(--k-french-blue);margin-top:4px}
+.kp-trust-list p{margin:0;font-size:17px;line-height:1.55}
+@media (max-width:1000px){.kp-trust{grid-template-columns:1fr;gap:24px}}
+@media (max-width:760px){.kp-trust{padding:28px 20px}}
+
+/* The steps' designed-for times (selling guide): one quiet line per step, never a measured average. */
+.ks-acc-lasts{color:var(--k-grey-1)}
