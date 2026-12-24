@@ -73,10 +73,10 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
     const hits=await sp.evaluate(()=>{const d=document.querySelector('.kh-device').getBoundingClientRect();return [...document.querySelectorAll('.kh-chips li')].filter(li=>{const c=li.getBoundingClientRect();return !(c.right<=d.left||c.left>=d.right||c.bottom<=d.top||c.top>=d.bottom);}).length;});
     assert.equal(hits,0,`no chip covers the phone preview at ${width}px`);}
   // The home page's photographs: every one loads once scrolled to, is decorative (empty alt), and is a small WebP.
-  // At 1440px the headline sits on two lines, one per sentence.
+  // At 1440px the short declarative headline sits on one line, under the eyebrow and over the promise.
   {await sp.setViewportSize({width:1440,height:900});await sp.goto(BASE);await sp.waitForSelector('.kh-title');
    const lines=await sp.evaluate(()=>{const h=document.querySelector('.kh-title');return Math.round(h.getBoundingClientRect().height/parseFloat(getComputedStyle(h).lineHeight));});
-   assert.equal(lines,2,'the headline is two lines at 1440px');
+   assert.equal(lines,1,'the headline is one line at 1440px');
    // The whole hero, facts strip included, fits the first screen on laptops and phones (Karan, Nov 29).
    for(const [w,h] of [[1280,720],[1440,900],[390,844],[430,667],[375,667],[360,640],[320,768],[320,720],[320,640],[320,568]]){await sp.setViewportSize({width:w,height:h});await sp.goto(BASE);await sp.waitForSelector('.kh-facts');await sp.waitForTimeout(300);
      const bottom=await sp.evaluate(()=>document.querySelector('.kh-facts').getBoundingClientRect().bottom);assert.ok(bottom<=h,`the hero fits one screen at ${w}x${h} (ends at ${Math.round(bottom)}px)`);
