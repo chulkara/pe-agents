@@ -30,6 +30,16 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Fiction
   assert.match(await next.innerText(),/No fee, no obligation/);
   assert.match(await next.locator('.kv-sample').innerText(),/made-up company/);
   assert.match(await next.locator('.kv-sample a').getAttribute('href'),/sample$/,'the sample link opens the sample portal');
+
+  // The worked sample, in numbers (Dec 24): figures computed from the sample's own records, headed as the sample.
+  const nums=next.locator('.kv-numbers');
+  assert.match(await nums.locator('h3').innerText(),/The worked sample, in numbers/);
+  assert.match(await nums.innerText(),/computed from that sample’s own records/,'the band says where its figures come from');
+  assert.match(await nums.innerText(),/real medians replace them after the first closings/,'and that they are not a track record');
+  assert.equal(await nums.locator('li').count(),4,'four computed figures');
+  for(const a of await nums.locator('li a').all())assert.match(await a.getAttribute('href'),/sample$/,'each figure opens the sample portal');
+  assert.match(await nums.innerText(),/\$1\.15M to \$1\.52M/,'the estimate matches the sample portal');
+  assert.match(await nums.innerText(),/4 of 6/,'the record count matches the sample request list');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390,'the what-you-get section fits a phone');
 
   // The owner asks for a call on a Saturday morning.
@@ -54,4 +64,9 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Fiction
   const card=adv.locator('article',{hasText:'Rell Vantor'}).first();
   assert.match(await card.innerText(),/Prefers a call, Saturday mornings at \(201\) 555-0142\./);
   assert.ok(!(await p.innerText('main')).includes('--')&&!(await card.innerText()).includes('--'));
+
+  // The smallest phones still in use: the numbers band must wrap, not widen the page.
+  const sm=await ctx.newPage();sm.on('pageerror',e=>errs.push(e.message));
+  await sm.setViewportSize({width:320,height:640});await sm.goto(U+'value');await sm.waitForSelector('.kv-numbers');
+  assert.equal(await sm.evaluate(()=>document.documentElement.scrollWidth),320,'the valuation page fits a 320px screen');
   assert.deepEqual(errs,[]);console.log('review form: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

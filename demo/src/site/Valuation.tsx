@@ -4,6 +4,7 @@ import {AmountInput} from './AmountInput';
 import {callTimes,contactProblem,thanksLine,type ContactMethod,type ContactPreference} from '../../lib/contactPreference';
 import {answeredEstimate,carriedAnswerKeys,carriedValueInputs,estimateHvacValue,joinAnd,money,valuationSources,type HvacInputs,type Valuation} from '../../lib/hvacValuation';
 import {quickEstimateLink} from '../../lib/valueAnswers';
+import {sampleNumbers} from '../../lib/sampleNumbers';
 import {TrackValue,useValueHistory} from './TrackValue';
 import {lastAnswers} from '../../lib/valueHistory';
 import {regions,type Region} from '../../lib/brokerage';
@@ -127,6 +128,13 @@ export function ValuePage(){
         <li><strong>A confidential review.</strong> An advisor checks your numbers against recent HVAC sales in New Jersey and New York and tells you what buyers will ask about. No fee, no obligation, and nobody around you hears about it.</li>
         <li><strong>Your sale-ready page.</strong> When you work with Kalling: what your company is worth today, what holds the price back, and each fix with the dollar gain it’s worth, kept current as things change.</li>
       </ol>
+      <div className="kv-numbers">
+        <h3 id="kv-num">The worked sample, in numbers</h3>
+        <p>Kalling’s demo runs a complete fictional sale end to end. These figures are computed from that sample’s own records - real medians replace them after the first closings.</p>
+        <ul aria-labelledby="kv-num">
+          {sampleNumbers().map(f=><li key={f.label}><a href={href('/sample')}><strong className={f.money?'kv-num-money':'kv-num-count'}>{f.value}</strong><span>{f.label}</span><small>{f.source}</small></a></li>)}
+        </ul>
+      </div>
       <div className="kv-sample">
         <div><h3>See it as an owner first</h3><p>Russo Heating &amp; Air is a made-up company. Tap through its whole sale, from the first estimate to closing day, exactly as the owner sees it - the sale-ready page included. No sign-up, nothing to enter.</p></div>
         <a className="ks-btn" href={href('/sample')}>Open the sample portal<Arrow/></a>
