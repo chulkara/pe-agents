@@ -71,3 +71,18 @@ export function claimAlert(d:Db,id:string,at=Date.now()):{db:Db;token:string|nul
  return {db:{...d,alertOutbox:d.alertOutbox!.map(x=>x===m?n:x)},token:n.status==='Sending'&&m.status!=='Sending'?n.lease!.token:null};}
 export function finishAlert(d:Db,id:string,token:string,outcome:'Simulated'|'Known transient failure'|'Uncertain'|'Provider accepted',providerId='',at=Date.now()):Db{const m=d.alertOutbox?.find(x=>x.id===id);need(m?.status==='Sending'&&m.lease?.token===token&&m.lease.until>at,'The delivery lease is no longer current.');const current=alertCurrent(d,m);return {...d,alertOutbox:d.alertOutbox!.map(x=>x===m?{...x,status:!current?'Suppressed':outcome==='Known transient failure'?'Failed':outcome==='Uncertain'?'Delivery uncertain':outcome,lease:undefined,nextAttempt:at+Math.min(3600,60*2**m.attempts)*1000,notice:!current?'Subscription or listing changed. No delivery allowed.':outcome==='Simulated'?'Simulated only. No email was sent.':outcome==='Provider accepted'?'Provider accepted. Delivery and reading are not confirmed.':outcome==='Uncertain'?'Acknowledgment lost. Reconcile; do not retry blindly.':'Known failure before acceptance. Bounded retry available.',...(providerId?{providerId}:{})}:x)};}
 export function simulateAlert(d:Db,v:Viewer,id:string):Db{advisor(v);const m=d.alertOutbox?.find(x=>x.id===id);need(m?.status==='Approved','Approve the exact preview first.');const r=claimAlert(d,id,Math.max(Date.now(),m.nextAttempt||0));need(r.token,'The preview is no longer current.');return finishAlert(r.db,id,r.token,'Simulated','',Math.max(Date.now(),m.nextAttempt||0));}
+
+/** The box at the door: the first profile save seeds the box from the profile's regions and
+ * budget so the feed is live at once. Email stays off (frequency Off, no consent) - this sets
+ * what the feed reads, never a subscription. An existing box (any saved version) is kept, and
+ * any failure is swallowed: the box is a convenience and must never undo a successful profile
+ * save. Returns what happened so callers and tests can tell. */
+export async function seedBoxFromProfile(store:{preference():Promise<AlertPreference>;save(i:AlertPreferenceInput):Promise<void>},regions:Region[],maxPrice:number|null):Promise<'seeded'|'kept'|'skipped'>{
+ try{
+  const p=await store.preference();
+  if(p.version>0)return 'kept';
+  if(!regions.length||!maxPrice||!(maxPrice>0))return 'skipped';
+  await store.save({regions,allRegions:false,minPrice:null,maxPrice,frequency:'Off',consent:false});
+  return 'seeded';
+ }catch{return 'skipped';}
+}
