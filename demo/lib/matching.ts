@@ -32,7 +32,7 @@ export function fit(b:Buyer,l:Listing,check?:Pick<BuyerCheck,'funds'>):Fit{
   else if(l.askingPrice<=b.maxPrice*1.1)f.push({key:'price',points:10,max:25,seller:`asking is just over their ${usd(b.maxPrice)} maximum`,buyer:`asking ${usd(l.askingPrice)} is just over your ${usd(b.maxPrice)} limit`,concern:true});
   else f.push({key:'price',points:0,max:25,seller:`asking is above their ${usd(b.maxPrice)} maximum`,buyer:`asking ${usd(l.askingPrice)} is above your ${usd(b.maxPrice)} limit`,concern:true});
   // Cash to close
-  const need=cashNeeded(b,l),[lo,hi]=fundsRange[b.funds]||[0,0],proven=check&&(check.funds==='Proof of funds received'||check.funds==='Lender pre-qualified');
+  const need=cashNeeded(b,l),[lo,hi]=(b.funds?fundsRange[b.funds]:undefined)||[0,0],proven=check&&(check.funds==='Proof of funds received'||check.funds==='Lender pre-qualified');
   if(check?.funds==='Not sufficient')f.push({key:'funds',points:0,max:20,seller:'funds were checked and fell short',buyer:'your last funds check fell short',concern:true});
   else if(lo>=need)f.push({key:'funds',points:proven?20:16,max:20,seller:proven?`funds checked (${check!.funds.toLowerCase()})`:`has the roughly ${usd(need)} needed at close`,buyer:`your cash covers the roughly ${usd(need)} needed at close`});
   else if(hi>=need)f.push({key:'funds',points:proven?16:10,max:20,seller:`may have the roughly ${usd(need)} needed at close`,buyer:`the roughly ${usd(need)} needed at close is within your range`});

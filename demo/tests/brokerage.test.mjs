@@ -114,3 +114,23 @@ test('a public listing keeps the anonymity rules on every save, and a draft cann
   assert.throws(()=>B.setListingStatus(out.db,adv,out.id,'Under LOI'),/Publish the listing before moving it to Under LOI/);
   assert.doesNotThrow(()=>B.setListingStatus(out.db,adv,out.id,'Withdrawn'),'a draft can be withdrawn');
 });
+
+test('progressive profile: three fields to exist, the two answers asked at the first request',async()=>{
+  const k=kv(),buyer=localBrokerStore({kind:'buyer',email:'quick@buyer.test'},k);
+  // A quick start - no funds band, no background - creates a browsable buyer.
+  await buyer.saveProfile({...profile,funds:'',experience:''});
+  const me=await buyer.me();
+  assert.equal(me.buyer.funds,'');
+  assert.equal(B.profileComplete(me.buyer),false);
+  // Junk partials still fail in plain words; empty stays allowed.
+  await assert.rejects(()=>buyer.saveProfile({...profile,funds:'A suitcase of cash'}),/available funds, or leave it for later/);
+  await assert.rejects(()=>buyer.saveProfile({...profile,experience:'too short'}),/at least 30 characters.*or leave it for later/);
+  // The first access request is where the two answers become required.
+  const l=await buyer.listing('KL-1047');
+  await assert.rejects(()=>buyer.requestAccess(l,'Alex Morgan',true,''),/Two more answers first/);
+  await buyer.saveProfile({...profile,experience:''});
+  await assert.rejects(()=>buyer.requestAccess(l,'Alex Morgan',true,''),/Two more answers first/,'funds alone is not enough');
+  await buyer.saveProfile(profile);
+  await buyer.requestAccess(l,'alex morgan',true,'Complete now.');
+  assert.equal(B.profileComplete((await buyer.me()).buyer),true);
+});

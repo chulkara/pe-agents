@@ -22,7 +22,7 @@ export const fundBands:Funds[]=['Under $250K','$250K to $500K','$500K to $1M','$
 /** When a buyer means to buy. Advisors see it, and it puts buyers who are ready first among equally good fits. */
 export const buyerTimelines=['Ready now','Within 6 months','6 to 12 months','Just looking'] as const;
 export type BuyerTimeline=typeof buyerTimelines[number];
-export type Buyer={id:string;email:string;name:string;phone:string;type:BuyerType;company:string;funds:Funds;financing:string[];experience:string;regions:Region[];maxPrice:number;status:'Registered'|'Verified'|'Restricted';advisorNote:string;saved:string[];alerts:boolean;createdAt:string;timeline?:BuyerTimeline};
+export type Buyer={id:string;email:string;name:string;phone:string;type:BuyerType;company:string;funds:Funds|'';financing:string[];experience:string;regions:Region[];maxPrice:number;status:'Registered'|'Verified'|'Restricted';advisorNote:string;saved:string[];alerts:boolean;createdAt:string;timeline?:BuyerTimeline};
 export type AccessRequest={id:string;listingId:string;buyerId:string;labelNo?:number;status:'Pending'|'Approved'|'Declined'|'Withdrawn';nda:{version:string;textHash:string;signedName:string;signedAt:string};message:string;decisionNote:string;decidedAt?:string;createdAt:string};
 export type Offer={id:string;listingId:string;buyerId:string;kind:'Indication of interest'|'Letter of intent';price:number;cashAtClose:number;sellerNote:number;earnout:number;financing:string;closeDays:number;conditions:string;status:'Submitted'|'Shared with seller'|'Countered'|'Accepted'|'Declined'|'Withdrawn';advisorNote:string;createdAt:string;updatedAt:string;currentVersion?:number};
 export type Question={id:string;listingId:string;buyerId:string;side:'buyer'|'advisor';author:string;body:string;createdAt:string;itemId?:string;page?:number};
@@ -149,11 +149,17 @@ export function removeInvite(db:BrokerDb,v:Viewer,listingId:string,buyerId:strin
   return {...db,invites:(db.invites||[]).filter(i=>!(i.listingId===listingId&&i.buyerId===buyerId))};
 }
 
+/** The point where a quick-start profile must become a full one: funds and a real background
+ * line are what an advisor needs to approve a request. */
+export const profileComplete=(b:Pick<Buyer,'funds'|'experience'>)=>(b.funds??'')!==''&&(b.experience??'').length>=30;
 export function registerBuyer(db:BrokerDb,email:string,input:Omit<Buyer,'id'|'email'|'status'|'advisorNote'|'saved'|'alerts'|'createdAt'>&{alerts?:boolean}):BrokerDb{
   const e=clean(email,254).toLowerCase();need(emailOk(e),'Sign in first.');
   const name=clean(input.name,120);need(name.length>=2,'Enter your full name.');
-  need(buyerTypes.includes(input.type),'Choose what kind of buyer you are.');need(fundBands.includes(input.funds),'Choose your available funds.');
-  need(clean(input.experience,1500).length>=30,'Tell us briefly about your background (at least 30 characters).');
+  need(buyerTypes.includes(input.type),'Choose what kind of buyer you are.');
+  // Progressive profile: funds and background may be left for later - browsing and the feed
+  // work without them, and requestAccess asks for them the first time they matter.
+  need(input.funds===''||fundBands.includes(input.funds as Funds),'Choose your available funds, or leave it for later.');
+  const exp=clean(input.experience,1500);need(exp.length===0||exp.length>=30,'Tell us briefly about your background (at least 30 characters), or leave it for later.');
   need(input.timeline===undefined||buyerTimelines.includes(input.timeline),'Choose when you want to buy.');
   const old=db.buyers.find(b=>b.email===e),timeline=input.timeline??old?.timeline;
   const b:Buyer={...(timeline?{timeline}:{}),id:old?.id||uid(),email:e,name,phone:clean(input.phone,40),type:input.type,company:clean(input.company,160),funds:input.funds,financing:input.financing.map(f=>clean(f,40)).slice(0,5),experience:clean(input.experience,1500),regions:input.regions.filter(r=>regions.includes(r)),maxPrice:Math.max(0,Number(input.maxPrice)||0),status:old?.status||'Registered',advisorNote:old?.advisorNote||'',saved:old?.saved||[],alerts:input.alerts??old?.alerts??false,createdAt:old?.createdAt||now()};
@@ -166,6 +172,7 @@ export function vetBuyer(db:BrokerDb,v:Viewer,id:string,status:Buyer['status'],n
 
 export function requestAccess(db:BrokerDb,v:Viewer,listingId:string,signedName:string,agreed:boolean,message:string,textHash:string):BrokerDb{
   const b=buyerOf(db,v);need(b,'Create a buyer profile before requesting details.');need(b.status!=='Restricted','Your account cannot request new listings. Contact Kalling.');
+  need(profileComplete(b),'Two more answers first: your available funds and a few lines about your background. Advisors use them to approve requests quickly.');
   const l=db.listings.find(x=>x.id===listingId);need(l&&['Live','Under LOI'].includes(l.status),'This listing is not accepting new requests.');
   need(sharedWith(db,b.id,l),'This listing is not available.');
   need(agreed,'Agree to the confidentiality terms to continue.');
