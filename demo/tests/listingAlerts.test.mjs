@@ -35,3 +35,21 @@ test('the box honors the directory filters, one reason per miss, and old boxes s
  assert.throws(()=>A.saveAlertPreference(d,buyer,{...input,focus:'Plumbing'}),/real kind of work/);
  assert.throws(()=>A.saveAlertPreference(d,buyer,{...input,minSde:12.5}),/whole-dollar minimum earnings/);
 });
+test('the box at the door seeds once, keeps an existing box, and never breaks the profile save',async()=>{
+ const calls=[];
+ const store=(pref,saveErr)=>({async preference(){if(pref instanceof Error)throw pref;return pref;},async save(i){calls.push(i);if(saveErr)throw saveErr;}});
+ const blank=A.blankPreference('b1');
+ // No box yet + a usable profile: seeded with email off and no consent.
+ assert.equal(await A.seedBoxFromProfile(store(blank),['Central Jersey'],3000000),'seeded');
+ assert.deepEqual(calls.pop(),{regions:['Central Jersey'],allRegions:false,minPrice:null,maxPrice:3000000,frequency:'Off',consent:false});
+ // An existing box (any saved version) is kept untouched, whatever the profile says.
+ assert.equal(await A.seedBoxFromProfile(store({...blank,version:3}),['North Jersey'],9000000),'kept');
+ assert.equal(calls.length,0);
+ // A profile without regions or without a positive budget seeds nothing.
+ for(const [r,m] of [[[],3000000],[['Central Jersey'],null],[['Central Jersey'],0]])
+  assert.equal(await A.seedBoxFromProfile(store(blank),r,m),'skipped');
+ assert.equal(calls.length,0);
+ // Read or write failures are swallowed: the profile save already succeeded.
+ assert.equal(await A.seedBoxFromProfile(store(Error('read failed')),['Central Jersey'],3000000),'skipped');
+ assert.equal(await A.seedBoxFromProfile(store(blank,Error('write failed')),['Central Jersey'],3000000),'skipped');
+});

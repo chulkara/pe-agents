@@ -11,6 +11,7 @@ import {ndaText,regions,focuses,buyerTypes,fundBands,buyerTimelines,filterListin
 import type {ViewListing} from '../../lib/brokerStore';
 import {href,go,useAsync,useSession,Arrow,type Route} from './BrokerSite';
 import {buyerDoorBySlug} from '../../lib/buyerDoors';
+import {seedBoxFromProfile} from '../../lib/listingAlerts';
 import {BuyerDataRoom,OpenedHistory} from './DataRoom';
 import {TermsEditor,BuyerOffers} from '../buyer/Offers';
 import {verificationBadge} from '../../lib/buyerVerification';
@@ -185,10 +186,7 @@ export function AccountPage({route}:{route:Route}){
       // budget, so the first save seeds the saved-search box from them and the 'Fits your box'
       // feed is live at once. Email stays off until the buyer gives explicit consent in Listing
       // alerts - this only sets the box, never a subscription. An existing box is never touched.
-      try{const pref=await s.store.alerts.preference();
-       if(pref.version===0){const regions=d.getAll('regions').map(String) as Region[],maxPrice=parseAmount(String(d.get('maxPrice')||''));
-        if(regions.length&&maxPrice)await s.store.alerts.save({regions,allRegions:false,minPrice:null,maxPrice,frequency:'Off',consent:false});}
-      }catch{/* the box is a convenience; profile save already succeeded */}
+      await seedBoxFromProfile(s.store.alerts,d.getAll('regions').map(String) as Region[],parseAmount(String(d.get('maxPrice')||'')));
       setSaved(true);if(next&&next!=='profile')go(next);else{history.replaceState(null,'',href('/account'));res.reload();}}).catch(err=>setError(err.message));}}>
       {door&&!me&&(door.type?<p className="ks-door-note">You came through the {door.name.toLowerCase()} door, so the buyer type below is already chosen. Change anything that does not fit.</p>:<p className="ks-door-note">Co-buyers each create their own profile. Pick the type that fits you; when two verified buyers ask about the same listing together, Kalling pairs the profiles into one room.</p>)}
       <p className="ks-lede">Sellers see your buyer type and progress, not your contact details. Advisors use the rest to approve requests quickly.</p>
