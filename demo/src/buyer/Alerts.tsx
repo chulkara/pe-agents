@@ -2,10 +2,11 @@ import {href} from '../../lib/publicRoutes';
 import {useEffect,useState} from 'react';
 import type {AlertStore} from '../../lib/alertStore';
 import {blankPreference,frequencies,matchListing,alertSnapshot,type AlertMessage,type AlertPreference,type AlertPreferenceInput} from '../../lib/listingAlerts';
-import {regions,focuses,type Focus,type Listing} from '../../lib/brokerage';
+import {regions,focuses,type Focus,type Listing,type Buyer} from '../../lib/brokerage';
+import {fit} from '../../lib/matching';
 import {Button,Field,Panel,StatusPill} from '../design/ui';
 import './buyer.css';
-export function BuyerAlerts({store,listings}:{store:AlertStore;listings:Listing[]}){
+export function BuyerAlerts({store,listings,buyer}:{store:AlertStore;listings:Listing[];buyer?:Buyer}){
  const [p,setP]=useState<AlertPreference>(blankPreference()),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  useEffect(()=>{void store.preference().then(setP).catch(e=>setError(e.message));},[store]);
  const matches=listings.filter(l=>matchListing(p,l,true).match);
@@ -15,7 +16,9 @@ export function BuyerAlerts({store,listings}:{store:AlertStore;listings:Listing[
  <fieldset className="ks-chips"><legend>Only show listings that have</legend><label><input type="checkbox" name="recurringOnly" defaultChecked={p.recurringOnly}/>Half or more recurring revenue</label><label><input type="checkbox" name="sellerFinancing" defaultChecked={p.sellerFinancing}/>Seller financing offered</label><label><input type="checkbox" name="realEstate" defaultChecked={p.realEstate}/>Real estate available</label></fieldset>
  <fieldset className="ks-chips"><legend>Regions</legend><label><input type="checkbox" name="allRegions" defaultChecked={p.allRegions}/>All NJ/NY regions</label>{regions.map(r=><label key={r}><input type="checkbox" name="regions" value={r} defaultChecked={p.regions.includes(r)}/>{r}</label>)}</fieldset>
  <label className="ks-check"><input name="consent" type="checkbox" defaultChecked={!!p.consentAt}/>I agree to receive listing emails at the frequency I select. I can unsubscribe at any time.</label><Button tone="primary" disabled={busy}>Save alert preferences</Button>
- </form>{error&&<p role="alert" className="buyer-error">{error}</p>}<p role="status">{notice}</p><div className="buyer-matches"><h3>Fits your box</h3>{p.maxPrice===null||!p.allRegions&&!p.regions.length?<p>Choose regions and a maximum asking price, and the feed fills in with every listing that fits.</p>:!matches.length?<p>Nothing on the market fits your box today. When a new listing fits, it shows up here{p.frequency!=='Off'?' and in your email alerts':''}.</p>:<><p>{matches.length===1?'1 listing fits':matches.length+' listings fit'} your box today. New listings that fit show up here{p.frequency!=='Off'?' and in your email alerts':''}.</p><ul>{matches.map(l=><li key={l.id}><a href={href('/listings/'+l.number)}>{l.number}: {l.headline}</a><p>{matchListing(p,l,true).reason}{l.sample?' Sample only; excluded from email.':''}</p></li>)}</ul></>}</div></section>;
+ </form>{error&&<p role="alert" className="buyer-error">{error}</p>}<p role="status">{notice}</p><div className="buyer-matches"><h3>Fits your box</h3>{p.maxPrice===null||!p.allRegions&&!p.regions.length?<p>Choose regions and a maximum asking price, and the feed fills in with every listing that fits.</p>:!matches.length?<p>Nothing on the market fits your box today. When a new listing fits, it shows up here{p.frequency!=='Off'?' and in your email alerts':''}.</p>:<><p>{matches.length===1?'1 listing fits':matches.length+' listings fit'} your box today. New listings that fit show up here{p.frequency!=='Off'?' and in your email alerts':''}.</p><ul>{matches.map(l=>{const f=buyer?fit(buyer,l):null;return <li key={l.id}><a href={href('/listings/'+l.number)}>{l.number}: {l.headline}</a><p>{matchListing(p,l,true).reason}{l.sample?' Sample only; excluded from email.':''}</p>
+   {f&&<p className="buyer-feed-fit"><strong>{f.tier}, {f.score} of 100.</strong> {f.buyerReason}</p>}
+   <p className="buyer-feed-verbs"><a className="ks-btn" href={href('/listings/'+l.number)}>Review</a><a className="ks-btn ks-btn-primary" href={href('/listings/'+l.number+'?pursue=1')}>Pursue</a></p></li>;})}</ul></>}</div></section>;
 }
 export function AlertQueue({store,readOnly=false}:{store:AlertStore;readOnly?:boolean}){
  const [rows,setRows]=useState<AlertMessage[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
