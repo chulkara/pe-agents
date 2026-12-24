@@ -134,3 +134,16 @@ test('progressive profile: three fields to exist, the two answers asked at the f
   await buyer.requestAccess(l,'alex morgan',true,'Complete now.');
   assert.equal(B.profileComplete((await buyer.me()).buyer),true);
 });
+
+test('matching never claims a shortfall for funds a quick-start buyer has not shared',async()=>{
+  const k=kv(),buyer=localBrokerStore({kind:'buyer',email:'unknownfunds@buyer.test'},k);
+  await buyer.saveProfile({...profile,funds:'',experience:''});
+  const me=await buyer.me(),l=await buyer.listing('KL-1047');
+  const {fit}=await import('../lib/matching.ts');
+  const funds=fit(me.buyer,l).factors.find(x=>x.key==='funds');
+  assert.equal(funds.points,0);
+  assert.match(funds.buyer,/not shared yet/);
+  assert.doesNotMatch(funds.buyer,/more than your cash/);
+  assert.doesNotMatch(funds.seller,/short/);
+  assert.ok(!funds.concern,'a deferred answer is not a red flag');
+});

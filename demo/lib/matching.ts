@@ -34,6 +34,8 @@ export function fit(b:Buyer,l:Listing,check?:Pick<BuyerCheck,'funds'>):Fit{
   // Cash to close
   const need=cashNeeded(b,l),[lo,hi]=(b.funds?fundsRange[b.funds]:undefined)||[0,0],proven=check&&(check.funds==='Proof of funds received'||check.funds==='Lender pre-qualified');
   if(check?.funds==='Not sufficient')f.push({key:'funds',points:0,max:20,seller:'funds were checked and fell short',buyer:'your last funds check fell short',concern:true});
+  // A quick-start buyer has not answered yet: no points, but never a false shortfall claim.
+  else if(b.funds==='')f.push({key:'funds',points:0,max:20,seller:'funds not shared yet - asked before any request reaches you',buyer:`funds not shared yet - you are asked before your first request (roughly ${usd(need)} is needed at close)`});
   else if(lo>=need)f.push({key:'funds',points:proven?20:16,max:20,seller:proven?`funds checked (${check!.funds.toLowerCase()})`:`has the roughly ${usd(need)} needed at close`,buyer:`your cash covers the roughly ${usd(need)} needed at close`});
   else if(hi>=need)f.push({key:'funds',points:proven?16:10,max:20,seller:`may have the roughly ${usd(need)} needed at close`,buyer:`the roughly ${usd(need)} needed at close is within your range`});
   else f.push({key:'funds',points:0,max:20,seller:`likely short of the roughly ${usd(need)} needed at close`,buyer:`it needs roughly ${usd(need)} at close, more than your cash`,concern:true});
