@@ -60,7 +60,8 @@
     "e2e:trust": "node e2e/trusted-helper.cjs",
     "e2e:box": "node e2e/saved-search.cjs",
     "e2e:code": "node e2e/passwordless.cjs",
-    "e2e:telemetry": "node e2e/verification-telemetry.cjs"
+    "e2e:telemetry": "node e2e/verification-telemetry.cjs",
+    "e2e:quickstart": "node e2e/progressive-profile.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",

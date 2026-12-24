@@ -165,7 +165,7 @@ async function testHostedBuyer(browser, data) {
     expires_at: Math.floor(Date.now() / 1000) + 3600,
     user,
   };
-  const profile = {id: data.request.buyerId, email: buyer.email, name: buyerName, saved: []};
+  const profile = {id: data.request.buyerId, email: buyer.email, name: buyerName, saved: [], funds: '$500K to $1M', experience: 'Fictional buyer used only by the automated hosted-mode tests.'};
   const listing = {
     ...data.listing,
     asking_price: data.listing.askingPrice, recurring_pct: data.listing.recurringPct,

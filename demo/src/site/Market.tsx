@@ -7,7 +7,7 @@ import {ExecutionWorkspace} from '../execution/ExecutionWorkspace';
 import {useEffect,useState,type FormEvent} from 'react';
 import {money} from '../../lib/hvacValuation';
 import {fitsTypicalSba,comparePrice} from '../../lib/listingSignals';
-import {ndaText,regions,focuses,buyerTypes,fundBands,buyerTimelines,filterListings,listingTags,regionState,type ListingFilter,type Region,type Focus,type BuyerType,type Funds,type Buyer,type BuyerTimeline} from '../../lib/brokerage';
+import {profileComplete,ndaText,regions,focuses,buyerTypes,fundBands,buyerTimelines,filterListings,listingTags,regionState,type ListingFilter,type Region,type Focus,type BuyerType,type Funds,type Buyer,type BuyerTimeline} from '../../lib/brokerage';
 import type {ViewListing} from '../../lib/brokerStore';
 import {href,go,useAsync,useSession,Arrow,type Route} from './BrokerSite';
 import {buyerDoorBySlug} from '../../lib/buyerDoors';
@@ -129,6 +129,7 @@ export function ListingPage({id}:{id:string}){
         <div className="ks-access">
           {l.status==='Sold'?<><h2>Acquisition completed</h2><p>This listing is closed to new NDA and access requests.</p>{stories.data?.filter(c=>c.listingNumber===l.number).map(c=><a className="ks-btn" key={c.id} href={href('/stories/'+c.id)}>Read the seller-approved account</a>)}<a className="ks-link" href={href('/listings')}>Browse available listings</a></>:!s.buyerEmail?<><h2>Get the full details</h2><p>Sign in with a free buyer profile, sign this listing’s NDA, and an advisor reviews your request.</p><a className="ks-btn ks-btn-primary" href={href('/account?next='+encodeURIComponent('/listings/'+l.number))}>Sign in to request details</a></>
           :!me?<><h2>One more step</h2><p>Create your buyer profile so the advisor knows who you are.</p><a className="ks-btn ks-btn-primary" href={href('/account?next='+encodeURIComponent('/listings/'+l.number))}>Create buyer profile</a></>
+          :!profileComplete(me.buyer)?<FinishProfile me={me} store={s.store} onDone={()=>{res.reload();setShowNda(true);}}/>
           :l.access==='Approved'?<><h2>You have access</h2><p>Your NDA was approved. Confidential details, questions and offers are open on this page.</p></>
           :l.access==='Pending'?<><h2>Request received</h2><p>An advisor is reviewing your profile and signed NDA, usually within one business day.</p></>
           :l.access==='Declined'?<><h2>Request declined</h2><p>This seller is looking for a different kind of buyer. Contact Kalling if you think that’s a mistake.</p></>
@@ -142,6 +143,20 @@ export function ListingPage({id}:{id:string}){
   </article>;
 }
 
+/** The progressive profile's second half: the two answers an advisor needs, asked the first
+ * time they matter - right before a confidentiality request - and never earlier. */
+function FinishProfile({me,store,onDone}:{me:{buyer:Buyer},store:{saveProfile(i:import('../../lib/brokerStore').BuyerProfileInput):Promise<void>},onDone:()=>void}){
+  const [error,setError]=useState(''),[busy,setBusy]=useState(false);
+  return <><h2>Two more answers first</h2><p>Your profile is enough to browse. To request a company's details, advisors also need your available funds and a few lines about you - sellers see a summary, never your contact details.</p>
+    <form className="ks-finish" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setBusy(true);setError('');
+      void store.saveProfile({name:me.buyer.name,phone:me.buyer.phone,type:me.buyer.type,company:me.buyer.company,funds:String(d.get('funds')) as Buyer['funds'],financing:me.buyer.financing,experience:String(d.get('experience')),regions:me.buyer.regions,maxPrice:me.buyer.maxPrice,alerts:me.buyer.alerts,...me.buyer.timeline?{timeline:me.buyer.timeline}:{}})
+        .then(onDone).catch((err:Error)=>setError(err.message)).finally(()=>setBusy(false));}}>
+      <label className="ks-field"><span>Cash available for a down payment</span><select name="funds" required defaultValue="">{'' as string===''&&<option value="" disabled>Choose a range</option>}{fundBands.map(t=><option key={t}>{t}</option>)}</select></label>
+      <label className="ks-field"><span>Your background</span><textarea name="experience" rows={4} required minLength={30} maxLength={1500} placeholder="Trade experience, businesses you've run, licenses you hold, and who would run the company day to day."/></label>
+      {error&&<p className="ks-error" role="alert">{error}</p>}
+      <button className="ks-btn ks-btn-primary" disabled={busy}>Save and continue to the agreement</button>
+    </form></>;
+}
 function NdaForm({l,name,busy,submit,onCancel}:{l:ViewListing;name:string;busy:boolean;submit:(name:string,agreed:boolean,message:string)=>void;onCancel:()=>void}){
   const [agreed,setAgreed]=useState(false),[typed,setTyped]=useState('');
   return <form className="ks-nda" onSubmit={(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();submit(typed,agreed,String(new FormData(e.currentTarget).get('message')||''));}}>
@@ -195,13 +210,13 @@ export function AccountPage({route}:{route:Route}){
         <label className="ks-field"><span>Phone · optional</span><input name="phone" defaultValue={me?.buyer.phone} autoComplete="tel"/></label>
         <label className="ks-field"><span>What kind of buyer are you?</span><select name="type" defaultValue={me?.buyer.type??door?.type??undefined}>{buyerTypes.map(t=><option key={t}>{t}</option>)}</select></label>
         <label className="ks-field"><span>Company or fund · optional</span><input name="company" defaultValue={me?.buyer.company}/></label>
-        <label className="ks-field"><span>Cash available for a down payment</span><select name="funds" defaultValue={me?.buyer.funds}>{fundBands.map(t=><option key={t}>{t}</option>)}</select></label>
+        <label className="ks-field"><span>Cash available for a down payment</span><select name="funds" defaultValue={me?.buyer.funds??''}><option value="">I will add this later</option>{fundBands.map(t=><option key={t}>{t}</option>)}</select></label>
         <label className="ks-field"><span>Most you’d pay</span><input name="maxPrice" inputMode="numeric" defaultValue={me?.buyer.maxPrice?me.buyer.maxPrice.toLocaleString():''} placeholder="3,000,000"/></label>
         <label className="ks-field"><span>When do you want to buy?</span><select name="timeline" required defaultValue={me?.buyer.timeline||''}><option value="" disabled>Choose one</option>{buyerTimelines.map(t=><option key={t}>{t}</option>)}</select></label>
       </div>
       <fieldset className="ks-chips"><legend>How you’d pay</legend>{['SBA 7(a) loan','Cash','Seller note','Investor capital','Conventional bank loan'].map(f=><label key={f}><input type="checkbox" name="financing" value={f} defaultChecked={me?.buyer.financing.includes(f)}/>{f}</label>)}</fieldset>
       <fieldset className="ks-chips"><legend>Regions you’d consider</legend>{regions.map(r=><label key={r}><input type="checkbox" name="regions" value={r} defaultChecked={me?.buyer.regions.includes(r)}/>{r}</label>)}</fieldset>
-      <label className="ks-field"><span>Your background</span><textarea name="experience" rows={4} required minLength={30} maxLength={1500} defaultValue={me?.buyer.experience} placeholder="Trade experience, businesses you’ve run, licenses you hold, and who would run the company day to day."/></label>
+      <label className="ks-field"><span>Your background - add it now, or the first time you request a company's details</span><textarea name="experience" rows={4} maxLength={1500} defaultValue={me?.buyer.experience} placeholder="Trade experience, businesses you’ve run, licenses you hold, and who would run the company day to day."/></label>
       <p className="ks-fine">After saving your profile, set explicit email preferences in Listing alerts. Email subscriptions start off.</p>
       {error&&<p className="ks-error" role="alert">{error}</p>}{saved&&<p className="ks-ok" role="status">Profile saved.</p>}
       <div className="ks-actions"><button className="ks-btn ks-btn-primary">Save profile</button>{me&&<a className="ks-link" href={href('/account')}>Cancel</a>}</div>
@@ -212,7 +227,7 @@ export function AccountPage({route}:{route:Route}){
         <section id="buyer-requests"><h2>Your requests</h2>{me.access.length?<ul className="ks-offers">{me.access.map(a=>{const l=all.find(x=>x.id===a.listingId);return <li key={a.id}><a href={href('/listings/'+(l?.number||a.listingId))}>{l?.headline||'Listing'}</a><b>{a.status}</b><small>NDA signed {new Date(a.nda.signedAt).toLocaleDateString()}</small></li>;})}</ul>:<p className="ks-empty">No requests yet. Open a listing and sign its NDA to see the details.</p>}</section>
         <section><h2>Saved listings</h2>{me.buyer.saved.length?<div className="ks-plates ks-plates-tight">{all.filter(l=>me.buyer.saved.includes(l.id)).map(l=><Nameplate key={l.id} l={l}/>)}</div>:<p className="ks-empty">Save listings to compare them here.</p>}</section>
 
-        <section><h2>Your profile</h2><p>{me.buyer.type} · {me.buyer.funds} available · {me.buyer.regions.join(', ')||'any region'}</p><p className="ks-fine">Status: {me.buyer.status==='Verified'?'Legacy status. Review financing evidence below.':me.buyer.status==='Restricted'?'Restricted. Contact Kalling.':'Profile complete'}</p><a className="ks-btn" href={href('/account?next=profile')}>Edit profile</a></section>
+        <section><h2>Your profile</h2>{!profileComplete(me.buyer)&&<p className="ks-door-note">Your profile is enough to browse and the feed below is live. Two answers are still open - your available funds and a few lines about you - and they are asked the first time you request a company's details. <a href={href('/account?next=profile')}>Add them now</a> if you'd rather.</p>}<p>{me.buyer.type}{me.buyer.funds?' · '+me.buyer.funds+' available':''} · {me.buyer.regions.join(', ')||'any region'}</p><p className="ks-fine">Status: {me.buyer.status==='Verified'?'Legacy status. Review financing evidence below.':me.buyer.status==='Restricted'?'Restricted. Contact Kalling.':'Profile complete'}</p><a className="ks-btn" href={href('/account?next=profile')}>Edit profile</a></section>
       </div><ExecutionWorkspace store={s.store.execution} watermark={me.buyer.name+' | '+me.buyer.email}/><BuyerOffers store={s.store} offers={me.offers} refresh={res.reload}/><BuyerAlerts store={s.store.alerts} listings={all}/><BuyerVerification store={s.store.verification} name={me.buyer.company||me.buyer.name}/><BuyerLenderPreparation store={s.store.lenders} listings={all} verificationRef={verificationBadge(proofs.data?.[0]).status==='Verified'?proofs.data?.[0]?.id:undefined}/><OpenedHistory room={s.room}/><BuyerProfessionals/></>}
   </section>;
 }
