@@ -6,7 +6,10 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/';
 const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');};
 (async()=>{const b=await chromium.launch(),errs=[];
   const open=async(opts={})=>{const ctx=await b.newContext({viewport:{width:1440,height:900},...opts});await ctx.addInitScript(init);
-    const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(BASE+'buy');await p.getByRole('heading',{name:'Buying an HVAC company'}).waitFor();await p.waitForSelector('.kb3-hero-list');return p;};
+    const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(BASE+'buy');await p.getByRole('heading',{name:'Buying an HVAC company'}).waitFor();
+    // Three-tier hero: eyebrow, H1, promise with the quick-start line.
+    assert.match(await p.locator('.kb3-hero-text .kdoor-kicker').innerText(),/For search funds, operators, PE and first-time buyers/);
+    assert.match(await p.locator('.kb3-lede').first().innerText(),/A profile takes three fields, and every teaser is open before anyone sees yours\./);await p.waitForSelector('.kb3-hero-list');return p;};
   const p=await open();
   // First screen: the words, both doors and the product's screens, all on screen at once with no fade.
   const first=await p.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();const op=s=>getComputedStyle(document.querySelector(s)).opacity;
