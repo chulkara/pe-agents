@@ -68,8 +68,9 @@ function Hero({live}:{live:ViewListing[]}){
   const l=live[0];
   return <section className="kh-wrap kb3-hero">
     <div className="kb3-hero-text">
+      <p className="kdoor-kicker">For search funds, operators, PE and first-time buyers</p>
       <h1 className="ks-display kh-title kh-title-sub">Buying an HVAC company</h1>
-      <p className="kb3-lede">Heating, cooling and refrigeration companies for sale in New Jersey and New York, and a named advisor through closing. You see a company’s name once its owner approves you.</p>
+      <p className="kb3-lede">Heating, cooling and refrigeration companies for sale in New Jersey and New York, and a named advisor through closing. You see a company’s name once its owner approves you. A profile takes three fields, and every teaser is open before anyone sees yours.</p>
       <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a><a className="ks-btn" href={href('/listings')}>See companies for sale</a></div>
     </div>
     <div className="kb3-hero-visual" aria-hidden="true">
