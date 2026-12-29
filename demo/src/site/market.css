@@ -24,9 +24,12 @@
 .ks .ks-plate-top{display:flex;gap:8px;row-gap:6px;align-items:center;flex-wrap:wrap;margin:0;font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:#75776A;font-family:var(--k-font-mono)}
 .ks .ks-plate-top>span:first-child{margin-right:auto}
 .ks .ks-plate-top .ks-tag{font:var(--k-type-pill);font-size:11px;letter-spacing:.02em;text-transform:none;border-color:var(--k-border)}
-.ks .ks-plate-data{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px;margin:0}
+/* Four figures on a wide card; on narrower cards (the buy page's four-up row, phones) the same
+   grid wraps to two columns instead of letting the serif figures collide. */
+.ks .ks-plate-data{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px 12px;margin:0}
+.ks .ks-plate-data>div{min-width:0}
 .ks .ks-plate-data dt{font-size:11.5px;line-height:1.3;color:var(--ink2)}
-.ks .ks-plate-data dd{margin:3px 0 0;font:500 clamp(19px,1.6vw,23px)/1.1 var(--k-font-figure);letter-spacing:-.02em;font-variant-numeric:normal}
+.ks .ks-plate-data dd{margin:3px 0 0;font:500 clamp(19px,1.6vw,23px)/1.1 var(--k-font-figure);letter-spacing:-.02em;font-variant-numeric:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ks .ks-plate-badge{margin:0;font-size:13px}
 .ks .ks-plate-tags{margin:0}
 .ks .ks-plate-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:auto;padding-top:16px;border-top:1px solid var(--k-sunken);font-size:13px;color:var(--ink2)}
@@ -60,7 +63,6 @@
 }
 @media (max-width:640px){
   .ks .ks-plates,.ks .ks-plates-tight{grid-template-columns:1fr}
-  .ks .ks-plate-data{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
   .ks .ks-plate-photo h3{left:18px;right:18px;bottom:14px;font-size:19px}
   .ks-plate-body{padding:16px 18px 18px}
 }
