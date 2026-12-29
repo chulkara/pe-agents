@@ -133,7 +133,7 @@ function Header({active}:{active:string}){
   useEffect(()=>{if(!open)return;
     const behind=[...document.querySelectorAll<HTMLElement>('#ks-main,.ks-footer,.buyer-demo,.ks-skip')];
     document.body.style.overflow='hidden';behind.forEach(e=>e.inert=true);
-    const wide=matchMedia('(min-width: 901px)'),onWide=()=>{if(wide.matches)setOpen(false);};wide.addEventListener('change',onWide);
+    const wide=matchMedia('(min-width: 1001px)'),onWide=()=>{if(wide.matches)setOpen(false);};wide.addEventListener('change',onWide); // matches the 1000px header breakpoint in site.css
     const keys=(e:KeyboardEvent)=>{const h=head.current;if(!h)return;
       if(e.key==='Escape'){e.preventDefault();setOpen(false);h.querySelector<HTMLElement>('.ks-menu')?.focus();return;}
       if(e.key!=='Tab')return;
