@@ -1,10 +1,9 @@
-/* Kalling typography: four fonts, each with one job. Loaded last, after theme.css.
+/* Kalling typography: three fonts, each with one job (aurora, Karan Dec 29). Loaded last, after theme.css.
    Rules and examples: docs/typography.md. Tokens: design/tokens.css (--k-type-*, --k-track-*).
 
-   Overused Grotesk  structure and identity: hero, page and section headings, card titles. 500 only, 20px and up.
-   Manrope        everything read and tapped: body, navigation, buttons, forms, labels, pills, tables.
-   Instrument Serif  headline financial figures only: asking price, valuation, cash at closing.
-   Forum          human, editorial words: owner quotes, trust messages, closing statements.
+   Hanken Grotesk   structure and everything read and tapped: headings, body, navigation, buttons, forms, tables.
+   Newsreader       headline financial figures and spoken words: asking price, valuation, quotes.
+   Spline Sans Mono small caps labels: the uppercase overline above a figure or section.
 
    This file does two things. It defines the role classes (.k-t-*) new components should use, and it maps the
    older screens' own selectors onto those roles, so every screen follows the system without being rewritten. */
@@ -35,14 +34,14 @@
 html{font-synthesis:none}
 body{font-family:var(--k-font-ui)}
 /* Headings default to their role, and the role wins over older screens' own sizes (this file loads last):
-   h1 is a page heading, h2 a section or card title, h3 a small working subheading in Manrope. Screens that
+   h1 is a page heading, h2 a section or card title, h3 a small working subheading in the UI face. Screens that
    need a bigger or smaller role say so below with a more specific selector. */
 :root h1{font:var(--k-type-page);letter-spacing:var(--k-track-page)!important}
 :root h2{font:var(--k-type-card);letter-spacing:var(--k-track-card)!important}
 :root h3{font:600 16px/1.35 var(--k-font-ui);letter-spacing:0!important}
-/* Codes, file fingerprints and keyboard keys are Manrope too, with even-width digits */
+/* Codes, file fingerprints and keyboard keys are the UI face too, with even-width digits */
 :root :is(code,kbd,samp,pre){font-family:var(--k-font-ui);font-variant-numeric:tabular-nums}
-/* Smaller headings in working screens are labels, not structure: Manrope */
+/* Smaller headings in working screens are labels, not structure: the UI face */
 :root :is(h4,h5,h6){font-family:var(--k-font-ui);font-weight:600;letter-spacing:0}
 :root :is(button,input,select,textarea,label,th,td,small,.btn,.k-btn,.badge,.k-pill,.status-pill,.tag,.field,.nav-item,.eyebrow){font-family:var(--k-font-ui)}
 /* Phones zoom into inputs under 16px; keep them at 16px there */
@@ -51,7 +50,7 @@ body{font-family:var(--k-font-ui)}
 .k-serif{font-family:var(--k-font-editorial);font-weight:400;letter-spacing:var(--k-track-editorial)}
 
 /* ---------- Public site ---------- */
-/* Hero headlines: Overused Grotesk 500, 48 to 64px */
+/* Hero headlines: Hanken Grotesk 500 */
 :root .kh-title,:root .ks-display{font:var(--k-type-display)!important;letter-spacing:var(--k-track-display)!important;max-width:none}
 /* Short phones (320x568 to 414x700): the hero steps down so the facts strip stays on the first screen */
 @media (max-width:440px) and (max-height:740px),(max-width:340px) and (max-height:800px){:root .kh-title{font-size:32px!important}}
@@ -70,18 +69,18 @@ body{font-family:var(--k-font-ui)}
 :root .ks .ks-lc-plan h3{font:var(--k-type-ui-label);letter-spacing:0!important;color:var(--k-grey-1)}
 /* The footer's column names and small headings are labels */
 :root .ks-footer h2{font:var(--k-type-ui-label);letter-spacing:0!important;color:var(--k-grey-1)}
-/* Navigation and actions are Manrope */
+/* Navigation and actions are the UI face */
 :root .ks-nav a,:root .ks-navbtn{font:var(--k-type-nav)}
 :root .ks-navpanel b{font:600 14px/1.4 var(--k-font-ui)}
 :root .ks-navpanel span{font:var(--k-type-caption);font-size:13px}
 :root :is(.ks-btn,.ks-pill){font:var(--k-type-button)}
-/* The phone menu is navigation too: Manrope, large enough to tap, not headline type */
+/* The phone menu is navigation too: the UI face, large enough to tap, not headline type */
 :root .ks-sheet nav a{font:500 22px/1.3 var(--k-font-ui);letter-spacing:0}
 :root .ks-sheet-group p{font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase}
-/* Sequence numbers are structure, not money: Overused Grotesk for the big step numbers, Manrope for list numbers */
+/* Sequence numbers are structure, not money: the grotesk for the big step numbers, the UI face for list numbers */
 :root .kh-card-num,:root .kp-num{font:500 clamp(40px,3.6vw,56px)/1 var(--k-font-grotesk);letter-spacing:-.03em}
 :root .ks-acc-n{font:600 15px/1.4 var(--k-font-ui);letter-spacing:0}
-/* Financial figures: Instrument Serif, with a small uppercase Manrope label above where there is one */
+/* Financial figures: Newsreader, with a small uppercase label above where there is one */
 :root .ks-plate-price{flex-direction:column;align-items:flex-start;gap:8px;font:var(--k-type-fig);font-size:clamp(36px,3.4vw,48px);letter-spacing:var(--k-track-fig)}
 :root .ks-plate-price span{display:block;font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:var(--k-grey-1)}
 :root .ks-listing-numbers dd{font:var(--k-type-fig);letter-spacing:var(--k-track-fig)}
@@ -90,9 +89,9 @@ body{font-family:var(--k-font-ui)}
 :root .ks-big{font:var(--k-type-fig);letter-spacing:var(--k-track-fig)}
 :root .ks-big span{font:var(--k-type-ui-label)}
 :root .ks-wordmark{font:inherit}
-/* Owner quotes, trust messages and closing statements: Forum, 24 to 42px */
+/* Owner quotes, trust messages and closing statements: Newsreader, 24 to 42px */
 :root .kh-promise blockquote p{font:var(--k-type-editorial);letter-spacing:var(--k-track-editorial)}
-/* The closing call over a photograph is a reflective closing statement: Forum */
+/* The closing call over a photograph is a reflective closing statement: the editorial face */
 :root .kh .kh-end h2{font:var(--k-type-editorial);letter-spacing:var(--k-track-editorial)!important}
 /* The mission is the page's one big statement: the headline voice, set light (Karan, Nov 30: use the serifs less) */
 :root .kh .kh-mission h2{font:var(--k-type-headline);letter-spacing:var(--k-track-headline)!important}
@@ -103,26 +102,26 @@ body{font-family:var(--k-font-ui)}
 :root .portal-page h2{font:var(--k-type-card);letter-spacing:var(--k-track-card)!important}
 :root .portal-page h3{font:var(--k-type-card);font-size:20px;letter-spacing:var(--k-track-card)!important}
 :root .oh-next h2,:root .oh-next.quiet h2{font:var(--k-type-section);letter-spacing:var(--k-track-section)!important}
-/* Counts (buyers, documents) are not money: Overused Grotesk, not the figure serif */
+/* Counts (buyers, documents) are structure: the grotesk, not the figure serif */
 :root .portal-page strong.k-figure,:root .k-count{font:500 clamp(28px,3vw,40px)/1 var(--k-font-grotesk);letter-spacing:-.025em}
 
 /* ---------- Advisor workspace ---------- */
 :root .main-content h1,:root .deal-head h1,:root .workspace h1{font:var(--k-type-page);letter-spacing:var(--k-track-page)!important}
 :root .panel h2,:root .panel-head h2{font:var(--k-type-card);font-size:20px;letter-spacing:var(--k-track-card)!important}
-/* Headline figures: money in the figure serif with a small uppercase label; counts in Overused Grotesk */
+/* Headline figures: money in the figure serif with a small uppercase label; counts in the grotesk */
 :root .k-fig:not(.k-fig-count):not(.k-fig-s) .k-fig-n{font:var(--k-type-fig);letter-spacing:var(--k-track-fig)}
 :root .k-fig:not(.k-fig-count):not(.k-fig-s) .k-fig-l{font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:var(--k-grey-1)}
 :root .k-fig-count .k-fig-n{font:500 clamp(28px,2.6vw,36px)/1 var(--k-font-grotesk);letter-spacing:-.025em}
 :root .adv-strip .k-figure{font:500 24px/1 var(--k-font-grotesk);letter-spacing:-.025em}
 :root .adv-card-value .k-figure{font:var(--k-type-fig);font-size:36px;letter-spacing:var(--k-track-fig)}
-/* A figure inside a sentence or a table row is ordinary text: Manrope, with numbers that line up */
+/* A figure inside a sentence or a table row is ordinary text: the UI face, with numbers that line up */
 :root .adv-est .k-figure,:root .adv-price{font:600 16px/1.3 var(--k-font-ui);letter-spacing:0;font-variant-numeric:tabular-nums}
 :root .portal-brand{font-family:var(--k-font-ui)}
 
 /* ---------- Valuation, offers and closing ---------- */
 /* The owner's valuation range is the hero figure; on narrow phones it steps down so both ends fit one line */
 :root .sr-range{font:var(--k-type-fig-hero);letter-spacing:var(--k-track-fig)}
-/* Newsreader runs wider than Instrument Serif: 38px keeps the widest range on one line on phones (aurora, Dec 29) */
+/* Newsreader runs wide: 38px keeps the widest range on one line on phones (aurora, Dec 29) */
 @media (max-width:480px){:root .sr-range,:root .ks-gauge strong{font-size:38px}}
 @media (max-width:340px){:root .sr-range,:root .ks-gauge strong{font-size:32px}}
 :root .sr-fit-line strong{font:500 28px/1 var(--k-font-grotesk);letter-spacing:-.025em}

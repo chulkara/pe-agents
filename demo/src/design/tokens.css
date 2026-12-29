@@ -40,9 +40,9 @@
   --k-error:#a3313b;--k-error-soft:#f8e4e5;
   --k-radius-panel:28px;--k-radius-card:16px;--k-radius-input:16px;--k-radius-pill:999px;
 
-  /* Type: the four families */
-  --k-font-grotesk:'Hanken Grotesk','Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
-  --k-font-ui:'Hanken Grotesk','Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
+  /* Type: the three aurora families */
+  --k-font-grotesk:'Hanken Grotesk','Helvetica Neue',Helvetica,Arial,sans-serif;
+  --k-font-ui:'Hanken Grotesk','Helvetica Neue',Helvetica,Arial,sans-serif;
   --k-font-figure:'Newsreader','Iowan Old Style',Georgia,serif;
   --k-font-editorial:'Newsreader','Iowan Old Style',Georgia,serif;
   --k-font-mono:'Spline Sans Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
