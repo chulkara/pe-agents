@@ -67,8 +67,10 @@
    bottom right, after the valuation page's mobile pill, opening the calculator in a sheet. */
 .ks-power-corner{position:fixed;right:20px;bottom:20px;z-index:40;display:flex;justify-content:flex-end}
 /* The header's sheet lives in its own z-index:30 stacking context, so the corner tool would paint
-   over the open phone menu; hide it while the menu is open, as home.css does with the .kh-pill. */
-html:has(.ks-header.open) .ks-power-corner{opacity:0;pointer-events:none}
+   over the open phone menu; hide it while the menu is open, as home.css does with the .kh-pill.
+   The sibling combinator rather than html:has(): the corner tool renders inside #ks-main, and a
+   :has() on the root would re-check styles on every header change for the same effect. */
+.ks-header.open~#ks-main .ks-power-corner{opacity:0;pointer-events:none}
 .ks .ks-power-pill{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--k-twilight);color:#fff;font:600 14px/1 var(--k-font-ui);cursor:pointer;box-shadow:0 0 0 1px rgba(10,10,10,.06),0 10px 30px rgba(15,15,72,.24)}
 .ks .ks-power-pill strong{font:500 16px/1 var(--k-font-figure);letter-spacing:-.01em}
 .ks .ks-power-pill:focus-visible{outline:2px solid var(--ink);outline-offset:3px}

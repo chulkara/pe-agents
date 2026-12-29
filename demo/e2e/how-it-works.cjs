@@ -10,12 +10,16 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.env.SHOTS||'';
   await p.goto(U);await p.waitForSelector('.ks-header');
   for(const menu of ['Owners','Buyers']){
     await p.getByRole('button',{name:menu,exact:true}).click();
+    // A closing panel stays in the DOM for its ~150ms fade (PR 5 of 5), so wait until exactly one
+    // panel is shown before counting, or the fading one is counted too on a fast machine.
+    await p.waitForFunction(()=>[...document.querySelectorAll('.ks-navpanel')].filter(n=>getComputedStyle(n).display!=='none').length===1);
     const link=p.locator('.ks-navpanel:visible').getByRole('link',{name:/How Kalling works/});
     assert.equal(await link.count(),1,'How Kalling works in the '+menu+' menu');
     assert.equal(await link.getAttribute('href'),'/how-kalling-works');
     await p.keyboard.press('Escape');
   }
   await p.getByRole('button',{name:'Owners',exact:true}).click();
+  await p.waitForFunction(()=>[...document.querySelectorAll('.ks-navpanel')].filter(n=>getComputedStyle(n).display!=='none').length===1);
   await p.locator('.ks-navpanel:visible').getByRole('link',{name:/How Kalling works/}).click();
   await p.waitForSelector('.khw');
   assert.equal(await p.title(),'How Kalling works | Kalling');
