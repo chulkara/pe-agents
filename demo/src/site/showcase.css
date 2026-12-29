@@ -304,3 +304,8 @@
   .kc3-static .kc3-head{text-align:left}
 }
 @media (prefers-reduced-motion:reduce){.kc3-side,.kc3-head{transform:none}}
+
+/* Aurora: Meadow is a light ground, so the mission reads in dark olive ink (AA large) */
+.kh .kh-mission-statement{color:var(--k-olive-text)}
+.kh .kh-mission-statement h2,.kh .kh-mission h2{color:var(--k-olive-text)}
+.kh .kh-mission-orbits{color:#2E331C;opacity:.3}

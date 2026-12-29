@@ -67,9 +67,11 @@ export function HomePage(){
     return()=>{removeEventListener('scroll',onScroll);removeEventListener('resize',onScroll);if(frame)cancelAnimationFrame(frame);};},[]);
   // Three tiers (Dec 23, after OffDeal and Zamp): who we are in one small line, a short declarative headline,
   // and one quiet promise. The old lede's facts live on in the facts strip and the mission section.
-  const eyebrow=<p className="kh-label kh-eyebrow">HVAC business brokerage, New Jersey and New York</p>;
-  const headline=<h1 className="ks-display kh-title">Know what yours is worth</h1>;
-  const lede=<p className="kh-lede">A free, private valuation from your own numbers, in about two minutes. You don’t have to decide anything, and you pay only if it sells.</p>;
+  const eyebrow=<p className="kh-label kh-eyebrow">The private marketplace for HVAC companies in NJ and NY</p>;
+  const headline=<h1 className="ks-display kh-title">Sell or buy an HVAC company
+    <span className="kf-sr"> securely, privately, swiftly.</span>
+    <span className="kh-rotor" aria-hidden="true"><span className="kh-rotor-reel"><span>securely.</span><span>privately.</span><span>swiftly.</span><span>securely.</span></span></span></h1>;
+  const lede=<p className="kh-lede">Agents do the grunt work. A person answers the phone. Nothing moves without your yes - and you pay only if it sells.</p>;
   // The hero's working tool: the valuation, started right here. The valuation page asks for the company name
   // later, with the review, and has no prefill for it - so the field is a soft start (optional, never required)
   // and the button simply opens the valuation. Carrying the name over is a follow-up, not built here.
@@ -79,7 +81,8 @@ export function HomePage(){
       <input id="kh-company" name="company" type="text" placeholder="Your company name - optional" autoComplete="organization"/>
       <button type="submit" className="ks-btn ks-btn-primary">Value my company<Arrow/></button>
     </form>
-    <p className="kh-buyline">Looking to buy? <a className="ks-link" href={href('/listings')}>Browse companies for sale</a></p>
+    <p className="kh-buyline">Looking to buy? <a className="ks-link" href={href('/listings')}>Browse the marketplace</a></p>
+    <p className="kh-trustrow" aria-label="How Kalling works"><span>Built for NJ and NY</span><span>{DEFAULT_SUCCESS_FEE_PCT}% only at closing</span><span>Models stay local</span></p>
   </div>;
   const facts=<ul className="kh-facts" aria-label="What Kalling is">
     <li><AirVent size={16} aria-hidden="true"/><span>Heating, cooling and refrigeration only</span></li><li><MapPin size={16} aria-hidden="true"/><span>New Jersey and New York</span></li><li><ShieldCheck size={16} aria-hidden="true"/><span>Every buyer checked</span></li><li><Lock size={16} aria-hidden="true"/><span>Your name kept private</span></li>

@@ -122,7 +122,9 @@ body{font-family:var(--k-font-ui)}
 /* ---------- Valuation, offers and closing ---------- */
 /* The owner's valuation range is the hero figure; on narrow phones it steps down so both ends fit one line */
 :root .sr-range{font:var(--k-type-fig-hero);letter-spacing:var(--k-track-fig)}
-@media (max-width:480px){:root .sr-range,:root .ks-gauge strong{font-size:44px}}
+/* Newsreader runs wider than Instrument Serif: 38px keeps the widest range on one line on phones (aurora, Dec 29) */
+@media (max-width:480px){:root .sr-range,:root .ks-gauge strong{font-size:38px}}
+@media (max-width:340px){:root .sr-range,:root .ks-gauge strong{font-size:32px}}
 :root .sr-fit-line strong{font:500 28px/1 var(--k-font-grotesk);letter-spacing:-.025em}
 :root .ob-big span{font:var(--k-type-fig);letter-spacing:var(--k-track-fig)}
 :root .ex-metrics dd{font:var(--k-type-fig);letter-spacing:var(--k-track-fig)}

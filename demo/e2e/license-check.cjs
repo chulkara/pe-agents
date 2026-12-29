@@ -6,7 +6,7 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.env.SHOTS||'';
   try{for(const [name,opts] of [['1440',{viewport:{width:1440,height:900}}],['390',{...devices['iPhone 13']}]]){
     const ctx=await b.newContext({...opts,permissions:['clipboard-read','clipboard-write']});await ctx.addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});
     const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
-    if(name==='1440'){await p.goto(U);await p.getByRole('button',{name:'For sellers'}).click();await p.locator('.ks-navpanel:visible a',{hasText:'License check'}).click();}
+    if(name==='1440'){await p.goto(U);await p.getByRole('button',{name:'Owners'}).click();await p.locator('.ks-navpanel:visible a',{hasText:'License check'}).click();}
     else{await p.goto(U+'resources');await p.locator('.ks-resources a',{hasText:'License check'}).first().click();}
     await p.waitForURL(/\/license-check$/);assert.equal(await p.title(),'Who holds the license after you sell? | Kalling');
     const plan=p.locator('.ks-lc-plan');assert.match(await plan.innerText(),/Answer the questions and your plan appears here\./);

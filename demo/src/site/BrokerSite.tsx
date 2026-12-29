@@ -98,10 +98,11 @@ export default function BrokerSite(){
   </div></Ctx.Provider>;
 }
 
-// The main navigation, after Sana: logo left, two audiences in the middle with a small menu each, actions right.
+// The main navigation, after the aurora canvas (Karan, Dec 29): Owners and Buyers menus on the left,
+// the wordmark in the centre, Marketplace and Resources as plain links, sign in and the primary action right.
 const navGroups:{key:string;label:string;pages:string[];items:[string,string,string][]}[]=[
-  {key:'sellers',label:'For sellers',pages:['sell','value','guide','license-check','resources'],items:[['/sell','How selling works','Five steps, what to gather and how your name stays private'],['/guide','Guide to selling in NJ and NY','Licenses, state filings and financing, with sources'],['/license-check','License check','Who holds the license after you sell, in four questions'],['/resources','Resources','Every guide and tool for owners and buyers'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['/sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
-  {key:'buyers',label:'For buyers',pages:['buy','listings','account'],items:[['/buy','How buying works','Profiles, confidentiality agreements and approval'],['/listings','Companies for sale','Anonymous HVAC listings in New Jersey and New York'],['/resources','Resources','Every guide and tool for owners and buyers']]},
+  {key:'owners',label:'Owners',pages:['sell','guide','license-check','value'],items:[['/sell','Sell your business','Five steps, what to gather and how your name stays private'],['/guide','Guide to selling in NJ and NY','Licenses, state filings and financing, with sources'],['/license-check','License check','Who holds the license after you sell, in four questions'],['/resources','Owner resources','Every guide and tool for owners'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['/sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
+  {key:'buyers',label:'Buyers',pages:['buy','account'],items:[['/buy','Buy an HVAC business','Profiles, confidentiality agreements and approval'],['/listings','The marketplace','Anonymous HVAC listings in New Jersey and New York'],['/resources','Buyer resources','Every guide and tool for buyers']]},
 ];
 const itemHref=(to:string)=>to.startsWith('#')?privateHref(to):href(to);
 // Sign in serves both sides: owners go to their private sale portal (#owner), buyers to their account.
@@ -132,7 +133,7 @@ function Header({active}:{active:string}){
   useEffect(()=>{if(!open)return;
     const behind=[...document.querySelectorAll<HTMLElement>('#ks-main,.ks-footer,.buyer-demo,.ks-skip')];
     document.body.style.overflow='hidden';behind.forEach(e=>e.inert=true);
-    const wide=matchMedia('(min-width: 901px)'),onWide=()=>{if(wide.matches)setOpen(false);};wide.addEventListener('change',onWide);
+    const wide=matchMedia('(min-width: 1001px)'),onWide=()=>{if(wide.matches)setOpen(false);};wide.addEventListener('change',onWide); // matches the 1000px header breakpoint in site.css
     const keys=(e:KeyboardEvent)=>{const h=head.current;if(!h)return;
       if(e.key==='Escape'){e.preventDefault();setOpen(false);h.querySelector<HTMLElement>('.ks-menu')?.focus();return;}
       if(e.key!=='Tab')return;
@@ -146,7 +147,8 @@ function Header({active}:{active:string}){
     <a className="ks-logo" href={href('/')} aria-label="Kalling home" onClick={()=>{setOpen(false);setMenu(null);}}><Logo label=""/></a>
     <nav className="ks-nav" aria-label="Main">
       {navGroups.map(g=><NavGroup key={g.key} g={g} active={active} open={menu===g.key} setOpen={setMenu}/>)}
-      <a href={href('/listings')} aria-current={active==='listings'?'page':undefined}>Listings</a>
+      <a href={href('/listings')} aria-current={active==='listings'?'page':undefined}>Marketplace</a>
+      <a href={href('/resources')} aria-current={active==='resources'?'page':undefined}>Resources</a>
     </nav>
     <div className="ks-header-actions">
       <NavGroup g={signInGroup(s.buyerEmail)} active={active} open={menu==='signin'} setOpen={setMenu} pill/>
@@ -165,9 +167,10 @@ function Footer(){
   return <footer className="ks-footer"><div className="ks-wrap">
     <div className="ks-footer-grid">
       <p className="ks-footer-lede">A brokerage for heating, cooling and refrigeration companies in New Jersey and New York.</p>
-      <div><h2>Owners</h2><a href={href('/sell')}>How selling works</a><a href={href('/guide')}>Guide to selling in NJ and NY</a><a href={href('/value')}>Valuation</a><a href={privateHref('#owner')}>Owner portal</a></div>
-      <div><h2>Buyers</h2><a href={href('/listings')}>Listings</a><a href={href('/buy')}>How buying works</a><a href={href('/account')}>Buyer account</a></div>
-      <div><h2>Company</h2><a href={href('/resources')}>Resources</a><a href={href('/press')}>Press</a></div>
+      <div><h2>Owners</h2><a href={href('/sell')}>Sell your business</a><a href={href('/guide')}>Guide to selling in NJ and NY</a><a href={href('/value')}>Free valuation</a><a href={privateHref('#owner')}>Owner portal</a></div>
+      <div><h2>Buyers</h2><a href={href('/buy')}>Buy an HVAC business</a><a href={href('/listings')}>The marketplace</a><a href={href('/account')}>Buyer account</a></div>
+      <div><h2>Resources</h2><a href={href('/resources')}>Guides and tools</a><a href={href('/license-check')}>License check</a><a href={href('/press')}>Press</a></div>
+      <div><h2>Contact</h2><a href="mailto:hello@kalling.co">hello@kalling.co</a><a href={href('/resources')}>Get in touch</a><span className="ks-footer-plain">New Jersey and New York</span></div>
     </div>
     <p className="ks-wordmark"><Logo/></p>
     <div className="ks-legal"><p>Listings marked “Sample” are fictional and shown to demonstrate the marketplace. Valuation estimates are not appraisals. Kalling does not provide legal, tax or lending advice.</p><p>© {new Date().getFullYear()} Kalling</p></div>

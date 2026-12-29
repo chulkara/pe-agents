@@ -8,7 +8,7 @@ test('every brand colour is a real design token',()=>{
   for(const c of brandColours.filter(c=>c.hex!=='#000000'))assert.ok(tokens.includes(c.hex.toLowerCase()),c.name+' '+c.hex+' is in tokens.css');
   assert.equal(new Set(brandColours.map(c=>c.hex)).size,brandColours.length);
 });
-test('the fonts are the four in the typography rules',()=>{for(const f of brandFonts)assert.match(typo,new RegExp(f.name));assert.equal(brandFonts.length,4);});
+test('the fonts are the three in the typography rules',()=>{for(const f of brandFonts)assert.match(typo,new RegExp(f.name));assert.equal(brandFonts.length,3);});
 test('logo downloads are recoloured, titled and keep the outlines',()=>{
   const svg=readFileSync(new URL('../src/design/brand/kalling-wordmark.svg',import.meta.url),'utf8');
   const f=logoFile(svg,'#000000');assert.doesNotMatch(f,/currentColor/);assert.match(f,/fill="#000000"/);assert.match(f,/<title>Kalling<\/title>/);assert.equal(f.length>svg.length-50,true);

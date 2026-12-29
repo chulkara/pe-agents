@@ -8,19 +8,19 @@ export const boilerplate={
 
 export type BrandColour={name:string;hex:string;use:string;dark?:boolean};
 export const brandColours:BrandColour[]=[
-  {name:'Porcelain',hex:'#F7F3ED',use:'Page background'},
+  {name:'Morning Ivory',hex:'#F7F5ED',use:'Page background'},
   {name:'Black',hex:'#000000',use:'Text and the logo',dark:true},
-  {name:'Indigo',hex:'#39449D',use:'Buttons and links',dark:true},
-  {name:'Dark blue',hex:'#3E4B8D',use:'Dark panels',dark:true},
-  {name:'Wine',hex:'#651C39',use:'Offers and advisory',dark:true},
-  {name:'Golden olive',hex:'#898642',use:'Estimates and highlights',dark:true},
+  {name:'Electric Sapphire',hex:'#405FFA',use:'Buttons and links',dark:true},
+  {name:'Twilight Navy',hex:'#343D68',use:'Dark panels',dark:true},
+  {name:'Aurora Jade',hex:'#499F92',use:'Secondary accents',dark:true},
+  {name:'Meadow',hex:'#9DAE70',use:'Estimates and highlights',dark:true},
+  {name:'Dawn Coral',hex:'#E9ABA0',use:'The one thing waiting on you'},
 ];
 
 export const brandFonts=[
-  {name:'Overused Grotesk',use:'Headlines and the wordmark'},
-  {name:'Manrope',use:'Everything people read and tap'},
-  {name:'Instrument Serif',use:'Money figures only'},
-  {name:'Forum',use:'Large quotes'},
+  {name:'Hanken Grotesk',use:'Headlines and everything people read and tap'},
+  {name:'Newsreader',use:'Money figures and large quotes'},
+  {name:'Spline Sans Mono',use:'Small caps labels'},
 ];
 
 export const logoRules=[

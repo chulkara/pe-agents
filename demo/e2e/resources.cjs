@@ -3,7 +3,7 @@ const {chromium,devices}=require('playwright');const assert=require('node:assert
 const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2]||'';
 (async()=>{const b=await chromium.launch(),errs=[];
   const p=await b.newPage({viewport:{width:1440,height:900}});p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(U);await p.locator('.ks-footer').getByRole('link',{name:'Resources'}).click();await p.waitForSelector('.ks-resources');
+  await p.goto(U);await p.locator('.ks-footer').getByRole('link',{name:'Guides and tools'}).click();await p.waitForSelector('.ks-resources');
   assert.equal(await p.title(),'Resources for HVAC owners and buyers | Kalling');
   assert.deepEqual(await p.locator('.ks-resources-body h2').allInnerTexts(),['For owners','For buyers']);
   // Newest first: article 1 (published Dec 9), then the guide.

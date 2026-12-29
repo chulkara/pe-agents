@@ -59,18 +59,21 @@ async function countersign(adv,advisor='Karan'){
   await adv.locator('.eng-sign').getByRole('button',{name:'Countersign'}).click();await adv.waitForSelector('text=Countersigned. The deal is Engaged.');
   await adv.waitForFunction(()=>document.querySelector('.deal-stage select')?.value==='Engaged');
 }
-/** The four-font rules (docs/typography.md), checked on what the browser really renders. Returns the breaks:
- *  Overused Grotesk only from 20 to 96px and at weight 500 (520 for the wordmark); Instrument Serif up to 72px; Instrument Serif only on money or a
- *  multiple; Forum only at 24 to 42px; nothing in any other family; no Instrument Serif and Forum on one line. */
+/** The aurora type rules (docs/typography.md, Karan Dec 29), checked on what the browser really renders. Returns the breaks:
+ *  Hanken Grotesk everywhere read and tapped; Newsreader only on money, a multiple or spoken words, up to 72px;
+ *  Spline Sans Mono only small (up to 14px); the retiring families (Manrope, Overused Grotesk, Instrument Serif, Forum)
+ *  stay allowed until the portal reskin PR removes their last uses; nothing in any other family. */
 async function typeAudit(page){
-  return page.evaluate(()=>{const out=[],ok=['Manrope Variable','Manrope','Overused Grotesk','Instrument Serif','Forum'],serifRows=[];
+  return page.evaluate(()=>{const out=[],ok=['Hanken Grotesk','Newsreader','Spline Sans Mono','Manrope Variable','Manrope','Overused Grotesk','Instrument Serif','Forum'],serifRows=[];
     for(const el of document.querySelectorAll('body *')){if(!el.getClientRects().length||el.closest('svg,[aria-hidden="true"] svg'))continue;
       const own=[...el.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).map(n=>n.textContent.trim()).join(' ');if(!own)continue;
       const c=getComputedStyle(el);if(c.visibility==='hidden'||+c.opacity===0)continue;
       const fam=c.fontFamily.split(',')[0].replace(/["']/g,'').trim(),size=parseFloat(c.fontSize),wt=+c.fontWeight,where=`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} "${own.slice(0,40)}"`;
-      if(!ok.includes(fam))out.push(`${fam} is not one of the four fonts: ${where}`);
+      if(!ok.includes(fam))out.push(`${fam} is not one of the brand fonts: ${where}`);
       if(fam==='Overused Grotesk'&&(size<19.5||size>96.5))out.push(`Overused Grotesk at ${size}px: ${where}`);
       if(fam==='Instrument Serif'&&size>72.5)out.push(`Instrument Serif at ${size}px: ${where}`);
+      if(fam==='Newsreader'&&size>72.5)out.push(`Newsreader at ${size}px: ${where}`);
+      if(fam==='Spline Sans Mono'&&size>14.5)out.push(`Spline Sans Mono at ${size}px: ${where}`);
       if(fam==='Overused Grotesk'&&![400,500,520].includes(wt))out.push(`Overused Grotesk at weight ${wt}: ${where}`);
       if(fam==='Instrument Serif'&&!/[$×]/.test(el.textContent))out.push(`Instrument Serif on something that is not money: ${where}`);
       if(fam==='Forum'&&(size<23.5||size>42.5))out.push(`Forum at ${size}px: ${where}`);
