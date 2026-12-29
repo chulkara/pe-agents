@@ -14,12 +14,14 @@ const pages=['','sell','maximize','buy','plans','value','listings','listings/KL-
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w,`no sideways scroll on ${u} at ${w}px`);
       await p.close();}
     await ctx.close();}
-  // The fonts that are really in use (aurora, Karan Dec 29): Manrope, Newsreader and Spline Sans Mono.
+  // The fonts that are really in use (aurora, Karan Dec 29): Manrope and Overused Grotesk as webfonts;
+  // Georgia is a system face, so it is checked on a rendered figure instead of document.fonts.
   // A broken or wrong file fails here instead of quietly falling back to a system face.
   const p=await b.newPage();await p.goto(BASE);await p.waitForSelector('.kh-title');await p.evaluate(()=>document.fonts.ready);
-  const loaded=await p.evaluate(async()=>{await Promise.all(['16px "Manrope"','500 30px "Manrope"','40px Newsreader','500 11px "Spline Sans Mono"'].map(f=>document.fonts.load(f).catch(()=>[])));
+  const loaded=await p.evaluate(async()=>{await Promise.all(['16px "Manrope"','500 30px "Manrope"','500 11px "Overused Grotesk"'].map(f=>document.fonts.load(f).catch(()=>[])));
     return [...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replace(/"/g,'')+' '+f.weight);});
-  for(const f of ['Manrope','Newsreader','Spline Sans Mono'])assert.ok(loaded.some(l=>l.startsWith(f)),f+' loads: '+loaded.join(', '));
+  for(const f of ['Manrope','Overused Grotesk'])assert.ok(loaded.some(l=>l.startsWith(f)),f+' loads: '+loaded.join(', '));
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--k-font-figure').trim().split(',')[0]),'Georgia','the figure role is Georgia');
   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-title')).fontFamily.split(',')[0].replace(/["']/g,'').trim()),'Manrope');
   // The logo: the emblem and the wordmark in one labelled image, and the hero headline leads: Manrope Medium (500),
   // 64 to 92px on a laptop (it scales with the screen; short phones step down so the hero still fits, see e2e/sample.cjs).

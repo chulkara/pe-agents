@@ -1,6 +1,6 @@
 /* Maximize your valuation (.km) and the buyer Plans page (.kpl), from the aurora canvas Karan approved
    Dec 29 (the Valuation and Pricing boards): ivory ground, big 24px cards, Manrope structure,
-   Newsreader money figures, Spline Sans Mono overlines. All motion sits behind prefers-reduced-motion. */
+   Georgia money figures, Overused Grotesk overlines. All motion sits behind prefers-reduced-motion. */
 
 .km,.kpl{padding-bottom:120px}
 .km .km-overline,.kpl .km-overline{margin:0;font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:#75776A}

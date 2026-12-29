@@ -86,7 +86,6 @@ export function HomePage(){
       <button type="submit" className="ks-btn ks-btn-primary">Value my company<Arrow/></button>
     </form>
     <p className="kh-buyline">Looking to buy? <a className="ks-link" href={href('/listings')}>Browse the marketplace</a></p>
-    <p className="kh-trustrow" aria-label="How Kalling works"><span>Built for NJ and NY</span><span>{DEFAULT_SUCCESS_FEE_PCT}% only at closing</span><span>Models stay local</span></p>
   </div>;
   const facts=<ul className="kh-facts" aria-label="What Kalling is">
     <li><AirVent size={16} aria-hidden="true"/><span>Heating, cooling and refrigeration only</span></li><li><MapPin size={16} aria-hidden="true"/><span>New Jersey and New York</span></li><li><ShieldCheck size={16} aria-hidden="true"/><span>Every buyer checked</span></li><li><Lock size={16} aria-hidden="true"/><span>Your name kept private</span></li>
@@ -215,7 +214,7 @@ export function HomePage(){
 
     {/* 10. The closing call, on the equipment that makes these companies worth buying */}
     <section className="kh-wrap kh-sec kh-endwrap" ref={end}>
-      <EndCall title="Here to help you find your Kalling." text="Selling the company you built, or buying your next one. Start with a free estimate in about two minutes. Nobody sees your numbers unless you ask."/>
+      <EndCall title="Here to help you find your Kalling." text="Selling the company you built, or buying your next one."/>
     </section>
 
     <div className={'kh-pill'+(pill?' on':'')} aria-hidden={!pill}><span className="kh-pill-text">Free valuation in about two minutes</span><a href={href('/value')} tabIndex={pill?0:-1}><span className="kh-pill-long">Start</span><span className="kh-pill-short">Free valuation</span><span className="kh-pill-tiny">Valuation</span></a></div>

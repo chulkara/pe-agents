@@ -1,5 +1,5 @@
 /* Customers (aurora, Karan Dec 29): the rogo.com rhythm - a quiet header, the worked sample as a dark
-   featured card, then alternating big quote cards and short fictional stories. Quotes in Newsreader italic. */
+   featured card, then alternating big quote cards and short fictional stories. Quotes in Georgia italic. */
 .kcu{padding-bottom:40px}
 .kcu-head{display:flex;align-items:flex-end;justify-content:space-between;gap:40px;padding:88px 0 44px}
 .kcu-head h1{font:var(--k-type-headline);letter-spacing:var(--k-track-headline);max-width:16ch;text-wrap:balance}

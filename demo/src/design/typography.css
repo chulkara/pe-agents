@@ -2,8 +2,8 @@
    Rules and examples: docs/typography.md. Tokens: design/tokens.css (--k-type-*, --k-track-*).
 
    Manrope   structure and everything read and tapped: headings, body, navigation, buttons, forms, tables.
-   Newsreader       headline financial figures and spoken words: asking price, valuation, quotes.
-   Spline Sans Mono small caps labels: the uppercase overline above a figure or section.
+   Georgia       headline financial figures and spoken words: asking price, valuation, quotes.
+   Overused Grotesk small caps labels: the uppercase overline above a figure or section.
 
    This file does two things. It defines the role classes (.k-t-*) new components should use, and it maps the
    older screens' own selectors onto those roles, so every screen follows the system without being rewritten. */
@@ -80,7 +80,7 @@ body{font-family:var(--k-font-ui)}
 /* Sequence numbers are structure, not money: the grotesk for the big step numbers, the UI face for list numbers */
 :root .kh-card-num,:root .kp-num{font:500 clamp(40px,3.6vw,56px)/1 var(--k-font-grotesk);letter-spacing:-.03em}
 :root .ks-acc-n{font:600 15px/1.4 var(--k-font-ui);letter-spacing:0}
-/* Financial figures: Newsreader, with a small uppercase label above where there is one */
+/* Financial figures: Georgia, with a small uppercase label above where there is one */
 :root .ks-plate-price{flex-direction:column;align-items:flex-start;gap:8px;font:var(--k-type-fig);font-size:clamp(36px,3.4vw,48px);letter-spacing:var(--k-track-fig)}
 :root .ks-plate-price span{display:block;font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:var(--k-grey-1)}
 :root .ks-listing-numbers dd{font:var(--k-type-fig);letter-spacing:var(--k-track-fig)}
@@ -89,7 +89,7 @@ body{font-family:var(--k-font-ui)}
 :root .ks-big{font:var(--k-type-fig);letter-spacing:var(--k-track-fig)}
 :root .ks-big span{font:var(--k-type-ui-label)}
 :root .ks-wordmark{font:inherit}
-/* Owner quotes, trust messages and closing statements: Newsreader, 24 to 42px */
+/* Owner quotes, trust messages and closing statements: Georgia, 24 to 42px */
 :root .kh-promise blockquote p{font:var(--k-type-editorial);letter-spacing:var(--k-track-editorial)}
 /* The closing call over a photograph is a reflective closing statement: the editorial face */
 :root .kh .kh-end h2{font:var(--k-type-editorial);letter-spacing:var(--k-track-editorial)!important}
@@ -121,7 +121,7 @@ body{font-family:var(--k-font-ui)}
 /* ---------- Valuation, offers and closing ---------- */
 /* The owner's valuation range is the hero figure; on narrow phones it steps down so both ends fit one line */
 :root .sr-range{font:var(--k-type-fig-hero);letter-spacing:var(--k-track-fig)}
-/* Newsreader runs wide: 38px keeps the widest range on one line on phones (aurora, Dec 29) */
+/* Georgia runs wide: 38px keeps the widest range on one line on phones (aurora, Dec 29) */
 @media (max-width:480px){:root .sr-range,:root .ks-gauge strong{font-size:38px}}
 @media (max-width:340px){:root .sr-range,:root .ks-gauge strong{font-size:32px}}
 :root .sr-fit-line strong{font:500 28px/1 var(--k-font-figure);letter-spacing:-.01em}

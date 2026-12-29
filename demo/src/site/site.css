@@ -509,7 +509,7 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 @media (max-width:560px){.ks-footer-grid{grid-template-columns:1fr}}
 /* The centered-logo grid needs room for four nav items and the actions, so the compact header holds until 1000px */
 @media (max-width:1000px){:root .ks-header-row{display:flex}:root .ks-header-row .ks-nav{order:0}}
-/* Newsreader runs wider than Instrument Serif, so the estimate range steps down a notch on phones
+/* Georgia runs wider than Instrument Serif, so the estimate range steps down a notch on phones
    to keep the widest range ("$14.4M to $18M") on one line and the card's height steady. */
 @media (max-width:480px){.ks-gauge strong{font-size:clamp(34px,9.6vw,40px)}}
 @media (max-width:340px){.ks-gauge strong{font-size:30px}}

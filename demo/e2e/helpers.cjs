@@ -60,18 +60,18 @@ async function countersign(adv,advisor='Karan'){
   await adv.waitForFunction(()=>document.querySelector('.deal-stage select')?.value==='Engaged');
 }
 /** The aurora type rules (docs/typography.md, Karan Dec 29), checked on what the browser really renders. Returns the breaks:
- *  Manrope everywhere read and tapped; Newsreader only on money, a multiple or spoken words, up to 72px;
- *  Spline Sans Mono only small (up to 14px); nothing in any other family. The older families (Manrope,
+ *  Manrope everywhere read and tapped; Georgia only on money, a multiple or spoken words, up to 72px;
+ *  Overused Grotesk only small (up to 14px); nothing in any other family. The older families (
  *  Overused Grotesk, Instrument Serif, Forum) were retired with the portal reskin PR and no longer load. */
 async function typeAudit(page){
-  return page.evaluate(()=>{const out=[],ok=['Manrope','Newsreader','Spline Sans Mono'];
+  return page.evaluate(()=>{const out=[],ok=['Manrope','Georgia','Overused Grotesk'];
     for(const el of document.querySelectorAll('body *')){if(!el.getClientRects().length||el.closest('svg,[aria-hidden="true"] svg'))continue;
       const own=[...el.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).map(n=>n.textContent.trim()).join(' ');if(!own)continue;
       const c=getComputedStyle(el);if(c.visibility==='hidden'||+c.opacity===0)continue;
       const fam=c.fontFamily.split(',')[0].replace(/["']/g,'').trim(),size=parseFloat(c.fontSize),where=`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} "${own.slice(0,40)}"`;
       if(!ok.includes(fam))out.push(`${fam} is not one of the brand fonts: ${where}`);
-      if(fam==='Newsreader'&&size>72.5)out.push(`Newsreader at ${size}px: ${where}`);
-      if(fam==='Spline Sans Mono'&&size>14.5)out.push(`Spline Sans Mono at ${size}px: ${where}`);}
+      if(fam==='Georgia'&&size>72.5)out.push(`Georgia at ${size}px: ${where}`);
+      if(fam==='Overused Grotesk'&&size>14.5)out.push(`Overused Grotesk at ${size}px: ${where}`);}
     return [...new Set(out)];});
 }
 async function assertType(page,label){const bad=await typeAudit(page);assert.deepEqual(bad,[],`typography rules on ${label}`);}

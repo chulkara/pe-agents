@@ -1,7 +1,7 @@
 # Kalling typography
 
-Three fonts, each with one job - Manrope for structure and everything read and tapped, Newsreader for
-money figures and spoken words, Spline Sans Mono for small caps labels (the aurora system Karan approved on
+Three fonts, each with one job - Manrope for structure and everything read and tapped, Georgia for
+money figures and spoken words, Overused Grotesk for small caps labels (the aurora system Karan approved on
 Dec 29; the design canvas is the source of truth). The earlier four-font system (Overused Grotesk, Manrope,
 Instrument Serif, Forum) was retired with the portal reskin PR: nothing loads those families any more, and
 the role tokens resolve to the aurora families.
@@ -29,11 +29,11 @@ memorandum. Hierarchy comes from scale, spacing and contrast, not from heavy wei
 | | | Buttons (`--k-type-button`) | 600 | 15px | 0 | |
 | | | Labels and forms (`--k-type-ui-label`) | 500 | 13px (inputs 16px on phones) | 0 | |
 | | | Captions, pills (`--k-type-caption`, `--k-type-pill`) | 400, 600 | 12px | 0 | |
-| Newsreader | Financial significance | Hero figure (`--k-type-fig-hero`) | 500 | 52 to 68px (38px on phones under 480px) | -0.02em | 1 |
+| Georgia | Financial significance | Hero figure (`--k-type-fig-hero`) | 500 | 52 to 68px (38px on phones under 480px) | -0.02em | 1 |
 | | | Listing and deal figure (`--k-type-fig`) | 500 | 34 to 44px | -0.02em | 1 |
 | | Humanity and spoken words | Editorial heading, trust message, closing (`--k-type-editorial`) | 400 | 28 to 42px | +0.005em | 1.25 |
 | | | Owner quote (`--k-type-quote`) | 400 | 24 to 36px | +0.005em | 1.3 |
-| Spline Sans Mono | Small caps labels | Uppercase overline above a figure or section (`--k-type-overline`) | 500 | 11px | +0.12em | 1.4 |
+| Overused Grotesk | Small caps labels | Uppercase overline above a figure or section (`--k-type-overline`) | 500 | 11px | +0.12em | 1.4 |
 
 Every role has a class: `.k-t-display`, `.k-t-page`, `.k-t-section`, `.k-t-card`, `.k-t-body`, `.k-t-body-2`, `.k-t-label`, `.k-t-button`, `.k-t-caption`, `.k-t-pill`, `.k-t-overline`, `.k-t-fig-hero`, `.k-t-fig`, `.k-t-editorial` and `.k-t-quote`. New components use these classes or the tokens. They never name a font directly.
 
@@ -42,10 +42,10 @@ Headings follow their role by default. `h1` is a page heading, `h2` a section or
 ## Rules
 
 - **Manrope** is the default font: headlines at Medium (500), body and interfaces at 400 to 700. Tables and columns of numbers use tabular figures (`.k-t-tabular`, and every `table`).
-- **Newsreader** carries money, multiples and spoken words, never interface text. That means the asking price, the valuation, enterprise value, cash at closing, transaction value, selected headline metrics, owner quotes and trust messages. It never goes above 72px. Pair each headline figure with a small label: the Spline Sans Mono overline on the advisor's screens and the public site, or a plain Manrope label in the owner's portal, where nothing may be under 15px.
+- **Georgia** carries money, multiples and spoken words, never interface text. That means the asking price, the valuation, enterprise value, cash at closing, transaction value, selected headline metrics, owner quotes and trust messages. It never goes above 72px. Pair each headline figure with a small label: the Overused Grotesk overline on the advisor's screens and the public site, or a plain Manrope label in the owner's portal, where nothing may be under 15px.
   - Counts are not money, but under aurora the figure face carries them too, as on the approved canvas (`Buyers fit - 9`); large counts use the `--k-type-fig` scale through `.k-count` and `.k-fig-count`.
   - A figure inside a sentence or a table row is ordinary text, in Manrope.
-- **Spline Sans Mono** is only for small uppercase labels, 11 to 14px, with wide tracking. Never inside the owner's portal pages (their floor is 15px) and never for reading text.
+- **Overused Grotesk** is only for small uppercase labels, 11 to 14px, with wide tracking. Never inside the owner's portal pages (their floor is 15px) and never for reading text.
 - Each section has one dominant headline voice. A card uses no more than three fonts.
 - There is no synthesised bold or italic (`font-synthesis:none`). Each family shows only the weights it really has.
 
@@ -53,17 +53,17 @@ Headings follow their role by default. `h1` is a page heading, `h2` a section or
 
 - **Listing card:**
   - the business name is a Manrope card title;
-  - `ASKING PRICE` is a Spline Sans Mono overline above the price;
-  - the price is Newsreader at 34 to 44px;
+  - `ASKING PRICE` is a Overused Grotesk overline above the price;
+  - the price is Georgia at 34 to 44px;
   - revenue, earnings and agreements are in Manrope with tabular figures;
   - the button is in Manrope.
 - **Owner portal:**
   - the business name and the stage are in Manrope;
   - next steps and updates are in Manrope;
-  - the valuation range is in Newsreader;
+  - the valuation range is in Georgia;
   - labels above figures are Manrope at 15px or more, never the mono.
-- **Advisor metric card:** a Spline Sans Mono overline, a big Newsreader figure, a one-line Manrope caption.
-- **Seller testimonial:** the quote is in Newsreader and the name and business are in Manrope.
+- **Advisor metric card:** a Overused Grotesk overline, a big Georgia figure, a one-line Manrope caption.
+- **Seller testimonial:** the quote is in Georgia and the name and business are in Manrope.
 
 ## The logo
 
@@ -77,7 +77,7 @@ The logo is the approved North Star emblem beside the "Kalling" wordmark, outlin
 | Font | Source | How it ships |
 |---|---|---|
 | Manrope | `@fontsource/manrope` 400, 500, 600, 700 | Self-hosted, latin 400 and 500 preloaded |
-| Newsreader | `@fontsource/newsreader` 400, 500, 400 italic | Self-hosted, latin 400 preloaded |
-| Spline Sans Mono | `@fontsource/spline-sans-mono` 500 | Self-hosted |
+| Georgia | system face, nothing bundled | Self-hosted, latin 400 preloaded |
+| Overused Grotesk | `src/design/fonts/OverusedGrotesk-latin.woff2`, variable 400 to 500 | Self-hosted |
 
-Licences are in `public/fonts/LICENSES.txt` (all three are SIL OFL 1.1). Fonts use `font-display: swap`. The Vite build preloads the Manrope and Newsreader latin files, so the first screen does not reflow when they arrive. The retired families' packages (`@fontsource-variable/manrope`, `@fontsource/instrument-serif`, `@fontsource/forum`) are uninstalled, and the committed `OverusedGrotesk-latin.woff2` and its `FontFace` loader are gone.
+Licences are in `public/fonts/LICENSES.txt` (Manrope and Overused Grotesk are SIL OFL 1.1; Georgia is a system face with nothing bundled). Fonts use `font-display: swap`. The Vite build preloads the Manrope and Overused Grotesk latin files, so the first screen does not reflow when they arrive.
