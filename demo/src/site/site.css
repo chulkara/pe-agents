@@ -540,3 +540,8 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-brandband .kbb-hi{background:rgba(255,255,255,.55);transform:translateY(2.5px);filter:blur(.4px)}
 .ks-brandband .kbb-ink{background:rgba(30,36,66,.36)}
 @media (max-width:640px){.ks-brandband{border-radius:18px;margin-top:28px}.ks-brandband .kbb-mark{inset:20% 6%}}
+
+/* HD grain: a tiny tiling noise layer over the smooth gradient bases, so the grain stays
+   pixel-crisp at every width for a fraction of the bytes a grainy photo costs. */
+.k-grain{position:relative;isolation:isolate}
+.k-grain::after{content:"";position:absolute;inset:0;z-index:-1;background:url(photos/grain.png) repeat;background-size:192px;opacity:.5;mix-blend-mode:overlay;pointer-events:none}

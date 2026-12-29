@@ -182,7 +182,7 @@ function Footer(){
       <div><h2>Resources</h2><a href={href('/resources')}>Guides and tools</a><a href={href('/license-check')}>License check</a><a href={href('/customers')}>Customers</a><a href={href('/press')}>Press</a></div>
       <div><h2>Contact</h2><a href="mailto:hello@kalling.co">hello@kalling.co</a><a href={href('/resources')}>Get in touch</a><span className="ks-footer-plain">New Jersey and New York</span></div>
     </div>
-    <div className="ks-brandband"><span className="kbb-mark" role="img" aria-label="Kalling"><i className="kbb-hi" aria-hidden="true"/><i className="kbb-ink" aria-hidden="true"/></span></div>
+    <div className="ks-brandband k-grain"><span className="kbb-mark" role="img" aria-label="Kalling"><i className="kbb-hi" aria-hidden="true"/><i className="kbb-ink" aria-hidden="true"/></span></div>
     <div className="ks-legal"><p>Listings marked “Sample” are fictional and shown to demonstrate the marketplace. Valuation estimates are not appraisals. Kalling does not provide legal, tax or lending advice.</p><p>© {new Date().getFullYear()} Kalling</p></div>
   </div></footer>;
 }

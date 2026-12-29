@@ -96,7 +96,7 @@ export function HomePage(){
         a: Mollie's: the headline on the left with its last line turning over, the buttons on the right, the photo below.
         b: Revolut's: the photo behind the headline, with the sale's notes beside it. */}
     {heroStyle==='a'?<>
-    <section className="kh-hero kh-hero-a">
+    <section className="kh-hero kh-hero-a k-grain">
       {/* A very subtle aurora wash drifting behind the sapphire panel (PR 5 of 5). Decoration only:
           it sits behind everything, takes no pointer events, and stands still for reduced motion. */}
       <div className="kh-hero-wash" aria-hidden="true"/>
