@@ -341,7 +341,7 @@
 .ks-sheet-group{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid rgba(247,243,237,.2)}
 .ks-sheet-group p{margin:8px 0 4px;font:600 13px var(--k-ui);color:rgba(247,243,237,.7)}
 @media (prefers-reduced-motion:reduce){.ks-navbtn svg{transition:none}}
-@media (max-width:900px){:root .ks-header-row{grid-template-columns:1fr auto}}
+@media (max-width:1000px){:root .ks-header-row{grid-template-columns:1fr auto}}
 .ks-sheet{overflow-y:auto}
 .ks-sheet .ks-sheet-group a{font-size:clamp(26px,7vw,34px);letter-spacing:-.02em;padding:4px 0}
 /* A blurred header becomes the containing block for fixed children, which squeezed the phone menu to a sliver.
