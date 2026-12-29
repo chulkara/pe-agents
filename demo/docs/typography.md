@@ -1,5 +1,11 @@
 # Kalling typography
 
+Three fonts, each with one job - Hanken Grotesk for structure and everything read and tapped, Newsreader for
+money figures and spoken words, Spline Sans Mono for small caps labels (the aurora system Karan approved on
+Dec 29; the canvas is the source of truth). The sections below record the earlier four-font system
+(Overused Grotesk, Manrope, Instrument Serif, Forum) and its decisions; they still describe the weights and
+scales the role tokens carry, now resolved to the aurora families.
+
 Four fonts, each with one job. The tokens are in `src/design/tokens.css`. The role classes and the mapping for older screens are in `src/design/typography.css`, which loads last. `e2e/typography.cjs` and `helpers.typeAudit` check the rules on what the browser really renders. The advisor, seller and owner flows run that check at every screenshot step.
 
 The aim is quiet confidence: a modern financial platform with the editorial care of a private investment memorandum. Hierarchy comes from scale, spacing and contrast, not from heavy weights.

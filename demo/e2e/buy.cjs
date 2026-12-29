@@ -55,7 +55,7 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   const cash=p.locator('.kb2-range input').nth(0),note=p.locator('.kb2-range input').nth(1);
   await cash.focus();await cash.press('Home');await note.focus();await note.press('Home');
   assert.match(await p.locator('.kb2-verdict').innerText(),/SBA requires at least 10% equity for a change of ownership; this structure has 5%\./);
-  assert.equal(await p.locator('.kb2-verdict').evaluate(e=>getComputedStyle(e).color),'rgb(101, 28, 57)');
+  assert.equal(await p.locator('.kb2-verdict').evaluate(e=>getComputedStyle(e).color),'rgb(52, 61, 104)'); // aurora: the old wine warning now reads in Twilight Navy
   assert.equal(await p.locator('.kb2-result a').getAttribute('href'),'/listings/KL-1041');
   // With Kalling, or on your own: two cards with the same six points, honest where they are the same.
   assert.deepEqual(await p.locator('.kb3-plan h3').allInnerTexts(),['With Kalling','On your own']);

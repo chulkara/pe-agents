@@ -61,7 +61,7 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 /* Estimate figure */
 .ks-quick{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);height:100%}
 .ks-quick label{display:grid;gap:4px;font-size:14px;color:var(--ink2);grid-template-columns:minmax(0,1fr)}
-.ks-quick label>span{display:flex;justify-content:space-between;gap:12px}.ks-quick output{color:var(--ink);font-variant-numeric:tabular-nums}
+.ks-quick label>span{display:flex;justify-content:space-between;gap:12px}.ks-quick output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:4ch;text-align:right}
 .ks input[type=range]{width:100%;accent-color:var(--ink);height:24px;margin:0}
 .ks-gauge{margin:0;display:grid;gap:16px}
 .ks-gauge figcaption{display:grid;gap:2px}
@@ -478,3 +478,34 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 
 /* The inline finish-profile step on a listing's request card */
 .ks-finish{display:grid;gap:12px;margin-top:12px}
+
+/* ===== Aurora chrome (Karan, Dec 29: aurora direction approved on the design canvas) =====
+   Page ground Morning Ivory, one action colour (Electric Sapphire), header with the wordmark centred
+   (nav left, actions right), footer on ivory with the ghosted wordmark, mono small-caps column heads. */
+.ks{--paper:var(--k-ivory);--mist:#EFEDE3;--lime:var(--k-meadow);--green:var(--k-indigo-hover);--peri:var(--k-powder-blue);--peri-soft:var(--k-powder-blue-tint)}
+.ks-demo-bar{background:var(--k-twilight);color:#fff}
+.ks-header{background:rgba(247,245,237,.94)}
+.ks-header-row{display:grid;grid-template-columns:1fr auto 1fr;gap:16px}
+.ks-header-row .ks-nav{justify-self:start;order:-1}
+.ks-header-row .ks-logo{justify-self:center}
+.ks-header-row .ks-header-actions{justify-self:end;margin-left:0}
+.ks-nav a:hover,.ks-nav a[aria-current=page]{background:#EFEDE3;color:var(--k-twilight)}
+.ks-navbtn.current{color:var(--k-twilight)}
+.ks-pill-dark:hover,.ks-btn-dark:hover,.ks-btn-primary:hover{background:var(--k-indigo-hover);border-color:var(--k-indigo-hover)}
+.ks-pill-dark:active,.ks-btn-primary:active{background:var(--k-indigo-pressed);border-color:var(--k-indigo-pressed)}
+.ks-footer{background:var(--k-ivory);color:var(--k-ink);background-image:none;border-top:1px solid var(--k-line)}
+.ks-footer h2{font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:#75776A}
+.ks-footer a{color:var(--k-ink)}
+.ks-footer-lede{color:var(--k-ink)}
+.ks-wordmark{color:rgba(52,61,104,.07)}
+.ks-legal{color:#6E7288}
+@media (max-width:900px){.ks-header-row{display:flex}}
+.ks-footer-grid{grid-template-columns:2fr 1fr 1fr 1fr 1fr}
+.ks-footer-plain{display:block;padding:11px 0;font-size:15px;line-height:22px;color:#6E7288}
+@media (max-width:900px){.ks-footer-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.ks-footer-grid{grid-template-columns:1fr}}
+@media (max-width:900px){:root .ks-header-row{display:flex}:root .ks-header-row .ks-nav{order:0}}
+/* Newsreader runs wider than Instrument Serif, so the estimate range steps down a notch on phones
+   to keep the widest range ("$14.4M to $18M") on one line and the card's height steady. */
+@media (max-width:480px){.ks-gauge strong{font-size:clamp(34px,9.6vw,40px)}}
+@media (max-width:340px){.ks-gauge strong{font-size:30px}}

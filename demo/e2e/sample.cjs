@@ -73,10 +73,10 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
     const hits=await sp.evaluate(()=>{const d=document.querySelector('.kh-device').getBoundingClientRect();return [...document.querySelectorAll('.kh-chips li')].filter(li=>{const c=li.getBoundingClientRect();return !(c.right<=d.left||c.left>=d.right||c.bottom<=d.top||c.top>=d.bottom);}).length;});
     assert.equal(hits,0,`no chip covers the phone preview at ${width}px`);}
   // The home page's photographs: every one loads once scrolled to, is decorative (empty alt), and is a small WebP.
-  // At 1440px the short declarative headline sits on one line, under the eyebrow and over the promise.
+  // At 1440px the headline is two lines by design (aurora, Dec 29): the declarative line, then the turning word.
   {await sp.setViewportSize({width:1440,height:900});await sp.goto(BASE);await sp.waitForSelector('.kh-title');
    const lines=await sp.evaluate(()=>{const h=document.querySelector('.kh-title');return Math.round(h.getBoundingClientRect().height/parseFloat(getComputedStyle(h).lineHeight));});
-   assert.equal(lines,1,'the headline is one line at 1440px');
+   assert.equal(lines,2,'the headline is its line plus the turning word at 1440px');
    // The whole hero, facts strip included, fits the first screen on laptops and phones (Karan, Nov 29).
    for(const [w,h] of [[1280,720],[1440,900],[390,844],[430,667],[375,667],[360,640],[320,768],[320,720],[320,640],[320,568]]){await sp.setViewportSize({width:w,height:h});await sp.goto(BASE);await sp.waitForSelector('.kh-facts');await sp.waitForTimeout(300);
      const bottom=await sp.evaluate(()=>document.querySelector('.kh-facts').getBoundingClientRect().bottom);assert.ok(bottom<=h,`the hero fits one screen at ${w}x${h} (ends at ${Math.round(bottom)}px)`);
@@ -100,16 +100,16 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    await sp.getByRole('button',{name:'Show Answers with the page'}).click();
    assert.equal(await sp.locator('.kc-rail>li[aria-current]').innerText().then(t=>/Answers with the page/.test(t)),true,'a dot shows its card');
    assert.equal(await sp.getByRole('button',{name:'Play the rotating features'}).count(),1,'choosing a card pauses the rotation');}
-  // The top bar: For sellers and For buyers open by keyboard, list their pages, and Escape closes and returns focus.
-  {await sp.setViewportSize({width:1440,height:900});await sp.goto(BASE);const btn=sp.getByRole('button',{name:'For sellers'});
-   await btn.focus();await sp.keyboard.press('Enter');assert.equal(await btn.getAttribute('aria-expanded'),'true','For sellers opens');
-   assert.match(await sp.locator('.ks-navpanel:visible').innerText(),/How selling works[\s\S]*Free valuation/);
-   const x=await sp.evaluate(()=>{const b=document.querySelector('.ks-header nav').getBoundingClientRect();return Math.abs((b.left+b.right)/2-innerWidth/2);});assert.ok(x<40,'the menu sits in the middle of the top bar');
+  // The top bar: Owners and Buyers open by keyboard, list their pages, and Escape closes and returns focus.
+  {await sp.setViewportSize({width:1440,height:900});await sp.goto(BASE);const btn=sp.getByRole('button',{name:'Owners'});
+   await btn.focus();await sp.keyboard.press('Enter');assert.equal(await btn.getAttribute('aria-expanded'),'true','Owners opens');
+   assert.match(await sp.locator('.ks-navpanel:visible').innerText(),/Sell your business[\s\S]*Free valuation/);
+   const x=await sp.evaluate(()=>{const b=document.querySelector('.ks-header .ks-logo').getBoundingClientRect();return Math.abs((b.left+b.right)/2-innerWidth/2);});assert.ok(x<40,'the menu sits in the middle of the top bar');
    await sp.keyboard.press('Escape');assert.equal(await btn.getAttribute('aria-expanded'),'false','Escape closes it');
-   assert.equal(await sp.evaluate(()=>document.activeElement.textContent.trim()),'For sellers','focus goes back to the button');
+   assert.equal(await sp.evaluate(()=>document.activeElement.textContent.trim()),'Owners','focus goes back to the button');
    await sp.setViewportSize({width:390,height:844});await sp.goto(BASE);await sp.getByRole('button',{name:/Menu/}).click();
    const sheet=await sp.evaluate(()=>document.querySelector('.ks-sheet').getBoundingClientRect().height);assert.ok(sheet>400,'the phone menu fills the screen');
-   assert.match(await sp.innerText('.ks-sheet'),/For sellers[\s\S]*For buyers/i);}
+   assert.match(await sp.innerText('.ks-sheet'),/Owners[\s\S]*Buyers/i);}
   // The phone menu behaves like a dialog (Codex review 2 of #48): Tab stays in the header, Escape closes it and
   // returns focus, a link to the page already shown still closes it, and widening to desktop closes it and frees scrolling.
   {const mp=await b.newPage({viewport:{width:390,height:700}});mp.on('pageerror',e=>errs.push(e.message));
@@ -121,7 +121,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
      await mp.keyboard.press('Escape');assert.deepEqual(await cur(),{inHeader:true,open:false,lock:''},`Escape closes the menu at ${w}px`);
      assert.equal(await mp.evaluate(()=>document.activeElement.classList.contains('ks-menu')),true,'focus returns to the Menu button');}
    await mp.goto(BASE+'listings');await mp.locator('a[href^="/listings/"]').first().click();await mp.waitForFunction(()=>/\/listings\/./.test(location.pathname));
-   await mp.getByRole('button',{name:/Menu/}).click();await mp.locator('.ks-sheet').getByRole('link',{name:'Companies for sale'}).click();await mp.waitForFunction(()=>location.pathname==='/listings');
+   await mp.getByRole('button',{name:/Menu/}).click();await mp.locator('.ks-sheet').getByRole('link',{name:'The marketplace'}).click();await mp.waitForFunction(()=>location.pathname==='/listings');
    assert.equal((await cur()).open,false,'choosing Companies for sale from a listing closes the menu');
    await mp.goto(BASE);await mp.getByRole('button',{name:/Menu/}).click();await mp.locator('.ks-header .ks-logo').click();await mp.waitForTimeout(200);
    assert.deepEqual(await cur().then(c=>[c.open,c.lock]),[false,''],'the logo closes the menu on the home page too');
@@ -155,7 +155,7 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    const named=await p.evaluate(()=>[...document.querySelectorAll('.ks-header .k-logo,.ks-wordmark .k-logo')].map(e=>{const named=e.getAttribute('role')==='img'&&e.getAttribute('aria-label')==='Kalling',hidden=!!e.closest('[aria-hidden="true"]'),inNamedLink=!!e.closest('a[aria-label]');return named&&!hidden||inNamedLink;}));
    assert.ok(named.length>=2&&named.every(Boolean),'the header and footer logos have an accessible name');
    const icon=await p.evaluate(async()=>{const l=document.querySelector('link[rel~="icon"]');return l?await (await fetch(l.href)).text():'';});
-   assert.match(icon,/#3E4B8D/i,'the tab icon is the dark blue mark');}
+   assert.match(icon,/#343D68/i,'the tab icon is the dark blue mark');}
   // The guides' photographs (Karan, Nov 30): selling has the street (confidentiality) and the horizon (closing call),
   // buying has the condensers (first screen), the two groups from above (how buying works, Dec 1) and the office (closing call). Each loads, is decorative, is a WebP of 260 KB or less, and fits the screen.
   for(const [u,want] of [['sell',['street','horizon']],['buy',['condensers','crowd','cafe','office']]])for(const w of [1440,390]){

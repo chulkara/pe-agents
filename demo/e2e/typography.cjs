@@ -14,17 +14,16 @@ const pages=['','sell','buy','value','listings','listings/KL-1047','account','sa
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w,`no sideways scroll on ${u} at ${w}px`);
       await p.close();}
     await ctx.close();}
-  // The fonts that are really in use: Manrope, Instrument Serif, Forum and Overused Grotesk (in the repository since
-  // Dec 10, so every build has it). A broken or wrong file fails here instead of quietly falling back to Manrope.
+  // The fonts that are really in use (aurora, Karan Dec 29): Hanken Grotesk, Newsreader and Spline Sans Mono.
+  // A broken or wrong file fails here instead of quietly falling back to a system face.
   const p=await b.newPage();await p.goto(BASE);await p.waitForSelector('.kh-title');await p.evaluate(()=>document.fonts.ready);
-  const loaded=await p.evaluate(async()=>{await Promise.all(['16px "Manrope Variable"','40px "Instrument Serif"','30px Forum','500 30px "Overused Grotesk"','400 30px "Overused Grotesk"'].map(f=>document.fonts.load(f).catch(()=>[])));
+  const loaded=await p.evaluate(async()=>{await Promise.all(['16px "Hanken Grotesk"','500 30px "Hanken Grotesk"','40px Newsreader','500 11px "Spline Sans Mono"'].map(f=>document.fonts.load(f).catch(()=>[])));
     return [...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replace(/"/g,'')+' '+f.weight);});
-  for(const f of ['Manrope Variable','Instrument Serif','Forum'])assert.ok(loaded.some(l=>l.startsWith(f)),f+' loads');
-  assert.ok(loaded.includes('Overused Grotesk 400 500'),'Overused Grotesk loads, weights 400 to 500: '+loaded.join(', '));
-  assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-title')).fontFamily.split(',')[0].replace(/["']/g,'').trim()),'Overused Grotesk');
-  // The logo: the emblem and the wordmark in one labelled image, and the hero headline leads: Overused Grotesk Regular, 72 to 96px
-  // on a laptop (it scales with the screen; short phones step down so the hero still fits, see e2e/sample.cjs).
+  for(const f of ['Hanken Grotesk','Newsreader','Spline Sans Mono'])assert.ok(loaded.some(l=>l.startsWith(f)),f+' loads: '+loaded.join(', '));
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-title')).fontFamily.split(',')[0].replace(/["']/g,'').trim()),'Hanken Grotesk');
+  // The logo: the emblem and the wordmark in one labelled image, and the hero headline leads: Hanken Grotesk Medium (500),
+  // 64 to 92px on a laptop (it scales with the screen; short phones step down so the hero still fits, see e2e/sample.cjs).
   assert.equal(await p.locator('.ks-header .ks-logo').getAttribute('aria-label'),'Kalling home');
   const hero=await p.evaluate(()=>{const c=getComputedStyle(document.querySelector('.kh-title'));return {size:parseFloat(c.fontSize),wt:c.fontWeight};});
-  assert.ok(hero.size>=72&&hero.size<=96&&hero.wt==='400',`hero headline is Regular (400) at 72 to 96px on a laptop (${hero.size}px, ${hero.wt})`);
+  assert.ok(hero.size>=60&&hero.size<=92&&hero.wt==='500',`hero headline is Medium (500) at 60 to 92px on a laptop (${hero.size}px, ${hero.wt})`);
   assert.deepEqual(errs,[]);console.log('typography: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

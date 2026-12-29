@@ -1,32 +1,32 @@
 /* Kalling design tokens, shared by the public site, the advisor workspace and the owner portal.
-   Source of truth: the "Kalling Design System" artifact Karan approved on 2026-11-28.
-   Palette: french blue (primary), powder blue (secondary), wheat (tertiary), seashell (page),
-   midnight violet (deep accent), with black, white and silver.
-   Type (four fonts, each with one job; full rules in docs/typography.md):
-   Overused Grotesk for structure (wordmark, headlines, card titles; 20px and up, weight 500),
-   Manrope for everything read and tapped, Instrument Serif for headline financial figures only,
-   Forum for human, editorial words (owner quotes, trust messages, closing lines). */
+   Source of truth: the aurora design canvas Karan approved on 2026-12-29 ("bet approved").
+   Palette (Karan, Dec 28): Electric Sapphire #405FFA (primary action), Twilight Navy #343D68 (ink and dark panels),
+   Morning Ivory #F7F5ED (page), Aurora Jade #499F92 (secondary), Meadow #9DAE70 (tertiary), Dawn Coral #E9ABA0
+   (tertiary; marks the one thing waiting on you), with black, white and silver.
+   Type (three fonts, each with one job): Hanken Grotesk for structure and everything read and tapped,
+   Newsreader for money figures and spoken words (quotes), Spline Sans Mono for small caps labels. */
 :root{
-  /* Brand palette. Karan, Nov 30: the earlier design, with a Porcelain page, Navy for the dark panels (#3E4B8D, the Value my company blue, Karan Nov 30), Indigo for
-     actions (Celestial's), Wine for offers and the confidentiality promise, Golden Olive for the mission block, and Golden
-     Olive where the sand used to be. */
-  --k-porcelain:#F7F3ED;--k-navy:#3E4B8D;--k-indigo:#39449D;--k-wine:#651C39;
-  --k-golden-olive:#898642;--k-olive-light:var(--k-golden-olive);--k-olive-text:#171A12;
-  --k-french-blue:var(--k-indigo);--k-french-blue-deep:#323C8A;--k-french-blue-tint:#e7eaf4;
-  --k-powder-blue:#a6bcc9;--k-powder-blue-tint:#dde6eb;--k-powder-blue-line:#c5d3db;
-  --k-wheat:var(--k-golden-olive);--k-wheat-tint:#EFEDD8;
-  --k-seashell:var(--k-porcelain);
-  --k-deep:var(--k-navy);--k-deep-tint:#E8E8F1;
+  /* Brand palette. Karan, Dec 28: the aurora set. The older names stay mapped so every screen shifts at once. */
+  --k-ivory:#F7F5ED;--k-sapphire:#405FFA;--k-twilight:#343D68;--k-jade:#499F92;--k-meadow:#9DAE70;--k-coral:#E9ABA0;
+  --k-porcelain:var(--k-ivory);--k-navy:var(--k-twilight);--k-indigo:var(--k-sapphire);--k-wine:var(--k-twilight);
+  --k-golden-olive:var(--k-meadow);--k-olive-light:var(--k-meadow);--k-olive-text:#2E331C;
+  --k-french-blue:var(--k-sapphire);--k-french-blue-deep:#2F47D1;--k-french-blue-tint:#E7EAFE;
+  --k-powder-blue:#8FB5AF;--k-powder-blue-tint:#E4EFEC;--k-powder-blue-line:#C9DDD8;
+  --k-wheat:var(--k-coral);--k-wheat-tint:#F6DFD9;--k-coral-text:#99503F;
+  --k-seashell:var(--k-ivory);
+  --k-deep:var(--k-twilight);--k-deep-tint:#E9EAF2;
 
   /* Button states (Celestial interaction rule): dark at rest, darker on hover, darker again while pressed, dark when selected */
-  --k-indigo-default:#39449D;--k-indigo-hover:#323C8A;--k-indigo-pressed:#262E70;--k-indigo-selected:#292F74;
-  --k-navy-default:#3E4B8D;--k-navy-hover:#353F78;--k-navy-pressed:#2A3260;--k-navy-selected:#2E386C;
-  --k-wine-default:#651C39;--k-wine-hover:#55162F;--k-wine-pressed:#421026;--k-wine-selected:#4A132A;
-  --k-disabled-bg:#E3E4EA;--k-disabled-text:#585A7A;--k-focus:var(--k-indigo);--k-focus-on-dark:#F7F3ED;
+  --k-indigo-default:#405FFA;--k-indigo-hover:#3550E0;--k-indigo-pressed:#2B43C4;--k-indigo-selected:#2F47D1;
+  --k-navy-default:#343D68;--k-navy-hover:#2C3458;--k-navy-pressed:#232A48;--k-navy-selected:#272E4F;
+  --k-wine-default:#343D68;--k-wine-hover:#2C3458;--k-wine-pressed:#232A48;--k-wine-selected:#272E4F;
+  --k-disabled-bg:#E6E4DB;--k-disabled-text:#585A7A;--k-focus:var(--k-sapphire);--k-focus-on-dark:#F7F5ED;
   --k-transition:150ms ease;
-  --k-gradient-twilight:radial-gradient(ellipse at 90% 100%,#B17C8D 0%,#651C39 55%,#3C1329 100%);
-  --k-ink:#000;--k-surface:#fff;--k-sunken:#EFEAE2;--k-border:rgba(0,0,0,.14);--k-border-strong:#7c838c;--k-ice-blue:#dde6eb;
-  --k-shadow-card:0 1px 2px rgba(26,26,112,.06),0 12px 32px -18px rgba(26,26,112,.26);
+  --k-gradient-twilight:radial-gradient(ellipse at 90% 100%,#5A6378 0%,#343D68 55%,#242B4C 100%);
+  --k-gradient-aurora:radial-gradient(60% 90% at 12% 20%,rgba(64,95,250,.33),transparent 60%),radial-gradient(55% 80% at 85% 15%,rgba(73,159,146,.38),transparent 60%),radial-gradient(60% 80% at 75% 90%,rgba(233,171,160,.5),transparent 62%),radial-gradient(50% 70% at 25% 85%,rgba(157,174,112,.42),transparent 60%);
+  --k-gradient-veil:linear-gradient(180deg,#353E5C 0%,#556079 30%,#8B90A0 58%,#D9D7CF 84%,#F7F5ED 100%);
+  --k-ink:#000;--k-surface:#fff;--k-sunken:#EFECE2;--k-border:rgba(0,0,0,.14);--k-border-strong:#7c838c;--k-ice-blue:#dde6eb;
+  --k-shadow-card:0 1px 2px rgba(43,50,84,.06),0 12px 32px -18px rgba(43,50,84,.26);
   --k-black:#000;--k-white:#fff;--k-silver:#c3c8ce;--k-silver-strong:#7c838c;
 
   /* Roles. The older names stay so every screen picks up the new palette at once:
@@ -41,22 +41,23 @@
   --k-radius-panel:28px;--k-radius-card:16px;--k-radius-input:16px;--k-radius-pill:999px;
 
   /* Type: the four families */
-  --k-font-grotesk:'Overused Grotesk','Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
-  --k-font-ui:'Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
-  --k-font-figure:'Instrument Serif','Iowan Old Style',Georgia,serif;
-  --k-font-editorial:'Forum','Iowan Old Style',Georgia,serif;
+  --k-font-grotesk:'Hanken Grotesk','Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
+  --k-font-ui:'Hanken Grotesk','Manrope Variable',Manrope,'Helvetica Neue',Helvetica,Arial,sans-serif;
+  --k-font-figure:'Newsreader','Iowan Old Style',Georgia,serif;
+  --k-font-editorial:'Newsreader','Iowan Old Style',Georgia,serif;
+  --k-font-mono:'Spline Sans Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
   /* Older names, kept so every screen follows the families above */
   --k-font:var(--k-font-ui);--k-ui:var(--k-font-ui);--k-display:var(--k-font-grotesk);
   --k-figure:var(--k-font-figure);--k-serif:var(--k-font-editorial);
 
   /* Type: semantic roles. Each is a font shorthand plus, where it matters, its tracking.
      Use them as  font:var(--k-type-card);letter-spacing:var(--k-track-card)  or through the .k-t-* classes. */
-  --k-type-brand:520 28px/1 var(--k-font-grotesk);--k-track-brand:-.025em;
+  --k-type-brand:700 21px/1 var(--k-font-grotesk);--k-track-brand:-.02em;
   /* The public site leads with its headline (Karan, Nov 30): hero and section headlines at the large scale, sized to
      the screen's height too, so the whole first screen still fits. Working screens keep the quieter page scale. */
-  --k-type-display:400 clamp(38px,min(6.3vw,11svh),96px)/.96 var(--k-font-grotesk);--k-track-display:-.03em;
-  --k-type-display-sub:400 clamp(40px,5.6vw,84px)/.98 var(--k-font-grotesk);
-  --k-type-headline:400 clamp(34px,4.4vw,60px)/1.02 var(--k-font-grotesk);--k-track-headline:-.02em;
+  --k-type-display:500 clamp(38px,min(6.3vw,11svh),88px)/1.02 var(--k-font-grotesk);--k-track-display:-.028em;
+  --k-type-display-sub:500 clamp(38px,5.4vw,76px)/1.03 var(--k-font-grotesk);
+  --k-type-headline:500 clamp(32px,4.2vw,56px)/1.06 var(--k-font-grotesk);--k-track-headline:-.024em;
   --k-type-page:500 clamp(28px,2.9vw,40px)/1.1 var(--k-font-grotesk);--k-track-page:-.025em;
   --k-type-section:500 clamp(24px,2.2vw,32px)/1.15 var(--k-font-grotesk);--k-track-section:-.02em;
   --k-type-card:500 clamp(20px,1.6vw,24px)/1.2 var(--k-font-grotesk);--k-track-card:-.02em;
@@ -67,9 +68,9 @@
   --k-type-button:600 15px/1.2 var(--k-font-ui);
   --k-type-caption:400 12px/1.45 var(--k-font-ui);
   --k-type-pill:600 12px/1.3 var(--k-font-ui);
-  --k-type-overline:600 11px/1.4 var(--k-font-ui);--k-track-overline:.08em;
-  --k-type-fig-hero:400 clamp(56px,5vw,72px)/1 var(--k-font-figure);--k-track-fig:-.02em;
-  --k-type-fig:400 clamp(36px,3.2vw,48px)/1 var(--k-font-figure);
+  --k-type-overline:500 11px/1.4 var(--k-font-mono);--k-track-overline:.12em;
+  --k-type-fig-hero:500 clamp(52px,4.8vw,68px)/1 var(--k-font-figure);--k-track-fig:-.02em;
+  --k-type-fig:500 clamp(34px,3vw,44px)/1 var(--k-font-figure);
   --k-type-editorial:400 clamp(28px,3vw,42px)/1.25 var(--k-font-editorial);--k-track-editorial:.005em;
   --k-type-quote:400 clamp(24px,2.6vw,36px)/1.3 var(--k-font-editorial);
 
