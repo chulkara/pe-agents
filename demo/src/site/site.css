@@ -1,5 +1,5 @@
 /* Kalling public site. Editorial Swiss layout with keylines, black and white, deep green as the brand colour
-   and lime as a signal. Type: Helvetica Neue (primary), Zalando Sans (interface), Forum (figures and wordmark). */
+   and lime as a signal. Type now follows the aurora system in design/tokens.css. */
 .ks{--paper:var(--k-white);--mist:var(--k-peri-soft);--ink:var(--k-black);--ink2:var(--k-grey-1);--ink3:var(--k-grey-2);--line:var(--k-line);--purple:var(--k-purple);--purple2:var(--k-purple-2);--green:var(--k-green);--peri:var(--k-peri);--peri-soft:var(--k-peri-soft);--lime:var(--k-peri);--down:var(--k-purple);--r:var(--k-radius-panel);--grain:var(--k-grain);
   --f1:var(--k-font);--f2:var(--k-ui);--f3:var(--k-figure);font-family:var(--f1);font-size:17px;line-height:1.55;color:var(--ink);background:var(--paper);min-height:100vh;-webkit-font-smoothing:antialiased;}
 .ks *{box-sizing:border-box}
@@ -266,7 +266,7 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 /* Responsive */
 @media (max-width:1100px){.ks-doors{grid-template-columns:1fr 1fr}.ks-door-mist{grid-column:1/-1;min-height:auto}.ks-drivers{grid-template-columns:1fr 1fr}.ks-drivers article:nth-child(3){border-left:0;padding-left:0}.ks-drivers article:nth-child(n+3){padding-top:32px}
   .ks-value-grid,.ks-listing-grid{grid-template-columns:1fr}.ks-value-result,.ks-listing-side{position:static}.ks-offer-grid{grid-template-columns:1fr 1fr}}
-@media (max-width:900px){.ks-nav,.ks-header-actions{display:none}.ks-menu{display:inline-flex}
+@media (max-width:1000px){.ks-nav,.ks-header-actions{display:none}.ks-menu{display:inline-flex}
   .ks-hero-meta,.ks-split,.ks-sec-head,.ks-review-form,.ks-thanks,.ks-two{grid-template-columns:1fr;gap:28px}
   .ks-market{grid-template-columns:1fr}.ks-filters{position:static;grid-template-columns:1fr 1fr}.ks-filters .ks-check,.ks-filters .ks-seg{grid-column:1/-1}
   .ks-footer-grid{grid-template-columns:1fr 1fr}.ks-footer-lede{grid-column:1/-1}.ks-listing-numbers{grid-template-columns:1fr 1fr;row-gap:20px}.ks-listing-numbers div:nth-child(3){border-left:0;padding-left:0}
@@ -502,12 +502,13 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-footer-lede{color:var(--k-ink)}
 .ks-wordmark{color:rgba(52,61,104,.07)}
 .ks-legal{color:#6E7288}
-@media (max-width:900px){.ks-header-row{display:flex}}
+@media (max-width:1000px){.ks-header-row{display:flex}}
 .ks-footer-grid{grid-template-columns:2fr 1fr 1fr 1fr 1fr}
 .ks-footer-plain{display:block;padding:11px 0;font-size:15px;line-height:22px;color:#6E7288}
 @media (max-width:900px){.ks-footer-grid{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.ks-footer-grid{grid-template-columns:1fr}}
-@media (max-width:900px){:root .ks-header-row{display:flex}:root .ks-header-row .ks-nav{order:0}}
+/* The centered-logo grid needs room for four nav items and the actions, so the compact header holds until 1000px */
+@media (max-width:1000px){:root .ks-header-row{display:flex}:root .ks-header-row .ks-nav{order:0}}
 /* Newsreader runs wider than Instrument Serif, so the estimate range steps down a notch on phones
    to keep the widest range ("$14.4M to $18M") on one line and the card's height steady. */
 @media (max-width:480px){.ks-gauge strong{font-size:clamp(34px,9.6vw,40px)}}

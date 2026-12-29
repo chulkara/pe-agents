@@ -2,93 +2,82 @@
 
 Three fonts, each with one job - Hanken Grotesk for structure and everything read and tapped, Newsreader for
 money figures and spoken words, Spline Sans Mono for small caps labels (the aurora system Karan approved on
-Dec 29; the canvas is the source of truth). The sections below record the earlier four-font system
-(Overused Grotesk, Manrope, Instrument Serif, Forum) and its decisions; they still describe the weights and
-scales the role tokens carry, now resolved to the aurora families.
+Dec 29; the design canvas is the source of truth). The earlier four-font system (Overused Grotesk, Manrope,
+Instrument Serif, Forum) was retired with the portal reskin PR: nothing loads those families any more, and
+the role tokens resolve to the aurora families.
 
-Four fonts, each with one job. The tokens are in `src/design/tokens.css`. The role classes and the mapping for older screens are in `src/design/typography.css`, which loads last. `e2e/typography.cjs` and `helpers.typeAudit` check the rules on what the browser really renders. The advisor, seller and owner flows run that check at every screenshot step.
+The tokens are in `src/design/tokens.css`. The role classes and the mapping for older screens are in
+`src/design/typography.css`, which loads last. `e2e/typography.cjs` and `helpers.typeAudit` check the rules on
+what the browser really renders. The advisor, seller and owner flows run that check at every screenshot step.
 
-The aim is quiet confidence: a modern financial platform with the editorial care of a private investment memorandum. Hierarchy comes from scale, spacing and contrast, not from heavy weights.
+The aim is quiet confidence: a modern financial platform with the editorial care of a private investment
+memorandum. Hierarchy comes from scale, spacing and contrast, not from heavy weights.
 
-### Decisions Karan approved on November 30
-
-- **Headlines lead on the public site.** The original brief capped the hero at 64px and section headings at 40px. Karan chose the larger scale: the home hero runs to 96px and section headlines to 60px, still at weight 500. On phones 440px wide or less and 740px tall or less, and on the narrowest phones (340px or less) up to 800px tall, the hero steps down to 32px so the whole first screen fits. Working screens (the advisor workspace and the owner portal) keep the quieter 28 to 40px page scale.
-- **The wordmark is Overused Grotesk** (Clash Grotesk until Dec 10), not the Forum version in the logo kit.
-- **The colours stay as they are.** The logo kit's navy and cream are not used.
-- **On phones under 480px wide,** the valuation range is 44px, so both ends fit on one line.
-- **The full-screen phone menu** uses Manrope 500 at 22px, because its links fill the screen and must be easy to tap.
-- **Lighter headlines on the public site (Karan, Nov 30, after Mollie, Sana and Revolut).** The hero, page heroes and section headlines use Overused Grotesk Regular (400). Page headings, section headings and card titles keep Medium (500). The serifs are used less: the home page's mission is in Overused Grotesk, and Forum stays for the promise and the closing call.
-
-## The four fonts
+## The three fonts
 
 | Font | Job | Where | Weight | Size | Tracking | Line height |
 |---|---|---|---|---|---|---|
-| Overused Grotesk | Structure and identity | Wordmark | 520 | outlined in the logo | -0.025em | |
-| | | Home hero (`--k-type-display`) | 400 | 38 to 96px, by width and height | -0.035em | 0.96 |
-| | | Guide and page heroes (`--k-type-display-sub`) | 400 | 40 to 84px | -0.035em | 0.98 |
-| | | Public site section headlines (`--k-type-headline`) | 400 | 34 to 60px | -0.02em | 1.02 |
+| Hanken Grotesk | Structure and identity | Wordmark (`--k-type-brand`) | 700 | 21px (outlined in the logo) | -0.02em | 1 |
+| | | Home hero (`--k-type-display`) | 500 | 38 to 88px, by width and height | -0.028em | 1.02 |
+| | | Guide and page heroes (`--k-type-display-sub`) | 500 | 38 to 76px | -0.028em | 1.03 |
+| | | Public site section headlines (`--k-type-headline`) | 500 | 32 to 56px | -0.024em | 1.06 |
 | | | Working screens' page heading (`--k-type-page`) | 500 | 28 to 40px | -0.025em | 1.1 |
 | | | Section heading (`--k-type-section`) | 500 | 24 to 32px | -0.02em | 1.15 |
 | | | Card, deal and listing titles (`--k-type-card`) | 500 | 20 to 24px | -0.02em | 1.2 |
-| Manrope | Everything read and tapped | Body (`--k-type-body`, `--k-type-body-2`) | 400 | 14 to 16px | 0 | 1.5 to 1.55 |
+| | Everything read and tapped | Body (`--k-type-body`, `--k-type-body-2`) | 400 | 14 to 16px | 0 | 1.5 to 1.55 |
 | | | Navigation (`--k-type-nav`) | 500 | 14px | 0 | |
 | | | Buttons (`--k-type-button`) | 600 | 15px | 0 | |
 | | | Labels and forms (`--k-type-ui-label`) | 500 | 13px (inputs 16px on phones) | 0 | |
 | | | Captions, pills (`--k-type-caption`, `--k-type-pill`) | 400, 600 | 12px | 0 | |
-| | | Uppercase label above a figure (`--k-type-overline`) | 600 | 11px | +0.08em | |
-| Instrument Serif | Financial significance | Hero figure (`--k-type-fig-hero`) | 400 | 56 to 72px (44px on phones under 480px) | -0.02em | 1 |
-| | | Listing and deal figure (`--k-type-fig`) | 400 | 36 to 48px | -0.02em | 1 |
-| Forum | Humanity and editorial warmth | Editorial heading, trust message, closing (`--k-type-editorial`) | 400 | 28 to 42px | +0.005em | 1.25 |
+| Newsreader | Financial significance | Hero figure (`--k-type-fig-hero`) | 500 | 52 to 68px (38px on phones under 480px) | -0.02em | 1 |
+| | | Listing and deal figure (`--k-type-fig`) | 500 | 34 to 44px | -0.02em | 1 |
+| | Humanity and spoken words | Editorial heading, trust message, closing (`--k-type-editorial`) | 400 | 28 to 42px | +0.005em | 1.25 |
 | | | Owner quote (`--k-type-quote`) | 400 | 24 to 36px | +0.005em | 1.3 |
+| Spline Sans Mono | Small caps labels | Uppercase overline above a figure or section (`--k-type-overline`) | 500 | 11px | +0.12em | 1.4 |
 
 Every role has a class: `.k-t-display`, `.k-t-page`, `.k-t-section`, `.k-t-card`, `.k-t-body`, `.k-t-body-2`, `.k-t-label`, `.k-t-button`, `.k-t-caption`, `.k-t-pill`, `.k-t-overline`, `.k-t-fig-hero`, `.k-t-fig`, `.k-t-editorial` and `.k-t-quote`. New components use these classes or the tokens. They never name a font directly.
 
-Headings follow their role by default. `h1` is a page heading, `h2` a section or card title, and `h3` a small working subheading in Manrope 600. `h4` to `h6` are Manrope. A screen that needs a bigger role, such as a hero or a listing card, says so with a more specific selector in `typography.css`.
+Headings follow their role by default. `h1` is a page heading, `h2` a section or card title, and `h3` a small working subheading in Hanken Grotesk 600. `h4` to `h6` are Hanken Grotesk. A screen that needs a bigger role, such as a hero or a listing card, says so with a more specific selector in `typography.css`.
 
 ## Rules
 
-- **Overused Grotesk** is used at 400 for the public site's large headlines and 500 everywhere else (the wordmark at 520), never below 20px or above 96px, and never semibold or bold. It is not used for small interface text.
-- **Manrope** is the default font and covers all functional interfaces. Tables and columns of numbers use tabular figures (`.k-t-tabular`, and every `table`).
-- **Instrument Serif** is for money and multiples only. That means the asking price, the valuation, enterprise value, cash at closing, transaction value and selected headline metrics. Pair each figure with a small, muted, uppercase Manrope label.
-  - Counts are not money. Use Overused Grotesk for them, for example with `<Figure count>`.
-  - A figure inside a sentence or a table row is ordinary text, in Manrope.
-- **Forum** is for owner quotes, seller stories, trust messages, brand philosophy and closing statements. Attribution and supporting text under it are in Manrope. Forum is never used inside listing or deal cards.
-- Never put Instrument Serif and Forum on the same line, and never stack a Overused Grotesk headline directly on a Forum headline.
+- **Hanken Grotesk** is the default font: headlines at Medium (500), body and interfaces at 400 to 700. Tables and columns of numbers use tabular figures (`.k-t-tabular`, and every `table`).
+- **Newsreader** carries money, multiples and spoken words, never interface text. That means the asking price, the valuation, enterprise value, cash at closing, transaction value, selected headline metrics, owner quotes and trust messages. It never goes above 72px. Pair each headline figure with a small label: the Spline Sans Mono overline on the advisor's screens and the public site, or a plain Hanken Grotesk label in the owner's portal, where nothing may be under 15px.
+  - Counts are not money, but under aurora the figure face carries them too, as on the approved canvas (`Buyers fit - 9`); large counts use the `--k-type-fig` scale through `.k-count` and `.k-fig-count`.
+  - A figure inside a sentence or a table row is ordinary text, in Hanken Grotesk.
+- **Spline Sans Mono** is only for small uppercase labels, 11 to 14px, with wide tracking. Never inside the owner's portal pages (their floor is 15px) and never for reading text.
 - Each section has one dominant headline voice. A card uses no more than three fonts.
 - There is no synthesised bold or italic (`font-synthesis:none`). Each family shows only the weights it really has.
 
 ### Examples
 
 - **Listing card:**
-  - the business name is a Overused Grotesk card title;
-  - `ASKING PRICE` is a Manrope overline above the price;
-  - the price is Instrument Serif at 36 to 48px;
-  - revenue, earnings and agreements are in Manrope with tabular figures;
-  - the button is in Manrope.
+  - the business name is a Hanken Grotesk card title;
+  - `ASKING PRICE` is a Spline Sans Mono overline above the price;
+  - the price is Newsreader at 34 to 44px;
+  - revenue, earnings and agreements are in Hanken Grotesk with tabular figures;
+  - the button is in Hanken Grotesk.
 - **Owner portal:**
-  - the business name and the stage are in Overused Grotesk;
-  - next steps and updates are in Manrope;
-  - the valuation range is in Instrument Serif;
-  - the number of buyers who fit is in Overused Grotesk, because it is a count.
-- **Seller testimonial:** the quote is in Forum and the name and business are in Manrope.
+  - the business name and the stage are in Hanken Grotesk;
+  - next steps and updates are in Hanken Grotesk;
+  - the valuation range is in Newsreader;
+  - labels above figures are Hanken Grotesk at 15px or more, never the mono.
+- **Advisor metric card:** a Spline Sans Mono overline, a big Newsreader figure, a one-line Hanken Grotesk caption.
+- **Seller testimonial:** the quote is in Newsreader and the name and business are in Hanken Grotesk.
 
 ## The logo
 
-The logo is the approved North Star emblem beside "Kalling" set in Overused Grotesk 520 at -0.025em, outlined so it never waits for a font. The emblem's path is the logo kit's, unchanged. Its ring centre sits on the centre of the capital height, and its size and gap follow the kit's own lockup.
+The logo is the approved North Star emblem beside the "Kalling" wordmark, outlined in the SVG so it never waits for a font. The emblem's path is the logo kit's, unchanged. Its ring centre sits on the centre of the capital height, and its size and gap follow the kit's own lockup.
 
 - Files: `src/design/brand/kalling-wordmark.svg` (the lockup) and `src/design/brand/kalling-mark.svg` (the emblem).
-- `public/favicon.svg` is the emblem in midnight violet, or seashell in dark mode.
-- The logo kit also has a Forum version of the wordmark, which is not used.
+- `public/favicon.svg` is the emblem in Twilight Navy, or Morning Ivory in dark mode.
 
 ## Font files and loading
 
 | Font | Source | How it ships |
 |---|---|---|
-| Manrope | `@fontsource-variable/manrope` | Variable, self-hosted, latin file preloaded |
-| Instrument Serif | `@fontsource/instrument-serif` 400 | Self-hosted |
-| Forum | `@fontsource/forum` 400 | Self-hosted |
-| Overused Grotesk | [RandomMaerks/Overused-Grotesk](https://github.com/RandomMaerks/Overused-Grotesk), SIL OFL 1.1 | In the repository, preloaded |
+| Hanken Grotesk | `@fontsource/hanken-grotesk` 400, 500, 600, 700 | Self-hosted, latin 400 and 500 preloaded |
+| Newsreader | `@fontsource/newsreader` 400, 500, 400 italic | Self-hosted, latin 400 preloaded |
+| Spline Sans Mono | `@fontsource/spline-sans-mono` 500 | Self-hosted |
 
-Overused Grotesk replaced Clash Grotesk on December 10 (Karan). It is open source, so the file is committed: `src/design/fonts/OverusedGrotesk-latin.woff2` is the variable font cut to weights 400 to 500 and Latin characters (19 KB), made with fontTools (`instancer` for the weight range, then `pyftsubset` to woff2). Its licence is in `public/fonts/LICENSES.txt`. The deploy job no longer needs a font secret; the old `CLASH_GROTESK_*` secrets can be deleted from the github-pages environment.
-
-Fonts use `font-display: swap`. The Vite build preloads the Overused Grotesk and Manrope latin files, so the first screen does not reflow when they arrive.
+Licences are in `public/fonts/LICENSES.txt` (all three are SIL OFL 1.1). Fonts use `font-display: swap`. The Vite build preloads the Hanken Grotesk and Newsreader latin files, so the first screen does not reflow when they arrive. The retired families' packages (`@fontsource-variable/manrope`, `@fontsource/instrument-serif`, `@fontsource/forum`) are uninstalled, and the committed `OverusedGrotesk-latin.woff2` and its `FontFace` loader are gone.

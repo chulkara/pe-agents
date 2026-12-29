@@ -1,12 +1,12 @@
 /* Kalling theme, applied over every screen's older component styles (loaded last).
-   Source: the Kalling Design System artifact. Manrope for reading, Overused Grotesk for headlines,
-   Instrument Serif for the big figure, Forum for owners' words; seashell pages, white cards,
-   french blue for the one action, midnight violet for the deep moments. */
+   Source: the aurora design canvas (Karan, Dec 29). Hanken Grotesk for headlines and reading,
+   Newsreader for the big figure and owners' words, Spline Sans Mono for small labels; ivory pages,
+   white cards, Electric Sapphire for the one action, Twilight Navy for the deep moments. */
 
 /* Type */
 body{font-family:var(--k-font);color:#000;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 h1,h2,h3{font-family:var(--k-display);font-weight:500}
-/* Older screens name the reading font on their headings; headlines are Overused Grotesk everywhere (sizes: typography.css) */
+/* Older screens name the reading font on their headings; headlines are Hanken Grotesk everywhere (sizes: typography.css) */
 :root :is(h1,h2,h3),:root .portal-page :is(h1,h2,h3){font-family:var(--k-display)}
 h1{letter-spacing:-.02em}h2{letter-spacing:-.01em}h3{letter-spacing:0}
 button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag,.status-pill,small{font-family:var(--k-ui)}
@@ -39,7 +39,7 @@ button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag
 .k-pill-peri{background:var(--k-powder-blue-tint)}
 .k-panel-purple{background-color:var(--k-deep)}
 .k-panel-purple .k-fig-n,.k-panel-green .k-fig-n,.k-panel-black .k-fig-n{color:inherit}
-/* A figure with no number yet ("Not recorded") is words, so it is Manrope, not the figure serif */
+/* A figure with no number yet ("Not recorded") is words, so it is the UI face, not the figure serif */
 .k-fig-s .k-fig-n{font:500 20px/1.25 var(--k-ui);letter-spacing:0;color:var(--k-grey-1)}
 .k-progress-sent{background:var(--k-powder-blue)}
 .k-toast{background:var(--k-deep);color:var(--k-seashell)}
@@ -54,24 +54,35 @@ button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag
 .error-banner{border-radius:var(--k-radius-input)}
 ::selection{background:var(--k-wheat)}
 
-/* Advisor workspace: midnight violet sidebar with the seashell logo */
-.sidebar{background-color:var(--k-deep);background-image:var(--k-grain);color:rgba(247,243,237,.66)}
-.nav-item{color:rgba(247,243,237,.78);border-radius:var(--k-radius-pill)}
-.nav-item:hover{background:rgba(247,243,237,.1);color:var(--k-seashell)}
-.nav-item.active{background:var(--k-navy-selected);color:#fff;box-shadow:inset 3px 0 0 var(--k-porcelain)}
-.nav-item.active:hover{background:var(--k-navy-selected)}
+/* Advisor workspace: the aurora rail (Dec 29). A light sidebar on the ivory canvas, the wordmark in ink at its
+   top, the signed-in advisor at its foot, and the open page marked in Electric Sapphire. */
+.sidebar{background-color:#FBFAF4;background-image:none;color:var(--k-grey-1);border-right:1px solid #ECEAE0}
+.nav-item{color:#565B76;border-radius:12px}
+.nav-item:hover{background:rgba(43,50,84,.06);color:var(--k-twilight)}
+.nav-item.active{background:#EFEDFF;color:var(--k-french-blue-deep);box-shadow:none}
+.nav-item.active:hover{background:#EFEDFF}
 .nav-item .count,.nav-item small{color:inherit;opacity:.7}
-.sidebar .nav-label,.sidebar-strategy .nav-label{text-transform:none;letter-spacing:0;font:600 12px var(--k-ui);color:rgba(247,243,237,.62)}
-.sidebar-strategy strong{color:var(--k-seashell)}
-/* The firm switcher is a soft seashell glass on the violet, not a dark box */
-.workspace-switch{background:rgba(247,243,237,.08);border-color:rgba(247,243,237,.18);border-radius:var(--k-radius-card);color:var(--k-seashell)}
-.workspace-switch:hover{background:rgba(247,243,237,.14)}
-.workspace-switch small{color:rgba(247,243,237,.62)}
-.brand{color:var(--k-seashell)}
+.nav-item em{background:#E9E7DB;color:#454b53}
+.nav-item.active em{background:var(--k-sapphire);color:#fff}
+.sidebar .nav-label,.sidebar-strategy .nav-label{text-transform:none;letter-spacing:0;font:600 12px var(--k-ui);color:var(--k-grey-2)}
+.sidebar-strategy{border-top-color:#ECEAE0}
+.sidebar-strategy strong{color:var(--k-twilight)}
+.sidebar-strategy p,.sidebar-strategy button{color:var(--k-grey-1)}
+/* The firm switcher is a white card on the rail */
+.workspace-switch{background:#fff;border-color:#ECEAE0;border-radius:var(--k-radius-card);color:var(--k-twilight)}
+.workspace-switch:hover{background:#F3F1E7}
+.workspace-switch small{color:var(--k-grey-1)}
+.firm-icon{color:var(--k-grey-1)}
+.profile{border-top-color:#ECEAE0}
+.profile strong{color:var(--k-twilight)}
+.profile small{color:var(--k-grey-1)}
+.profile>svg{color:var(--k-grey-2)}
+.profile-avatar{background:var(--k-twilight);color:#fff}
+.brand{color:var(--k-twilight)}
 .brand-logo{--logo-h:38px}
 .loading-logo{--logo-h:56px;color:var(--k-deep)}
 .footer-logo{--logo-h:22px;margin-right:8px}
-.nav-item:focus-visible,.sidebar a:focus-visible,.sidebar button:focus-visible{outline-color:var(--k-porcelain)}
+.nav-item:focus-visible,.sidebar a:focus-visible,.sidebar button:focus-visible{outline-color:var(--k-sapphire)}
 
 /* Heading tracking is set per role in typography.css */
 h1,h2,h3{letter-spacing:-.01em!important}
@@ -96,7 +107,7 @@ h1,h2,h3{letter-spacing:-.01em!important}
 /* The owner's contact card is a deep moment, not an action: midnight violet with seashell text */
 :root .portal-help{background-color:var(--k-deep);color:var(--k-seashell)}
 
-/* Public site: seashell page, Overused Grotesk headlines, the logo in the header and footer */
+/* Public site: ivory page, Hanken Grotesk headlines, the logo in the header and footer */
 :root .ks{--paper:var(--k-seashell);--f1:var(--k-font);--f2:var(--k-ui);--f3:var(--k-figure)}
 .ks h1,.ks h2,.ks h3{font-family:var(--k-display);font-weight:500}
 .ks h1{letter-spacing:-.025em}
@@ -162,6 +173,11 @@ h1,h2,h3{letter-spacing:-.01em!important}
 :root :is(.ks-btn-primary,.ks-btn-dark,.ks-pill-dark,.ks-btn-light,.ks-pill-light,.kh-btn-light,.btn.primary,.btn.dark,.k-btn-primary,.kh-pill a):not(:disabled):not([aria-disabled=true]):active{
   background:var(--k-indigo-pressed)!important;border-color:var(--k-indigo-pressed)!important;transform:scale(.985)}
 
+/* One exception: on the sapphire home hero the primary action is white, so it reads against the panel */
+:root .kh-is-a .kh-hero-a .ks-btn-primary{background:#fff!important;border-color:#fff!important;color:var(--k-twilight)!important}
+@media (hover:hover){:root .kh-is-a .kh-hero-a .ks-btn-primary:not(:disabled):not([aria-disabled=true]):hover{background:var(--k-ivory)!important;border-color:var(--k-ivory)!important;color:var(--k-twilight)!important}}
+:root .kh-is-a .kh-hero-a .ks-btn-primary:not(:disabled):not([aria-disabled=true]):active{background:#ECE9DE!important;border-color:#ECE9DE!important;color:var(--k-twilight)!important}
+
 /* Selected solid controls: segmented pickers, chips, saved toggles, step tabs. Dark while selected, hover included */
 :root :is(.ks-seg label:has(input:checked),.ks-chips label:has(input:checked),.ks-save[aria-pressed=true],.ex-tabs [aria-current=page],.ex-judgment-pick label.on,
   .iv-modes button[aria-pressed=true],.uw-case-switch button.active,.flow-steps button.active,.workflow-path>button.active,.experience-step-track>button.active,.desk-guided-progress>button.current){
@@ -197,5 +213,5 @@ h1,h2,h3{letter-spacing:-.01em!important}
 
 /* Keyboard focus: Indigo on light surfaces, Ice Blue on dark ones */
 :root :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--k-focus);outline-offset:3px}
-:root :is(.sidebar,.ks-sheet,.ks-access,.kh-band-dark,.kw-new,.kf-hub,.kh-end-body,.kh-promise,.portal-help,.kh-violet,.k-on-dark) :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline-color:var(--k-focus-on-dark)}
+:root :is(.sidebar,.ks-sheet,.ks-access,.kh-band-dark,.kw-new,.kf-hub,.kh-end-body,.kh-promise,.portal-help,.kh-violet,.k-on-dark,.kh-is-a .kh-hero-a) :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline-color:var(--k-focus-on-dark)}
 @media (prefers-reduced-motion:reduce){:root :is(.ks-btn,.btn,.k-btn,.kh-pill a,.kc-play,.kf-play):active{transform:none!important}}

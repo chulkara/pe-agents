@@ -10,6 +10,7 @@ import street900 from './street-900.webp';import street1400 from './street-1400.
 import cafe900 from './cafe-900.webp';import cafe1600 from './cafe-1600.webp';import cafe2400 from './cafe-2400.webp';
 import van900 from './van-900.webp';import van1600 from './van-1600.webp';import van2400 from './van-2400.webp';
 import crowd700 from './crowd-700.webp';import crowd1092 from './crowd-1092.webp';
+import whiteboard900 from './whiteboard-900.webp';import whiteboard1599 from './whiteboard-1599.webp';
 import showcase1200 from './showcase-portal-1200.webp';import showcase1920 from './showcase-portal-1920.webp';
 // The aurora set (Karan, Dec 29): photographs from the approved design canvas, for the marketplace grid,
 // the customers page and How Kalling works.
@@ -44,4 +45,5 @@ export const photos={
   towers:set([[towers900,900],[towers1600,1600]]),
   teamWhiteboard:set([[teamWhiteboard900,900],[teamWhiteboard1600,1600]]),
   teamTop:set([[teamTop900,900],[teamTop1600,1600]]),
+  whiteboard:set([[whiteboard900,900],[whiteboard1599,1599]]),
 };
