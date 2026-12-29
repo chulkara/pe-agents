@@ -1,7 +1,7 @@
 import {href} from '../../lib/publicRoutes';
 // Buying power (Dec 8, after Zillow's BuyAbility): a buyer enters the cash they could put in, once, and every listing
 // says whether it is within reach with an SBA loan. Saved only in this browser; nothing is sent anywhere.
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {BUYING_POWER_KEY,priceReach,reach,savedCash} from '../../lib/buyingPower';
 import {money} from '../../lib/hvacValuation';
 import {AmountInput} from './AmountInput';
@@ -27,6 +27,35 @@ export function BuyingPowerBar(){
     {cash>0&&<button type="button" className="ks-link ks-power-clear" onClick={()=>setCash(0)}>Clear</button>}
     <p className="ks-fine ks-power-fine">{assumptions}</p>
   </section>;
+}
+
+/** The marketplace's corner tool (Karan, Dec 29): the same calculator behind a small button pinned to
+ *  the bottom right of the listings page, so the rail and the grid keep the room. Opens a bottom-right
+ *  sheet on desktop and a full-width bottom sheet on phones; closes on Escape, on a click outside and on
+ *  its own Close button, and Escape and Close hand focus back to the button. Rendered only by the
+ *  listings page. Every figure is still computed in code by the same functions. */
+export function BuyingPowerCorner(){
+  const [open,setOpen]=useState(false);
+  const [cash]=useBuyingPower();
+  const btn=useRef<HTMLButtonElement>(null),sheet=useRef<HTMLDivElement>(null);
+  const close=(refocus:boolean)=>{setOpen(false);if(refocus)btn.current?.focus();};
+  useEffect(()=>{
+    if(!open)return;
+    sheet.current?.querySelector<HTMLInputElement>('input')?.focus();
+    const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){setOpen(false);btn.current?.focus();}};
+    const down=(e:PointerEvent)=>{const t=e.target as Node;if(!sheet.current?.contains(t)&&!btn.current?.contains(t))setOpen(false);};
+    addEventListener('keydown',key);addEventListener('pointerdown',down);
+    return()=>{removeEventListener('keydown',key);removeEventListener('pointerdown',down);};
+  },[open]);
+  return <div className="ks-power-corner">
+    {open&&<div ref={sheet} className="ks-power-sheet" role="dialog" aria-label="Your buying power">
+      <button type="button" className="ks-link ks-power-close" onClick={()=>close(true)}>Close</button>
+      <BuyingPowerBar/>
+    </div>}
+    <button ref={btn} type="button" className="ks-power-pill" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(o=>!o)}>
+      Your buying power{cash>0&&<strong>{money(cash)}</strong>}
+    </button>
+  </div>;
 }
 
 type Priced={askingPrice:number;sde:number;sellerFinancing:boolean};

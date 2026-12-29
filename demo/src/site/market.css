@@ -37,11 +37,47 @@
 .ks .ks-plate.sold .ks-plate-cta{background:var(--k-navy-default)}
 @media (prefers-reduced-motion:reduce){.ks .ks-plate,.ks-plate-cta{transition:none}.ks .ks-plate:hover{transform:none}}
 
-/* Filters: one white rounded card beside the grid */
-.ks .ks-filters{background:var(--k-white);border-radius:24px;padding:24px;box-shadow:var(--k-shadow-card);gap:16px}
+/* Filters: one white rounded card beside the grid. The rail fits one screen with nothing to scroll
+   (Karan, Dec 29, from his phone screenshot): smaller labels, tighter rhythm, shorter controls, and
+   Sort moved out to the toolbar. Text inside inputs stays 16px so phones don't zoom on focus. */
+.ks .ks-filters{background:var(--k-white);border-radius:24px;padding:18px 20px 20px;box-shadow:var(--k-shadow-card);gap:12px;align-content:start}
+.ks .ks-filters .ks-field{gap:4px;font-size:12.5px}
+.ks .ks-filters input:not([type=checkbox]):not([type=radio]),.ks .ks-filters select{min-height:38px;padding:7px 12px}
+.ks .ks-filters legend{font-size:12.5px;margin-bottom:4px;letter-spacing:0}
+.ks .ks-filters .ks-seg label{padding:6px 0;font-size:14px}
+.ks .ks-filters .ks-check{font-size:13.5px;gap:8px;align-items:center}
+.ks .ks-filters .ks-check input{width:18px;height:18px;margin-top:0}
+.ks .ks-filters .ks-filter-terms{gap:8px}
 .ks .ks-seg{background:var(--k-sunken)}
 .ks .ks-seg label:has(input:checked){background:var(--k-twilight);color:#fff}
 .ks .ks-count{font-family:var(--k-font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#75776A}
+
+/* The results toolbar: the count on the left, Sort as a compact select on the right (Karan, Dec 29) */
+.ks .ks-mkt-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 0 16px;min-height:40px}
+.ks .ks-mkt-toolbar .ks-count{margin:0}
+.ks .ks-sort{display:inline-flex;align-items:center;gap:10px;font:500 13px/1 var(--k-font-ui);color:var(--ink2);white-space:nowrap}
+.ks .ks-sort select{width:auto;min-height:40px;padding:8px 36px 8px 14px;border-radius:999px;background:var(--k-white);box-shadow:var(--k-shadow-card);border-color:transparent}
+.ks .ks-sort select:focus{border-color:var(--ink)}
+
+/* Your buying power as the marketplace's corner tool (Karan, Dec 29): a small button pinned to the
+   bottom right, after the valuation page's mobile pill, opening the calculator in a sheet. */
+.ks-power-corner{position:fixed;right:20px;bottom:20px;z-index:40;display:flex;justify-content:flex-end}
+/* The header's sheet lives in its own z-index:30 stacking context, so the corner tool would paint
+   over the open phone menu; hide it while the menu is open, as home.css does with the .kh-pill.
+   The sibling combinator rather than html:has(): the corner tool renders inside #ks-main, and a
+   :has() on the root would re-check styles on every header change for the same effect. */
+.ks-header.open~#ks-main .ks-power-corner{opacity:0;pointer-events:none}
+.ks .ks-power-pill{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--k-twilight);color:#fff;font:600 14px/1 var(--k-font-ui);cursor:pointer;box-shadow:0 0 0 1px rgba(10,10,10,.06),0 10px 30px rgba(15,15,72,.24)}
+.ks .ks-power-pill strong{font:500 16px/1 var(--k-font-figure);letter-spacing:-.01em}
+.ks .ks-power-pill:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.ks .ks-power-sheet{position:absolute;bottom:calc(100% + 12px);right:0;width:min(620px,calc(100vw - 40px));max-height:calc(100vh - 112px);overflow:auto;border-radius:24px;background:var(--k-powder-blue-tint,#dde6eb);box-shadow:0 0 0 1px rgba(10,10,10,.08),0 24px 60px -12px rgba(15,15,72,.35)}
+.ks .ks-power-sheet .ks-power{margin:0;border-radius:24px}
+.ks .ks-power-close{position:absolute;top:16px;right:20px;z-index:1;min-height:32px}
+@media (max-width:640px){
+  .ks-power-corner{right:16px;bottom:16px}
+  .ks .ks-power-sheet{position:fixed;left:0;right:0;bottom:0;width:auto;max-height:82vh;border-radius:24px 24px 0 0}
+  .ks .ks-power-sheet .ks-power{border-radius:24px 24px 0 0}
+}
 .ks .ks-sold-head{font:var(--k-type-section);letter-spacing:var(--k-track-section)!important;margin:72px 0 20px}
 
 /* Listing detail, lightly matched to the grid: cards and tokens, the logic untouched */
