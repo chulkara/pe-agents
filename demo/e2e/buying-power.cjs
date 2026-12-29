@@ -19,6 +19,13 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.env.SHOTS||'';
     const pin=await p.evaluate(()=>{const r=document.querySelector('.ks-power-pill').getBoundingClientRect();return {right:innerWidth-r.right,bottom:innerHeight-r.bottom,position:getComputedStyle(document.querySelector('.ks-power-corner')).position};});
     assert.equal(pin.position,'fixed','the button stays in the corner');
     assert.ok(pin.right>=8&&pin.right<=48&&pin.bottom>=8&&pin.bottom<=48,'pinned bottom right: '+JSON.stringify(pin));
+    if(name==='390'){
+      // The corner tool steps back while the phone menu sheet is open (Codex review of #158).
+      await p.getByRole('button',{name:'Menu'}).click();await p.waitForSelector('.ks-header.open');
+      assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.ks-power-corner')).opacity),'0','the button hides behind the open menu');
+      await p.keyboard.press('Escape');await p.waitForFunction(()=>!document.querySelector('.ks-header.open'));
+      assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.ks-power-corner')).opacity),'1','and comes back when it closes');
+    }
     const before=await p.locator('.ks-plate .ks-plate-badge').allInnerTexts();assert.ok(before.every(t=>t==='Fits a typical SBA loan'));
     await pill.click();const sheet=p.locator('.ks-power-sheet');await sheet.waitFor();
     assert.equal(await sheet.getAttribute('role'),'dialog');
