@@ -29,6 +29,14 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
    await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.waitForTimeout(250);assert.equal(await bg(p,btn),'#F7F5ED','hover shades to ivory - darker, never lighter');
    await p.mouse.down();await p.waitForTimeout(250);assert.equal(await bg(p,btn),'#ECE9DE','pressed darkens further');
    await p.mouse.move(5,5);await p.mouse.up();await p.waitForTimeout(250);assert.equal(await bg(p,btn),'#FFFFFF','released, it returns to its rest');
+   // The shared sapphire primary (checked on /buy, away from the hero exception): rest, hover, pressed
+   {const p2=await open('buy');await p2.waitForSelector('.kh-actions .ks-btn-primary');
+    const sb='.kh-actions .ks-btn-primary';const sbox=await p2.locator(sb).first().boundingBox();
+    assert.equal(await bg(p2,sb),'#405FFA','the shared primary rests Sapphire');
+    await p2.mouse.move(sbox.x+sbox.width/2,sbox.y+sbox.height/2);await p2.waitForTimeout(250);assert.equal(await bg(p2,sb),'#3550E0','hover darkens');
+    await p2.mouse.down();await p2.waitForTimeout(250);assert.equal(await bg(p2,sb),'#2B43C4','pressed darkens further');
+    await p2.mouse.move(5,5);await p2.mouse.up();await p2.waitForTimeout(250);assert.equal(await bg(p2,sb),'#405FFA','released, it returns to its dark rest, not lighter');
+    await p2.close();}
    // Outline button never fills
    const out='.kh-actions .ks-btn:not(.ks-btn-primary)';const ob=await p.locator(out).first().boundingBox();
    assert.equal(await bg(p,out),'transparent','outline at rest is transparent');
