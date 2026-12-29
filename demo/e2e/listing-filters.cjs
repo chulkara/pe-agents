@@ -31,7 +31,38 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Fiction
   assert.match(p.url(),/financing=1/);assert.match(p.url(),/realestate=1/);
   await p.reload();await p.waitForSelector('.ks-plate');assert.equal((await plates()).length,1,'a link keeps the filters');
   assert.ok(await filters.getByLabel('Real estate available').isChecked());
+  // One screen (Karan, Dec 29): at 1440x900 and 1280x720 the whole rail - Search through Deal terms -
+  // sits in the viewport with the page scrolled to the top of the results, nothing scrolls inside or
+  // past it to reach a filter, and Sort lives top right in the toolbar, where it re-sorts the grid.
+  for(const [w,h] of [[1440,900],[1280,720]]){
+    await p.setViewportSize({width:w,height:h});
+    await p.goto(U+'listings');await p.waitForSelector('.ks-plate');
+    await p.evaluate(()=>document.querySelector('.ks-market').scrollIntoView());
+    const rail=await p.evaluate(()=>{const f=document.querySelector('.ks-filters'),r=f.getBoundingClientRect();
+      return {top:r.top,bottom:r.bottom,inner:innerHeight,scrollable:f.scrollHeight>f.clientHeight+1,
+        groups:[...f.querySelectorAll('.ks-field,fieldset,:scope>.ks-check')].map(g=>{const b=g.getBoundingClientRect();return {top:b.top,bottom:b.bottom};}),
+        labels:[...f.querySelectorAll('.ks-field>span')].map(l=>l.textContent),legends:[...f.querySelectorAll('legend')].map(l=>l.textContent)};});
+    assert.ok(rail.top>=0&&rail.bottom<=rail.inner,`the whole rail fits ${w}x${h}: ${rail.top} to ${rail.bottom} in ${rail.inner}`);
+    assert.ok(!rail.scrollable,'nothing scrolls inside the rail at '+w);
+    assert.ok(rail.groups.length>=7&&rail.groups.every(g=>g.top>=0&&g.bottom<=rail.inner),'every filter group is on screen at '+w);
+    assert.deepEqual(rail.labels,['Search','Region','Kind of work','Asking price up to'],'Sort is out of the rail');
+    assert.deepEqual(rail.legends,['State','Deal terms'],'the rail runs Search through Deal terms');
+    const sort=p.locator('.ks-mkt-toolbar .ks-sort select');
+    assert.equal(await sort.count(),1,'Sort is a select in the toolbar');
+    assert.equal(await p.locator('.ks-mkt-toolbar .ks-sort span').innerText(),'Sort','sentence case label');
+    const pos=await p.evaluate(()=>{const s=document.querySelector('.ks-mkt-toolbar .ks-sort').getBoundingClientRect(),c=document.querySelector('.ks-mkt-toolbar .ks-count').getBoundingClientRect(),g=document.querySelector('.ks-plates').getBoundingClientRect();return {sLeft:s.left,sBottom:s.bottom,cRight:c.right,gTop:g.top,w:innerWidth};});
+    assert.ok(pos.sLeft>pos.cRight&&pos.sLeft>pos.w/2,'Sort sits top right, right of the count, at '+w);
+    assert.ok(pos.sBottom<=pos.gTop,'the toolbar sits above the grid at '+w);
+    const prices=async()=>p.$$eval('.ks-plates:first-of-type .ks-plate-data div:first-child dd',els=>els.map(e=>{const m=e.textContent.match(/^\$([\d.]+)([KM])$/);return Number(m[1])*(m[2]==='M'?1e6:1e3);}));
+    await sort.selectOption('price-asc');await p.waitForTimeout(200);
+    const asc=await prices();assert.ok(asc.length>=3);assert.deepEqual(asc,[...asc].sort((a,b)=>a-b),'Price, low to high re-sorts the grid');
+    assert.match(p.url(),/sort=price-asc/,'the sort keeps living in the address');
+    await sort.selectOption('price-desc');await p.waitForTimeout(200);
+    const desc=await prices();assert.deepEqual(desc,[...desc].sort((a,b)=>b-a),'Price, high to low re-sorts the grid');
+    await sort.focus();assert.equal(await p.evaluate(()=>document.activeElement.tagName),'SELECT','Sort takes keyboard focus');
+  }
   await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390,'filters and tags fit a phone');
+  assert.ok(await p.locator('.ks-mkt-toolbar .ks-sort select').isVisible(),'Sort stays in the toolbar on a phone');
   assert.ok(!(await p.innerText('main')).includes('--'));
   assert.deepEqual(errs,[]);console.log('listing filters: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

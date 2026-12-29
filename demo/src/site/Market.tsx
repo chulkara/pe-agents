@@ -18,7 +18,7 @@ import {verificationBadge} from '../../lib/buyerVerification';
 import {BuyerLenderPreparation} from '../buyer/LenderPreparation';
 import {BuyerAlerts} from '../buyer/Alerts';
 import {SbaCheck} from './SbaCheck';
-import {BuyingPowerBar,ListingReach,reachText,useBuyingPower} from './BuyingPower';
+import {BuyingPowerCorner,ListingReach,reachText,useBuyingPower} from './BuyingPower';
 import {BuyerPlan} from '../buyer/Plan';
 import {BuyerProfessionals} from '../pro/Professionals';
 import {BuyerVerification} from '../buyer/Verification';
@@ -96,17 +96,19 @@ export function ListingsPage({route}:{route:Route}){
           <label className="ks-check"><input type="checkbox" checked={!!f.sellerFinancing} onChange={e=>setF({...f,sellerFinancing:e.target.checked})}/>Seller financing</label>
           <label className="ks-check"><input type="checkbox" checked={!!f.realEstate} onChange={e=>setF({...f,realEstate:e.target.checked})}/>Real estate available</label>
         </fieldset>
-        <label className="ks-field"><span>Sort</span><select value={f.sort} onChange={e=>setF({...f,sort:e.target.value as ListingFilter['sort']})}><option value="newest">Newest</option><option value="price-asc">Price, low to high</option><option value="price-desc">Price, high to low</option><option value="sde-desc">Earnings, high to low</option></select></label>
       </form>
       <div>
-        <BuyingPowerBar/>
-        <p className="ks-count" aria-live="polite">{res.loading?'Loading listings…':`${open.length} ${open.length===1?'company':'companies'} for sale`}</p>
+        <header className="ks-mkt-toolbar">
+          <p className="ks-count" aria-live="polite">{res.loading?'Loading listings…':`${open.length} ${open.length===1?'company':'companies'} for sale`}</p>
+          <label className="ks-sort"><span>Sort</span><select value={f.sort} onChange={e=>setF({...f,sort:e.target.value as ListingFilter['sort']})}><option value="newest">Newest</option><option value="price-asc">Price, low to high</option><option value="price-desc">Price, high to low</option><option value="sde-desc">Earnings, high to low</option></select></label>
+        </header>
         {res.error&&<p className="ks-error">{res.error}</p>}
         <div className="ks-plates">{open.map(l=><Nameplate key={l.id} l={l}/>)}</div>
         {!res.loading&&!open.length&&<div className="ks-empty"><p>No listings match. Widen the price or region, or create a buyer profile and we’ll tell you when one does.</p><a className="ks-btn" href={href('/account?next=profile')}>Get listing alerts</a></div>}
         {sold.length>0&&<><h2 className="ks-sold-head">Recently sold</h2><div className="ks-plates">{sold.map(l=><Nameplate key={l.id} l={l}/>)}</div></>}
       </div>
     </div>
+    <BuyingPowerCorner/>
   </>;
 }
 
