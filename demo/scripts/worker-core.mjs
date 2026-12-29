@@ -13,13 +13,13 @@ import {localModels,defaultModel,fallbackModel} from '../lib/agentProtocol.ts';
 
 export const workerVersion='kalling-worker-4';
 export const localApiPort=47311;
-// 4273 and 4473 are review copies' ports, so worktrees can run the browser tests side by side (Dec 29).
-export const allowedOrigins=Object.freeze(['https://kalling.co','https://www.kalling.co','https://chulkara.github.io','http://localhost:5173','http://127.0.0.1:5173','http://localhost:4173','http://127.0.0.1:4173','http://localhost:4273','http://127.0.0.1:4273','http://localhost:4473','http://127.0.0.1:4473']);
+// 4273, 4373 and 4473 are review copies' ports, so worktrees can run the browser tests side by side (Dec 29).
+export const allowedOrigins=Object.freeze(['https://kalling.co','https://www.kalling.co','https://chulkara.github.io','http://localhost:5173','http://127.0.0.1:5173','http://localhost:4173','http://127.0.0.1:4173','http://localhost:4273','http://127.0.0.1:4273','http://localhost:4373','http://127.0.0.1:4373','http://localhost:4473','http://127.0.0.1:4473']);
 /** Pages that may ask this Mac to read a document: Kalling's own sites, plus the local development pages only when
  *  KALLING_DEV_ORIGINS=1. Each read also needs this Mac's reader key (review of #115). */
 export const readerOrigins=Object.freeze(['https://kalling.co','https://www.kalling.co','https://chulkara.github.io']);
 export const readerPort=47312;
-const devOrigins=['http://localhost:5173','http://127.0.0.1:5173','http://localhost:4173','http://127.0.0.1:4173','http://localhost:4273','http://127.0.0.1:4273','http://localhost:4473','http://127.0.0.1:4473'];
+const devOrigins=['http://localhost:5173','http://127.0.0.1:5173','http://localhost:4173','http://127.0.0.1:4173','http://localhost:4273','http://127.0.0.1:4273','http://localhost:4373','http://127.0.0.1:4373','http://localhost:4473','http://127.0.0.1:4473'];
 export const readerOriginsFor=(env=process.env)=>env.KALLING_DEV_ORIGINS==='1'?[...readerOrigins,...devOrigins]:[...readerOrigins];
 const playbooks={'local-research-v1':'research','local-outreach-v1':'outreach','local-recast-v1':'recast','local-teaser-v1':'teaser','local-cim-v1':'cim','local-comps-v1':'comps','local-execution-v1':'execution','local-reply-v1':'reply'};
 const maxPacketBytes=(kind)=>kind==='recast'||kind==='cim'?600000:120000;

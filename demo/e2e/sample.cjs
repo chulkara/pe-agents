@@ -162,9 +162,11 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
     await sp.setViewportSize({width:w,height:900});await sp.goto(BASE+u);await sp.reload();await sp.waitForSelector('.kh-end');
     const H=await sp.evaluate(()=>document.documentElement.scrollHeight);for(let y=0;y<H;y+=600){await sp.evaluate(y=>scrollTo(0,y),y);await sp.waitForTimeout(50);}
     await sp.waitForFunction(()=>[...document.querySelectorAll('.kh img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:10000});
-    const imgs=await sp.evaluate(()=>[...document.querySelectorAll('.kh img')].map(i=>({alt:i.getAttribute('alt'),src:i.currentSrc,right:i.getBoundingClientRect().right})));
+    const imgs=await sp.evaluate(()=>[...document.querySelectorAll('.kh img')].map(i=>({alt:i.getAttribute('alt'),src:i.currentSrc,right:i.getBoundingClientRect().right,rail:!!i.closest('.kb2-plates')})));
     for(const name of want)assert.ok(imgs.some(i=>i.src.includes(name)),`${u} shows the ${name} photograph at ${w}px`);
-    for(const i of imgs){assert.equal(i.alt,'',i.src+' is decorative');assert.match(i.src,/\.webp/);assert.ok(i.right<=w+1,i.src+' fits the screen');}
+    // Cards in the For sale now rail scroll sideways by design (like typography.cjs's .kb2-plates rule), so only
+    // their weight and alt are held here; the page itself still may not scroll sideways, asserted below.
+    for(const i of imgs){assert.equal(i.alt,'',i.src+' is decorative');assert.match(i.src,/\.webp/);if(!i.rail)assert.ok(i.right<=w+1,i.src+' fits the screen');}
     const big=await sp.evaluate(async s=>{const o=[];for(const x of s){const n=(await (await fetch(x)).arrayBuffer()).byteLength;if(n>260*1024)o.push(x+' '+n);}return o;},imgs.map(i=>i.src));
     assert.deepEqual(big,[],`no photograph over 260 KB on ${u}`);
     assert.equal(await sp.evaluate(()=>document.documentElement.scrollWidth),w,`no sideways scroll on ${u} at ${w}px`);}

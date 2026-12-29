@@ -22,6 +22,8 @@ import {ValuePage} from './Valuation';
 import {MaximizePage,PlansPage} from './Maximize';
 import {ListingsPage,ListingPage,AccountPage} from './Market';
 import {BuyPage} from './Buy';
+import {CustomersPage} from './Customers';
+import {HowItWorksPage} from './HowItWorks';
 import {Logo} from '../design/Logo';
 import {href,parsePublicRoute,portalApp,privateHref,siteBase} from '../../lib/publicRoutes';
 
@@ -74,6 +76,8 @@ export default function BrokerSite(){
   else if(a==='resources'&&b)page=<ArticlePage slug={b}/>;
   else if(a==='resources')page=<ResourcesPage key={route.query.toString()} route={route}/>;
   else if(a==='press')page=<PressPage/>;
+  else if(a==='customers')page=<CustomersPage/>;
+  else if(a==='how-kalling-works')page=<HowItWorksPage/>;
   else if(a==='license-check')page=<LicenseCheckPage/>;
   // A new link (new carried-over answers) starts a fresh page, so the inputs always match what it says.
   else if(a==='value')page=<ValuePage key={route.query.toString()}/>;
@@ -103,8 +107,8 @@ export default function BrokerSite(){
 // The main navigation, after the aurora canvas (Karan, Dec 29): Owners and Buyers menus on the left,
 // the wordmark in the centre, Marketplace and Resources as plain links, sign in and the primary action right.
 const navGroups:{key:string;label:string;pages:string[];items:[string,string,string][]}[]=[
-  {key:'owners',label:'Owners',pages:['sell','guide','license-check','value','maximize'],items:[['/sell','Sell your business','Five steps, what to gather and how your name stays private'],['/maximize','Maximize your valuation','Raise the number before you sell: posts, search, branding and your website'],['/guide','Guide to selling in NJ and NY','Licenses, state filings and financing, with sources'],['/license-check','License check','Who holds the license after you sell, in four questions'],['/resources','Owner resources','Every guide and tool for owners'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['/sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
-  {key:'buyers',label:'Buyers',pages:['buy','account','plans'],items:[['/buy','Buy an HVAC business','Profiles, confidentiality agreements and approval'],['/listings','The marketplace','Anonymous HVAC listings in New Jersey and New York'],['/plans','Plans','Free to look, or Plus for the whole marketplace and requesting information'],['/resources','Buyer resources','Every guide and tool for buyers']]},
+  {key:'owners',label:'Owners',pages:['sell','guide','license-check','value','maximize','how-kalling-works'],items:[['/sell','Sell your business','Five steps, what to gather and how your name stays private'],['/maximize','Maximize your valuation','Raise the number before you sell: posts, search, branding and your website'],['/how-kalling-works','How Kalling works','Agents do the work; a person says yes at every step'],['/guide','Guide to selling in NJ and NY','Licenses, state filings and financing, with sources'],['/license-check','License check','Who holds the license after you sell, in four questions'],['/resources','Owner resources','Every guide and tool for owners'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['/sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
+  {key:'buyers',label:'Buyers',pages:['buy','account','plans'],items:[['/buy','Buy an HVAC business','Profiles, confidentiality agreements and approval'],['/how-kalling-works','How Kalling works','The five steps of a sale, from estimate to a prepared close'],['/listings','The marketplace','Anonymous HVAC listings in New Jersey and New York'],['/plans','Plans','Free to look, or Plus for the whole marketplace and requesting information'],['/resources','Buyer resources','Every guide and tool for buyers']]},
 ];
 const itemHref=(to:string)=>to.startsWith('#')?privateHref(to):href(to);
 // Sign in serves both sides: owners go to their private sale portal (#owner), buyers to their account.
@@ -171,7 +175,7 @@ function Footer(){
       <p className="ks-footer-lede">A brokerage for heating, cooling and refrigeration companies in New Jersey and New York.</p>
       <div><h2>Owners</h2><a href={href('/sell')}>Sell your business</a><a href={href('/maximize')}>Maximize your valuation</a><a href={href('/guide')}>Guide to selling in NJ and NY</a><a href={href('/value')}>Free valuation</a><a href={privateHref('#owner')}>Owner portal</a></div>
       <div><h2>Buyers</h2><a href={href('/buy')}>Buy an HVAC business</a><a href={href('/listings')}>The marketplace</a><a href={href('/plans')}>Plans</a><a href={href('/account')}>Buyer account</a></div>
-      <div><h2>Resources</h2><a href={href('/resources')}>Guides and tools</a><a href={href('/license-check')}>License check</a><a href={href('/press')}>Press</a></div>
+      <div><h2>Resources</h2><a href={href('/resources')}>Guides and tools</a><a href={href('/license-check')}>License check</a><a href={href('/customers')}>Customers</a><a href={href('/press')}>Press</a></div>
       <div><h2>Contact</h2><a href="mailto:hello@kalling.co">hello@kalling.co</a><a href={href('/resources')}>Get in touch</a><span className="ks-footer-plain">New Jersey and New York</span></div>
     </div>
     <p className="ks-wordmark"><Logo/></p>

@@ -1,0 +1,91 @@
+/* How Kalling works (aurora, Karan Dec 29): the Sana Learn rhythm - a quiet header, one full-bleed
+   photograph that fades into the first step (the Abridge divider), then numbered step sections, each a
+   header beside one white media card. CSS only; scroll-driven motion is a later PR, and nothing here
+   moves for people who ask for reduced motion. */
+.khw{padding-bottom:40px}
+.khw-hero{display:grid;gap:18px;justify-items:center;text-align:center;padding:clamp(56px,11svh,120px) 0 24px}
+.khw-hero h1{font:var(--k-type-display-sub);letter-spacing:var(--k-track-display)!important;line-height:1.04!important}
+.khw-lede{font-size:17px;line-height:1.55;color:var(--ink2);max-width:46ch}
+.khw-hero .ks-btn{margin-top:8px}
+
+/* The full-bleed photograph, fading into the ivory of the first step */
+.khw-band{position:relative;height:clamp(300px,52vw,520px);margin-top:48px;overflow:hidden}
+.khw-band-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* team-top is a light photograph, so besides the usual bottom scrim a soft radial shade sits
+   directly behind the words, where white type would otherwise wash out on the white floor */
+.khw-band::before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(56% 85% at 16% 58%,rgba(20,24,46,.62),transparent 72%),linear-gradient(185deg,rgba(20,24,46,.1) 30%,rgba(20,24,46,.6) 100%)}
+.khw-band-line{position:absolute;z-index:3;left:max(32px,calc((100vw - 1320px)/2));bottom:170px;font:var(--k-type-page);letter-spacing:var(--k-track-page);color:#fff;max-width:18ch;text-wrap:balance;text-shadow:0 1px 28px rgba(20,24,46,.55)}
+.khw-band-fade{position:absolute;z-index:2;left:0;right:0;bottom:0;height:160px;background:linear-gradient(180deg,rgba(247,245,237,0) 0%,var(--k-ivory) 96%)}
+
+/* Steps: header-then-media, sides alternating */
+.khw-step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:clamp(32px,6vw,84px);align-items:center;padding:clamp(44px,7vh,84px) 0}
+.khw-step-flip{grid-template-columns:minmax(0,460px) minmax(0,1fr)}
+.khw-step-flip .khw-step-text{order:2}
+.khw-step-text{display:grid;gap:14px;justify-items:start}
+.khw-step h2{font:var(--k-type-page);letter-spacing:var(--k-track-page)!important;max-width:16ch;text-wrap:balance}
+.khw-step-body{font-size:15.5px;line-height:1.6;color:var(--ink2);max-width:40ch}
+.khw-step-next{font-size:13.5px;line-height:1.55;color:var(--ink);max-width:42ch;border-left:2px solid var(--k-sapphire);padding-left:14px}
+
+/* The white media cards */
+.khw-card{background:var(--k-white);border-radius:24px;padding:30px 34px;box-shadow:var(--k-shadow-card);display:grid;gap:14px;align-content:start}
+.khw-card-small{font-size:12px;color:var(--ink2)}
+.khw-card-fig{font:500 clamp(28px,2.6vw,34px)/1.08 var(--k-font-figure);letter-spacing:-.02em;margin:-6px 0 6px}
+.khw-slider{display:grid;gap:8px}
+.khw-slider-row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2)}
+.khw-slider-row b{color:var(--ink);font-weight:600}
+.khw-slider-track{position:relative;height:5px;border-radius:3px;background:var(--k-sunken)}
+.khw-slider-fill{position:absolute;left:0;top:0;bottom:0;background:var(--k-sapphire);border-radius:3px}
+.khw-slider-dot{position:absolute;top:50%;width:15px;height:15px;background:#fff;border:2.5px solid var(--k-sapphire);border-radius:50%;transform:translate(-50%,-50%)}
+.khw-card-btn{display:inline-flex;align-items:center;justify-content:center;height:40px;margin-top:6px;border-radius:999px;background:var(--k-indigo-default);color:#fff;font:600 13px/1 var(--k-font-ui);text-decoration:none;transition:background var(--k-transition)}
+.khw-card-btn:hover{background:var(--k-indigo-hover)}
+.khw-card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.khw-card-head b{font:600 14.5px/1.3 var(--k-font-ui)}
+.khw-wait{font:600 11.5px/1 var(--k-font-ui);color:var(--k-coral-text);background:var(--k-wheat-tint);border-radius:999px;padding:6px 12px;white-space:nowrap}
+.khw-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--k-sunken);font-size:13px;color:var(--ink2)}
+.khw-row-last{border-bottom:0}
+.khw-row:last-of-type{border-bottom:0}
+.khw-row-name{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink);font-size:13.5px}
+.khw-row-fig{font:500 19px/1 var(--k-font-figure);letter-spacing:-.02em;color:var(--ink)}
+.khw-tick{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:var(--k-jade);color:#fff;flex:none}
+.khw-bar{height:9px;border-radius:5px;background:var(--k-sunken)}
+.khw-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:16px 28px}
+.khw-grid>div{display:grid;gap:4px;padding:16px 16px 16px 0}
+.khw-grid>div:nth-child(odd){border-right:1px solid var(--k-sunken)}
+.khw-grid>div:nth-child(even){padding-left:16px}
+.khw-grid>div:nth-child(-n+2){border-bottom:1px solid var(--k-sunken)}
+.khw-grid b{font:600 13px/1.4 var(--k-font-ui)}
+.khw-grid span{font-size:12px;color:var(--ink2)}
+
+/* The whole sale moving: the home page's SaleFlow, reused */
+.khw-flow{padding:clamp(40px,7vh,80px) 0 0}
+.khw-flow-head{display:grid;gap:12px;justify-items:center;text-align:center;margin-bottom:40px}
+.khw-flow-head h2{font:var(--k-type-page);letter-spacing:var(--k-track-page)!important}
+.khw-flow-head p{font-size:16px;color:var(--ink2);max-width:52ch}
+
+/* Quote and closing call */
+.khw-quote-wrap{padding:clamp(64px,10vh,120px) 0}
+.khw-quote{margin:0;display:grid;gap:22px;justify-items:center;text-align:center}
+.khw-quote blockquote{margin:0}
+.khw-quote blockquote p{font:italic 400 clamp(26px,3vw,38px)/1.3 var(--k-font-editorial);letter-spacing:-.01em;color:var(--k-twilight);max-width:24ch;text-wrap:balance}
+.khw-quote figcaption b{display:block;font:600 13.5px/1.4 var(--k-font-ui)}
+.khw-quote figcaption span{font-size:12.5px;color:var(--ink2)}
+.khw-cta-wrap{padding-bottom:56px}
+.khw-cta{display:grid;gap:14px;justify-items:center;text-align:center;padding:88px 32px;border-radius:24px;background:var(--k-gradient-aurora),var(--k-ivory)}
+.khw-cta h2{font:var(--k-type-page);letter-spacing:var(--k-track-page)!important;max-width:18ch}
+.khw-cta p{color:var(--ink2);max-width:40ch}
+.khw-cta .ks-btn{margin-top:8px}
+
+@media (max-width:1000px){
+  .khw-step,.khw-step-flip{grid-template-columns:1fr;gap:28px;padding:40px 0}
+  .khw-step-flip .khw-step-text{order:0}
+  .khw-card{max-width:560px}
+}
+@media (max-width:640px){
+  .khw-hero{padding-top:44px}
+  .khw-band{margin-top:28px;height:min(72vw,420px)}
+  .khw-band-line{left:20px;right:20px;bottom:120px;font-size:24px}
+  .khw-card{padding:22px 20px}
+  .khw-grid{padding:8px 20px}
+  .khw-quote-wrap{padding:56px 0}
+  .khw-cta{padding:60px 22px}
+}
