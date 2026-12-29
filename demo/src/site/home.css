@@ -332,7 +332,7 @@
 .ks-navbtn[aria-expanded=true] svg{transform:rotate(180deg)}
 .ks-navbtn:hover,.ks-navbtn[aria-expanded=true],.ks-navbtn.current{background:rgba(0,0,0,.05)}
 :root .ks-nav>a{font-weight:500;color:#000;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center}
-.ks-navpanel{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);width:340px;background:#fff;border-radius:20px;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 24px 60px rgba(15,15,72,.16);padding:8px;display:grid;gap:2px;z-index:40}
+.ks-navpanel{position:absolute;top:calc(100% + 10px);left:0;width:340px;background:#fff;border-radius:20px;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 24px 60px rgba(15,15,72,.16);padding:8px;display:grid;gap:2px;z-index:40}
 .ks-navpanel[hidden]{display:none}
 .ks-navpanel a{display:grid;gap:2px;padding:12px 14px;border-radius:14px;text-decoration:none;color:#000}
 .ks-navpanel a:hover,.ks-navpanel a:focus-visible{background:var(--k-seashell)}
