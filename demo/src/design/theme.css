@@ -162,6 +162,11 @@ h1,h2,h3{letter-spacing:-.01em!important}
 :root :is(.ks-btn-primary,.ks-btn-dark,.ks-pill-dark,.ks-btn-light,.ks-pill-light,.kh-btn-light,.btn.primary,.btn.dark,.k-btn-primary,.kh-pill a):not(:disabled):not([aria-disabled=true]):active{
   background:var(--k-indigo-pressed)!important;border-color:var(--k-indigo-pressed)!important;transform:scale(.985)}
 
+/* One exception: on the sapphire home hero the primary action is white, so it reads against the panel */
+:root .kh-is-a .kh-hero-a .ks-btn-primary{background:#fff!important;border-color:#fff!important;color:var(--k-twilight)!important}
+@media (hover:hover){:root .kh-is-a .kh-hero-a .ks-btn-primary:not(:disabled):not([aria-disabled=true]):hover{background:var(--k-ivory)!important;border-color:var(--k-ivory)!important;color:var(--k-twilight)!important}}
+:root .kh-is-a .kh-hero-a .ks-btn-primary:not(:disabled):not([aria-disabled=true]):active{background:#ECE9DE!important;border-color:#ECE9DE!important;color:var(--k-twilight)!important}
+
 /* Selected solid controls: segmented pickers, chips, saved toggles, step tabs. Dark while selected, hover included */
 :root :is(.ks-seg label:has(input:checked),.ks-chips label:has(input:checked),.ks-save[aria-pressed=true],.ex-tabs [aria-current=page],.ex-judgment-pick label.on,
   .iv-modes button[aria-pressed=true],.uw-case-switch button.active,.flow-steps button.active,.workflow-path>button.active,.experience-step-track>button.active,.desk-guided-progress>button.current){
