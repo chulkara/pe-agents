@@ -3,6 +3,7 @@
 import {useRef,type ReactNode} from 'react';
 import {ArrowLeft,ArrowRight} from 'lucide-react';
 import {href,Arrow} from './BrokerSite';
+import {useParallax} from './motion';
 import {photos,type Photo} from './photos';
 
 /** A graded photograph. Decorative: the words beside it carry the meaning, so it has empty alt text. */
@@ -12,7 +13,10 @@ export function Pic({p,className,sizes,eager=false}:{p:Photo;className:string;si
 
 /** The closing call over a photograph (the condensers unless a page picks its own). Owners get the valuation by default. */
 export function EndCall({title='See what your company is worth',text='A free estimate in about two minutes. Nobody sees your numbers unless you ask.',to='/value',button='Value my company',photo=photos.condensers}:{title?:string;text?:string;to?:string;button?:string;photo?:Photo}){
-  return <div className="kh-end">
+  // Gentle parallax on the closing photograph (PR 5 of 5): the photo drifts vertically inside its
+  // clipped box as the section scrolls past. Wide screens only, transform only, off for reduced motion.
+  const box=useParallax<HTMLDivElement>('.kh-end-photo');
+  return <div className="kh-end" ref={box}>
     <Pic p={photo} className="kh-end-photo" sizes="(max-width:1360px) 100vw, 1360px"/>
     <div className="kh-end-body"><h2>{title}</h2><p>{text}</p><a className="ks-btn kh-btn-light" href={href(to)}>{button}<Arrow/></a></div>
   </div>;
