@@ -66,19 +66,19 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.ks-seg label:not(:has(input:checked))')).backgroundColor).then(hex),'transparent','other choices keep the surface');
    await p.context().close();}
 
-  {// The advisor workspace: the current section stays dark, on hover too
+  {// The advisor workspace (aurora shells, Dec 29): a light rail whose current section is a background-matched
+   // tinted selection (the Celestial exception for background-matched controls), steady on hover.
    const p=await open('#advisor/listings');const a='.nav-item.active';
-   assert.equal(await bg(p,a),'#272E4F','current section is a darker blue on the sidebar');const ab=await p.locator(a).boundingBox();
-   await p.mouse.move(ab.x+ab.width/2,ab.y+ab.height/2);await p.waitForTimeout(250);assert.equal(await bg(p,a),'#272E4F','and stays dark on hover');
-   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.sidebar')).backgroundColor).then(hex),'#343D68','the sidebar is the dark blue');
+   assert.equal(await bg(p,a),'#EFEDFF','current section is the tinted selection on the rail');const ab=await p.locator(a).boundingBox();
+   await p.mouse.move(ab.x+ab.width/2,ab.y+ab.height/2);await p.waitForTimeout(250);assert.equal(await bg(p,a),'#EFEDFF','and stays the same on hover');
+   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.sidebar')).backgroundColor).then(hex),'#FBFAF4','the rail is light');
    await p.context().close();}
 
-  {// The owner portal (Dec 15 redesign for older owners): Morning Ivory page, the next step on a white card framed in Sapphire,
-   // with black words on white for the strongest contrast, and an Sapphire action.
+  {// The owner portal (aurora shells, Dec 29): Morning Ivory page, the one thing waiting on you on Dawn Coral,
+   // and a Sapphire action.
    const p=await open('#sample');await p.waitForSelector('.oh-next',{timeout:8000});
    assert.equal(await bg(p,'.portal-page'),'#F7F5ED','portal page is Morning Ivory');
-   assert.equal(await bg(p,'.oh-next'),'#FFFFFF','the next step sits on a white card');
-   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.oh-next')).borderTopColor).then(hex),'#405FFA','framed in Sapphire');
+   assert.equal(await bg(p,'.oh-next'),'#F6DFD9','the next step sits on the coral card');
    const pb=await p.$('.oh-next .btn.primary');if(pb)assert.equal(await bg(p,'.oh-next .btn.primary'),'#405FFA','its action is Sapphire');
    await p.context().close();}
 
