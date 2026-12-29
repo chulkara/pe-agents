@@ -68,7 +68,7 @@ body{font-family:var(--k-font-ui)}
 :root .ks .ks-lc-plan h2{font:var(--k-type-card);letter-spacing:var(--k-track-card)!important}
 :root .ks .ks-lc-plan h3{font:var(--k-type-ui-label);letter-spacing:0!important;color:var(--k-grey-1)}
 /* The footer's column names and small headings are labels */
-:root .ks-footer h2{font:var(--k-type-ui-label);letter-spacing:0!important;color:var(--k-grey-1)}
+:root .ks-footer h2{font:var(--k-type-ui-label);letter-spacing:0!important;color:rgba(247,245,237,.62)} /* white-ish on the gradient footer */
 /* Navigation and actions are the UI face */
 :root .ks-nav a,:root .ks-navbtn{font:var(--k-type-nav)}
 :root .ks-navpanel b{font:600 14px/1.4 var(--k-font-ui)}
