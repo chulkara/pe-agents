@@ -1,0 +1,178 @@
+/* Maximize your valuation (.km) and the buyer Plans page (.kpl), from the aurora canvas Karan approved
+   Dec 29 (the Valuation and Pricing boards): ivory ground, big 24px cards, Hanken Grotesk structure,
+   Newsreader money figures, Spline Sans Mono overlines. All motion sits behind prefers-reduced-motion. */
+
+.km,.kpl{padding-bottom:120px}
+.km .km-overline,.kpl .km-overline{margin:0;font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:#75776A}
+.km-fine{margin:0;font:var(--k-type-caption);color:var(--k-grey-1)}
+/* The centred page head styles its paragraphs at reading size; the overline keeps its mono small caps. */
+:root .ks .ks-page-head>p.km-overline{font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:#75776A;max-width:none}
+
+/* ===== Head: headline left, the one-line sub and actions right, then the media block ===== */
+.km-head{padding:84px 0 36px;display:grid;gap:22px}
+.km-head-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px 64px;align-items:end}
+.km-head h1{margin:0;font:var(--k-type-display-sub)!important;letter-spacing:var(--k-track-display)!important;max-width:14ch;text-wrap:balance}
+.km-head-side p{margin:0 0 20px;font-size:16px;line-height:1.6;color:var(--k-grey-1);max-width:38ch}
+.km-actions{display:flex;gap:12px;flex-wrap:wrap}
+
+.km-media{position:relative;margin:0;border-radius:24px;overflow:hidden;isolation:isolate}
+.km-media-photo{display:block;width:100%;height:min(620px,72vh);object-fit:cover}
+.km-media::after{content:'';position:absolute;inset:0;background:linear-gradient(185deg,rgba(20,24,46,0) 55%,rgba(20,24,46,.45) 100%)}
+.km-chips{position:absolute;left:24px;top:24px;z-index:1;display:grid;gap:10px;justify-items:start}
+.km-chip{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 16px 10px 12px;font:500 13px/1.35 var(--k-font-ui);color:var(--k-ink);box-shadow:0 10px 36px rgba(43,50,84,.16)}
+.km-chip i{width:18px;height:18px;border-radius:50%;background:var(--k-sapphire);flex:none;display:grid;place-items:center}
+.km-chip i svg{width:9px;height:9px}
+.km-tag{position:absolute;right:24px;top:24px;z-index:1;font:var(--k-type-pill);padding:4px 10px;border-radius:999px;background:#fff;color:#000}
+
+/* ===== Alternating feature sections ===== */
+.km-feature{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:40px 72px;align-items:center;padding:72px 0;border-bottom:1px solid var(--k-line)}
+.km-features .km-feature:last-child{border-bottom:0;padding-bottom:40px}
+.km-feature-rev>.km-feature-copy{order:2}
+.km-feature-copy h2{margin:12px 0 14px;font:var(--k-type-section);letter-spacing:var(--k-track-section)}
+.km-feature-copy p{margin:0;font-size:16px;line-height:1.6;color:var(--k-grey-1);max-width:42ch}
+
+.km-visual{background:var(--k-white);border-radius:24px;box-shadow:0 0 0 1px var(--k-line);padding:28px}
+.km-posts-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:16px;flex-wrap:wrap}
+.km-posts-head b{font:600 14px/1.4 var(--k-font-ui)}
+.km-posts-head span{font:var(--k-type-caption);color:var(--k-grey-1)}
+.km-posts ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.km-posts li{display:flex;align-items:center;gap:10px;background:var(--k-ivory);border-radius:10px;padding:10px 14px;font:600 13px/1.4 var(--k-font-ui)}
+.km-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.km-dot-sapphire{background:var(--k-sapphire)}.km-dot-jade{background:var(--k-jade)}.km-dot-coral{background:var(--k-coral)}.km-dot-meadow{background:var(--k-meadow)}
+
+.km-ops{background:var(--k-twilight);box-shadow:none;display:grid;gap:12px;justify-items:start;padding:32px}
+.km-ops .km-chip{box-shadow:none}
+
+.km-search-q{background:var(--k-ivory);border-radius:999px;padding:10px 18px;font:400 13px/1.4 var(--k-font-ui);color:var(--k-grey-1);margin-bottom:16px}
+.km-search-ai{background:var(--k-french-blue-tint);border-radius:12px;padding:14px 16px;margin-bottom:14px;font:400 13px/1.5 var(--k-font-ui)}
+.km-search-ai b{display:block;font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:var(--k-sapphire);margin-bottom:5px}
+.km-search-top{border-left:3px solid var(--k-sapphire);padding:4px 0 4px 14px;margin-bottom:12px;display:grid;gap:2px}
+.km-search-top b{font:700 14px/1.4 var(--k-font-ui)}
+.km-search-top small{font:400 12px/1.4 var(--k-font-ui);color:var(--k-grey-1)}
+.km-search-row{padding-left:17px;font:600 13px/1.5 var(--k-font-ui);color:var(--k-grey-1)}
+.km-search-row+.km-search-row{margin-top:8px}
+
+.km-visual-photo{padding:0;overflow:hidden;border-radius:24px}
+.km-photo{display:block;width:100%;height:360px;object-fit:cover}
+
+.km-site{padding:0;overflow:hidden}
+.km-site-bar{display:flex;align-items:center;gap:7px;padding:12px 18px;border-bottom:1px solid var(--k-line)}
+.km-site-bar i{width:9px;height:9px;border-radius:50%;background:var(--k-sunken)}
+.km-site-bar span{font:400 12px/1.4 var(--k-font-ui);color:var(--k-grey-1);margin-left:10px}
+.km-site-body{padding:36px 32px;display:grid;justify-items:start;gap:10px;background:linear-gradient(180deg,#fff,var(--k-ivory))}
+.km-site-body b{font:var(--k-type-card);letter-spacing:var(--k-track-card)}
+.km-site-body small{font:400 13px/1.5 var(--k-font-ui);color:var(--k-grey-1)}
+.km-site-btn{display:inline-flex;align-items:center;height:34px;padding:0 18px;border-radius:999px;background:var(--k-sapphire);color:#fff;font:600 12px/1 var(--k-font-ui)}
+
+/* ===== Recommendations (after Ramp): an aurora panel with one card of fictional actions ===== */
+.km-reco-band{padding-top:56px}
+.km-reco{border-radius:24px;padding:72px 32px;text-align:center;background-color:var(--k-ivory);background-image:var(--k-gradient-aurora)}
+@media (prefers-reduced-motion:no-preference){
+  .km-reco{background-size:180% 180%;animation:km-aur 16s ease-in-out infinite alternate}
+}
+@keyframes km-aur{from{background-position:0% 0%}to{background-position:100% 100%}}
+.km-reco h2{margin:0 0 28px;font:var(--k-type-page);letter-spacing:var(--k-track-page);text-wrap:balance}
+.km-reco-card{max-width:560px;margin:0 auto;background:#fff;border-radius:16px;padding:8px;box-shadow:0 18px 50px rgba(20,26,60,.18);text-align:left;display:grid}
+.km-reco-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;padding:12px 14px 10px;border-bottom:1px solid var(--k-line)}
+.km-reco-head b{font:600 14px/1.4 var(--k-font-ui)}
+.km-reco-head span{font:var(--k-type-caption);color:var(--k-grey-1)}
+.km-reco-row{display:flex;align-items:center;gap:12px;padding:14px;margin:0;border:0;background:none;border-radius:12px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:background var(--k-transition)}
+.km-reco-row:hover{background:var(--k-ivory)}
+.km-reco-row+.km-reco-row{border-top:1px solid var(--k-line);border-radius:0 0 12px 12px}
+.km-reco-ic{width:26px;height:26px;border-radius:50%;background:var(--k-jade);flex:none;display:grid;place-items:center}
+.km-reco-ic svg{width:11px;height:11px}
+.km-reco-tx{display:grid;gap:2px;min-width:0}
+.km-reco-tx b{font:600 14px/1.4 var(--k-font-ui)}
+.km-reco-tx small{font:400 12.5px/1.4 var(--k-font-ui);color:var(--k-grey-1)}
+.km-reco-go{width:16px;height:16px;margin-left:auto;flex:none;color:var(--k-grey-2)}
+.km-reco .km-fine{margin-top:18px}
+
+/* ===== The meadow valuation panel, reusing the home page's quick estimate ===== */
+.km-meadow{margin-top:96px;background:var(--k-meadow);border-radius:24px;padding:64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:48px;align-items:center}
+.km-meadow h2{margin:0 0 14px;font:var(--k-type-headline);letter-spacing:var(--k-track-headline);color:var(--k-olive-text)}
+.km-meadow-copy p{margin:0;font-size:16px;line-height:1.6;color:rgba(46,51,28,.82);max-width:40ch}
+.km-quick{background:#fff;border-radius:18px;padding:28px;box-shadow:0 24px 60px rgba(46,51,28,.25)}
+
+/* ===== Tiers: Individual, Pro, Ultra. No prices; every action is an email ===== */
+.km-tiers{padding-top:110px}
+.km-tiers>h2{margin:0 0 44px;text-align:center;font:var(--k-type-headline);letter-spacing:var(--k-track-headline)}
+.km-tier-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.km-tier{background:#fff;border-radius:24px;padding:36px 32px;display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--k-line)}
+.km-tier h3{margin:14px 0 6px;font:var(--k-type-card);letter-spacing:var(--k-track-card)}
+.km-tier-sub{margin:0 0 10px;font-size:14px;line-height:1.5;color:var(--k-grey-1)}
+.km-tier ul{list-style:none;margin:0 0 24px;padding:0}
+.km-tier li{padding:14px 0;border-bottom:1px solid var(--k-line);font:600 14px/1.45 var(--k-font-ui)}
+.km-tier li:last-child{border-bottom:0}
+.km-tier .ks-btn{margin-top:auto;width:100%}
+.km-tier .km-fine{margin-top:12px}
+.km-tier-pro{box-shadow:0 0 0 2px var(--k-sapphire)}
+.km-tier-pro>.km-overline{color:var(--k-sapphire)}
+.km-tier-ultra{background:var(--k-twilight);color:#fff}
+.km-tier-ultra>.km-overline{color:rgba(255,255,255,.6)}
+.km-tier-ultra .km-tier-sub{color:rgba(255,255,255,.75)}
+.km-tier-ultra li{border-bottom-color:rgba(255,255,255,.16)}
+.km-tier-ultra .km-fine{color:rgba(255,255,255,.6)}
+.km-next{margin:32px auto 0;max-width:62ch;text-align:center;font-size:15px;line-height:1.6;color:var(--k-grey-1)}
+/* On the twilight and meadow panels the action is a white pill (the canvas's pill-w); the Celestial
+   states keep it darker on hover and darker again while pressed. */
+:root .km .km-tier-ultra .ks-btn-light,:root .kpl .kpl-sell .ks-btn-light{background:#fff!important;border-color:#fff!important;color:var(--k-twilight)!important}
+@media (hover:hover){:root .km .km-tier-ultra .ks-btn-light:not(:disabled):hover,:root .kpl .kpl-sell .ks-btn-light:not(:disabled):hover{background:var(--k-ivory)!important;border-color:var(--k-ivory)!important;color:var(--k-twilight)!important}}
+:root .km .km-tier-ultra .ks-btn-light:not(:disabled):active,:root .kpl .kpl-sell .ks-btn-light:not(:disabled):active{background:#E6E4DB!important;border-color:#E6E4DB!important}
+
+/* ===== Plans (buyers) ===== */
+.kpl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,460px));gap:16px;justify-content:center}
+.kpl-card{position:relative;background:#fff;border-radius:24px;padding:40px 36px;display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--k-line)}
+.kpl-card-plus{box-shadow:0 0 0 2px var(--k-sapphire)}
+.kpl-card-plus>.km-overline{color:var(--k-sapphire)}
+.kpl-pop{position:absolute;top:24px;right:24px;font:var(--k-type-pill);background:var(--k-sapphire);color:#fff;border-radius:999px;padding:6px 13px}
+.kpl-price{margin:14px 0 4px;display:flex;align-items:baseline;gap:10px}
+.kpl-price strong{font:500 clamp(40px,4vw,52px)/1 var(--k-font-figure);letter-spacing:-.02em}
+.kpl-price span{font:var(--k-type-caption);color:var(--k-grey-1)}
+.kpl-sub{margin:0 0 10px;font-size:14px;line-height:1.5;color:var(--k-grey-1)}
+.kpl-card ul{list-style:none;margin:0 0 26px;padding:0}
+.kpl-card li{padding:14px 0;border-bottom:1px solid var(--k-line);font:600 14px/1.45 var(--k-font-ui)}
+.kpl-card li:last-child{border-bottom:0}
+.kpl-foot{margin-top:auto;display:grid;gap:12px}
+.kpl-foot .ks-btn{width:100%}
+.kpl-how{max-width:900px;padding-top:96px}
+.kpl-how ol{list-style:none;margin:20px 0 0;padding:0}
+.kpl-how li{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--k-line)}
+.kpl-how li:last-child{border-bottom:0}
+.kpl-how b{font:600 16px/1.45 var(--k-font-ui)}
+.kpl-how span{font:400 13px/1.5 var(--k-font-ui);color:var(--k-grey-1);text-align:right}
+.kpl-sell{margin-top:96px;background:var(--k-meadow);border-radius:24px;text-align:center;padding:72px 32px;display:grid;justify-items:center;gap:14px}
+.kpl-sell h2{margin:0;font:var(--k-type-headline);letter-spacing:var(--k-track-headline);color:var(--k-olive-text);text-wrap:balance}
+.kpl-fee{font-family:var(--k-font-figure);font-weight:500}
+.kpl-sell p{margin:0;font-size:15px;line-height:1.5;color:rgba(46,51,28,.82)}
+.kpl-sell .ks-btn{margin-top:10px}
+
+/* ===== Phones and narrow screens: one column, nothing scrolls sideways ===== */
+@media (max-width:960px){
+  .km-head{padding-top:56px}
+  .km-head-row{grid-template-columns:1fr;align-items:start}
+  .km-feature{grid-template-columns:1fr;gap:24px;padding:56px 0}
+  .km-feature-rev>.km-feature-copy{order:0}
+  .km-meadow{grid-template-columns:1fr;padding:36px 24px;gap:28px}
+  .km-tier-grid{grid-template-columns:1fr}
+  .kpl-grid{grid-template-columns:minmax(0,1fr)}
+  .kpl-how li{flex-direction:column;gap:4px;align-items:start}
+  .kpl-how span{text-align:left}
+}
+@media (max-width:640px){
+  .km,.kpl{padding-bottom:80px}
+  .km-media-photo{height:420px}
+  .km-chips{left:12px;top:12px;gap:8px}
+  .km-chip{font-size:12px;padding:8px 12px 8px 10px}
+  .km-tag{right:12px;top:12px}
+  .km-visual{padding:20px}
+  .km-ops{padding:22px 16px}
+  .km-ops .km-chip{white-space:normal}
+  .km-reco{padding:48px 16px}
+  .km-reco-card{max-width:100%}
+  .km-meadow{padding:28px 16px}
+  .km-quick{padding:20px}
+  .km-tier{padding:28px 22px}
+  .kpl-card{padding:28px 22px}
+  .kpl-sell{padding:56px 20px}
+  .km-tiers{padding-top:80px}
+}

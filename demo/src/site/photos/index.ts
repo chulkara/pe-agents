@@ -10,6 +10,7 @@ import street900 from './street-900.webp';import street1400 from './street-1400.
 import cafe900 from './cafe-900.webp';import cafe1600 from './cafe-1600.webp';import cafe2400 from './cafe-2400.webp';
 import van900 from './van-900.webp';import van1600 from './van-1600.webp';import van2400 from './van-2400.webp';
 import crowd700 from './crowd-700.webp';import crowd1092 from './crowd-1092.webp';
+import whiteboard900 from './whiteboard-900.webp';import whiteboard1599 from './whiteboard-1599.webp';
 import showcase1200 from './showcase-portal-1200.webp';import showcase1920 from './showcase-portal-1920.webp';
 
 export type Photo={src:string;srcSet:string};
@@ -26,4 +27,5 @@ export const photos={
   crowd:set([[crowd700,700],[crowd1092,1092]]),
   cafe:set([[cafe900,900],[cafe1600,1600],[cafe2400,2400]]),
   van:set([[van900,900],[van1600,1600],[van2400,2400]]),
+  whiteboard:set([[whiteboard900,900],[whiteboard1599,1599]]),
 };

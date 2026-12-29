@@ -19,6 +19,7 @@ import {SaleGuide} from './SaleGuide';
 import {ResourcesPage} from './Resources';
 import {ArticlePage} from './Article';
 import {ValuePage} from './Valuation';
+import {MaximizePage,PlansPage} from './Maximize';
 import {ListingsPage,ListingPage,AccountPage} from './Market';
 import {BuyPage} from './Buy';
 import {Logo} from '../design/Logo';
@@ -67,6 +68,8 @@ export default function BrokerSite(){
   else if(a==='unsubscribe')page=<UnsubscribeAlerts store={store.alerts} token={route.token}/>;
   else if(a==='sell'&&b)page=<RegionAreaPage slug={b}/>;
   else if(a==='sell')page=<SellPage/>;
+  else if(a==='maximize')page=<MaximizePage/>;
+  else if(a==='plans')page=<PlansPage/>;
   else if(a==='guide')page=<SaleGuide/>;
   else if(a==='resources'&&b)page=<ArticlePage slug={b}/>;
   else if(a==='resources')page=<ResourcesPage key={route.query.toString()} route={route}/>;
@@ -100,8 +103,8 @@ export default function BrokerSite(){
 // The main navigation, after the aurora canvas (Karan, Dec 29): Owners and Buyers menus on the left,
 // the wordmark in the centre, Marketplace and Resources as plain links, sign in and the primary action right.
 const navGroups:{key:string;label:string;pages:string[];items:[string,string,string][]}[]=[
-  {key:'owners',label:'Owners',pages:['sell','guide','license-check','value'],items:[['/sell','Sell your business','Five steps, what to gather and how your name stays private'],['/guide','Guide to selling in NJ and NY','Licenses, state filings and financing, with sources'],['/license-check','License check','Who holds the license after you sell, in four questions'],['/resources','Owner resources','Every guide and tool for owners'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['/sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
-  {key:'buyers',label:'Buyers',pages:['buy','account'],items:[['/buy','Buy an HVAC business','Profiles, confidentiality agreements and approval'],['/listings','The marketplace','Anonymous HVAC listings in New Jersey and New York'],['/resources','Buyer resources','Every guide and tool for buyers']]},
+  {key:'owners',label:'Owners',pages:['sell','guide','license-check','value','maximize'],items:[['/sell','Sell your business','Five steps, what to gather and how your name stays private'],['/maximize','Maximize your valuation','Raise the number before you sell: posts, search, branding and your website'],['/guide','Guide to selling in NJ and NY','Licenses, state filings and financing, with sources'],['/license-check','License check','Who holds the license after you sell, in four questions'],['/resources','Owner resources','Every guide and tool for owners'],['/value','Free valuation','An estimate in about two minutes, every adjustment shown'],['/sample','A sample owner portal','Tap through a fictional sale, as an owner sees it']]},
+  {key:'buyers',label:'Buyers',pages:['buy','account','plans'],items:[['/buy','Buy an HVAC business','Profiles, confidentiality agreements and approval'],['/listings','The marketplace','Anonymous HVAC listings in New Jersey and New York'],['/plans','Plans','Free to look, or Plus for the whole marketplace and requesting information'],['/resources','Buyer resources','Every guide and tool for buyers']]},
 ];
 const itemHref=(to:string)=>to.startsWith('#')?privateHref(to):href(to);
 // Sign in serves both sides: owners go to their private sale portal (#owner), buyers to their account.
@@ -132,7 +135,7 @@ function Header({active}:{active:string}){
   useEffect(()=>{if(!open)return;
     const behind=[...document.querySelectorAll<HTMLElement>('#ks-main,.ks-footer,.buyer-demo,.ks-skip')];
     document.body.style.overflow='hidden';behind.forEach(e=>e.inert=true);
-    const wide=matchMedia('(min-width: 901px)'),onWide=()=>{if(wide.matches)setOpen(false);};wide.addEventListener('change',onWide);
+    const wide=matchMedia('(min-width: 1001px)'),onWide=()=>{if(wide.matches)setOpen(false);};wide.addEventListener('change',onWide); // matches the 1000px header breakpoint in site.css
     const keys=(e:KeyboardEvent)=>{const h=head.current;if(!h)return;
       if(e.key==='Escape'){e.preventDefault();setOpen(false);h.querySelector<HTMLElement>('.ks-menu')?.focus();return;}
       if(e.key!=='Tab')return;
@@ -166,8 +169,8 @@ function Footer(){
   return <footer className="ks-footer"><div className="ks-wrap">
     <div className="ks-footer-grid">
       <p className="ks-footer-lede">A brokerage for heating, cooling and refrigeration companies in New Jersey and New York.</p>
-      <div><h2>Owners</h2><a href={href('/sell')}>Sell your business</a><a href={href('/guide')}>Guide to selling in NJ and NY</a><a href={href('/value')}>Free valuation</a><a href={privateHref('#owner')}>Owner portal</a></div>
-      <div><h2>Buyers</h2><a href={href('/buy')}>Buy an HVAC business</a><a href={href('/listings')}>The marketplace</a><a href={href('/account')}>Buyer account</a></div>
+      <div><h2>Owners</h2><a href={href('/sell')}>Sell your business</a><a href={href('/maximize')}>Maximize your valuation</a><a href={href('/guide')}>Guide to selling in NJ and NY</a><a href={href('/value')}>Free valuation</a><a href={privateHref('#owner')}>Owner portal</a></div>
+      <div><h2>Buyers</h2><a href={href('/buy')}>Buy an HVAC business</a><a href={href('/listings')}>The marketplace</a><a href={href('/plans')}>Plans</a><a href={href('/account')}>Buyer account</a></div>
       <div><h2>Resources</h2><a href={href('/resources')}>Guides and tools</a><a href={href('/license-check')}>License check</a><a href={href('/press')}>Press</a></div>
       <div><h2>Contact</h2><a href="mailto:hello@kalling.co">hello@kalling.co</a><a href={href('/resources')}>Get in touch</a><span className="ks-footer-plain">New Jersey and New York</span></div>
     </div>

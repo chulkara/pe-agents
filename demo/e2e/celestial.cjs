@@ -25,10 +25,18 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
 
    // Primary button: rest, hover, pressed, back to rest
    const btn='.kh-actions .ks-btn-primary';const box=await p.locator(btn).first().boundingBox();
-   assert.equal(await bg(p,btn),'#405FFA','primary at rest is Sapphire');
-   await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.waitForTimeout(250);assert.equal(await bg(p,btn),'#3550E0','hover darkens');
-   await p.mouse.down();await p.waitForTimeout(250);assert.equal(await bg(p,btn),'#2B43C4','pressed darkens further');
-   await p.mouse.move(5,5);await p.mouse.up();await p.waitForTimeout(250);assert.equal(await bg(p,btn),'#405FFA','released, it returns to its dark rest, not lighter');
+   assert.equal(await bg(p,btn),'#FFFFFF','on the sapphire hero the primary rests white');
+   await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.waitForTimeout(250);assert.equal(await bg(p,btn),'#F7F5ED','hover shades to ivory - darker, never lighter');
+   await p.mouse.down();await p.waitForTimeout(250);assert.equal(await bg(p,btn),'#ECE9DE','pressed darkens further');
+   await p.mouse.move(5,5);await p.mouse.up();await p.waitForTimeout(250);assert.equal(await bg(p,btn),'#FFFFFF','released, it returns to its rest');
+   // The shared sapphire primary (checked on /buy, away from the hero exception): rest, hover, pressed
+   {const p2=await open('buy');await p2.waitForSelector('.kh-actions .ks-btn-primary');
+    const sb='.kh-actions .ks-btn-primary';const sbox=await p2.locator(sb).first().boundingBox();
+    assert.equal(await bg(p2,sb),'#405FFA','the shared primary rests Sapphire');
+    await p2.mouse.move(sbox.x+sbox.width/2,sbox.y+sbox.height/2);await p2.waitForTimeout(250);assert.equal(await bg(p2,sb),'#3550E0','hover darkens');
+    await p2.mouse.down();await p2.waitForTimeout(250);assert.equal(await bg(p2,sb),'#2B43C4','pressed darkens further');
+    await p2.mouse.move(5,5);await p2.mouse.up();await p2.waitForTimeout(250);assert.equal(await bg(p2,sb),'#405FFA','released, it returns to its dark rest, not lighter');
+    await p2.close();}
    // Outline button never fills
    const out='.kh-actions .ks-btn:not(.ks-btn-primary)';const ob=await p.locator(out).first().boundingBox();
    assert.equal(await bg(p,out),'transparent','outline at rest is transparent');
@@ -91,7 +99,7 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>m-n);return (y+.05)/
   {// Phones: touch pressing returns to dark, and the valuation pill sits in the header row, between the logo and Menu
    const ctx=await b.newContext({...devices['iPhone 13']});await ctx.addInitScript(init);const p=await ctx.newPage();await p.goto(BASE);await p.waitForTimeout(800);
    await p.tap('.kh-actions .ks-btn-primary').catch(()=>{});await p.goBack().catch(()=>{});await p.waitForTimeout(600);
-   if(await p.$('.kh-actions .ks-btn-primary'))assert.equal(await bg(p,'.kh-actions .ks-btn-primary'),'#405FFA','after a tap the button is dark again');
+   if(await p.$('.kh-actions .ks-btn-primary'))assert.equal(await bg(p,'.kh-actions .ks-btn-primary'),'#FFFFFF','after a tap the hero button rests white again');
    await p.evaluate(()=>scrollTo(0,2600));await p.waitForFunction(()=>document.querySelector('.kh-pill')?.classList.contains('on'));await p.waitForTimeout(500);
    const pill=await p.evaluate(()=>{const r=document.querySelector('.kh-pill a').getBoundingClientRect(),h=document.querySelector('.ks-header').getBoundingClientRect(),l=document.querySelector('.ks-logo svg').getBoundingClientRect(),m=document.querySelector('.ks-menu').getBoundingClientRect();return {w:r.width,h:r.height,top:r.top,bottom:r.bottom,head:h.bottom,gapLogo:r.left-l.right,gapMenu:m.left-r.right};});
    assert.ok(pill.w<=200&&pill.h<=48,`the phone pill is compact (${pill.w}x${pill.h})`);

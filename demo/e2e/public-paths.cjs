@@ -13,6 +13,8 @@ const contentTypes = {
 };
 const fixedPages = {
   sell: 'Selling your HVAC company',
+  maximize: 'Raise what it\u2019s worth before you sell',
+  plans: 'Free to look. Plus to go deep.',
   buy: 'Buying an HVAC company',
   guide: 'Selling an HVAC company in New Jersey and New York',
   resources: 'Resources',
@@ -42,6 +44,8 @@ doorPages['sell/long-island'] = ['Sell your HVAC business in Long Island', 'Sell
 
 const pageTitles = {
   sell: 'Sell your HVAC company | Kalling',
+  maximize: 'Maximize your HVAC company\u2019s value | Kalling',
+  plans: 'Buyer plans: Free and Plus | Kalling',
   buy: 'Buy an HVAC company | Kalling',
   guide: 'Selling an HVAC company in NJ and NY: the guide | Kalling',
   resources: 'Resources for HVAC owners and buyers | Kalling',
