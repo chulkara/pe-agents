@@ -1,5 +1,5 @@
 /* Kalling public site. Editorial Swiss layout with keylines, black and white, deep green as the brand colour
-   and lime as a signal. Type: Helvetica Neue (primary), Zalando Sans (interface), Forum (figures and wordmark). */
+   and lime as a signal. Type now follows the aurora system in design/tokens.css. */
 .ks{--paper:var(--k-white);--mist:var(--k-peri-soft);--ink:var(--k-black);--ink2:var(--k-grey-1);--ink3:var(--k-grey-2);--line:var(--k-line);--purple:var(--k-purple);--purple2:var(--k-purple-2);--green:var(--k-green);--peri:var(--k-peri);--peri-soft:var(--k-peri-soft);--lime:var(--k-peri);--down:var(--k-purple);--r:var(--k-radius-panel);--grain:var(--k-grain);
   --f1:var(--k-font);--f2:var(--k-ui);--f3:var(--k-figure);font-family:var(--f1);font-size:17px;line-height:1.55;color:var(--ink);background:var(--paper);min-height:100vh;-webkit-font-smoothing:antialiased;}
 .ks *{box-sizing:border-box}

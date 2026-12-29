@@ -7,7 +7,6 @@ import {PublicStories} from '../execution/PublicStories';
 import {SpecialistPortal} from '../execution/SpecialistPortal';
 import {ProfessionalPage} from '../pro/Professionals';
 import {createContext,useContext,useEffect,useMemo,useRef,useState,type MouseEvent as ReactMouseEvent,type ReactNode} from 'react';
-import '@fontsource/forum/400.css';
 import './site.css';
 import {localBrokerStore,type BrokerStore} from '../../lib/brokerStore';
 import {cloudBrokerStore,brokerageReady} from '../../lib/brokerCloud';

@@ -59,11 +59,11 @@ document.head.append(base);`;
   },
 });
 
-// Preload the two fonts every first screen uses (Overused Grotesk headlines, Manrope latin text), so text does not
-// reflow when they arrive. Only files that exist in the build are preloaded; the others load as usual.
+// Preload the fonts every first screen uses (Hanken Grotesk headlines and text, Newsreader figures), so text does
+// not reflow when they arrive. Only files that exist in the build are preloaded; the others load as usual.
 /** @returns {import('vite').Plugin} */
 const preloadFonts=()=>({name:'kalling-preload-fonts',apply:'build',transformIndexHtml:{order:'post',handler(_html,ctx){
-  const files=Object.keys(ctx.bundle||{}).filter(f=>/OverusedGrotesk-latin.*\.woff2$|manrope-latin-wght-normal.*\.woff2$/.test(f));
+  const files=Object.keys(ctx.bundle||{}).filter(f=>/hanken-grotesk-latin-(400|500)-normal.*\.woff2$|newsreader-latin-400-normal.*\.woff2$/.test(f));
   return files.map(f=>({tag:'link',attrs:{rel:'preload',as:'font',type:'font/woff2',href:'./'+f,crossorigin:''},injectTo:'head'}));}}});
 
 export default defineConfig({plugins:[react(),pagesEntries(),preloadFonts()],base:'./',build:{outDir:'dist',sourcemap:false}});

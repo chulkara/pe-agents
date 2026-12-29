@@ -1,0 +1,72 @@
+/* The aurora portal shells (Karan, Dec 29; canvas: Owner.dc, Buyer.dc, Advisor.dc over Main.dc).
+   Loaded last, after theme.css and typography.css, so it settles the dashboards' look:
+   Morning Ivory pages, white cards on warm hairlines, a light sidebar with the signed-in person at its
+   foot, a white app bar, Newsreader figures with small labels, Electric Sapphire only for actions,
+   Twilight Navy for emphasis panels, and Dawn Coral strictly for the one thing waiting on you.
+   Dashboards are nearly motionless: no entrance animations, only state-change feedback. */
+
+:root{--k-hair:#E6E3D7;--k-hair-soft:#ECEAE0;--k-rail:#FBFAF4;--k-rail-on:#EFEDFF;--k-overline-ink:#75776A}
+
+/* ---------- Owner portal, sample and helper pages: the shared chrome ---------- */
+.portal-page{background:var(--k-ivory);--k-line:#DDDACB}
+.portal-page .portal-topbar{max-width:none;background:#fff;border-bottom:1px solid var(--k-hair-soft);padding:14px 28px;margin:0}
+.portal-page>.portal-sample-note{max-width:none;padding-inline:28px;background:var(--k-rail);border-bottom:1px solid var(--k-hair-soft);color:var(--k-grey-1)}
+.portal-secure{background:#fff;border-color:var(--k-hair)}
+
+/* The owner shell: a sidebar column on wide screens (the pages, then the signed-in owner), content beside it.
+   On phones the sidebar gives way to the single column and the bottom menu, as before. */
+.portal-shell.pp{max-width:1200px}
+.pp:has(>.pp-side){display:grid;grid-template-columns:232px minmax(0,1fr);gap:0 40px;align-items:start}
+.pp>:not(.pp-side):not(.pp-main){grid-column:1/-1}
+.pp-main{min-width:0}
+.pp-side{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px;padding:14px 12px;background:var(--k-rail);border:1px solid var(--k-hair-soft);border-radius:18px;max-height:calc(100vh - 24px);margin-top:18px}
+.pp-side .pp-menu-top{position:static;z-index:auto;flex-direction:column;align-items:stretch;gap:4px;margin:0;padding:0;background:none;border-bottom:0}
+.pp-side .pp-tab{justify-content:flex-start;border-radius:12px;padding:0 14px;min-height:52px}
+.pp-side .pp-tab:hover{background:rgba(43,50,84,.06)}
+.pp-side .pp-tab.on{background:var(--k-rail-on);color:var(--k-french-blue-deep)}
+.pp-side .pp-tab.on em.pp-count{background:var(--k-sapphire);color:#fff}
+.pp-side-who{margin-top:14px;padding:14px 6px 2px;border-top:1px solid var(--k-hair-soft);display:flex;gap:10px;align-items:center;min-width:0}
+.pp-side-avatar{width:36px;height:36px;border-radius:50%;background:var(--k-twilight);color:#fff;display:grid;place-items:center;font:600 15px var(--k-font-ui);flex-shrink:0}
+.pp-side-name{display:grid;gap:1px;min-width:0}
+.pp-side-name strong{font:600 15px/1.3 var(--k-font-ui);color:#000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-side-name small{font:400 15px/1.3 var(--k-font-ui);color:var(--k-grey-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:760px){.pp-side{display:none}.pp:has(>.pp-side){display:block}}
+
+/* The one thing waiting on you is Dawn Coral; up to date is a quiet white card. */
+:root .oh-next{background:var(--k-wheat-tint);border:0;box-shadow:none;border-radius:20px}
+:root .oh-next .oh-kicker{color:var(--k-coral-text)}
+:root .oh-next h2{color:#000}
+:root .oh-next p{color:#454b53}
+:root .oh-next .btn:not(.primary){background:#fff;border-color:rgba(43,50,84,.4);color:#000}
+:root .oh-next.quiet{background:#fff;border:1px solid var(--k-hair-soft);border-radius:20px;box-shadow:none}
+:root .oh-next.quiet .oh-kicker{color:var(--k-green)}
+
+/* White cards on warm hairlines, quieter radii than the public site's panels. */
+.portal-page :is(.oh-help,.portal-steps,.portal-requests,.portal-messages,.portal-docs,.portal-letter,.portal-memo-doc,.portal-gate,.portal-pick,.portal-buyers article,.pro-card){border-color:var(--k-hair-soft)}
+.pp .oh-row-icon{border-color:var(--k-hair-soft)}
+.pp .oh-row:hover{background:#fff}
+
+/* ---------- Advisor workspace: ivory canvas, light rail, white app bar, cards ---------- */
+.shell{--line:var(--k-hair-soft)}
+.topbar{background:#fff;border-bottom:1px solid var(--k-hair-soft)}
+.quick-search{height:34px;padding:0 12px;background:var(--k-rail);border:1px solid var(--k-hair);border-radius:9px;font-size:12.5px;color:#767B8E}
+.quick-search:hover{color:var(--k-ink);border-color:#C9C5B2}
+.content{max-width:1480px}
+
+/* Metric figures become metric cards: a mono overline, a big Newsreader figure, a one-line caption. */
+.adv-figures{border-top:0;gap:14px}
+.adv-figures>.k-fig,.adv-figures>.k-fig+.k-fig,.adv-figures>.k-fig:last-child{background:#fff;border:1px solid var(--k-hair-soft);border-radius:14px;padding:18px 20px;gap:10px}
+.adv-figures .k-fig-l{order:-1}
+:root .adv-figures .k-fig-l{font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:var(--k-overline-ink)}
+@media (max-width:900px){.adv-figures{grid-template-columns:repeat(2,minmax(0,1fr))}.adv-figures>.k-fig,.adv-figures>.k-fig:nth-child(even){padding:16px!important;border:1px solid var(--k-hair-soft);border-radius:14px}}
+
+/* Panels and tables sit on white with the warm hairline and the quieter radius. */
+:root .panel,:root .k-panel{border-radius:14px;border-color:var(--k-hair-soft)}
+:root :is(.k-panel-purple,.k-panel-green,.k-panel-black){border-color:transparent}
+.shell{--k-line:#DDDACB}
+.adv-note{background:#fff;border-color:var(--k-hair)}
+th{background:var(--k-rail)}
+.sidebar-computer{border-top-color:var(--k-hair-soft)}
+
+/* ---------- Advisor sign-in (cloud account page) ---------- */
+.cloud-page .panel{border-color:var(--k-hair-soft)}
