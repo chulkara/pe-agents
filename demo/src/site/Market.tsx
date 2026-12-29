@@ -22,6 +22,16 @@ import {BuyingPowerBar,ListingReach,reachText,useBuyingPower} from './BuyingPowe
 import {BuyerPlan} from '../buyer/Plan';
 import {BuyerProfessionals} from '../pro/Professionals';
 import {BuyerVerification} from '../buyer/Verification';
+import {photos,type Photo} from './photos';
+import {Pic} from './Stages';
+import './market.css';
+
+/** The photograph on a listing card (aurora, Karan Dec 29): an illustration of the trade, never a picture of the
+ *  listed business - listings stay anonymous. Each sample keeps its photo from the approved canvas; any other
+ *  listing gets one from the same pool by its number, so the picture never changes between visits. */
+const platePool:Photo[]=[photos.rooftopRed,photos.unitsRow,photos.wallDoor,photos.acSign,photos.acWarm,photos.towers];
+const plateAssigned:Record<string,Photo>={'KL-1047':photos.rooftopRed,'KL-1044':photos.unitsRow,'KL-1041':photos.wallDoor,'KL-1038':photos.acSign,'KL-1035':photos.acWarm,'KL-1029':photos.towers};
+const platePhoto=(number:string)=>plateAssigned[number]||platePool[(Number(number.replace(/\D/g,''))||0)%platePool.length];
 
 /** Listing card: where and what, then the asking price as the headline number. */
 /** Live listings ranked against the buyer's own profile, each with the reason in one line. */
@@ -44,18 +54,26 @@ function PriceCompare({l}:{l:ViewListing}){
 
 export function Nameplate({l}:{l:ViewListing}){
   const [cash]=useBuyingPower(),power=l.status!=='Sold'?reachText(cash,l):null;
+  // The aurora card (Karan, Dec 29): the photograph on top with the headline over a dark scrim,
+  // the mono overline naming the listing, and every figure in the serif.
   return <a className={'ks-plate'+(l.status==='Sold'?' sold':'')} href={href('/listings/'+l.number)}>
-    <div className="ks-plate-top"><span>{l.region}, {regionState(l.region)}</span>{l.sample&&<span className="ks-tag">Sample</span>}{l.visibility==='Private'&&<span className="ks-tag" title="Not on the public site. Kalling shared it with you.">Private</span>}{l.status!=='Live'&&<span className="ks-tag ks-tag-dark">{l.status}</span>}</div>
-    <h3>{l.headline}</h3>
-    <p className="ks-plate-price"><span>Asking price</span>{money(l.askingPrice)}</p>
-    {listingTags(l).length>0&&<ul className="ks-plate-tags" aria-label="Deal terms">{listingTags(l).map(t=><li key={t}>{t}</li>)}</ul>}
-    {power?<p className={'ks-plate-badge power '+power.tone}>{power.text}</p>:l.status!=='Sold'&&fitsTypicalSba(l)&&<p className="ks-plate-badge" title="With 10% of the price in cash, the earnings cover typical SBA loan payments. The lender decides.">Fits a typical SBA loan</p>}
-    <dl className="ks-plate-data">
-      <div><dt>Revenue</dt><dd>{money(l.revenue)}</dd></div>
-      <div><dt>Earnings</dt><dd>{money(l.sde)}</dd></div>
-      <div><dt>Agreements</dt><dd>{l.agreements.toLocaleString()}</dd></div>
-    </dl>
-    <p className="ks-plate-foot"><span>{l.number} · {l.focus}</span><Arrow/></p>
+    <div className="ks-plate-photo">
+      <Pic p={platePhoto(l.number)} className="ks-plate-img" sizes="(max-width:700px) 100vw, 640px"/>
+      <span className="ks-plate-scrim" aria-hidden="true"/>
+      <h3>{l.headline}</h3>
+    </div>
+    <div className="ks-plate-body">
+      <p className="ks-plate-top"><span>{l.number} - {l.region}, {regionState(l.region)}</span>{l.sample&&<span className="ks-tag">Sample</span>}{l.visibility==='Private'&&<span className="ks-tag" title="Not on the public site. Kalling shared it with you.">Private</span>}{l.status!=='Live'&&<span className="ks-tag ks-tag-dark">{l.status}</span>}</p>
+      <dl className="ks-plate-data">
+        <div><dt>Asking price</dt><dd>{money(l.askingPrice)}</dd></div>
+        <div><dt>Revenue</dt><dd>{money(l.revenue)}</dd></div>
+        <div><dt>Earnings</dt><dd>{money(l.sde)}</dd></div>
+        <div><dt>Agreements</dt><dd>{l.agreements.toLocaleString()}</dd></div>
+      </dl>
+      {listingTags(l).length>0&&<ul className="ks-plate-tags" aria-label="Deal terms">{listingTags(l).map(t=><li key={t}>{t}</li>)}</ul>}
+      {power?<p className={'ks-plate-badge power '+power.tone}>{power.text}</p>:l.status!=='Sold'&&fitsTypicalSba(l)&&<p className="ks-plate-badge" title="With 10% of the price in cash, the earnings cover typical SBA loan payments. The lender decides.">Fits a typical SBA loan</p>}
+      <p className="ks-plate-foot"><span className="ks-plate-focus">{l.focus}</span><span className="ks-plate-cta">{l.status==='Sold'?'See the listing':'Read the teaser'}<Arrow/></span></p>
+    </div>
   </a>;
 }
 
@@ -65,7 +83,7 @@ export function ListingsPage({route}:{route:Route}){
   useEffect(()=>{const p=new URLSearchParams();if(f.q)p.set('q',f.q);if(f.state)p.set('state',f.state);if(f.region)p.set('region',f.region);if(f.focus)p.set('focus',f.focus);if(f.maxPrice)p.set('max',String(f.maxPrice));if(f.recurringOnly)p.set('recurring','1');if(f.sellerFinancing)p.set('financing','1');if(f.realEstate)p.set('realestate','1');if(f.sort&&f.sort!=='newest')p.set('sort',f.sort);history.replaceState(null,'',href('/listings'+(p.size?'?'+p:'')));},[f]);
   const list=filterListings(res.data||[],f),open=list.filter(l=>l.status!=='Sold'),sold=list.filter(l=>l.status==='Sold'&&!l.sample);
   return <>
-    <section className="ks-wrap ks-page-head"><p className="kh-label">Every listing is anonymous</p><h1 className="ks-display ks-display-s">HVAC companies for sale</h1><p>Every listing is anonymous. Create a buyer profile and sign a listing’s confidentiality agreement to request the company name, financials and documents.</p></section>
+    <section className="ks-wrap ks-page-head ks-mkt-head"><p className="ks-overline">Every listing is anonymous</p><h1 className="ks-display ks-display-s">HVAC companies for sale</h1><p>Create a buyer profile and sign a listing’s confidentiality agreement to request the company name, financials and documents.</p></section>
     <div className="ks-wrap ks-market">
       <form className="ks-filters" onSubmit={e=>e.preventDefault()} aria-label="Filter listings">
         <label className="ks-field"><span>Search</span><input type="search" value={f.q} onChange={e=>setF({...f,q:e.target.value})} placeholder="Refrigeration, Long Island…"/></label>

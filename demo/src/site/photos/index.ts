@@ -11,6 +11,16 @@ import cafe900 from './cafe-900.webp';import cafe1600 from './cafe-1600.webp';im
 import van900 from './van-900.webp';import van1600 from './van-1600.webp';import van2400 from './van-2400.webp';
 import crowd700 from './crowd-700.webp';import crowd1092 from './crowd-1092.webp';
 import showcase1200 from './showcase-portal-1200.webp';import showcase1920 from './showcase-portal-1920.webp';
+// The aurora set (Karan, Dec 29): photographs from the approved design canvas, for the marketplace grid,
+// the customers page and How Kalling works.
+import rooftopRed900 from './rooftop-red-900.webp';import rooftopRed1600 from './rooftop-red-1600.webp';
+import unitsRow900 from './units-row-900.webp';import unitsRow1600 from './units-row-1600.webp';
+import wallDoor900 from './wall-door-900.webp';import wallDoor1600 from './wall-door-1600.webp';
+import acSign900 from './ac-sign-900.webp';import acSign1400 from './ac-sign-1400.webp';
+import acWarm900 from './ac-warm-900.webp';import acWarm1600 from './ac-warm-1600.webp';
+import towers900 from './towers-900.webp';import towers1600 from './towers-1600.webp';
+import teamWhiteboard900 from './team-whiteboard-900.webp';import teamWhiteboard1600 from './team-whiteboard-1600.webp';
+import teamTop900 from './team-top-900.webp';import teamTop1600 from './team-top-1600.webp';
 
 export type Photo={src:string;srcSet:string};
 const set=(pairs:[string,number][]):Photo=>({src:pairs[pairs.length-1][0],srcSet:pairs.map(([u,w])=>`${u} ${w}w`).join(', ')});
@@ -26,4 +36,12 @@ export const photos={
   crowd:set([[crowd700,700],[crowd1092,1092]]),
   cafe:set([[cafe900,900],[cafe1600,1600],[cafe2400,2400]]),
   van:set([[van900,900],[van1600,1600],[van2400,2400]]),
+  rooftopRed:set([[rooftopRed900,900],[rooftopRed1600,1600]]),
+  unitsRow:set([[unitsRow900,900],[unitsRow1600,1600]]),
+  wallDoor:set([[wallDoor900,900],[wallDoor1600,1600]]),
+  acSign:set([[acSign900,900],[acSign1400,1400]]),
+  acWarm:set([[acWarm900,900],[acWarm1600,1600]]),
+  towers:set([[towers900,900],[towers1600,1600]]),
+  teamWhiteboard:set([[teamWhiteboard900,900],[teamWhiteboard1600,1600]]),
+  teamTop:set([[teamTop900,900],[teamTop1600,1600]]),
 };

@@ -24,7 +24,8 @@ if(!['127.0.0.1','localhost'].includes(new URL(U).hostname))throw Error('Fiction
   const filters=p.getByRole('form',{name:'Filter listings'});
   await filters.getByLabel('Seller financing').check();await p.waitForTimeout(200);
   let now=await plates();assert.equal(now.length,all.filter(x=>x.tags.includes('Seller financing')).length);assert.ok(now.every(x=>x.tags.includes('Seller financing')));
-  assert.match(await count(),new RegExp(`^${now.length} compan`));
+  // The count renders as a small-caps overline since the aurora pass, so innerText comes back uppercase.
+  assert.match(await count(),new RegExp(`^${now.length} compan`,'i'));
   await filters.getByLabel('Real estate available').check();await p.waitForTimeout(200);
   now=await plates();assert.equal(now.length,1);assert.deepEqual(now[0].tags,['Seller financing','Real estate available']);
   assert.match(p.url(),/financing=1/);assert.match(p.url(),/realestate=1/);
