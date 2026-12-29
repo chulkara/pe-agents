@@ -11,10 +11,11 @@
 /* The full-bleed photograph, fading into the ivory of the first step */
 .khw-band{position:relative;height:clamp(300px,52vw,520px);margin-top:48px;overflow:hidden}
 .khw-band-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-/* team-top is a light photograph, so the shade under the words is deeper than the usual scrim */
-.khw-band::before{content:'';position:absolute;inset:0;background:linear-gradient(185deg,rgba(20,24,46,.14) 0%,rgba(20,24,46,.72) 100%)}
-.khw-band-line{position:absolute;left:max(32px,calc((100vw - 1320px)/2));bottom:170px;font:var(--k-type-page);letter-spacing:var(--k-track-page);color:#fff;max-width:18ch;text-wrap:balance;text-shadow:0 1px 28px rgba(20,24,46,.55)}
-.khw-band-fade{position:absolute;left:0;right:0;bottom:0;height:160px;background:linear-gradient(180deg,rgba(247,245,237,0) 0%,var(--k-ivory) 96%)}
+/* team-top is a light photograph, so besides the usual bottom scrim a soft radial shade sits
+   directly behind the words, where white type would otherwise wash out on the white floor */
+.khw-band::before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(56% 85% at 16% 58%,rgba(20,24,46,.62),transparent 72%),linear-gradient(185deg,rgba(20,24,46,.1) 30%,rgba(20,24,46,.6) 100%)}
+.khw-band-line{position:absolute;z-index:3;left:max(32px,calc((100vw - 1320px)/2));bottom:170px;font:var(--k-type-page);letter-spacing:var(--k-track-page);color:#fff;max-width:18ch;text-wrap:balance;text-shadow:0 1px 28px rgba(20,24,46,.55)}
+.khw-band-fade{position:absolute;z-index:2;left:0;right:0;bottom:0;height:160px;background:linear-gradient(180deg,rgba(247,245,237,0) 0%,var(--k-ivory) 96%)}
 
 /* Steps: header-then-media, sides alternating */
 .khw-step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:clamp(32px,6vw,84px);align-items:center;padding:clamp(44px,7vh,84px) 0}
