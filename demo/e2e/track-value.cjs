@@ -12,7 +12,7 @@ const earlier=[{at:'2026-09-08T15:00:00.000Z',low:1000000,mid:1150000,high:13000
     const field=l=>p.locator('.ks-field',{hasText:l}).locator('input,select').first();
     // 1. Welcome back: last quarter's own answers are filled in and the estimate shows at once.
     await p.goto(U+'value');await p.waitForSelector('.ks-value-form');
-    assert.match(await p.locator('.ks-page-head').innerText(),/Welcome back\. Your numbers from September 2026 are filled in\./);
+    assert.match(await p.locator('.k-pagehead').innerText(),/Welcome back\. Your numbers from September 2026 are filled in\./);
     assert.equal(await field('Revenue last year').inputValue(),'1,800,000');assert.equal(await field('Who holds the master HVACR license').inputValue(),'owner-and-employee');
     assert.equal(await field('Field technicians, not counting you').inputValue(),'','questions they never answered stay blank');
     const track=p.locator('.ks-track');await track.waitFor();
@@ -28,7 +28,7 @@ const earlier=[{at:'2026-09-08T15:00:00.000Z',low:1000000,mid:1150000,high:13000
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,name+' no sideways scroll');
     // 3. A home-page link still wins over the saved answers.
     await p.goto(U+'value?service=70');await p.waitForSelector('.ks-value-form');
-    assert.match(await p.locator('.ks-page-head').innerText(),/Your answers from the home page are filled in/);
+    assert.match(await p.locator('.k-pagehead').innerText(),/Your answers from the home page are filled in/);
     assert.equal(await field('Revenue last year').inputValue(),'');
     // 4. Forget clears this browser.
     await p.goto(U+'value');await p.reload();await p.waitForSelector('.ks-track');

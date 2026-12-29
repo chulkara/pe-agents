@@ -1,7 +1,8 @@
 import {guideSections,guideSources,valueRows,recordsToGather,guideContents,guideEdition,guideSubtitle,guidePages} from '../../lib/saleGuide';
 import {Logo} from '../design/Logo';
 import coverPhoto from './photos/guide-cover.webp';
-import {href,Arrow} from './BrokerSite';
+import {href} from './BrokerSite';
+import {PageHeader} from './PageHeader';
 import './guide.css';
 
 /** The NJ and NY sale guide. "Download as PDF" uses the browser's own print window, so the file always matches this page. */
@@ -21,9 +22,9 @@ export function SaleGuide(){
       <ol>{guideContents().map(c=><li key={c.id}><span className="ks-guide-contents-page">{c.page}</span><span><b>{c.title}</b> {c.summary}</span></li>)}</ol>
       <p className="ks-guide-contents-note">Every rule and figure in this guide carries a numbered reference to the sources on page {guideContents().at(-1)!.page}. This guide is general information, not legal, tax or financial advice.</p>
     </section>
-    <header className="ks-wrap ks-page-head ks-guide-head"><p className="kh-label">Free guide for owners</p><h1 className="ks-display ks-display-s">Selling an HVAC company in New Jersey and New York</h1>
-      <p>What your company is worth, what to gather, how licenses and state tax filings work in a sale, and how buyers pay. Every rule and figure links to its source.</p>
-      <div className="ks-actions ks-guide-actions"><button type="button" className="ks-btn ks-btn-primary" onClick={()=>window.print()}>Download as PDF</button><a className="ks-btn" href={href('/value')}>Get your free valuation<Arrow/></a></div></header>
+    <PageHeader className="ks-guide-head" overline="For owners" title="Selling an HVAC company in New Jersey and New York"
+      lede="What your company is worth, what to gather, how licenses and state tax filings work in a sale, and how buyers pay. Every rule and figure links to its source."
+      action={<button type="button" className="ks-btn ks-btn-primary" onClick={()=>window.print()}>Download as PDF</button>}/>
     <div className="ks-wrap ks-guide-body">
       <nav className="ks-guide-toc" aria-label="In this guide"><ol>{sections.map(s=><li key={s.id}><a href={href('/guide#guide-'+s.id)} onClick={e=>{e.preventDefault();document.getElementById('guide-'+s.id)?.scrollIntoView({behavior:'smooth'});}}>{s.title}</a></li>)}</ol></nav>
       <div className="ks-guide-main">{guidePages.map(g=><div key={g[0]} className="ks-guide-page">{sections.filter(s=>g.includes(s.id)).map(s=><section key={s.id} id={'guide-'+s.id} aria-labelledby={'guide-h-'+s.id}>

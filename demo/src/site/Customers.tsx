@@ -4,6 +4,7 @@
 // featured numbers are computed from the fictional sample by the same code the owner portal uses.
 import {href,Arrow} from './BrokerSite';
 import {Pic} from './Stages';
+import {PageHeader,ScrollOpen} from './PageHeader';
 import {photos} from './photos';
 import {money} from '../../lib/hvacValuation';
 import {saleReadyReport} from '../../lib/saleReady';
@@ -25,10 +26,12 @@ const stories=[
     text:'Offers compared by what the owner would take home, not the headline number, made the choice plain: the quieter buyer who kept the crew and the name on the vans.',
     outcome:'Chose the buyer who kept the crew, and told the team on his own terms.'},
 ];
-const quotes=[
+/** Exported so How Kalling works can close on the same fictional voice the Customers page uses. */
+export const customerQuotes=[
   {words:'Nothing went to a buyer until I said so. That is the whole reason I picked them.',who:'Maria Delgado',firm:'Delgado Mechanical'},
   {words:'The offers sat side by side with what I would take home. That made the choice plain.',who:'Tom Weber',firm:'Pinelands Heating'},
 ];
+const quotes=customerQuotes;
 
 function Quote({q}:{q:typeof quotes[number]}){
   return <figure className="kcu-quote">
@@ -51,12 +54,11 @@ function Story({s}:{s:typeof stories[number]}){
 
 export function CustomersPage(){
   return <div className="kcu">
-    <section className="ks-wrap kcu-head">
-      <h1>Owners who said yes</h1>
-      <p>Fictional sample stories showing how a sale runs on Kalling. Real stories will live here as sales close.</p>
-    </section>
+    <PageHeader overline="Customers" title="Owners who said yes"
+      lede="Fictional sample stories showing how a sale runs on Kalling. Real stories will live here as sales close."
+      action={<a className="ks-btn ks-btn-primary" href={href('/sample')}>Tap through the sample sale<Arrow/></a>}/>
 
-    <section className="ks-wrap kcu-feature" aria-label="The worked sample">
+    <ScrollOpen to={24} className="ks-wrap"><section className="kcu-feature" aria-label="The worked sample">
       <Pic p={photos.cafe} className="kcu-feature-photo" sizes="(max-width:900px) 100vw, 640px"/>
       <div className="kcu-feature-body">
         <p className="ks-overline">The worked sample - fictional</p>
@@ -69,7 +71,7 @@ export function CustomersPage(){
         </dl>
         <a className="ks-btn ks-btn-ghost" href={href('/sample')}>Tap through the sample sale<Arrow/></a>
       </div>
-    </section>
+    </section></ScrollOpen>
 
     <div className="ks-wrap kcu-flow">
       <Quote q={quotes[0]}/>

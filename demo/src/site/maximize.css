@@ -6,14 +6,9 @@
 .km .km-overline,.kpl .km-overline{margin:0;font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:#75776A}
 .km-fine{margin:0;font:var(--k-type-caption);color:var(--k-grey-1)}
 /* The centred page head styles its paragraphs at reading size; the overline keeps its mono small caps. */
-:root .ks .ks-page-head>p.km-overline{font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:#75776A;max-width:none}
 
 /* ===== Head: headline left, the one-line sub and actions right, then the media block ===== */
-.km-head{padding:84px 0 36px;display:grid;gap:22px}
-.km-head-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px 64px;align-items:end}
-.km-head h1{margin:0;font:var(--k-type-display-sub)!important;letter-spacing:var(--k-track-display)!important;max-width:14ch;text-wrap:balance}
-.km-head-side p{margin:0 0 20px;font-size:16px;line-height:1.6;color:var(--k-grey-1);max-width:38ch}
-.km-actions{display:flex;gap:12px;flex-wrap:wrap}
+/* The page heading renders through the shared subpage header (PageHeader.tsx); .km-head stays as the hook the tests know. */
 
 .km-media{position:relative;margin:0;border-radius:24px;overflow:hidden;isolation:isolate}
 .km-media-photo{display:block;width:100%;height:min(620px,72vh);object-fit:cover}
@@ -148,8 +143,6 @@
 
 /* ===== Phones and narrow screens: one column, nothing scrolls sideways ===== */
 @media (max-width:960px){
-  .km-head{padding-top:56px}
-  .km-head-row{grid-template-columns:1fr;align-items:start}
   .km-feature{grid-template-columns:1fr;gap:24px;padding:56px 0}
   .km-feature-rev>.km-feature-copy{order:0}
   .km-meadow{grid-template-columns:1fr;padding:36px 24px;gap:28px}

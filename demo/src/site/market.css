@@ -4,11 +4,7 @@
    sheet loads after site.css and the .ks prefix keeps these rules on top of the older plate styles. */
 
 /* Page head: centered, quiet */
-.ks .ks-mkt-head{justify-items:center;text-align:center;border-bottom:0;margin-bottom:24px;padding:64px 0 8px;gap:16px}
-.ks .ks-mkt-head h1{font:var(--k-type-headline);letter-spacing:var(--k-track-headline)!important;max-width:none}
-.ks .ks-mkt-head>p{font-size:17px;max-width:52ch}
-/* The overline inside a page head outruns pages.css's :root .ks .ks-page-head>p size */
-:root .ks .ks-page-head>p.ks-overline{font:var(--k-type-overline);letter-spacing:var(--k-track-overline);max-width:none}
+/* The marketplace heading renders through the shared subpage header (PageHeader.tsx). */
 
 /* The grid */
 .ks .ks-plates{grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
@@ -94,7 +90,6 @@
 .ks .ks-access{border-radius:24px}
 .ks .ks-offer,.ks .ks-q{border-radius:20px}
 @media (max-width:900px){
-  .ks .ks-mkt-head{padding:40px 0 0}
   .ks .ks-listing-numbers{padding:4px 18px 18px}
 }
 @media (max-width:640px){

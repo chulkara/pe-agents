@@ -20,11 +20,12 @@ const lastsWords=[
   try{for(const [name,opts] of [['1440',{viewport:{width:1440,height:900}}],['390',{...devices['iPhone 13']}],['320',{viewport:{width:320,height:680}}]]){
     const ctx=await b.newContext(opts);await ctx.addInitScript(()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');localStorage.setItem('kalling-cloud-disconnected-v1','true');});
     const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
-    await p.goto(U+'#/sell');const hero=p.locator('.kh-hero-sub');await hero.waitFor();
-    // Three tiers: the small eyebrow, the headline the built pages already know, and the quiet promise.
-    assert.equal(await hero.locator('.kh-eyebrow').innerText(),'Selling an HVAC business, New Jersey and New York');
+    await p.goto(U+'#/sell');const hero=p.locator('.k-pagehead');await hero.waitFor();
+    // The shared subpage header: the page area in small caps (innerText comes back uppercase), the
+    // headline the built pages already know, and the quiet promise beside it.
+    assert.equal(await hero.locator('.k-pagehead-overline').innerText(),'FOR OWNERS');
     assert.equal(await hero.locator('h1').innerText(),'Selling your HVAC company');
-    assert.match(await hero.locator('.kh-lede').innerText(),/The valuation is free, and you pay only if it sells\.$/);
+    assert.match(await hero.locator('.k-pagehead-lede').innerText(),/The valuation is free, and you pay only if it sells\.$/);
     // One primary action on the whole page; the listings door stays as a quiet link under it.
     const primaries=p.locator('.ks-btn-primary');
     assert.equal(await primaries.count(),1,'one primary button on the sell page');

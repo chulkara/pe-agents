@@ -10,6 +10,7 @@ import {fitsTypicalSba,comparePrice} from '../../lib/listingSignals';
 import {profileComplete,ndaText,regions,focuses,buyerTypes,fundBands,buyerTimelines,filterListings,listingTags,regionState,type ListingFilter,type Region,type Focus,type BuyerType,type Funds,type Buyer,type BuyerTimeline} from '../../lib/brokerage';
 import type {ViewListing} from '../../lib/brokerStore';
 import {href,go,useAsync,useSession,Arrow,type Route} from './BrokerSite';
+import {PageHeader} from './PageHeader';
 import {buyerDoorBySlug} from '../../lib/buyerDoors';
 import {seedBoxFromProfile} from '../../lib/listingAlerts';
 import {BuyerDataRoom,OpenedHistory} from './DataRoom';
@@ -83,7 +84,9 @@ export function ListingsPage({route}:{route:Route}){
   useEffect(()=>{const p=new URLSearchParams();if(f.q)p.set('q',f.q);if(f.state)p.set('state',f.state);if(f.region)p.set('region',f.region);if(f.focus)p.set('focus',f.focus);if(f.maxPrice)p.set('max',String(f.maxPrice));if(f.recurringOnly)p.set('recurring','1');if(f.sellerFinancing)p.set('financing','1');if(f.realEstate)p.set('realestate','1');if(f.sort&&f.sort!=='newest')p.set('sort',f.sort);history.replaceState(null,'',href('/listings'+(p.size?'?'+p:'')));},[f]);
   const list=filterListings(res.data||[],f),open=list.filter(l=>l.status!=='Sold'),sold=list.filter(l=>l.status==='Sold'&&!l.sample);
   return <>
-    <section className="ks-wrap ks-page-head ks-mkt-head"><p className="ks-overline">Every listing is anonymous</p><h1 className="ks-display ks-display-s">HVAC companies for sale</h1><p>Create a buyer profile and sign a listing’s confidentiality agreement to request the company name, financials and documents.</p></section>
+    <PageHeader overline="The marketplace" title="HVAC companies for sale"
+      lede="Every listing is anonymous. Create a buyer profile and sign a listing’s confidentiality agreement to request the company name, financials and documents."
+      action={<a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a>}/>
     <div className="ks-wrap ks-market">
       <form className="ks-filters" onSubmit={e=>e.preventDefault()} aria-label="Filter listings">
         <label className="ks-field"><span>Search</span><input type="search" value={f.q} onChange={e=>setF({...f,q:e.target.value})} placeholder="Refrigeration, Long Island…"/></label>

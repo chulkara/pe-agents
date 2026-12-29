@@ -1,9 +1,7 @@
 /* Customers (aurora, Karan Dec 29): the rogo.com rhythm - a quiet header, the worked sample as a dark
    featured card, then alternating big quote cards and short fictional stories. Quotes in Georgia italic. */
 .kcu{padding-bottom:40px}
-.kcu-head{display:flex;align-items:flex-end;justify-content:space-between;gap:40px;padding:88px 0 44px}
-.kcu-head h1{font:var(--k-type-headline);letter-spacing:var(--k-track-headline);max-width:16ch;text-wrap:balance}
-.kcu-head p{max-width:300px;font-size:14.5px;line-height:1.55;color:var(--ink2);padding-bottom:6px}
+/* The page heading renders through the shared subpage header (PageHeader.tsx). */
 
 /* Featured: the worked sample on Twilight Navy, the photo beside the computed figures */
 .kcu-feature{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);background:var(--k-twilight);border-radius:24px;overflow:hidden;color:#fff}
@@ -43,7 +41,6 @@
 .kcu-cta .ks-btn{margin-top:8px}
 
 @media (max-width:900px){
-  .kcu-head{flex-direction:column;align-items:flex-start;gap:14px;padding:56px 0 32px}
   .kcu-feature{grid-template-columns:1fr}
   .kcu-feature-photo{min-height:0;aspect-ratio:16/9}
   .kcu-feature-body{padding:32px 24px 36px}

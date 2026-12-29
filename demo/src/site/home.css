@@ -290,7 +290,6 @@
 }
 
 /* Selling and buying guides: the same stage language as the home page */
-.kh-hero-sub{padding-top:clamp(40px,8svh,96px)}
 
 .kh-rail-title{display:grid;gap:10px}
 .kh-rail-title p{margin:0;font-size:18px;color:var(--k-grey-1)}
