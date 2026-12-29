@@ -69,13 +69,14 @@ export function useMenuMotion(open:boolean,panel:React.RefObject<HTMLElement|nul
     if(!el||open===was)return;
     gsap.killTweensOf(el);
     if(open){setClosing(false);
-      if(!reducedMotion())gsap.fromTo(el,{autoAlpha:0,y:-6},{autoAlpha:1,y:0,duration:.18,ease:'power2.out',
-        onComplete:()=>gsap.set(el,{clearProps:'opacity,visibility,transform'})});
+      // opacity only, never visibility: the panel's text must be readable (innerText, screen readers) the moment it opens
+      if(!reducedMotion())gsap.fromTo(el,{opacity:0,y:-6},{opacity:1,y:0,duration:.18,ease:'power2.out',
+        onComplete:()=>gsap.set(el,{clearProps:'opacity,transform'})});
       return;}
     if(reducedMotion()){setClosing(false);return;}
     setClosing(true);
-    gsap.to(el,{autoAlpha:0,y:-6,duration:.15,ease:'power1.in',
-      onComplete:()=>{gsap.set(el,{clearProps:'opacity,visibility,transform'});setClosing(false);}});
+    gsap.to(el,{opacity:0,y:-6,duration:.15,ease:'power1.in',
+      onComplete:()=>{gsap.set(el,{clearProps:'opacity,transform'});setClosing(false);}});
   },[open,panel]);
   return open||closing;
 }

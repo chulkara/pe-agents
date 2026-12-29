@@ -60,11 +60,11 @@ async function countersign(adv,advisor='Karan'){
   await adv.waitForFunction(()=>document.querySelector('.deal-stage select')?.value==='Engaged');
 }
 /** The aurora type rules (docs/typography.md, Karan Dec 29), checked on what the browser really renders. Returns the breaks:
- *  Hanken Grotesk everywhere read and tapped; Newsreader only on money, a multiple or spoken words, up to 72px;
+ *  Manrope everywhere read and tapped; Newsreader only on money, a multiple or spoken words, up to 72px;
  *  Spline Sans Mono only small (up to 14px); nothing in any other family. The older families (Manrope,
  *  Overused Grotesk, Instrument Serif, Forum) were retired with the portal reskin PR and no longer load. */
 async function typeAudit(page){
-  return page.evaluate(()=>{const out=[],ok=['Hanken Grotesk','Newsreader','Spline Sans Mono'];
+  return page.evaluate(()=>{const out=[],ok=['Manrope','Newsreader','Spline Sans Mono'];
     for(const el of document.querySelectorAll('body *')){if(!el.getClientRects().length||el.closest('svg,[aria-hidden="true"] svg'))continue;
       const own=[...el.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).map(n=>n.textContent.trim()).join(' ');if(!own)continue;
       const c=getComputedStyle(el);if(c.visibility==='hidden'||+c.opacity===0)continue;

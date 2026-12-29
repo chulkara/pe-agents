@@ -1,9 +1,9 @@
 Fonts bundled with Kalling and their licences.
 
 ================================================================
-Hanken Grotesk (SIL Open Font License 1.1, via @fontsource/hanken-grotesk)
+Manrope (SIL Open Font License 1.1, via @fontsource/manrope)
 ================================================================
-Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+Copyright 2018 The Manrope Project Authors (https://github.com/sharanda/manrope)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

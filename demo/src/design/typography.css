@@ -1,7 +1,7 @@
 /* Kalling typography: three fonts, each with one job (aurora, Karan Dec 29). Loaded last, after theme.css.
    Rules and examples: docs/typography.md. Tokens: design/tokens.css (--k-type-*, --k-track-*).
 
-   Hanken Grotesk   structure and everything read and tapped: headings, body, navigation, buttons, forms, tables.
+   Manrope   structure and everything read and tapped: headings, body, navigation, buttons, forms, tables.
    Newsreader       headline financial figures and spoken words: asking price, valuation, quotes.
    Spline Sans Mono small caps labels: the uppercase overline above a figure or section.
 
@@ -50,7 +50,7 @@ body{font-family:var(--k-font-ui)}
 .k-serif{font-family:var(--k-font-editorial);font-weight:400;letter-spacing:var(--k-track-editorial)}
 
 /* ---------- Public site ---------- */
-/* Hero headlines: Hanken Grotesk 500 */
+/* Hero headlines: Manrope 500 */
 :root .kh-title,:root .ks-display{font:var(--k-type-display)!important;letter-spacing:var(--k-track-display)!important;max-width:none}
 /* Short phones (320x568 to 414x700): the hero steps down so the facts strip stays on the first screen */
 @media (max-width:440px) and (max-height:740px),(max-width:340px) and (max-height:800px){:root .kh-title{font-size:32px!important}}

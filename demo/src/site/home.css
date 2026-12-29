@@ -449,7 +449,7 @@ html:root .ks-header{border-bottom-color:transparent}
 @media (max-width:359px){.kh-pill .kh-pill-short{display:none}.kh-pill .kh-pill-tiny{display:inline}.kh-pill a{padding:0 14px}}
 
 /* ===== Aurora hero (Karan, Dec 29): the sapphire panel with the turning word, after Axial ===== */
-.kh-is-a .kh-hero-a{background:var(--k-sapphire);background-image:radial-gradient(90% 120% at 50% 118%,rgba(255,255,255,.22),transparent 55%);border-radius:24px;margin:16px;width:auto;color:#fff;align-items:center;text-align:center;padding-top:clamp(48px,10svh,104px);padding-bottom:clamp(44px,9svh,96px);padding-inline:24px}
+.kh-is-a .kh-hero-a{background-color:var(--k-sapphire);background-image:linear-gradient(rgba(44,52,88,.44),rgba(44,52,88,.44)),radial-gradient(90% 120% at 50% 118%,rgba(255,255,255,.14),transparent 55%),image-set(url(photos/aurora-hero-1280.webp) 1x,url(photos/aurora-hero-1920.webp) 2x);background-size:cover,cover,cover;background-position:center;border-radius:24px;margin:16px;width:auto;color:#fff;align-items:center;text-align:center;padding-top:clamp(48px,10svh,104px);padding-bottom:clamp(44px,9svh,96px);padding-inline:24px}
 .kh-is-a .kh-hero-a .kh-eyebrow{color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:7px 16px;display:inline-block}
 .kh-is-a .kh-hero-a .kh-title{color:#fff}
 .kh-is-a .kh-hero-a .kh-lede{color:rgba(255,255,255,.85);margin-inline:auto}
@@ -483,7 +483,7 @@ html:root .ks-header{border-bottom-color:transparent}
 }
 @media (max-width:640px){
   .kh-is-a .kh-hero-a{padding-top:32px;padding-bottom:30px;margin:12px}
-  .kh-is-a .kh-hero-a .kh-eyebrow{font-size:11px;padding:5px 12px}
+  .kh-is-a .kh-hero-a .kh-eyebrow{font-size:10px;padding:4px 11px;letter-spacing:0}
   .kh-is-a .kh-hero-a .kh-lede{font-size:15.5px;margin-top:10px}
   .kh-trustrow{display:none}
   .kh .kh-facts{margin-top:14px;padding-top:10px}
@@ -498,15 +498,16 @@ html:root .ks-header{border-bottom-color:transparent}
 }
 /* The shortest phones: everything a notch tighter still */
 @media (max-width:640px) and (max-height:700px){
-  .kh-is-a .kh-hero-a{padding-top:22px;padding-bottom:20px;margin:8px}
-  .kh-is-a .kh-hero-a .kh-title{font-size:28px!important}
+  .kh-is-a .kh-hero-a{padding-top:16px;padding-bottom:16px;margin:8px}
+  .kh-is-a .kh-hero-a .kh-eyebrow{font-size:10px;padding:4px 11px;letter-spacing:0}
+  .kh-is-a .kh-hero-a .kh-title{font-size:27px!important}
   .kh-is-a .kh-hero-a .kh-lede{font-size:14px;margin-top:8px}
-  .kh-is-a .kh-hero-a .kh-actions{margin-top:12px}
+  .kh-is-a .kh-hero-a .kh-actions{margin-top:10px}
   .kh-is-a .kh-hero-a .kh-hero-form input,.kh-is-a .kh-hero-a .kh-hero-form .ks-btn{height:42px;min-height:42px}
   .kh .kh-facts{margin-top:10px;padding-top:8px}
   .kh .kh-facts li{font-size:12.5px}
 }
-@media (max-width:640px) and (max-height:700px){.kh .kh-facts{padding-top:5px;margin-top:8px}}
+@media (max-width:640px) and (max-height:700px){.kh .kh-facts{padding-top:2px;margin-top:4px}}
 @media (max-width:640px) and (max-height:660px){
   .kh-is-a .kh-hero-a{padding-top:16px;padding-bottom:14px}
   .kh-is-a .kh-hero-a .kh-title{font-size:24px!important}
@@ -563,3 +564,5 @@ html:root .ks-header{border-bottom-color:transparent}
   .kv-numbers li a{transition:box-shadow .25s ease}
   .kv-numbers li a:hover{box-shadow:0 0 0 1.5px var(--k-indigo),0 10px 36px rgba(64,95,250,.14)}
 }
+/* Tiny short phones: the eyebrow pill gives its line back to the headline (Manrope runs wider than the old face) */
+@media (max-width:360px) and (max-height:700px){.kh-is-a .kh-hero-a .kh-eyebrow{display:none}}

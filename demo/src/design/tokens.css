@@ -3,7 +3,7 @@
    Palette (Karan, Dec 28): Electric Sapphire #405FFA (primary action), Twilight Navy #343D68 (ink and dark panels),
    Morning Ivory #F7F5ED (page), Aurora Jade #499F92 (secondary), Meadow #9DAE70 (tertiary), Dawn Coral #E9ABA0
    (tertiary; marks the one thing waiting on you), with black, white and silver.
-   Type (three fonts, each with one job): Hanken Grotesk for structure and everything read and tapped,
+   Type (three fonts, each with one job): Manrope for structure and everything read and tapped,
    Newsreader for money figures and spoken words (quotes), Spline Sans Mono for small caps labels. */
 :root{
   /* Brand palette. Karan, Dec 28: the aurora set. The older names stay mapped so every screen shifts at once. */
@@ -41,8 +41,8 @@
   --k-radius-panel:28px;--k-radius-card:16px;--k-radius-input:16px;--k-radius-pill:999px;
 
   /* Type: the three aurora families */
-  --k-font-grotesk:'Hanken Grotesk','Helvetica Neue',Helvetica,Arial,sans-serif;
-  --k-font-ui:'Hanken Grotesk','Helvetica Neue',Helvetica,Arial,sans-serif;
+  --k-font-grotesk:'Manrope','Helvetica Neue',Helvetica,Arial,sans-serif;
+  --k-font-ui:'Manrope','Helvetica Neue',Helvetica,Arial,sans-serif;
   --k-font-figure:'Newsreader','Iowan Old Style',Georgia,serif;
   --k-font-editorial:'Newsreader','Iowan Old Style',Georgia,serif;
   --k-font-mono:'Spline Sans Mono',ui-monospace,SFMono-Regular,Menlo,monospace;

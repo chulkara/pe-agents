@@ -20,9 +20,9 @@
 /* Printed copy: a title page, a contents page, the sections a few to a page, then the sources on their own page.
    Every page but the title page carries the report title at the top, its number bottom left and Kalling bottom right. */
 @page{margin:18mm 18mm 18mm;
-  @top-left{content:"Selling an HVAC company in New Jersey and New York";font:400 8.5pt 'Hanken Grotesk','Helvetica Neue',Arial,sans-serif;color:#666c73;vertical-align:bottom;padding-bottom:3mm}
+  @top-left{content:"Selling an HVAC company in New Jersey and New York";font:400 8.5pt 'Manrope','Helvetica Neue',Arial,sans-serif;color:#666c73;vertical-align:bottom;padding-bottom:3mm}
   @bottom-left{content:counter(page);font:400 11pt 'Newsreader',Georgia,serif;color:#000;vertical-align:top;padding-top:3mm}
-  @bottom-right{content:"Kalling";font:600 8.5pt 'Hanken Grotesk','Helvetica Neue',Arial,sans-serif;color:#39449D;vertical-align:top;padding-top:3mm}}
+  @bottom-right{content:"Kalling";font:600 8.5pt 'Manrope','Helvetica Neue',Arial,sans-serif;color:#39449D;vertical-align:top;padding-top:3mm}}
 @page cover{margin:0;@top-left{content:none}@bottom-left{content:none}@bottom-right{content:none}}
 @media print{
   .ks-header,.ks-footer,.buyer-demo,.ks-skip,.ks-guide-actions,.ks-guide-toc,.ks-guide-head{display:none!important}

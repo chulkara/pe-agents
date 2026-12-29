@@ -18,7 +18,7 @@ export const brandColours:BrandColour[]=[
 ];
 
 export const brandFonts=[
-  {name:'Hanken Grotesk',use:'Headlines and everything people read and tap'},
+  {name:'Manrope',use:'Headlines and everything people read and tap'},
   {name:'Newsreader',use:'Money figures and large quotes'},
   {name:'Spline Sans Mono',use:'Small caps labels'},
 ];
