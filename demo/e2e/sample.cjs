@@ -151,8 +151,8 @@ const BASE=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.argv[2];
    await rm.getByRole('button',{name:'Play the rotating features'}).click();
    await rm.waitForFunction(()=>document.querySelectorAll('.kc-rail>li')[1].getAttribute('aria-current')==='true',null,{timeout:12000});await rm.close();}
   // The logo has a name wherever it is shown on its own, including the big footer logo, and the tab icon is the round mark.
-  {await p.addInitScript(()=>localStorage.setItem('kalling-marketplace-demo-v1','true'));await p.goto(BASE);await p.waitForSelector('.ks-wordmark');
-   const named=await p.evaluate(()=>[...document.querySelectorAll('.ks-header .k-logo,.ks-wordmark .k-logo')].map(e=>{const named=e.getAttribute('role')==='img'&&e.getAttribute('aria-label')==='Kalling',hidden=!!e.closest('[aria-hidden="true"]'),inNamedLink=!!e.closest('a[aria-label]');return named&&!hidden||inNamedLink;}));
+  {await p.addInitScript(()=>localStorage.setItem('kalling-marketplace-demo-v1','true'));await p.goto(BASE);await p.waitForSelector('.ks-brandband');
+   const named=await p.evaluate(()=>[...document.querySelectorAll('.ks-header .k-logo,.ks-brandband [role=\"img\"]')].map(e=>{const named=e.getAttribute('role')==='img'&&e.getAttribute('aria-label')==='Kalling',hidden=!!e.closest('[aria-hidden="true"]'),inNamedLink=!!e.closest('a[aria-label]');return named&&!hidden||inNamedLink;}));
    assert.ok(named.length>=2&&named.every(Boolean),'the header and footer logos have an accessible name');
    const icon=await p.evaluate(async()=>{const l=document.querySelector('link[rel~="icon"]');return l?await (await fetch(l.href)).text():'';});
    assert.match(icon,/#343D68/i,'the tab icon is the dark blue mark');}

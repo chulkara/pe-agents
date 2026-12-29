@@ -20,9 +20,9 @@
 /* Printed copy: a title page, a contents page, the sections a few to a page, then the sources on their own page.
    Every page but the title page carries the report title at the top, its number bottom left and Kalling bottom right. */
 @page{margin:18mm 18mm 18mm;
-  @top-left{content:"Selling an HVAC company in New Jersey and New York";font:400 8.5pt 'Hanken Grotesk','Helvetica Neue',Arial,sans-serif;color:#666c73;vertical-align:bottom;padding-bottom:3mm}
-  @bottom-left{content:counter(page);font:400 11pt 'Newsreader',Georgia,serif;color:#000;vertical-align:top;padding-top:3mm}
-  @bottom-right{content:"Kalling";font:600 8.5pt 'Hanken Grotesk','Helvetica Neue',Arial,sans-serif;color:#39449D;vertical-align:top;padding-top:3mm}}
+  @top-left{content:"Selling an HVAC company in New Jersey and New York";font:400 8.5pt 'Manrope','Helvetica Neue',Arial,sans-serif;color:#666c73;vertical-align:bottom;padding-bottom:3mm}
+  @bottom-left{content:counter(page);font:400 11pt 'Georgia',Georgia,serif;color:#000;vertical-align:top;padding-top:3mm}
+  @bottom-right{content:"Kalling";font:600 8.5pt 'Manrope','Helvetica Neue',Arial,sans-serif;color:#39449D;vertical-align:top;padding-top:3mm}}
 @page cover{margin:0;@top-left{content:none}@bottom-left{content:none}@bottom-right{content:none}}
 @media print{
   .ks-header,.ks-footer,.buyer-demo,.ks-skip,.ks-guide-actions,.ks-guide-toc,.ks-guide-head{display:none!important}
@@ -49,7 +49,7 @@
   .ks-guide-cover-title{margin:auto 0 0!important;font-size:54pt!important;line-height:1!important;letter-spacing:-.05em!important;font-weight:500!important;color:#fff!important;max-width:none!important}
   .ks-guide-cover-title span{display:block;color:inherit!important}
   .ks-guide-cover-sub{margin:10mm 0 0!important;padding-top:6mm;border-top:.5pt solid rgba(255,255,255,.8);font-size:13pt;line-height:1.4;max-width:120mm;color:#fff}
-  .ks-guide-cover-date{margin:5mm 0 18mm!important;font:400 20pt 'Newsreader',Georgia,serif;color:#c9d4f5}
+  .ks-guide-cover-date{margin:5mm 0 18mm!important;font:400 20pt 'Georgia',Georgia,serif;color:#c9d4f5}
   .ks-guide-cover-band{margin:0 -20mm;padding:9mm 20mm;border-top:.5pt solid rgba(255,255,255,.35);background:rgba(10,14,44,.55);color:#fff;display:flex;justify-content:space-between;gap:8mm;font-size:9.5pt}
   .ks-guide-cover-band span:first-child{font-weight:600}
   /* Contents page */
@@ -57,7 +57,7 @@
   .ks-guide-contents h2{font-size:28pt!important;letter-spacing:-.04em!important;margin:0 0 9mm!important}
   .ks-guide-contents ol{list-style:none;margin:0;padding:0;border-top:.5pt solid #000}
   .ks-guide-contents li{display:grid;grid-template-columns:16mm 1fr;align-items:baseline;padding:4.2mm 0;border-bottom:.5pt solid #c9d2d8;font-size:11pt;line-height:1.4}
-  .ks-guide-contents-page{font:400 20pt 'Newsreader',Georgia,serif;color:#39449D}
+  .ks-guide-contents-page{font:400 20pt 'Georgia',Georgia,serif;color:#39449D}
   .ks-guide-contents li b{font-weight:600;margin-right:1.5mm}
   .ks-guide-contents-note{margin:10mm 0 0!important;font-size:9pt;color:#666c73;max-width:130mm}
   .ks-guide-url{display:block;font-size:11px;color:#444;word-break:break-all}

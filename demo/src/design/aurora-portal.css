@@ -1,7 +1,7 @@
 /* The aurora portal shells (Karan, Dec 29; canvas: Owner.dc, Buyer.dc, Advisor.dc over Main.dc).
    Loaded last, after theme.css and typography.css, so it settles the dashboards' look:
    Morning Ivory pages, white cards on warm hairlines, a light sidebar with the signed-in person at its
-   foot, a white app bar, Newsreader figures with small labels, Electric Sapphire only for actions,
+   foot, a white app bar, Georgia figures with small labels, Electric Sapphire only for actions,
    Twilight Navy for emphasis panels, and Dawn Coral strictly for the one thing waiting on you.
    Dashboards are nearly motionless: no entrance animations, only state-change feedback. */
 
@@ -53,7 +53,7 @@
 .quick-search:hover{color:var(--k-ink);border-color:#C9C5B2}
 .content{max-width:1480px}
 
-/* Metric figures become metric cards: a mono overline, a big Newsreader figure, a one-line caption. */
+/* Metric figures become metric cards: a mono overline, a big Georgia figure, a one-line caption. */
 .adv-figures{border-top:0;gap:14px}
 .adv-figures>.k-fig,.adv-figures>.k-fig+.k-fig,.adv-figures>.k-fig:last-child{background:#fff;border:1px solid var(--k-hair-soft);border-radius:14px;padding:18px 20px;gap:10px}
 .adv-figures .k-fig-l{order:-1}

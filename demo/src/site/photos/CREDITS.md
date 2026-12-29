@@ -34,3 +34,7 @@ People in these photographs are not Kalling clients, buyers or staff, and the si
 ## Product screenshot (not a photograph)
 - `showcase-portal-1200.webp`, `showcase-portal-1920.webp`: a screenshot of Kalling's own fictional sample owner portal (`#sample`, Pat Russo and Russo Heating & Air are invented). No outside licence. Regenerate after portal changes: run `node scripts/capture-showcase.cjs <dir>` with the dev server up, then convert the PNGs to WebP at quality 78 (1920 and 1200 wide).
 | guide-cover.webp | Rooftop condensers and ducting in motion blur, deep indigo (title page of the printed NJ and NY sale guide). Darkened to half opacity over navy #0A0E2C | Supplied by Karan (Dec 5); Karan holds the rights (confirmed Dec 5) |
+
+## Aurora gradient (hero and footer band)
+- `aurora-hero-*.webp`, `aurora-band-*.webp`, `aurora-tall-1200.webp` - derived from the HD teal/sapphire gradient Karan supplied on Dec 29 (file 417452989_9e7d60b0); hue-fitted to the Kalling palette (jade pulled to #499F92 territory, indigo to Electric Sapphire), then smoothed for weight. Each surface uses a different crop (hero right-of-center, band bottom arc mirrored, tall left arc flipped) so no two cards share the same view.
+- `grain.png` - a generated 192px noise tile layered over the smooth bases in CSS (`.k-grain`), which keeps the reference's crisp grain at a fraction of the bytes.
