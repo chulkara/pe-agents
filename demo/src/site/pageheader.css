@@ -1,0 +1,18 @@
+/* The shared subpage header (Harvey's platform-page layout) and the scroll-open under it. */
+.k-pagehead{padding:clamp(48px,9svh,92px) 0 44px;display:grid;gap:26px}
+.k-pagehead-overline{margin:0}
+.k-pagehead-row{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px 72px;align-items:end}
+:root .k-pagehead-title{margin:0;font:var(--k-type-display)!important;letter-spacing:var(--k-track-display)!important;max-width:12ch;text-wrap:balance}
+.k-pagehead-side{display:grid;gap:20px;justify-items:start;padding-bottom:10px}
+.k-pagehead-lede{margin:0;font-size:17px;line-height:1.6;color:var(--k-grey-1);max-width:42ch}
+.k-pagehead-side .kh-buyline{margin:-6px 0 0;font-size:14.5px}
+@media (max-width:900px){
+  .k-pagehead{padding-top:44px;gap:20px}
+  .k-pagehead-row{grid-template-columns:minmax(0,1fr);align-items:start;gap:22px}
+  .k-pagehead-side{padding-bottom:0}
+}
+
+/* The scroll-open: GSAP drives scale and corner radius; overflow keeps the media clipped to the
+   rounded box while it is inset. Reduced motion never sets an inline transform, so the block simply
+   stands at full width. */
+.k-scrollopen{overflow:hidden;transform-origin:50% 40%}

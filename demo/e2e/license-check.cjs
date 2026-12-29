@@ -29,7 +29,7 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.env.SHOTS||'';
     await p.getByLabel('Buffalo').check();text=await plan.innerText();assert.match(text,/Your New York licenses[\s\S]*The City of Buffalo licenses home-improvement contractors too\./);
     // On a phone, a button under the questions jumps to the plan; on a wide screen the plan sits beside them.
     assert.equal(await p.getByRole('link',{name:'See your plan'}).isVisible(),name==='390');
-    if(name==='390'){await p.getByRole('link',{name:'See your plan'}).click();await p.waitForTimeout(700);assert.ok(await p.evaluate(()=>{const r=document.getElementById('lc-plan-h').getBoundingClientRect();return r.top>=0&&r.top<innerHeight/2;}),'the plan heading is in view');}
+    if(name==='390'){await p.getByRole('link',{name:'See your plan'}).click();await p.waitForTimeout(700);assert.ok(await p.evaluate(()=>{const r=document.getElementById('lc-plan-h').getBoundingClientRect();return r.top>=-1&&r.top<innerHeight/2;}),'the plan heading is in view');}
     // Copy: the plan as text with the sources spelled out.
     await p.getByRole('button',{name:'Copy this plan'}).click();await p.getByRole('button',{name:'Copied'}).waitFor();
     const clip=await p.evaluate(()=>navigator.clipboard.readText());

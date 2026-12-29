@@ -1,21 +1,103 @@
-// How Kalling works (aurora PR 3, Karan Dec 29, from the approved HowItWorks canvas, after Sana Learn):
-// a quiet header, one full-bleed photograph that fades into the first step, then five numbered steps in the
-// header-then-media rhythm. Each step says what happens next and who says yes: agents do the grunt work,
-// a person confirms. Every figure in the step cards is computed from the fictional sample by the same code
-// the owner portal uses (lib/sample.ts, lib/saleReady.ts) and labelled as the sample. The moving picture of
-// a whole sale is the home page's SaleFlow, reused as it is.
+// How Kalling works (aurora subpage template, Karan Dec 29, after accrual.com/arc): the shared subpage
+// header, the full-bleed photograph opening under it (the scroll-open), then a scroll-driven walkthrough
+// of the fictional sample sale - a pinned panel where scrolling advances the stages the owner portal
+// tracks (lib/ownerHome.ts saleStages). After the walkthrough: the five numbered steps, how it works
+// inside your sale (your records, your approvals, everything traceable), one fictional voice from the
+// Customers page, and the closing call. Every figure on this page is computed from the fictional sample
+// by the same code the owner portal uses (lib/sample.ts, lib/saleReady.ts) and labelled as the sample.
+// Reduced motion gets no pinned panel at all: the stages render as a plain static list, final state first.
+import {useEffect,useRef,useState} from 'react';
 import {href,Arrow} from './BrokerSite';
 import {Pic} from './Stages';
 import {photos} from './photos';
 import {money} from '../../lib/hvacValuation';
 import {saleReadyReport} from '../../lib/saleReady';
-import {sampleSaleReady,sampleOffers as offersFor} from '../../lib/sample';
-import {SaleFlow} from './Showcase';
-import {Check} from 'lucide-react';
+import {sampleSaleReady,sampleRequests,sampleOffers as offersFor} from '../../lib/sample';
+import {saleStages} from '../../lib/ownerHome';
+import {DEFAULT_SUCCESS_FEE_PCT} from '../../lib/engagement';
+import {PageHeader,ScrollOpen} from './PageHeader';
+import {customerQuotes} from './Customers';
+import {gsap,ScrollTrigger,reducedMotion} from './motion';
+import {Check,FileSearch,Lock,UserCheck} from 'lucide-react';
 import './howitworks.css';
 
-const sample=sampleSaleReady([]),report=saleReadyReport(sample),r=report.valuation,inputs=sample.inputs;
+const sample=sampleSaleReady([]),report=saleReadyReport(sample),r=report.valuation,inputs=sample.inputs,fit=sample.buyerFit!;
 const offers=offersFor(r.mid);
+// The walkthrough's progress counters, computed from the fictional sample (hard rule 6: numbers are
+// computed in code, never written). The record counts come from the same list that seeds the sample
+// portal's document requests, so the walkthrough and the portal always tell the same story.
+const recordsTotal=sampleRequests.length,recordsIn=sampleRequests.filter(x=>x.status==='Accepted').length;
+const bestOffer=Math.max(...offers.map(o=>o.price));
+
+/** One stage of the walkthrough: the portal's own stage label, what is happening in plain words, and
+ *  two or three facts, each computed from the sample or a plain product rule in words. */
+type WalkStage={label:string;line:string;facts:{k:string;v:string}[]};
+const walk:WalkStage[]=[
+  {label:saleStages[0].label,
+    line:'Agents read the records and check every figure to the page it came from. Your advisor reviews what they found before anything moves.',
+    facts:[{k:'Records in',v:`${recordsIn} of ${recordsTotal}`},{k:'Maintenance agreements read',v:inputs.agreements.toLocaleString()},{k:'Estimated value',v:`${money(r.low)} to ${money(r.high)}`}]},
+  {label:saleStages[1].label,
+    line:'The anonymous listing goes out. Every buyer signs a confidentiality agreement, and your advisor approves each one before your name is shared.',
+    facts:[{k:'Buyers who fit',v:String(fit.total)},{k:'Of them strong fits',v:String(fit.strong)},{k:'See your name without approval',v:'Nobody'}]},
+  {label:saleStages[2].label,
+    line:'Offers arrive in one format, so the trade-offs are plain. Your advisor walks you through every term, and you choose.',
+    facts:[{k:'Offers side by side',v:String(offers.length)},{k:'Highest offer',v:money(bestOffer)},{k:'Who decides',v:'You'}]},
+  {label:saleStages[3].label,
+    line:'Licenses, the lease and diligence are lined up before signing day, on one tracker both sides see.',
+    facts:[{k:'Closing checklist',v:'Shared with both sides'},{k:'License plan',v:'Agreed early'},{k:'You pay before closing',v:'Nothing'}]},
+  {label:saleStages[4].label,
+    line:'You sign, the buyer signs, and the handover is planned with the new owner.',
+    facts:[{k:'Success fee at closing',v:DEFAULT_SUCCESS_FEE_PCT+'%'},{k:'Paid before that',v:'Nothing'}]},
+];
+const walkText=()=>walk.map((w,i)=>`Stage ${i+1}, ${w.label}: ${w.line} ${w.facts.map(f=>f.k+': '+f.v).join('; ')}`).join('. ');
+
+/** The scroll-driven walkthrough (after accrual.com/arc): a sticky panel holds still while scrolling
+ *  advances the sample sale's stages, with the progress counters above. The panel is a moving picture,
+ *  so it is hidden from screen readers and the whole story stands beside it in words (the SaleFlow
+ *  pattern). Scrolling is the only control, so keyboards scroll it like any page. With reduced motion
+ *  nothing pins: the stages render once, as a plain list, every figure already at its final value. */
+function Walkthrough(){
+  const [reduced,setReduced]=useState(reducedMotion);
+  useEffect(()=>{if(typeof matchMedia!=='function')return;const q=matchMedia('(prefers-reduced-motion: reduce)');
+    const on=()=>setReduced(q.matches);q.addEventListener('change',on);return()=>q.removeEventListener('change',on);},[]);
+  const [stage,setStage]=useState(0);
+  const box=useRef<HTMLElement>(null);
+  useEffect(()=>{const el=box.current;if(reduced||!el)return;
+    const mm=gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)',()=>{
+      const st=ScrollTrigger.create({trigger:el,start:'top top',end:'bottom bottom',
+        onUpdate:self=>setStage(Math.min(walk.length-1,Math.floor(self.progress*walk.length)))});
+      return()=>st.kill();
+    });
+    return()=>mm.revert();},[reduced]);
+  const head=<div className="khw-walk-head"><h2 id="khw-walk-h">One sale, stage by stage</h2>
+    <p>The fictional sample sale, as the owner portal tracks it. Agents do the work; a person says yes. Every figure is computed from the sample’s own records.</p></div>;
+  if(reduced)return <section className="ks-wrap khw-walk khw-walk-static" aria-labelledby="khw-walk-h">
+    {head}
+    <ol className="khw-walk-list">{walk.map(w=><li key={w.label}>
+      <h3>{w.label}</h3><p>{w.line}</p>
+      <dl>{w.facts.map(f=><div key={f.k}><dt>{f.k}</dt><dd>{f.v}</dd></div>)}</dl>
+    </li>)}</ol>
+  </section>;
+  const w=walk[stage];
+  return <section className="ks-wrap khw-walk" aria-labelledby="khw-walk-h" ref={box}>
+    <p className="kf-sr">A sample sale in {walk.length} stages. {walkText()}.</p>
+    <div className="khw-walk-pin">
+      {head}
+      <div className="khw-walk-panel" aria-hidden="true">
+        <ol className="khw-walk-stages">
+          {walk.map((x,i)=><li key={x.label} className={i===stage?'on':i<stage?'done':''}>
+            <span className="khw-walk-tick">{i<stage?<Check size={12} strokeWidth={2.6}/>:i+1}</span><b>{x.label}</b></li>)}
+        </ol>
+        <div className="khw-walk-card" key={stage}>
+          <p className="khw-walk-stagename">Stage {stage+1} of {walk.length} - the sample</p>
+          <p className="khw-walk-line">{w.line}</p>
+          <dl className="khw-walk-facts">{w.facts.map(f=><div key={f.k}><dt>{f.k}</dt><dd>{f.v}</dd></div>)}</dl>
+        </div>
+      </div>
+    </div>
+  </section>;
+}
 
 /** A decorative slider row for the step 1 card: the label, the figure and a still track. */
 function Slider({label,value,at}:{label:string;value:string;at:number}){
@@ -80,18 +162,17 @@ const steps:Step[]=[
 
 export function HowItWorksPage(){
   return <div className="khw">
-    <section className="ks-wrap khw-hero">
-      <p className="ks-overline">How Kalling works</p>
-      <h1>Agents do the work.<br/>You say yes.</h1>
-      <p className="khw-lede">Five steps from an estimate to a prepared close, with one thing waiting on you at a time. A person confirms every step.</p>
-      <a className="ks-btn ks-btn-primary" href={href('/value')}>See what yours is worth<Arrow/></a>
-    </section>
+    <PageHeader overline="How it works" title={<>Agents do the work.<br/>You say yes.</>}
+      lede="Five steps from an estimate to a prepared close, with one thing waiting on you at a time. A person confirms every step."
+      action={<a className="ks-btn ks-btn-primary" href={href('/value')}>See what yours is worth<Arrow/></a>}/>
 
-    <div className="khw-band">
+    <ScrollOpen><div className="khw-band">
       <Pic p={photos.teamTop} className="khw-band-photo" sizes="100vw"/>
       <p className="khw-band-line">Five steps, one thing waiting on you at a time.</p>
       <span className="khw-band-fade" aria-hidden="true"/>
-    </div>
+    </div></ScrollOpen>
+
+    <Walkthrough/>
 
     {steps.map((s,i)=><section key={s.n} className={'ks-wrap khw-step'+(i%2?' khw-step-flip':'')} aria-label={s.n+': '+s.title}>
       <div className="khw-step-text">
@@ -103,15 +184,21 @@ export function HowItWorksPage(){
       {s.media}
     </section>)}
 
-    <section className="ks-wrap khw-flow" aria-labelledby="khw-flow-h">
-      <div className="khw-flow-head"><h2 id="khw-flow-h">The whole sale, moving</h2><p>A sample sale, start to finish: your advisor and Kalling’s agents do the work, and you decide at every step.</p></div>
-      <SaleFlow/>
+    {/* How it works inside your sale: the trust mechanisms as plain sentences, each true of the product today. */}
+    <section className="ks-wrap khw-firm" aria-labelledby="khw-firm-h">
+      <div className="khw-firm-head"><h2 id="khw-firm-h">Built to work inside your sale</h2><p>The agents work for you, under rules a person can check.</p></div>
+      <ul className="khw-firm-list">
+        <li><Lock size={20} aria-hidden="true"/><h3>Your records</h3><p>Your files stay in the portal, and the models that read them run on Kalling’s own machines. Your numbers never train anyone’s AI.</p></li>
+        <li><UserCheck size={20} aria-hidden="true"/><h3>Your approvals</h3><p>Anything that reaches a buyer is a draft until a named person - usually you - says yes.</p></li>
+        <li><FileSearch size={20} aria-hidden="true"/><h3>Everything traceable</h3><p>Every figure a buyer sees traces to a document and a page, or to a number you gave.</p></li>
+      </ul>
     </section>
 
+    {/* One fictional voice, shared with the Customers page. */}
     <section className="ks-wrap khw-quote-wrap">
       <figure className="khw-quote">
-        <blockquote><p>“I read one page a week and said yes or no. Kalling did the rest.”</p></blockquote>
-        <figcaption><b>Sal Russo</b><span>Russo Heating and Air - the worked sample, fictional</span></figcaption>
+        <blockquote><p>“{customerQuotes[0].words}”</p></blockquote>
+        <figcaption><b>{customerQuotes[0].who}</b><span>{customerQuotes[0].firm} - a fictional story</span></figcaption>
       </figure>
     </section>
 

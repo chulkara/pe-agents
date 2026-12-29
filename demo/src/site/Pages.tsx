@@ -7,6 +7,7 @@ import {FeatureCarousel} from './Carousel';
 import {HeroScrub,Orbits,SaleFlow,SaleNotes,TwoWays,saleNotesText} from './Showcase';
 import {photos} from './photos';
 import {EndCall,Pic,BuyerChecks} from './Stages';
+import {PageHeader,ScrollOpen} from './PageHeader';
 import {useParallax} from './motion';
 import {DEFAULT_SUCCESS_FEE_PCT} from '../../lib/engagement';
 import {regionPages} from '../../lib/regionPages';
@@ -246,17 +247,14 @@ export function SellPage(){
   // The selling guide shares the home page's language: the portal stage, sticky headings beside their content,
   // the confidentiality rule on midnight violet, and the closing call over the condensers.
   return <div className="kh kp2">
-    {/* Three tiers (Dec 24, the home page's pattern): who this is for in one small line, the headline the
-        built pages and tests already know, and one quiet promise. The old lede's "what to prepare" lives on
-        in the "What to gather" section below. One primary action on the page: the valuation. */}
-    <section className="kh-hero kh-hero-sub">
-      <p className="kh-label kh-eyebrow">Selling an HVAC business, New Jersey and New York</p>
-      <h1 className="ks-display kh-title kh-title-sub">Selling your HVAC company</h1>
-      <p className="kh-lede">What happens at each step, and how your name stays private until you choose a buyer. The valuation is free, and you pay only if it sells.</p>
-      <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/value')}>Start with a valuation<Arrow/></a></div>
-      <p className="kh-buyline"><a className="ks-link" href={href('/listings')}>See how listings look</a></p>
-    </section>
-    <section className="kh-wrap kh-sec kh-widewrap" aria-label="The owner portal"><OwnerStage/>
+    {/* The shared subpage header (aurora subpage template): the page area in small caps, the headline the
+        built pages and tests already know on the left, and the promise with the page's one primary action
+        on the right. The listings door stays as a quiet link under the button. */}
+    <PageHeader overline="For owners" title="Selling your HVAC company"
+      lede="What happens at each step, and how your name stays private until you choose a buyer. The valuation is free, and you pay only if it sells."
+      action={<a className="ks-btn ks-btn-primary" href={href('/value')}>Start with a valuation<Arrow/></a>}
+      extra={<p className="kh-buyline"><a className="ks-link" href={href('/listings')}>See how listings look</a></p>}/>
+    <section className="kh-wrap kh-sec kh-widewrap" aria-label="The owner portal"><ScrollOpen to={32}><OwnerStage/></ScrollOpen>
       <div className="kh-center-foot"><p>Once you sign, everything about your sale lives in one private portal: interested buyers, the records still needed and why, and your next step.</p></div></section>
     <section className="kh-wrap kh-sec kh-two"><div className="kh-two-side"><h2>Five steps</h2><p>A typical plan. Your timing depends on how quickly your records come together and how the buyer pays. You decide at every step.</p><p>The times are what the process is designed for, not averages from past sales.</p></div><div><Steps long/></div></section>
     {/* The trust block (Dec 24): the product's trust mechanisms as plain sentences, each true of the product

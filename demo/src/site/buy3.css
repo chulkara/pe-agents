@@ -28,12 +28,11 @@
 .kb3-kv dd{margin:2px 0 0;font:600 15px/1.2 var(--k-font-ui);font-variant-numeric:tabular-nums}
 
 /* First screen */
-.kb3-hero{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:56px;align-items:center;padding-top:clamp(40px,7svh,88px)}
-.kb3 .kb3-hero .kh-title-sub{text-align:left;margin:0}
-.kb3 .kb3-hero .kb3-lede{margin:24px 0 0;font:400 18px/1.55 var(--k-font-ui);color:var(--k-grey-1);max-width:44ch}
-.kb3-hero .kh-actions{justify-content:flex-start;margin-top:32px}
-.kb3-hero-visual{position:relative;min-height:clamp(520px,46vw,640px)}
-.kb3-hero-photo{position:absolute;left:14%;right:0;top:0;bottom:80px;border-radius:var(--kh-r);overflow:hidden;background:var(--k-deep)}
+/* The hero's words moved into the shared subpage header; what is left is the product's screens,
+   opening from a slight inset (the scroll-open), with the facts strip under them. */
+.kb3-hero{display:grid;gap:40px}
+.kb3-hero-visual{position:relative;min-height:clamp(480px,42vw,620px)}
+.kb3-hero-photo{position:absolute;left:0;right:0;top:0;bottom:80px;border-radius:var(--kh-r);overflow:hidden;background:var(--k-deep)}
 .kb3-hero-list{position:absolute;right:32px;top:48px;width:min(560px,84%)}
 .kb3-hero-nda{position:absolute;left:0;bottom:0;width:min(320px,58%)}
 .kb3-table{display:grid}
@@ -133,14 +132,12 @@
 
 @media (max-width:1100px){.kb3-cards-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:900px){
-  .kb3-hero{grid-template-columns:minmax(0,1fr);gap:36px}
+  .kb3-hero{gap:28px}
   .kb3-step{grid-template-columns:minmax(0,1fr);gap:28px;padding:28px 16px 16px}
   .kb3-step-text{padding:0 12px}
   .kb3-cards-2,.kb3-compare-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:640px){
-  .kb3 .kb3-hero .kb3-lede{font-size:17px}
-  .kb3-hero .kh-actions .ks-btn{flex:1 1 100%;justify-content:center}
   .kb3-hero-visual{min-height:500px}
   .kb3-hero-photo{left:0;bottom:84px;border-radius:24px}
   .kb3-hero-list{right:12px;left:12px;top:16px;width:auto}
