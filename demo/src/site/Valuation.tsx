@@ -9,6 +9,7 @@ import {TrackValue,useValueHistory} from './TrackValue';
 import {lastAnswers} from '../../lib/valueHistory';
 import {regions,type Region} from '../../lib/brokerage';
 import {useSession,href,Arrow} from './BrokerSite';
+import {PageHeader} from './PageHeader';
 import {CountUp} from './motion';
 
 /** The estimate as a figure: large numbers over a scale, the range drawn as a pill. */
@@ -77,7 +78,9 @@ export function ValuePage(){
     catch(err){setError((err as Error).message);}finally{setBusy(false);}}
   const empty=calc.missing.length?'Add '+joinAnd(calc.missing)+' to see it.':undefined;
   return <div className="ks-value">
-    <section className="ks-wrap ks-page-head"><p className="kh-label">Free and confidential</p><h1 className="ks-display ks-display-s">What is your HVAC company worth?</h1><p>{restored?`Welcome back. Your numbers from ${new Date(restored.at).toLocaleDateString('en-US',{month:'long',year:'numeric'})} are filled in. Change anything that’s different, then save again to see how your value moved.`:`${carried?'Your answers from the home page are filled in. ':''}Start with three numbers from last year. Your estimate appears as soon as they’re in, and a few more answers refine it.`} Nobody sees your numbers unless you ask for a review.</p></section>
+    <PageHeader overline="For owners" title="What is your HVAC company worth?"
+      lede={<>{restored?`Welcome back. Your numbers from ${new Date(restored.at).toLocaleDateString('en-US',{month:'long',year:'numeric'})} are filled in. Change anything that’s different, then save again to see how your value moved.`:`${carried?'Your answers from the home page are filled in. ':''}Start with three numbers from last year. Your estimate appears as soon as they’re in, and a few more answers refine it.`} Nobody sees your numbers unless you ask for a review.</>}
+      action={<a className="ks-btn" href={href('/guide')}>How a sale values your company<Arrow/></a>}/>
     <div className="ks-wrap ks-value-grid">
       <form className="ks-value-form" ref={formRef} onSubmit={e=>e.preventDefault()}>
         <fieldset><legend>Last year’s numbers</legend>

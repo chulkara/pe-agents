@@ -5,6 +5,7 @@ import wordmark from '../design/brand/kalling-wordmark.svg?raw';
 import mark from '../design/brand/kalling-mark.svg?raw';
 import {boilerplate,pressEmail} from '../../lib/brand';
 import {pressKitName,pressKitZip} from '../../lib/pressKit';
+import {PageHeader} from './PageHeader';
 
 function Copy({text,label}:{text:string;label:string}){
   const [done,setDone]=useState(false);
@@ -18,8 +19,9 @@ function downloadKit(){
 
 export function PressPage(){
   return <article className="ks-press">
-    <header className="ks-wrap ks-page-head"><h1 className="ks-display ks-display-s">Press</h1>
-      <p>A description of Kalling to quote, our logo files and a person to write to. Free to use for coverage of Kalling.</p></header>
+    <PageHeader overline="For journalists" title="Press"
+      lede="A description of Kalling to quote, our logo files and a person to write to. Free to use for coverage of Kalling."
+      action={pressEmail?<a className="ks-btn ks-btn-primary" href={'mailto:'+pressEmail}>Write to the press contact</a>:<button type="button" className="ks-btn ks-btn-primary" onClick={downloadKit}>Download the press kit</button>}/>
     <div className="ks-wrap ks-press-body">
       <section aria-labelledby="press-about"><h2 id="press-about">About Kalling</h2>
         <div className="ks-press-quote"><p>{boilerplate.short}</p><Copy text={boilerplate.short} label="Copy the one-line description"/></div>

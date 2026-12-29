@@ -7,15 +7,18 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
 (async()=>{const b=await chromium.launch(),errs=[];
   const open=async(opts={})=>{const ctx=await b.newContext({viewport:{width:1440,height:900},...opts});await ctx.addInitScript(init);
     const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(BASE+'buy');await p.getByRole('heading',{name:'Buying an HVAC company'}).waitFor();
-    // Three-tier hero: eyebrow, H1, promise with the quick-start line.
-    assert.match(await p.locator('.kb3-hero-text .kdoor-kicker').innerText(),/For search funds, operators, PE and first-time buyers/);
-    assert.match(await p.locator('.kb3-lede').first().innerText(),/A profile takes three fields, and every teaser is open before anyone sees yours\./);await p.waitForSelector('.kb3-hero-list');return p;};
+    // The shared subpage header: overline (small caps render uppercase), H1, promise with the quick-start line.
+    assert.equal(await p.locator('.k-pagehead-overline').innerText(),'FOR BUYERS');
+    assert.match(await p.locator('.k-pagehead-lede').innerText(),/A profile takes three fields, and every teaser is open before anyone sees yours\./);await p.waitForSelector('.kb3-hero-list');return p;};
   const p=await open();
-  // First screen: the words, both doors and the product's screens, all on screen at once with no fade.
-  const first=await p.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();const op=s=>getComputedStyle(document.querySelector(s)).opacity;
-    return {lede:op('.kb3-lede'),doors:op('.kb3-hero .kh-actions'),screens:Math.round(Math.max(r('.kb3-hero-list').bottom,r('.kb3-hero-nda').bottom)),anim:getComputedStyle(document.querySelector('.kb3-lede')).animationName};});
-  assert.deepEqual([first.lede,first.doors,first.anim],['1','1','none'],'the hero text is shown at once');
-  assert.ok(first.screens<=900,'the product screens are in the first screen');
+  // First screen: the header's words and button are shown at once with no fade, and the product's
+  // screens follow directly under the header, inside the scroll-open (the page's one media block).
+  const first=await p.evaluate(()=>{const op=s=>getComputedStyle(document.querySelector(s)).opacity;
+    return {lede:op('.k-pagehead-lede'),doors:op('.k-pagehead-action'),anim:getComputedStyle(document.querySelector('.k-pagehead-lede')).animationName,
+      opens:document.querySelectorAll('.k-scrollopen').length,inOpen:!!document.querySelector('.k-scrollopen .kb3-hero-visual'),
+      underHead:document.querySelector('.k-scrollopen').getBoundingClientRect().top>=document.querySelector('.k-pagehead').getBoundingClientRect().bottom-1};});
+  assert.deepEqual([first.lede,first.doors,first.anim],['1','1','none'],'the header text is shown at once');
+  assert.deepEqual([first.opens,first.inOpen,first.underHead],[1,true,true],'one scroll-open, holding the product screens, right under the header');
   // The companies-for-sale screen lists the live listings with their real figures; the agreement is the newest one's.
   assert.match(await p.locator('.kb3-hero-list').innerText(),/Central Jersey, NJ[\s\S]*KL-1047[\s\S]*\$3\.4M[\s\S]*\$860K[\s\S]*Live/);
   assert.match(await p.locator('.kb3-hero-nda').innerText(),/Confidentiality agreement, KL-1047[\s\S]*Sign and request access/);
@@ -123,7 +126,7 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
   for(const [w,h] of [[390,844],[320,640]]){const q=await open({viewport:{width:w,height:h}});
     const fit=await q.evaluate(()=>{const over=[...document.querySelectorAll('.kb2 dd,.kb2-result-figure,.kb3-money,.kb3-card,.kb3-plan,.kb3-step,.kb3-tabs')].filter(e=>(!e.matches('.kb3-tabs')&&e.scrollWidth>e.clientWidth+1)||(!e.closest('.kb2-plates')&&e.getBoundingClientRect().right>innerWidth+1)).map(e=>e.className+' '+e.textContent.slice(0,30));
       const row=document.querySelector('.kb2-plates'),bar=document.querySelector('.kb3-tabs');
-      return {over,sw:document.documentElement.scrollWidth,swipes:row.scrollWidth>row.clientWidth,lede:getComputedStyle(document.querySelector('.kb3-lede')).opacity,small:[...document.querySelectorAll('.kb2-pick label,.kb3-hero .ks-btn,.kb3-tab')].filter(e=>e.getBoundingClientRect().height<44).length,barFits:bar.getBoundingClientRect().right<=innerWidth+1};});
+      return {over,sw:document.documentElement.scrollWidth,swipes:row.scrollWidth>row.clientWidth,lede:getComputedStyle(document.querySelector('.k-pagehead-lede')).opacity,small:[...document.querySelectorAll('.kb2-pick label,.k-pagehead .ks-btn,.kb3-tab')].filter(e=>e.getBoundingClientRect().height<44).length,barFits:bar.getBoundingClientRect().right<=innerWidth+1};});
     assert.deepEqual(fit,{over:[],sw:w,swipes:true,lede:'1',small:0,barFits:true},`the buying guide fits at ${w}px`);
     await q.context().close();}
   assert.deepEqual(errs,[]);console.log('buy: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

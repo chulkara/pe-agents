@@ -5,6 +5,7 @@ import {QuickEstimate} from './Valuation';
 import {href,Arrow} from './BrokerSite';
 import {photos} from './photos';
 import {Pic} from './Stages';
+import {PageHeader,ScrollOpen} from './PageHeader';
 import {DEFAULT_SUCCESS_FEE_PCT} from '../../lib/engagement';
 import './maximize.css';
 
@@ -49,28 +50,19 @@ function Tier({kind,eyebrow,name,sub,rows,fine,primary=false,light=false}:{kind:
 
 export function MaximizePage(){
   return <div className="km">
-    <section className="ks-wrap km-head">
-      <p className="km-overline">Maximize your valuation</p>
-      <div className="km-head-row">
-        <h1>Raise what it’s worth before you sell</h1>
-        <div className="km-head-side">
-          <p>Agents raise the number buyers pay for - recurring revenue, visibility and clean operations - and you approve every step.</p>
-          <div className="km-actions">
-            <button type="button" className="ks-btn ks-btn-primary" onClick={goPlans}>See the plans<Arrow/></button>
-            <a className="ks-btn" href={CONTACT}>Get in touch</a>
-          </div>
-        </div>
-      </div>
-    </section>
+    {/* The shared subpage header; the contact door lives on every plan below, so the header keeps one button. */}
+    <PageHeader className="km-head" overline="For owners" title="Raise what it’s worth before you sell"
+      lede="Agents raise the number buyers pay for - recurring revenue, visibility and clean operations - and you approve every step."
+      action={<button type="button" className="ks-btn ks-btn-primary" onClick={goPlans}>See the plans<Arrow/></button>}/>
 
-    <div className="ks-wrap"><figure className="km-media">
+    <div className="ks-wrap"><ScrollOpen to={24}><figure className="km-media">
       <Pic p={photos.van} className="km-media-photo" sizes="(max-width:1360px) 100vw, 1320px" eager/>
       <figcaption className="km-chips" aria-label="Sample updates from a fictional company on a plan">
         <Chip>Website live - wins the neighborhood</Chip>
         <Chip>New maintenance agreements this quarter</Chip>
       </figcaption>
       <span className="km-tag">Sample</span>
-    </figure></div>
+    </figure></ScrollOpen></div>
 
     <section className="ks-wrap km-features" aria-label="What the plans include">
       <div className="km-feature">
@@ -179,11 +171,9 @@ export function MaximizePage(){
 
 export function PlansPage(){
   return <div className="kpl">
-    <section className="ks-wrap ks-page-head">
-      <p className="km-overline">Plans for buyers</p>
-      <h1 className="ks-display ks-display-s">Free to look. Plus to go deep.</h1>
-      <p>Teaser listings are open to everyone. Plus unlocks the whole marketplace and the right to request information on a listing.</p>
-    </section>
+    <PageHeader overline="For buyers" title="Free to look. Plus to go deep."
+      lede="Teaser listings are open to everyone. Plus unlocks the whole marketplace and the right to request information on a listing."
+      action={<a className="ks-btn ks-btn-primary" href={CONTACT}>Get in touch</a>}/>
 
     <div className="ks-wrap kpl-grid">
       <article className="kpl-card">

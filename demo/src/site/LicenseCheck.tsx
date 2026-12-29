@@ -4,6 +4,7 @@ import {useState} from 'react';
 import {href} from '../../lib/publicRoutes';
 import {licensePlan,nyAreaLabels,planSources,planText,type LicenseAnswers,type NyArea} from '../../lib/licenseCheck';
 import {Arrow} from './BrokerSite';
+import {PageHeader} from './PageHeader';
 
 type Opt<T extends string>={value:T;label:string;hint?:string};
 function Choice<T extends string>({name,legend,hint,options,value,onChange}:{name:string;legend:string;hint?:string;options:Opt<T>[];value?:T;onChange:(v:T)=>void}){
@@ -20,8 +21,9 @@ export function LicenseCheckPage(){
   const nj=a.state==='nj'||a.state==='both',ny=a.state==='ny'||a.state==='both',ready=!!a.state&&!plan.missing.length;
   const toggleArea=(x:NyArea)=>set({nyAreas:a.nyAreas.includes(x)?a.nyAreas.filter(y=>y!==x):[...a.nyAreas,x]});
   return <article className="ks-lc">
-    <header className="ks-wrap ks-page-head"><p className="kh-label">Free tool for owners</p><h1 className="ks-display ks-display-s">Who holds the license after you sell?</h1>
-      <p>Answer four questions and see the ways your license can carry on after the sale, with the rule behind each one. Nothing you choose here is saved or sent.</p></header>
+    <PageHeader overline="For owners" title="Who holds the license after you sell?"
+      lede="Answer four questions and see the ways your license can carry on after the sale, with the rule behind each one. Nothing you choose here is saved or sent."
+      action={<a className="ks-btn ks-btn-primary" href={href('/guide')}>Read the NJ and NY sale guide<Arrow/></a>}/>
     <div className="ks-wrap ks-lc-body">
       <form className="ks-lc-form" onSubmit={e=>e.preventDefault()} aria-label="License questions">
         <Choice name="state" legend="Where does your company work?" value={a.state} onChange={v=>set({state:v})}

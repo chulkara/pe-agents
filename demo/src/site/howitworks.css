@@ -1,15 +1,12 @@
-/* How Kalling works (aurora, Karan Dec 29): the Sana Learn rhythm - a quiet header, one full-bleed
-   photograph that fades into the first step (the Abridge divider), then numbered step sections, each a
-   header beside one white media card. CSS only; scroll-driven motion is a later PR, and nothing here
-   moves for people who ask for reduced motion. */
+/* How Kalling works (aurora subpage template, Karan Dec 29): the shared subpage header, the photograph
+   opening under it, the scroll-driven walkthrough of the sample sale, then the numbered step sections,
+   each a header beside one white media card. Everything scroll-driven lives behind the reduced-motion
+   guard in the components; reduced motion gets the static layouts here. */
 .khw{padding-bottom:40px}
-.khw-hero{display:grid;gap:18px;justify-items:center;text-align:center;padding:clamp(56px,11svh,120px) 0 24px}
-.khw-hero h1{font:var(--k-type-display-sub);letter-spacing:var(--k-track-display)!important;line-height:1.04!important}
-.khw-lede{font-size:17px;line-height:1.55;color:var(--ink2);max-width:46ch}
-.khw-hero .ks-btn{margin-top:8px}
 
-/* The full-bleed photograph, fading into the ivory of the first step */
-.khw-band{position:relative;height:clamp(300px,52vw,520px);margin-top:48px;overflow:hidden}
+/* The full-bleed photograph, fading into the ivory of the walkthrough; the scroll-open scales it in */
+.khw-band{position:relative;height:clamp(300px,52vw,520px);overflow:hidden}
+.k-scrollopen:has(.khw-band){margin-top:16px}
 .khw-band-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* team-top is a light photograph, so besides the usual bottom scrim a soft radial shade sits
    directly behind the words, where white type would otherwise wash out on the white floor */
@@ -56,11 +53,48 @@
 .khw-grid b{font:600 13px/1.4 var(--k-font-ui)}
 .khw-grid span{font-size:12px;color:var(--ink2)}
 
-/* The whole sale moving: the home page's SaleFlow, reused */
-.khw-flow{padding:clamp(40px,7vh,80px) 0 0}
-.khw-flow-head{display:grid;gap:12px;justify-items:center;text-align:center;margin-bottom:40px}
-.khw-flow-head h2{font:var(--k-type-page);letter-spacing:var(--k-track-page)!important}
-.khw-flow-head p{font-size:16px;color:var(--ink2);max-width:52ch}
+/* The walkthrough (after accrual.com/arc): a tall section whose sticky panel holds still while the
+   stages advance with scroll. The static variant (reduced motion) is a plain list - no pinning. */
+.khw-walk{padding-top:clamp(32px,6vh,64px)}
+.khw-walk:not(.khw-walk-static){min-height:420vh}
+.khw-walk-pin{position:sticky;top:0;min-height:100svh;display:grid;align-content:center;gap:clamp(24px,4vh,44px);padding:24px 0}
+.khw-walk-head{display:grid;gap:12px;justify-items:center;text-align:center}
+.khw-walk-head h2{font:var(--k-type-page);letter-spacing:var(--k-track-page)!important}
+.khw-walk-head p{font-size:16px;color:var(--ink2);max-width:52ch}
+.khw-walk-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(28px,4vw,64px);align-items:center;max-width:1060px;margin:0 auto;width:100%}
+.khw-walk-stages{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.khw-walk-stages li{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;color:var(--ink2);opacity:.55;transition:opacity .25s,background .25s}
+.khw-walk-stages li b{font:600 15px/1.3 var(--k-font-ui)}
+.khw-walk-stages li.on{opacity:1;background:var(--k-white);box-shadow:var(--k-shadow-card);color:var(--ink)}
+.khw-walk-stages li.done{opacity:.8}
+.khw-walk-tick{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid currentColor;font:600 11px/1 var(--k-font-ui)}
+.khw-walk-stages li.done .khw-walk-tick{background:var(--k-jade);border-color:var(--k-jade);color:#fff}
+.khw-walk-stages li.on .khw-walk-tick{background:var(--k-sapphire);border-color:var(--k-sapphire);color:#fff}
+.khw-walk-card{background:var(--k-white);border-radius:24px;padding:clamp(24px,3vw,40px);box-shadow:var(--k-shadow-card);display:grid;gap:18px;align-content:start;min-height:320px}
+.khw-walk-stagename{font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:#75776A}
+.khw-walk-line{font-size:16px;line-height:1.6;color:var(--ink);max-width:46ch}
+.khw-walk-facts{margin:0;display:grid;gap:0}
+.khw-walk-facts div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-top:1px solid var(--k-sunken)}
+.khw-walk-facts dt{font-size:13px;color:var(--ink2)}
+.khw-walk-facts dd{margin:0;font:500 19px/1.1 var(--k-font-figure);letter-spacing:-.02em;color:var(--ink);text-align:right}
+.khw-walk-list{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:18px;max-width:760px;margin-inline:auto}
+.khw-walk-list li{background:var(--k-white);border-radius:20px;padding:26px 30px;box-shadow:var(--k-shadow-card);display:grid;gap:10px}
+.khw-walk-list h3{font:600 17px/1.3 var(--k-font-ui)}
+.khw-walk-list p{font-size:14.5px;line-height:1.6;color:var(--ink2);max-width:56ch}
+.khw-walk-list dl{margin:4px 0 0;display:grid;gap:0}
+.khw-walk-list dl div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--k-sunken)}
+.khw-walk-list dt{font-size:13px;color:var(--ink2)}
+.khw-walk-list dd{margin:0;font:500 16px/1.2 var(--k-font-figure);letter-spacing:-.02em;text-align:right}
+
+/* Built to work inside your sale: three plain mechanisms */
+.khw-firm{padding:clamp(40px,7vh,80px) 0 0}
+.khw-firm-head{display:grid;gap:10px;justify-items:center;text-align:center;margin-bottom:36px}
+.khw-firm-head h2{font:var(--k-type-page);letter-spacing:var(--k-track-page)!important}
+.khw-firm-head p{font-size:16px;color:var(--ink2)}
+.khw-firm-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.khw-firm-list li{background:var(--k-white);border-radius:20px;padding:28px;box-shadow:var(--k-shadow-card);display:grid;gap:10px;align-content:start;justify-items:start;color:var(--ink)}
+.khw-firm-list h3{font:600 16px/1.3 var(--k-font-ui)}
+.khw-firm-list p{font-size:14px;line-height:1.6;color:var(--ink2)}
 
 /* Quote and closing call */
 .khw-quote-wrap{padding:clamp(64px,10vh,120px) 0}
@@ -80,9 +114,15 @@
   .khw-step-flip .khw-step-text{order:0}
   .khw-card{max-width:560px}
 }
+@media (max-width:1000px){
+  .khw-walk-panel{grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+  .khw-walk-stages{grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+  .khw-walk-stages li{flex-direction:column;gap:6px;padding:8px 4px;text-align:center}
+  .khw-walk-stages li b{font-size:11.5px}
+  .khw-firm-list{grid-template-columns:1fr}
+}
 @media (max-width:640px){
-  .khw-hero{padding-top:44px}
-  .khw-band{margin-top:28px;height:min(72vw,420px)}
+  .khw-band{height:min(72vw,420px)}
   .khw-band-line{left:20px;right:20px;bottom:120px;font-size:24px}
   .khw-card{padding:22px 20px}
   .khw-grid{padding:8px 20px}

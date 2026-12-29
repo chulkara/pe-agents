@@ -10,7 +10,7 @@ import {ScrollTrigger} from 'gsap/ScrollTrigger';
 import {countFrame,hasNumber} from '../../lib/countFrame';
 
 gsap.registerPlugin(ScrollTrigger);
-export {gsap};
+export {gsap,ScrollTrigger};
 
 export const reducedMotion=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 

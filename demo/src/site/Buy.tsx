@@ -9,6 +9,7 @@ import {preparationItems} from '../../lib/lenderPreparation';
 import type {ViewListing} from '../../lib/brokerStore';
 import {href,useAsync,useSession,Arrow} from './BrokerSite';
 import {EndCall,Pic} from './Stages';
+import {PageHeader,ScrollOpen} from './PageHeader';
 import {Nameplate} from './Market';
 import {Paperwork} from './Paperwork';
 import {photos} from './photos';
@@ -66,30 +67,32 @@ const Tick=()=><Check size={12} strokeWidth={3} aria-hidden="true"/>;
  *  photo, with a listing's confidentiality agreement being signed in front of it. */
 function Hero({live}:{live:ViewListing[]}){
   const l=live[0];
-  return <section className="kh-wrap kb3-hero">
-    <div className="kb3-hero-text">
-      <p className="kdoor-kicker">For search funds, operators, PE and first-time buyers</p>
-      <h1 className="ks-display kh-title kh-title-sub">Buying an HVAC company</h1>
-      <p className="kb3-lede">Heating, cooling and refrigeration companies for sale in New Jersey and New York, and a named advisor through closing. You see a company’s name once its owner approves you. A profile takes three fields, and every teaser is open before anyone sees yours.</p>
-      <div className="kh-actions"><a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a><a className="ks-btn" href={href('/listings')}>See companies for sale</a></div>
-    </div>
-    <div className="kb3-hero-visual" aria-hidden="true">
-      <div className="kb3-hero-photo"><Pic p={photos.condensers} className="kb2-photo" sizes="(max-width:900px) 100vw, 700px" eager/></div>
-      {l&&<>
-        <Win title="Companies for sale" className="kb3-hero-list">
-          <div className="kb3-table">
-            <div className="kb3-tr kb3-th"><span>Listing</span><span>Asking price</span><span>Earnings</span><span>Status</span></div>
-            {live.slice(0,4).map(x=><div key={x.id} className="kb3-tr"><span><b>{x.region}, {regionState(x.region)}</b><small>{x.number} · {x.focus}</small></span><span>{money(x.askingPrice)}</span><span>{money(x.sde)}</span><span><em className="kb3-pill">Live</em></span></div>)}
-          </div>
-        </Win>
-        <Win title={'Confidentiality agreement, '+l.number} tag={false} className="kb3-hero-nda"><Nda l={l}/></Win>
-      </>}
-    </div>
-    <ul className="kb2-facts kb3-facts" aria-label="Buying through Kalling">
-      <li><Check size={16} aria-hidden="true"/>A named advisor through closing</li><li><Check size={16} aria-hidden="true"/>Listings published by an advisor</li>
-      <li><Check size={16} aria-hidden="true"/>Company name after approval</li><li><Check size={16} aria-hidden="true"/>Requests reviewed within one business day</li>
-    </ul>
-  </section>;
+  // The shared subpage header, then the product's screens as the page's first media block: they open
+  // from a slight inset to the container's full width as the page scrolls (the scroll-open).
+  return <>
+    <PageHeader overline="For buyers" title="Buying an HVAC company"
+      lede="Heating, cooling and refrigeration companies for sale in New Jersey and New York, and a named advisor through closing. You see a company’s name once its owner approves you. A profile takes three fields, and every teaser is open before anyone sees yours."
+      action={<a className="ks-btn ks-btn-primary" href={href('/account?next=profile')}>Create a buyer profile<Arrow/></a>}
+      extra={<p className="kh-buyline"><a className="ks-link" href={href('/listings')}>See companies for sale</a></p>}/>
+    <section className="kh-wrap kb3-hero">
+      <ScrollOpen to={24}><div className="kb3-hero-visual" aria-hidden="true">
+        <div className="kb3-hero-photo"><Pic p={photos.condensers} className="kb2-photo" sizes="(max-width:900px) 100vw, 1320px" eager/></div>
+        {l&&<>
+          <Win title="Companies for sale" className="kb3-hero-list">
+            <div className="kb3-table">
+              <div className="kb3-tr kb3-th"><span>Listing</span><span>Asking price</span><span>Earnings</span><span>Status</span></div>
+              {live.slice(0,4).map(x=><div key={x.id} className="kb3-tr"><span><b>{x.region}, {regionState(x.region)}</b><small>{x.number} · {x.focus}</small></span><span>{money(x.askingPrice)}</span><span>{money(x.sde)}</span><span><em className="kb3-pill">Live</em></span></div>)}
+            </div>
+          </Win>
+          <Win title={'Confidentiality agreement, '+l.number} tag={false} className="kb3-hero-nda"><Nda l={l}/></Win>
+        </>}
+      </div></ScrollOpen>
+      <ul className="kb2-facts kb3-facts" aria-label="Buying through Kalling">
+        <li><Check size={16} aria-hidden="true"/>A named advisor through closing</li><li><Check size={16} aria-hidden="true"/>Listings published by an advisor</li>
+        <li><Check size={16} aria-hidden="true"/>Company name after approval</li><li><Check size={16} aria-hidden="true"/>Requests reviewed within one business day</li>
+      </ul>
+    </section>
+  </>;
 }
 function Nda({l}:{l:ViewListing}){
   return <div className="kb3-nda">
