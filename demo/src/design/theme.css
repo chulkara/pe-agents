@@ -197,5 +197,5 @@ h1,h2,h3{letter-spacing:-.01em!important}
 
 /* Keyboard focus: Indigo on light surfaces, Ice Blue on dark ones */
 :root :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--k-focus);outline-offset:3px}
-:root :is(.sidebar,.ks-sheet,.ks-access,.kh-band-dark,.kw-new,.kf-hub,.kh-end-body,.kh-promise,.portal-help,.kh-violet,.k-on-dark) :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline-color:var(--k-focus-on-dark)}
+:root :is(.sidebar,.ks-sheet,.ks-access,.kh-band-dark,.kw-new,.kf-hub,.kh-end-body,.kh-promise,.portal-help,.kh-violet,.k-on-dark,.kh-is-a .kh-hero-a) :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline-color:var(--k-focus-on-dark)}
 @media (prefers-reduced-motion:reduce){:root :is(.ks-btn,.btn,.k-btn,.kh-pill a,.kc-play,.kf-play):active{transform:none!important}}
