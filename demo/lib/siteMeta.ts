@@ -21,6 +21,16 @@ export const pageMeta: Record<string, PageMeta> = {
     description:
       'How selling with Kalling works: a free private valuation, your records organized, an anonymous listing, vetted buyers and offers compared by what you take home.',
   },
+  maximize: {
+    title: 'Maximize your HVAC company\u2019s value | Kalling',
+    description:
+      'Raise what your HVAC company is worth before you sell: steady social posts, lighter office work, search visibility, branding and a website that books visits.',
+  },
+  plans: {
+    title: 'Buyer plans: Free and Plus | Kalling',
+    description:
+      'Kalling buyer plans: browse teaser listings free, or go Plus for the whole marketplace and the right to request information on any listing.',
+  },
   guide: {
     title: 'Selling an HVAC company in NJ and NY: the guide | Kalling',
     description:
@@ -34,6 +44,16 @@ export const pageMeta: Record<string, PageMeta> = {
   press: {
     title: 'Press | Kalling',
     description: 'Press information for Kalling, the brokerage for HVAC companies in New Jersey and New York.',
+  },
+  customers: {
+    title: 'Customers | Kalling',
+    description:
+      'Fictional sample stories showing how a sale runs on Kalling, from the first estimate to closing day. Real owner stories will live here as sales close.',
+  },
+  'how-kalling-works': {
+    title: 'How Kalling works | Kalling',
+    description:
+      'The five steps of a sale with Kalling: a private valuation, checked records, an anonymous teaser, offers side by side and a prepared close. A person approves every step.',
   },
   'license-check': {
     title: 'Who holds the license after you sell? | Kalling',
@@ -88,4 +108,4 @@ export const lastmodFor = (page: string, buildDay: string) => {
 };
 
 /** The pages the sitemap lists: public, stable and meant to be found. Account pages and token links stay out. */
-export const indexedPages: string[] = ['', 'sell', ...regionPages.map(r => 'sell/' + r.slug), 'value', 'guide', 'license-check', 'resources', ...publishedArticles().map(a => 'resources/' + a.slug), 'buy', ...buyerDoors.map(d => 'buy/' + d.slug), 'listings', 'press'];
+export const indexedPages: string[] = ['', 'sell', ...regionPages.map(r => 'sell/' + r.slug), 'maximize', 'value', 'guide', 'license-check', 'resources', ...publishedArticles().map(a => 'resources/' + a.slug), 'buy', ...buyerDoors.map(d => 'buy/' + d.slug), 'listings', 'plans', 'press', 'customers', 'how-kalling-works'];

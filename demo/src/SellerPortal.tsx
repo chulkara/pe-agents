@@ -78,8 +78,15 @@ export default function SellerPortal({store,portalId,preview=false,sample=false,
   return <div className="portal-shell pp">
     {top}
     {preview&&<p className="portal-preview" role="status"><Lock size={14}/>Preview of what {p.ownerName} sees. Actions are disabled here.</p>}
+    {/* The aurora shell (Dec 29): on wide screens the pages sit in a left sidebar with the signed-in owner at its
+        foot; on phones the sidebar gives way to the bottom menu. The advisor's preview keeps its compact row. */}
+    {!preview&&<aside className="pp-side">
+      <PortalMenu page={page} pages={pages} setPage={setPage} badges={badges} where="top"/>
+      <div className="pp-side-who"><span className="pp-side-avatar" aria-hidden="true">{(p.ownerName.trim()[0]||'K').toUpperCase()}</span><span className="pp-side-name"><strong>{p.ownerName}</strong><small>{p.businessName}</small></span></div>
+    </aside>}
+    <div className="pp-main">
     <div className="pp-head"><p className="pp-business"><strong>{p.businessName}</strong><span>Private to you and {possessive(p.firmName)} team</span></p><TextSizeControl size={size} setSize={setSize}/></div>
-    <PortalMenu page={page} pages={pages} setPage={setPage} badges={badges} where={preview?'preview':'top'}/>
+    {preview&&<PortalMenu page={page} pages={pages} setPage={setPage} badges={badges} where="preview"/>}
     {error&&<p role="alert" className="error-banner">{error}</p>}
     <div className="pp-body" style={{zoom:textSizes[size].zoom}} data-page={page}>
       {page==='home'&&<>
@@ -136,6 +143,7 @@ export default function SellerPortal({store,portalId,preview=false,sample=false,
         <h1 className="pp-title">{title}</h1>
         <Messages b={b} store={store} readOnly={readOnly} refresh={refresh} draft={draft} setDraft={setDraft} send={{busy:sending,setBusy:setSending,error:sendError,setError:setSendError}}/>
       </>}
+    </div>
     </div>
     {!preview&&<PortalMenu page={page} pages={pages} setPage={setPage} badges={badges} where="bottom"/>}
   </div>;

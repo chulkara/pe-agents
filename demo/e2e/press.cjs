@@ -8,7 +8,7 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.env.SHOTS||'';
     const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
     await p.goto(U);await p.waitForSelector('footer');
     const company=p.locator('footer .ks-footer-grid > div',{hasText:'Resources'});
-    assert.deepEqual(await company.locator('a').allInnerTexts(),['Guides and tools','License check','Press']);
+    assert.deepEqual(await company.locator('a').allInnerTexts(),['Guides and tools','License check','Customers','Press']);
     await company.getByText('Press',{exact:true}).click();await p.waitForSelector('.ks-press');
     assert.equal(await p.title(),'Press | Kalling');
     const body=await p.innerText('.ks-press');

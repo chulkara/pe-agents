@@ -11,6 +11,7 @@ import './design/fonts';
 import './styles.css';
 import './design/theme.css';
 import './design/typography.css';
+import './design/aurora-portal.css';
 // Public brokerage site by default. Owners use #owner / #portal=…; owners’ staff use #helper; advisors use #advisor;
 // /sample opens a fictional owner portal held in memory, for showing Kalling on a phone.
 const url=new URL(location.href), app=portalApp(url), legacy=legacyPublicTarget(url);
