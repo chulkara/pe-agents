@@ -54,24 +54,35 @@ button,input,select,textarea,.btn,.badge,.eyebrow,.nav-item,.field,label,th,.tag
 .error-banner{border-radius:var(--k-radius-input)}
 ::selection{background:var(--k-wheat)}
 
-/* Advisor workspace: midnight violet sidebar with the seashell logo */
-.sidebar{background-color:var(--k-deep);background-image:var(--k-grain);color:rgba(247,243,237,.66)}
-.nav-item{color:rgba(247,243,237,.78);border-radius:var(--k-radius-pill)}
-.nav-item:hover{background:rgba(247,243,237,.1);color:var(--k-seashell)}
-.nav-item.active{background:var(--k-navy-selected);color:#fff;box-shadow:inset 3px 0 0 var(--k-porcelain)}
-.nav-item.active:hover{background:var(--k-navy-selected)}
+/* Advisor workspace: the aurora rail (Dec 29). A light sidebar on the ivory canvas, the wordmark in ink at its
+   top, the signed-in advisor at its foot, and the open page marked in Electric Sapphire. */
+.sidebar{background-color:#FBFAF4;background-image:none;color:var(--k-grey-1);border-right:1px solid #ECEAE0}
+.nav-item{color:#565B76;border-radius:12px}
+.nav-item:hover{background:rgba(43,50,84,.06);color:var(--k-twilight)}
+.nav-item.active{background:#EFEDFF;color:var(--k-french-blue-deep);box-shadow:none}
+.nav-item.active:hover{background:#EFEDFF}
 .nav-item .count,.nav-item small{color:inherit;opacity:.7}
-.sidebar .nav-label,.sidebar-strategy .nav-label{text-transform:none;letter-spacing:0;font:600 12px var(--k-ui);color:rgba(247,243,237,.62)}
-.sidebar-strategy strong{color:var(--k-seashell)}
-/* The firm switcher is a soft seashell glass on the violet, not a dark box */
-.workspace-switch{background:rgba(247,243,237,.08);border-color:rgba(247,243,237,.18);border-radius:var(--k-radius-card);color:var(--k-seashell)}
-.workspace-switch:hover{background:rgba(247,243,237,.14)}
-.workspace-switch small{color:rgba(247,243,237,.62)}
-.brand{color:var(--k-seashell)}
+.nav-item em{background:#E9E7DB;color:#454b53}
+.nav-item.active em{background:var(--k-sapphire);color:#fff}
+.sidebar .nav-label,.sidebar-strategy .nav-label{text-transform:none;letter-spacing:0;font:600 12px var(--k-ui);color:var(--k-grey-2)}
+.sidebar-strategy{border-top-color:#ECEAE0}
+.sidebar-strategy strong{color:var(--k-twilight)}
+.sidebar-strategy p,.sidebar-strategy button{color:var(--k-grey-1)}
+/* The firm switcher is a white card on the rail */
+.workspace-switch{background:#fff;border-color:#ECEAE0;border-radius:var(--k-radius-card);color:var(--k-twilight)}
+.workspace-switch:hover{background:#F3F1E7}
+.workspace-switch small{color:var(--k-grey-1)}
+.firm-icon{color:var(--k-grey-1)}
+.profile{border-top-color:#ECEAE0}
+.profile strong{color:var(--k-twilight)}
+.profile small{color:var(--k-grey-1)}
+.profile>svg{color:var(--k-grey-2)}
+.profile-avatar{background:var(--k-twilight);color:#fff}
+.brand{color:var(--k-twilight)}
 .brand-logo{--logo-h:38px}
 .loading-logo{--logo-h:56px;color:var(--k-deep)}
 .footer-logo{--logo-h:22px;margin-right:8px}
-.nav-item:focus-visible,.sidebar a:focus-visible,.sidebar button:focus-visible{outline-color:var(--k-porcelain)}
+.nav-item:focus-visible,.sidebar a:focus-visible,.sidebar button:focus-visible{outline-color:var(--k-sapphire)}
 
 /* Heading tracking is set per role in typography.css */
 h1,h2,h3{letter-spacing:-.01em!important}
