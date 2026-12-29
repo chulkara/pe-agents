@@ -23,6 +23,7 @@ import {ValuePage} from './Valuation';
 import {ListingsPage,ListingPage,AccountPage} from './Market';
 import {BuyPage} from './Buy';
 import {Logo} from '../design/Logo';
+import {useMenuMotion} from './motion';
 import {href,parsePublicRoute,portalApp,privateHref,siteBase} from '../../lib/publicRoutes';
 
 export {href,type Route} from '../../lib/publicRoutes';
@@ -111,13 +112,16 @@ const signInGroup=(buyerEmail:string|null|undefined):typeof navGroups[number]=>(
   ['/account',buyerEmail?'Your buyer account':'Buyers','Saved listings, confidentiality agreements and documents']]});
 
 function NavGroup({g,active,open,setOpen,pill=false}:{g:typeof navGroups[number];active:string;open:boolean;setOpen:(k:string|null)=>void;pill?:boolean}){
-  const box=useRef<HTMLDivElement>(null);
+  const box=useRef<HTMLDivElement>(null),panel=useRef<HTMLDivElement>(null);
+  // The panel opens and closes with a quick fade and slide (PR 5 of 5); it stays in the DOM for the
+  // ~150ms close so the fade can finish. Reduced motion skips both and the panel simply appears.
+  const shown=useMenuMotion(open,panel);
   useEffect(()=>{if(!open)return;const off=(e:MouseEvent)=>{if(!box.current?.contains(e.target as Node))setOpen(null);};
     const esc=(e:KeyboardEvent)=>{if(e.key==='Escape'){setOpen(null);box.current?.querySelector('button')?.focus();}};
     document.addEventListener('mousedown',off);document.addEventListener('keydown',esc);return()=>{document.removeEventListener('mousedown',off);document.removeEventListener('keydown',esc);};},[open,setOpen]);
   return <div className="ks-navgroup" ref={box} onBlur={e=>{if(!box.current?.contains(e.relatedTarget as Node))setOpen(null);}}>
     <button type="button" className={pill?'ks-pill ks-pill-line ks-navbtn-pill':'ks-navbtn'+(g.pages.includes(active)?' current':'')} aria-expanded={open} aria-controls={'ks-nav-'+g.key} onClick={()=>setOpen(open?null:g.key)}>{g.label}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.5"/></svg></button>
-    <div id={'ks-nav-'+g.key} className={'ks-navpanel'+(pill?' ks-navpanel-end':'')} hidden={!open}>
+    <div id={'ks-nav-'+g.key} ref={panel} className={'ks-navpanel'+(pill?' ks-navpanel-end':'')} hidden={!shown}>
       {g.items.map(([to,t,d])=><a key={to} href={itemHref(to)} onClick={()=>setOpen(null)}><b>{t}</b><span>{d}</span></a>)}
     </div>
   </div>;

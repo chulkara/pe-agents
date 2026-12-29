@@ -9,6 +9,7 @@ import {TrackValue,useValueHistory} from './TrackValue';
 import {lastAnswers} from '../../lib/valueHistory';
 import {regions,type Region} from '../../lib/brokerage';
 import {useSession,href,Arrow} from './BrokerSite';
+import {CountUp} from './motion';
 
 /** The estimate as a figure: large numbers over a scale, the range drawn as a pill. */
 /** The estimate as a figure. `steady` (the home page's sliders) always sets it on two lines, "$2.05M to" over "$2.63M",
@@ -132,7 +133,10 @@ export function ValuePage(){
         <h3 id="kv-num">The worked sample, in numbers</h3>
         <p>Kalling’s demo runs a complete fictional sale end to end. These figures are computed from that sample’s own records - real medians replace them after the first closings.</p>
         <ul aria-labelledby="kv-num">
-          {sampleNumbers().map(f=><li key={f.label}><a href={href('/sample')}><strong className={f.money?'kv-num-money':'kv-num-count'}>{f.value}</strong><span>{f.label}</span><small>{f.source}</small></a></li>)}
+          {/* The figures count up to their value as the band scrolls into view (PR 5 of 5). Each one
+              is computed in lib/sampleNumbers.ts and pinned by its test; CountUp only animates the
+              display and always ends at the exact computed string. */}
+          {sampleNumbers().map(f=><li key={f.label}><a href={href('/sample')}><strong className={f.money?'kv-num-money':'kv-num-count'}><CountUp value={f.value}/></strong><span>{f.label}</span><small>{f.source}</small></a></li>)}
         </ul>
       </div>
       <div className="kv-sample">

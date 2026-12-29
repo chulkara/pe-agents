@@ -11,6 +11,7 @@ import {saleStages} from '../../lib/ownerHome';
 import {saleReadyReport} from '../../lib/saleReady';
 import {money} from '../../lib/hvacValuation';
 import {sampleSaleReady,sampleOffers as offersFor,OWNER} from '../../lib/sample';
+import {CountUp} from './motion';
 import './showcase.css';
 import {photos} from './photos';
 import {Pic} from './Stages';
@@ -145,7 +146,9 @@ export function TwoWays(){
     </div>
     <div className="kw-panel kw-new" aria-hidden="true">
       <h3>Selling with Kalling</h3>
-      <p className="kw-chips"><span className="on">Offers <i>{sampleOffers.length}</i></span><span>Meetings <i>2</i></span><span>Requests <i>{fit.strong}</i></span><span className="kf-tag">Sample</span></p>
+      {/* The counts settle in as the band scrolls into view (PR 5 of 5). Each figure is computed
+          above; CountUp only animates its display and always ends at the exact computed string. */}
+      <p className="kw-chips"><span className="on">Offers <i><CountUp value={String(sampleOffers.length)}/></i></span><span>Meetings <i><CountUp value="2"/></i></span><span>Requests <i><CountUp value={String(fit.strong)}/></i></span><span className="kf-tag">Sample</span></p>
       <div className="kw-track"><div className="kw-belt">
         {offers.map((o,i)=><article key={i} className="kw-offer">
           <header><span className="kf-avatar">{o.buyer.split(' ')[1]}</span><span><small>{o.kind}</small><b>{o.buyer}</b></span><BadgeCheck size={16} className="kw-check"/></header>

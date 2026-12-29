@@ -7,6 +7,7 @@ import {FeatureCarousel} from './Carousel';
 import {HeroScrub,Orbits,SaleFlow,SaleNotes,TwoWays,saleNotesText} from './Showcase';
 import {photos} from './photos';
 import {EndCall,Pic,BuyerChecks} from './Stages';
+import {useParallax} from './motion';
 import {DEFAULT_SUCCESS_FEE_PCT} from '../../lib/engagement';
 import {regionPages} from '../../lib/regionPages';
 import './home.css';
@@ -67,6 +68,9 @@ export function HomePage(){
     return()=>{removeEventListener('scroll',onScroll);removeEventListener('resize',onScroll);if(frame)cancelAnimationFrame(frame);};},[]);
   // Three tiers (Dec 23, after OffDeal and Zamp): who we are in one small line, a short declarative headline,
   // and one quiet promise. The old lede's facts live on in the facts strip and the mission section.
+  // Gentle parallax on the page's full-bleed photograph (PR 5 of 5): wide screens only, transform
+  // only, and never for reduced motion (the hook handles all three).
+  const promise=useParallax<HTMLElement>('.kh-promise-photo');
   const eyebrow=<p className="kh-label kh-eyebrow">The private marketplace for HVAC companies in NJ and NY</p>;
   const headline=<h1 className="ks-display kh-title">Sell or buy an HVAC company
     <span className="kf-sr"> securely, privately, swiftly.</span>
@@ -93,6 +97,9 @@ export function HomePage(){
         b: Revolut's: the photo behind the headline, with the sale's notes beside it. */}
     {heroStyle==='a'?<>
     <section className="kh-hero kh-hero-a">
+      {/* A very subtle aurora wash drifting behind the sapphire panel (PR 5 of 5). Decoration only:
+          it sits behind everything, takes no pointer events, and stands still for reduced motion. */}
+      <div className="kh-hero-wash" aria-hidden="true"/>
       {eyebrow}{headline}{lede}{doors}
       {facts}
     </section>
@@ -162,7 +169,7 @@ export function HomePage(){
 
     {/* 5. The promise, said once and large: a rule of the firm, not a testimonial */}
     <section className="kh-wrap kh-sec kh-widewrap">
-      <figure className="kh-promise kh-promise-right">
+      <figure className="kh-promise kh-promise-right" ref={promise}>
         <Pic p={photos.van} className="kh-promise-photo" sizes="(max-width:1360px) 100vw, 1360px"/>
         <div className="kh-promise-body">
           <blockquote><p>Buyers learn your company’s name only after they sign a confidentiality agreement and an advisor approves them.</p></blockquote>

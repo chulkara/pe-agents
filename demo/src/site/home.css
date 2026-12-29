@@ -539,3 +539,27 @@ html:root .ks-header{border-bottom-color:transparent}
   .kh .kh-facts{margin-top:5px;padding-top:3px;row-gap:3px}
   .kh .kh-facts li{font-size:10.5px}
 }
+
+/* ===== Aurora motion (PR 5 of 5): the hero wash and the card hover ===== */
+/* A very subtle aurora wash drifting behind the sapphire hero: jade, coral and a little white at low
+   alpha, moved by transform only. The approved ShaderGradient library would pull three.js,
+   react-three-fiber and drei into a large chunk and a WebGL canvas, so this is the approved
+   CSS-animated fallback with the same palette. Reduced motion holds it still. */
+.kh-is-a .kh-hero-a{position:relative;isolation:isolate;overflow:hidden}
+.kh-hero-wash{position:absolute;inset:-22%;z-index:-1;pointer-events:none;opacity:.5;background:
+  radial-gradient(42% 52% at 18% 28%,rgba(73,159,146,.32),transparent 65%),
+  radial-gradient(40% 55% at 82% 20%,rgba(233,171,160,.2),transparent 65%),
+  radial-gradient(50% 60% at 70% 86%,rgba(255,255,255,.14),transparent 70%)}
+@media (prefers-reduced-motion:no-preference){.kh-hero-wash{animation:kh-wash 26s ease-in-out infinite alternate}}
+@keyframes kh-wash{from{transform:translate3d(-3%,-2%,0) rotate(-1deg)}to{transform:translate3d(3%,2%,0) rotate(1deg)}}
+
+/* Card grids light with a sapphire edge and a soft glow on hover (after LegalFly). Colour and shadow
+   only - nothing moves, so it needs no reduced-motion guard. Pointer devices only. */
+@media (hover:hover){
+  .kh-card .kh-card-art{transition:box-shadow .25s ease}
+  .kh-card:hover .kh-card-art{box-shadow:0 0 0 1.5px var(--k-indigo),0 10px 36px rgba(64,95,250,.18)}
+  .ks-plate{transition:background .15s,box-shadow .25s ease}
+  .ks-plate:hover{box-shadow:0 0 0 1.5px var(--k-indigo),0 10px 36px rgba(64,95,250,.18)}
+  .kv-numbers li a{transition:box-shadow .25s ease}
+  .kv-numbers li a:hover{box-shadow:0 0 0 1.5px var(--k-indigo),0 10px 36px rgba(64,95,250,.14)}
+}
