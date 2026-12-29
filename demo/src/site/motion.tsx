@@ -7,6 +7,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {gsap} from 'gsap';
 import {ScrollTrigger} from 'gsap/ScrollTrigger';
+import {countFrame,hasNumber} from '../../lib/countFrame';
 
 gsap.registerPlugin(ScrollTrigger);
 export {gsap};
@@ -33,25 +34,16 @@ export function useParallax<T extends HTMLElement>(sel:string,drift=4){
   return ref;
 }
 
-const NUM=/\d[\d,]*(?:\.\d+)?/g;
-/** The value part-way through the count: every number in the string scaled by p, keeping its
- *  decimal places and comma grouping. The words around the numbers never change. */
-export const countFrame=(value:string,p:number)=>value.replace(NUM,tok=>{
-  const n=parseFloat(tok.replace(/,/g,'')),dec=(tok.split('.')[1]||'').length;
-  return tok.includes(',')
-    ?(n*p).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec})
-    :(n*p).toFixed(dec);
-});
-
 /** A figure that counts up to its value the first time it scrolls into view. The value itself is
  *  always computed in code before it gets here (hard rule 6): this animates only how the computed
- *  string is displayed, and the DOM starts at - and always ends at - the exact final string. With
- *  reduced motion the final value simply stands there. */
+ *  string is displayed (lib/countFrame.ts), and the DOM starts at - and always ends at - the exact
+ *  final string. With reduced motion the final value simply stands there, and if the preference
+ *  flips to reduced mid-count, the match-media cleanup restores the final value at once. */
 export function CountUp({value}:{value:string}){
   const el=useRef<HTMLSpanElement>(null);
   useEffect(()=>{const n=el.current;if(!n||typeof matchMedia!=='function')return;
     n.textContent=value;
-    if(!value.match(NUM))return;
+    if(!hasNumber(value))return;
     const mm=gsap.matchMedia();
     mm.add('(prefers-reduced-motion: no-preference)',()=>{
       ScrollTrigger.create({trigger:n,start:'top 88%',once:true,onEnter:()=>{
@@ -60,6 +52,9 @@ export function CountUp({value}:{value:string}){
           onUpdate:()=>{n.textContent=countFrame(value,o.p);},
           onComplete:()=>{n.textContent=value;}});
       }});
+      // Runs when the media query stops matching (reduced motion turned on mid-count): the
+      // context has already killed the tween, so put the final computed value back.
+      return()=>{n.textContent=value;};
     });
     return()=>{mm.revert();n.textContent=value;};},[value]);
   return <span ref={el}>{value}</span>;
