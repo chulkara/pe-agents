@@ -118,8 +118,9 @@ h1,h2,h3{letter-spacing:-.01em!important}
 .ks-wordmark .k-logo{--logo-h:clamp(64px,15vw,240px)}
 /* Light, quiet footer (after Sana): page tone, black wordmark, small grey labels */
 :root .ks-header{background:rgba(247,243,237,.84);border-bottom-color:var(--k-line)}
-:root .ks-footer{background:var(--k-white);background-image:none;color:#000;border-top:1px solid var(--k-line)}
-:root .ks-footer h2{color:var(--k-grey-1)}
+/* The footer sits on the deep aurora gradient with white type (Karan, Dec 29 evening) */
+:root .ks-footer{background-color:#20284C;background-image:url(../site/photos/aurora-band-2000.webp);background-size:cover;background-position:center;color:#fff;border-top:0}
+:root .ks-footer h2{color:rgba(247,245,237,.62)}
 :root .ks-wordmark{color:#000}
 :root .ks-legal{border-top-color:var(--k-line);color:var(--k-grey-1)}
 /* The site's old green brand fills become midnight violet; green now only means "good" */

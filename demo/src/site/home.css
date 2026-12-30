@@ -448,7 +448,7 @@ html:root .ks-header{border-bottom-color:transparent}
 @media (max-width:359px){.kh-pill .kh-pill-short{display:none}.kh-pill .kh-pill-tiny{display:inline}.kh-pill a{padding:0 14px}}
 
 /* ===== Aurora hero (Karan, Dec 29): the sapphire panel with the turning word, after Axial ===== */
-.kh-is-a .kh-hero-a{background-color:var(--k-sapphire);background-image:linear-gradient(rgba(44,52,88,.44),rgba(44,52,88,.44)),radial-gradient(90% 120% at 50% 118%,rgba(255,255,255,.14),transparent 55%),image-set(url(photos/aurora-hero-1280.webp) 1x,url(photos/aurora-hero-1920.webp) 2x);background-size:cover,cover,cover;background-position:center;border-radius:24px;margin:16px auto;width:calc(100% - 32px);max-width:none;color:#fff;align-items:center;text-align:center;padding-top:clamp(48px,10svh,104px);padding-bottom:clamp(44px,9svh,96px);padding-inline:24px}
+.kh-is-a .kh-hero-a{background-color:var(--k-sapphire);background-image:linear-gradient(rgba(24,30,58,.22),rgba(24,30,58,.22)),radial-gradient(90% 120% at 50% 118%,rgba(255,255,255,.14),transparent 55%),image-set(url(photos/aurora-hero-1280.webp) 1x,url(photos/aurora-hero-1920.webp) 2x);background-size:cover,cover,cover;background-position:center;border-radius:24px;margin:16px auto;width:calc(100% - 32px);max-width:none;color:#fff;align-items:center;text-align:center;padding-top:clamp(48px,10svh,104px);padding-bottom:clamp(44px,9svh,96px);padding-inline:24px}
 .kh-is-a .kh-hero-a .kh-eyebrow{color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:7px 16px;display:inline-block}
 .kh-is-a .kh-hero-a .kh-title{color:#fff}
 .kh-is-a .kh-hero-a .kh-lede{color:rgba(255,255,255,.85);margin-inline:auto}
@@ -565,3 +565,10 @@ html:root .ks-header{border-bottom-color:transparent}
 }
 /* Tiny short phones: the eyebrow pill gives its line back to the headline (Manrope runs wider than the old face) */
 @media (max-width:360px) and (max-height:700px){.kh-is-a .kh-hero-a .kh-eyebrow{display:none}}
+
+/* The facts row reads white on the deep gradient (Karan, Dec 29 evening) */
+.kh-is-a .kh-hero-a .kh-facts li{color:#fff}
+.kh-is-a .kh-hero-a .kh-facts svg{color:rgba(255,255,255,.85)}
+.kh-is-a .kh-hero-a .kh-facts{border-top-color:rgba(255,255,255,.22)}
+.kh-is-a .kh-hero-a .kh-facts li+li{border-left-color:rgba(255,255,255,.22)}
+@media (max-width:640px){.kh-is-a .kh-hero-a .kh-facts li{border-top-color:rgba(255,255,255,.22)}}

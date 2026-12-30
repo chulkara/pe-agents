@@ -544,4 +544,19 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 /* HD grain: a tiny tiling noise layer over the smooth gradient bases, so the grain stays
    pixel-crisp at every width for a fraction of the bytes a grainy photo costs. */
 .k-grain{position:relative;isolation:isolate}
-.k-grain::after{content:"";position:absolute;inset:0;z-index:-1;background:url(photos/grain.png) repeat;background-size:192px;opacity:.5;mix-blend-mode:overlay;pointer-events:none}
+.k-grain::after{content:"";position:absolute;inset:0;z-index:-1;background:url(photos/grain.png) repeat;background-size:192px;opacity:.28;mix-blend-mode:overlay;pointer-events:none}
+
+/* The whole footer sits on the deep gradient; type goes white (Karan, Dec 29 evening) */
+
+.ks .ks-footer h2{color:rgba(247,245,237,.62)}
+.ks .ks-footer a{color:#fff}
+.ks .ks-footer .ks-footer-lede{color:#fff}
+.ks .ks-footer .ks-footer-plain{color:rgba(247,245,237,.72)}
+.ks .ks-footer .ks-legal{color:rgba(247,245,237,.66);border-top:1px solid rgba(255,255,255,.18)}
+/* The brand area dissolves into the gradient: no panel of its own, the horizontal lockup embossed - raised,
+   a light top lip over a soft drop below */
+.ks-brandband{background:none;border-radius:0;overflow:visible}
+.ks-brandband .kbb-mark i{-webkit-mask:url(brand/semibold/kalling-horizontal-black.svg) center/contain no-repeat;mask:url(brand/semibold/kalling-horizontal-black.svg) center/contain no-repeat}
+.ks-brandband .kbb-shadow{background:rgba(4,9,26,.55);transform:translateY(2.5px);filter:blur(1px)}
+.ks-brandband .kbb-hi{background:rgba(255,255,255,.5);transform:translateY(-2px);filter:blur(.4px)}
+.ks-brandband .kbb-face{background:rgba(255,255,255,.16)}
