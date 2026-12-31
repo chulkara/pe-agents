@@ -553,13 +553,12 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks .ks-footer .ks-footer-lede{color:#fff}
 .ks .ks-footer .ks-footer-plain{color:rgba(247,245,237,.72)}
 .ks .ks-footer .ks-legal{color:rgba(247,245,237,.66);border-top:1px solid rgba(255,255,255,.18)}
-/* Lantern style (Karan, Dec 30): the horizontal lockup spans the footer's whole width in plain white,
-   bleeding to both edges of the screen, no emboss */
-.ks-brandband{background:none;border-radius:0;overflow:visible;width:100vw;margin:48px calc(50% - 50vw) 8px;height:auto;aspect-ratio:797/227}
+/* The footer mark (Karan, Dec 31): the Medium-weight lockup, small and quiet, bottom left, plain white */
+.ks-brandband{background:none;border-radius:0;overflow:visible;width:min(300px,56vw);margin:44px auto 6px 0;height:auto;aspect-ratio:785/227}
 .ks-brandband .kbb-mark{position:absolute;inset:0}
-.ks-brandband .kbb-mark i{-webkit-mask:url(brand/semibold/kalling-horizontal-black.svg) center/100% 100% no-repeat;mask:url(brand/semibold/kalling-horizontal-black.svg) center/100% 100% no-repeat}
+.ks-brandband .kbb-mark i{-webkit-mask:url(brand/medium/kalling-horizontal-black.svg) left center/contain no-repeat;mask:url(brand/medium/kalling-horizontal-black.svg) left center/contain no-repeat}
 .ks-brandband .kbb-face{background:#fff}
-@media (max-width:640px){.ks-brandband{margin-top:32px}}
+@media (max-width:640px){.ks-brandband{margin-top:30px;width:min(240px,62vw)}}
 
 /* The footer gradient drifts like the hero's, slower */
 .kf-drift{position:absolute;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
