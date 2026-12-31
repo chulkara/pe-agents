@@ -119,7 +119,7 @@ h1,h2,h3{letter-spacing:-.01em!important}
 /* Light, quiet footer (after Sana): page tone, black wordmark, small grey labels */
 :root .ks-header{background:rgba(247,243,237,.84);border-bottom-color:var(--k-line)}
 /* The footer sits on the deep aurora gradient with white type (Karan, Dec 29 evening) */
-:root .ks-footer{background-color:#20284C;background-image:url(../site/photos/aurora-band-2000.webp);background-size:cover;background-position:center;color:#fff;border-top:0}
+:root .ks-footer{background-color:#20284C;color:#fff;border-top:0}
 :root .ks-footer h2{color:rgba(247,245,237,.62)}
 :root .ks-wordmark{color:#000}
 :root .ks-legal{border-top-color:var(--k-line);color:var(--k-grey-1)}

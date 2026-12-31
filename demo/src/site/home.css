@@ -448,7 +448,7 @@ html:root .ks-header{border-bottom-color:transparent}
 @media (max-width:359px){.kh-pill .kh-pill-short{display:none}.kh-pill .kh-pill-tiny{display:inline}.kh-pill a{padding:0 14px}}
 
 /* ===== Aurora hero (Karan, Dec 29): the sapphire panel with the turning word, after Axial ===== */
-.kh-is-a .kh-hero-a{background-color:var(--k-sapphire);background-image:linear-gradient(rgba(24,30,58,.22),rgba(24,30,58,.22)),radial-gradient(90% 120% at 50% 118%,rgba(255,255,255,.14),transparent 55%),image-set(url(photos/aurora-hero-1280.webp) 1x,url(photos/aurora-hero-1920.webp) 2x);background-size:cover,cover,cover;background-position:center;border-radius:24px;margin:16px auto;width:calc(100% - 32px);max-width:none;color:#fff;align-items:center;text-align:center;padding-top:clamp(48px,10svh,104px);padding-bottom:clamp(44px,9svh,96px);padding-inline:24px}
+.kh-is-a .kh-hero-a{background-color:var(--k-sapphire);border-radius:24px;margin:16px auto;width:calc(100% - 32px);max-width:none;color:#fff;align-items:center;text-align:center;padding-top:clamp(48px,10svh,104px);padding-bottom:clamp(44px,9svh,96px);padding-inline:24px}
 .kh-is-a .kh-hero-a .kh-eyebrow{color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:7px 16px;display:inline-block}
 .kh-is-a .kh-hero-a .kh-title{color:#fff}
 .kh-is-a .kh-hero-a .kh-lede{color:rgba(255,255,255,.85);margin-inline:auto}
@@ -546,12 +546,18 @@ html:root .ks-header{border-bottom-color:transparent}
    react-three-fiber and drei into a large chunk and a WebGL canvas, so this is the approved
    CSS-animated fallback with the same palette. Reduced motion holds it still. */
 .kh-is-a .kh-hero-a{position:relative;isolation:isolate;overflow:hidden}
-.kh-hero-wash{position:absolute;inset:-22%;z-index:-1;pointer-events:none;opacity:.5;background:
-  radial-gradient(42% 52% at 18% 28%,rgba(73,159,146,.32),transparent 65%),
-  radial-gradient(40% 55% at 82% 20%,rgba(233,171,160,.2),transparent 65%),
-  radial-gradient(50% 60% at 70% 86%,rgba(255,255,255,.14),transparent 70%)}
-@media (prefers-reduced-motion:no-preference){.kh-hero-wash{animation:kh-wash 26s ease-in-out infinite alternate}}
-@keyframes kh-wash{from{transform:translate3d(-3%,-2%,0) rotate(-1deg)}to{transform:translate3d(3%,2%,0) rotate(1deg)}}
+/* The gradient drifts: two crops of the deep gradient crossfade and slide very slowly under the scrim
+   and the grain. Pure CSS, transform and opacity only; reduced motion holds the first crop still. */
+.kh-drift{position:absolute;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+.kh-drift i{position:absolute;inset:-8%;display:block;background-image:image-set(url(photos/aurora-hero-1280.webp) 1x,url(photos/aurora-hero-1920.webp) 2x);background-size:cover;background-position:center}
+.kh-drift .kd-b{background-image:url(photos/aurora-tall-1200.webp);transform:scaleX(-1);opacity:0}
+.kh-drift::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(24,30,58,.22),rgba(24,30,58,.22)),radial-gradient(90% 120% at 50% 118%,rgba(255,255,255,.14),transparent 55%)}
+@media (prefers-reduced-motion:no-preference){
+  .kh-drift .kd-a{animation:kd-slide 48s ease-in-out infinite alternate}
+  .kh-drift .kd-b{animation:kd-fade 48s ease-in-out infinite alternate}
+}
+@keyframes kd-slide{from{transform:translate3d(-1.6%,-1%,0) scale(1.02)}to{transform:translate3d(1.6%,1.2%,0) scale(1.07)}}
+@keyframes kd-fade{from{opacity:0;transform:scaleX(-1) translate3d(1.2%,.8%,0)}50%{opacity:.5}to{opacity:0;transform:scaleX(-1) translate3d(-1.2%,-.8%,0) scale(1.05)}}
 
 /* Card grids light with a sapphire edge and a soft glow on hover (after LegalFly). Colour and shadow
    only - nothing moves, so it needs no reduced-motion guard. Pointer devices only. */

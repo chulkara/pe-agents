@@ -174,7 +174,7 @@ function Header({active}:{active:string}){
 }
 export const Arrow=()=><svg className="ks-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>;
 function Footer(){
-  return <footer className="ks-footer k-grain"><div className="ks-wrap">
+  return <footer className="ks-footer k-grain"><div className="kf-drift" aria-hidden="true"><i className="kd-a"/><i className="kd-b"/></div><div className="ks-wrap">
     <div className="ks-footer-grid">
       <p className="ks-footer-lede">A brokerage for heating, cooling and refrigeration companies in New Jersey and New York.</p>
       <div><h2>Owners</h2><a href={href('/sell')}>Sell your business</a><a href={href('/maximize')}>Maximize your valuation</a><a href={href('/guide')}>Guide to selling in NJ and NY</a><a href={href('/value')}>Free valuation</a><a href={privateHref('#owner')}>Owner portal</a></div>

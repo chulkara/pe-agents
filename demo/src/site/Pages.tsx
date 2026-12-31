@@ -99,7 +99,7 @@ export function HomePage(){
     <section className="kh-hero kh-hero-a k-grain">
       {/* A very subtle aurora wash drifting behind the sapphire panel (PR 5 of 5). Decoration only:
           it sits behind everything, takes no pointer events, and stands still for reduced motion. */}
-      <div className="kh-hero-wash" aria-hidden="true"/>
+      <div className="kh-drift" aria-hidden="true"><i className="kd-a"/><i className="kd-b"/></div>
       {eyebrow}{headline}{lede}{doors}
       {facts}
     </section>

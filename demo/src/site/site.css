@@ -560,3 +560,13 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .ks-brandband .kbb-mark i{-webkit-mask:url(brand/semibold/kalling-horizontal-black.svg) center/100% 100% no-repeat;mask:url(brand/semibold/kalling-horizontal-black.svg) center/100% 100% no-repeat}
 .ks-brandband .kbb-face{background:#fff}
 @media (max-width:640px){.ks-brandband{margin-top:32px}}
+
+/* The footer gradient drifts like the hero's, slower */
+.kf-drift{position:absolute;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+.kf-drift i{position:absolute;inset:-8%;display:block;background:url(photos/aurora-band-2000.webp) center/cover}
+.kf-drift .kd-b{background-image:url(photos/aurora-tall-1200.webp);transform:scaleX(-1);opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  .kf-drift .kd-a{animation:kd-slide 64s ease-in-out infinite alternate}
+  .kf-drift .kd-b{animation:kf-fade 64s ease-in-out infinite alternate}
+}
+@keyframes kf-fade{from{opacity:0;transform:scaleX(-1)}50%{opacity:.4}to{opacity:0;transform:scaleX(-1) translate3d(-1.4%,-1%,0) scale(1.05)}}

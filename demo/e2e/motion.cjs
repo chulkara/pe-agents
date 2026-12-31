@@ -24,7 +24,7 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
    const t0=await sample();
    for(let i=0;i<8;i++){await p.waitForTimeout(250);assert.equal(await sample(),t0,'the hero holds still under reduced motion');}
    // The gradient wash renders as a static gradient.
-   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-hero-wash')).animationName),'none','the hero wash stands still');
+   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-drift .kd-a')).animationName),'none','the hero wash stands still');
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),1440,'no sideways scroll at 1440');
    // The valuation numbers band shows the pinned computed figures immediately.
    await p.goto(BASE+'value');await p.waitForSelector('.kv-numbers');
@@ -43,7 +43,7 @@ const init=()=>{localStorage.setItem('kalling-marketplace-demo-v1','true');local
    await ctx.addInitScript(init);const p=await ctx.newPage();
    p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
    await p.goto(BASE);await p.waitForSelector('.kh-title');
-   assert.notEqual(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-hero-wash')).animationName),'none','the hero wash drifts when motion is allowed');
+   assert.notEqual(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-drift .kd-a')).animationName),'none','the hero wash drifts when motion is allowed');
    // The mega-menu still opens and closes.
    await p.getByRole('button',{name:'Owners'}).click();
    await p.waitForSelector('.ks-navpanel:visible');
