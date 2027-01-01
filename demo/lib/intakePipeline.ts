@@ -36,6 +36,16 @@ export type ExtractedFields={version:typeof INTAKE_VERSION;stage:'extracted';yea
  *  "personal travel" is not the "personal vehicle". */
 const words=(s:string)=>[...new Set(norm(s).split(' ').filter(w=>w.length>=4))];
 export const sameExpense=(a:string,b:string)=>{const wa=words(a),wb=words(b);if(!wa.length||!wb.length)return false;const [small,big]=wa.length<=wb.length?[wa,new Set(wb)]:[wb,new Set(wa)];return small.every(w=>big.has(w));};
+/** The cited line must state what the field means, so an amount cannot change meaning in transit:
+ *  a net profit line can never arrive as revenue, nor owner pay as payroll (Codex review of #167,
+ *  round 5). Word tests only; the audit still does all arithmetic. */
+const fieldMeans:Record<Exclude<IntakeField,'ownerAddBack'>,{must:RegExp;never?:RegExp}>={
+  revenue:{must:/revenue|receipts|sales/i,never:/net (profit|income)|cost of|expense|deduction/i},
+  payroll:{must:/payroll|wages|salar/i,never:/officer/i},
+  officerComp:{must:/officer|owner/i},
+  maintenanceRevenue:{must:/maintenance|agreement|service plan/i},
+  deposits:{must:/deposit/i},
+};
 
 export function extract(files:IntakeFile[],year:number,locate:Locate):ExtractedFields{
   const fields:ExtractedField[]=[],rejected:ExtractedFields['rejected']=[],seen=new Set<string>();
@@ -60,6 +70,7 @@ export function extract(files:IntakeFile[],year:number,locate:Locate):ExtractedF
       // must carry the label's words: a proposal labelled "Personal vehicle" cannot cite a legal
       // settlement line (Codex review of #167, round 4).
       if(p.field==='ownerAddBack'){const lw=words(label),ew=new Set(norm(excerpt).split(' '));if(!lw.length||!lw.every(w=>ew.has(w))){reject('The label does not name the cited line.');continue;}}
+      else{const m=fieldMeans[p.field];if(!m.must.test(excerpt)||(m.never&&m.never.test(excerpt))){reject('The cited line does not state this field.');continue;}}
       // The same line cited twice is one proposal, so a repeated citation can never double a sum
       // (Codex review of #167).
       const key=[f.fileId,p.field,p.page,Math.round(p.amount*100),norm(excerpt)].join('|');

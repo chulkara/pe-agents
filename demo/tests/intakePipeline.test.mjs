@@ -292,6 +292,21 @@ test('missing required figures are asked for even when every record is partially
   assert.ok(!sample.checklist.items.some(i=>i.key.startsWith('missing-field')),'a conflict or figure answers the ask');
 });
 
+test('a financial field must mean what its cited line states (Codex review of #167)',()=>{
+  const files=[{fileId:'pl-2025',name:'pl-2025.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2025\nTotal revenue 2,600,000\nCost of sales 1,100,000\nNet profit 243,000'}]},
+    {fileId:'tax-2025',name:'tax-return-2025.pdf',kind:'tax',pages:[{page:3,text:'2025 Compensation of officers 168,000'}]}];
+  const e=extract(files,2025,f=>f.fileId==='pl-2025'?[
+    {field:'revenue',label:'Total revenue',amount:2600000,year:2025,page:1,excerpt:'Total revenue 2,600,000'},      // kept
+    {field:'revenue',label:'Revenue',amount:243000,year:2025,page:1,excerpt:'Net profit 243,000'},                  // a net profit line is not revenue
+    {field:'revenue',label:'Sales',amount:1100000,year:2025,page:1,excerpt:'Cost of sales 1,100,000'},              // a cost line is not revenue
+  ]:[
+    {field:'payroll',label:'Wages',amount:168000,year:2025,page:3,excerpt:'Compensation of officers 168,000'},      // owner pay is not payroll
+  ]);
+  assert.deepEqual(e.fields.map(f=>[f.field,f.amount]),[['revenue',2600000]]);
+  assert.deepEqual(e.rejected.map(x=>x.reason),Array(3).fill('The cited line does not state this field.'));
+  assert.equal(audit(e).figures.find(f=>f.key==='revenue').value,2600000);
+});
+
 test('every word an owner could see is plain: no double hyphen, no em dash',()=>{
   const runs=[sampleIntake(),runIntake(cleanFiles,2025,cleanLocate,{...opts,statedAddBacks:cleanBacks})];
   for(const run of runs){
