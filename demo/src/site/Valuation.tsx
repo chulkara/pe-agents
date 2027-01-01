@@ -5,6 +5,7 @@ import {callTimes,contactProblem,thanksLine,type ContactMethod,type ContactPrefe
 import {answeredEstimate,carriedAnswerKeys,carriedValueInputs,estimateHvacValue,joinAnd,money,valuationSources,type HvacInputs,type Valuation} from '../../lib/hvacValuation';
 import {quickEstimateLink} from '../../lib/valueAnswers';
 import {sampleNumbers} from '../../lib/sampleNumbers';
+import {FigText} from '../design/Fig';
 import {TrackValue,useValueHistory} from './TrackValue';
 import {lastAnswers} from '../../lib/valueHistory';
 import {regions,type Region} from '../../lib/brokerage';
@@ -139,7 +140,7 @@ export function ValuePage(){
           {/* The figures count up to their value as the band scrolls into view (PR 5 of 5). Each one
               is computed in lib/sampleNumbers.ts and pinned by its test; CountUp only animates the
               display and always ends at the exact computed string. */}
-          {sampleNumbers().map(f=><li key={f.label}><a href={href('/sample')}><strong className={f.money?'kv-num-money':'kv-num-count'}><CountUp value={f.value}/></strong><span>{f.label}</span><small>{f.source}</small></a></li>)}
+          {sampleNumbers().map(f=><li key={f.label}><a href={href('/sample')}><FigText source={f.source} className={f.money?'kv-num-money':'kv-num-count'}><CountUp value={f.value}/></FigText><span>{f.label}</span><small>{f.source}</small></a></li>)}
         </ul>
       </div>
       <div className="kv-sample">

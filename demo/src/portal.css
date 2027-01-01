@@ -309,6 +309,8 @@
 .pp-body[data-page=messages] .portal-messages>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 .pp-body .sr-drags p{font-size:16px;color:#2b2f35}
 .pp-body .sr-how td.sr-src{font-size:15px}
+.pp-body .sr-missing-list p{font-size:16px;color:#2b2f35}
+.pp-body .fig-missing{font-size:15px}
 .pp-body .iv-now small,.pp-body .iv-row small{font-size:15px;color:#454b53}
 /* Dec 15: every control in the owner's view is at least 48px tall, an easy target for any hand. */
 .pp button,.pp .btn,.pp summary{min-height:48px}
