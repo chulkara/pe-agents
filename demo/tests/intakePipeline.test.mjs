@@ -179,6 +179,37 @@ test('one document line never supports two add-back claims, and names must relat
   assert.match(r2.addBacks.find(a=>a.item==='Boat slip rent').note,/under this name/);
 });
 
+test('a record whose every proposal was rejected is unusable, so the checklist still asks for it (Codex review of #167)',()=>{
+  // An older statement proposed as the requested year: everything is rejected, so no record kind
+  // counts as usable and the follow-up list asks for all three current-year records.
+  const old=[{fileId:'pl-old',name:'pl-statement.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2024\nTotal revenue 900,000'}]}];
+  const e=extract(old,2025,()=>[{field:'revenue',label:'Total revenue',amount:900000,year:2025,page:1,excerpt:'Total revenue 900,000'}]);
+  assert.deepEqual(e.docKinds,[]);
+  assert.equal(e.rejected.length,1);
+  const c=flagGaps(audit(e),['commercial-split','technician-tenure']);
+  assert.deepEqual(c.items.map(i=>i.key),['missing-pl','missing-tax','missing-bank'],'the checklist is never empty while no record is usable');
+});
+
+test('the same expense in two records is one add-back with two sources, never counted twice (Codex review of #167)',()=>{
+  const files=[
+    intakeSampleFiles[0],
+    {fileId:'tax-2025',name:'tax-return-2025.pdf',kind:'tax',pages:[{page:4,text:'2025 Other deductions statement\nOne-time legal settlement 40,000'}]},
+  ];
+  const locate=f=>f.fileId==='tax-2025'
+    ?[{field:'ownerAddBack',label:'One-time legal settlement',amount:40000,year:2025,page:4,excerpt:'One-time legal settlement 40,000'}]
+    :sampleLocate(f);
+  const r=audit(extract(files,2025,locate),[{item:'One-time legal settlement',amount:40000}]);
+  assert.equal(r.addBacks.filter(a=>/legal settlement/i.test(a.item)).length,1,'one add-back, not one per record');
+  const fig=r.figures.find(f=>f.key==='addBacks');
+  assert.equal(fig.value,40000,'the total counts the expense once');
+  assert.deepEqual(fig.sources.map(s=>s.name+', page '+s.page),['pl-2025.pdf, page 1','tax-return-2025.pdf, page 4'],'both records stay as sources');
+  assert.match(r.addBacks[0].note,/also at tax-return-2025\.pdf, page 4\./);
+  // Two unclaimed copies of one expense across records also merge.
+  const r2=audit(extract(files,2025,locate),[]);
+  assert.equal(r2.addBacks.length,1);
+  assert.equal(r2.figures.find(f=>f.key==='addBacks').value,40000);
+});
+
 test('every word an owner could see is plain: no double hyphen, no em dash',()=>{
   const runs=[sampleIntake(),runIntake(cleanFiles,2025,cleanLocate,{...opts,statedAddBacks:cleanBacks})];
   for(const run of runs){

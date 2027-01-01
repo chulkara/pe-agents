@@ -27,6 +27,8 @@ export type FieldProposal={field:IntakeField;label:string;amount:number;year:num
 /** The locator: the local model on the research computer in real use, a deterministic stub in tests. */
 export type Locate=(file:IntakeFile)=>FieldProposal[];
 export type ExtractedField=FieldProposal&{fileId:string;name:string;docKind:IntakeDocKind};
+/** docKinds holds only the kinds that yielded at least one verified figure: an uploaded record whose
+ *  every proposal was rejected is unusable, so the checklist still asks for it (Codex review of #167). */
 export type ExtractedFields={version:typeof INTAKE_VERSION;stage:'extracted';year:number;docKinds:IntakeDocKind[];fields:ExtractedField[];rejected:{fileId:string;label:string;reason:string}[]};
 
 export function extract(files:IntakeFile[],year:number,locate:Locate):ExtractedFields{
@@ -51,7 +53,7 @@ export function extract(files:IntakeFile[],year:number,locate:Locate):ExtractedF
       fields.push({field:p.field,label,amount:Math.round(p.amount*100)/100,year,page:p.page,excerpt,fileId:f.fileId,name:f.name,docKind:f.kind});
     }
   }
-  return {version:INTAKE_VERSION,stage:'extracted',year,docKinds:[...new Set(files.map(f=>f.kind))],fields,rejected};
+  return {version:INTAKE_VERSION,stage:'extracted',year,docKinds:[...new Set(fields.map(f=>f.docKind))],fields,rejected};
 }
 
 // ── Stage 2: audit. Cross-checks in code; the model is not called here at all. ───────────────────
@@ -62,7 +64,7 @@ export type ConflictSide={label:string;value:number;source:FigureSource};
 /** `blocks` names the draft figures this conflict keeps out until a person settles it. */
 export type Conflict={key:string;label:string;year:number;sides:ConflictSide[];differencePct:number;tolerancePct:number;plain:string;blocks:string[]};
 export type CrossCheck={key:string;title:string;ok:boolean;left:{label:string;value:number};right:{label:string;value:number};differencePct:number;tolerancePct:number;detail:string};
-export type AuditedAddBack={item:string;amount:number;traceable:boolean;source?:FigureSource;note:string};
+export type AuditedAddBack={item:string;amount:number;traceable:boolean;source?:FigureSource;alsoIn?:FigureSource[];note:string};
 export type Reconciliation={version:typeof INTAKE_VERSION;stage:'audited';audited:typeof AUDIT_STAMP;year:number;docKinds:IntakeDocKind[];figures:ReconciledFigure[];conflicts:Conflict[];checks:CrossCheck[];addBacks:AuditedAddBack[]};
 
 /** How far two records may differ before a person must settle it, in percent. */
@@ -142,9 +144,15 @@ export function audit(e:ExtractedFields,statedAddBacks:{item:string;amount:numbe
     const hit=available.splice(at,1)[0];
     return {item:s.item,amount:s.amount,traceable:true,source:source(hit),note:`Traced to ${cite(hit)}.`};
   });
-  for(const f of available)addBacks.push({item:f.label,amount:f.amount,traceable:true,source:source(f),note:`Found at ${cite(f)}; the owner has not claimed it yet.`});
+  // A line left over that names the same expense as one already counted is the same expense stated in
+  // another record: it becomes a further source, never a second add-back (Codex review of #167).
+  for(const f of available){
+    const same=addBacks.find(a=>a.traceable&&cents(a.amount)===cents(f.amount)&&related(a.item,f.label));
+    if(same){same.alsoIn=[...(same.alsoIn||[]),source(f)];same.note=same.note.replace(/\.$/,'')+`; also at ${cite(f)}.`;continue;}
+    addBacks.push({item:f.label,amount:f.amount,traceable:true,source:source(f),note:`Found at ${cite(f)}; the owner has not claimed it yet.`});
+  }
   const traceable=addBacks.filter(a=>a.traceable);
-  if(traceable.length)figures.push({key:'addBacks',label:'Add-backs with paperwork',value:Math.round(traceable.reduce((n,a)=>n+a.amount,0)*100)/100,unit:'USD',year:e.year,sources:traceable.map(a=>a.source!),computedFrom:traceable.map(a=>a.item),confidence:'high'});
+  if(traceable.length)figures.push({key:'addBacks',label:'Add-backs with paperwork',value:Math.round(traceable.reduce((n,a)=>n+a.amount,0)*100)/100,unit:'USD',year:e.year,sources:traceable.flatMap(a=>[a.source!,...(a.alsoIn||[])]),computedFrom:traceable.map(a=>a.item),confidence:'high'});
 
   return {version:INTAKE_VERSION,stage:'audited',audited:AUDIT_STAMP,year:e.year,docKinds:[...e.docKinds],figures,conflicts,checks,addBacks};
 }
