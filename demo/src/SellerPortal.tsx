@@ -17,6 +17,8 @@ import type {PortalStore} from '../lib/portalStore';
 import './portal.css';
 import {ProgressBar} from './design/ui';
 import OwnerLetter,{SignedLetterLink} from './LetterView';
+import IntakeNumbers from './IntakeNumbers';
+import type {IntakeRun} from '../lib/intakePipeline';
 import {AboutBusiness,MemorandumReview,TeaserReview} from './OwnerReview';
 import OwnerDataRoom from './OwnerDataRoom';
 import {OwnerOfferComparison} from './buyer/Offers';
@@ -38,7 +40,7 @@ export function usePortal(store:PortalStore,portalId:string){
 }
 
 /** `sample` is the public sample: nothing it does is saved in the browser, and Start over resets it all. */
-export default function SellerPortal({store,portalId,preview=false,sample=false,top,room,pros,helpers}:{store:PortalStore;portalId:string;preview?:boolean;sample?:boolean;top?:ReactNode;room?:DataRoomStore;pros?:ProfessionalStore;helpers?:HelperStore}){
+export default function SellerPortal({store,portalId,preview=false,sample=false,top,room,pros,helpers,intake}:{store:PortalStore;portalId:string;preview?:boolean;sample?:boolean;top?:ReactNode;room?:DataRoomStore;pros?:ProfessionalStore;helpers?:HelperStore;intake?:IntakeRun}){
   const {b,error,refresh}=usePortal(store,portalId);
   // The transaction, not the stored stage, says what happened after an offer was chosen.
   const [txs,setTxs]=useState<Transaction[]>([]);
@@ -118,6 +120,7 @@ export default function SellerPortal({store,portalId,preview=false,sample=false,
             {!b.requests.length&&<p className="portal-empty">Nothing requested yet.</p>}
           </section>
         </>}
+        {!gated&&intake&&<IntakeNumbers run={intake}/>}
         <section id="portal-documents" className="portal-section portal-docs"><h2>Your documents</h2>
           {b.files.length||b.letters.some(l=>l.status==='Countersigned')?<ul className="k-keylines"><SignedLetterLink b={b}/>{b.files.map(f=><li key={f.id}><FileRow f={f} store={store}/>{(()=>{const used=b.requests.filter(r=>r.fileIds.includes(f.id)).map(r=>r.title);return <small>{used.length?'Used for '+used.join(', '):f.side==='firm'?'Added by '+p.firmName:'Not attached to a request yet'}</small>;})()}</li>)}</ul>:<p className="portal-empty">Documents you send appear here, so you never need to send the same one twice.</p>}
           <p className="portal-access"><Lock size={15}/>Stored privately. Opened only by you{b.access.team.length?' and '+b.access.team.length+' '+(b.access.team.length===1?'person':'people')+' at '+p.firmName:''}.</p>

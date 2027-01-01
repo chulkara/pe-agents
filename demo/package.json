@@ -29,6 +29,7 @@
     "reader:check": "node --experimental-strip-types scripts/reader-check.mjs",
     "e2e:reply-model": "node e2e/reply-model.cjs",
     "e2e:owner": "node e2e/owner-path.cjs",
+    "e2e:intake": "node e2e/intake.cjs",
     "e2e:owner-send": "node e2e/owner-send.cjs",
     "e2e:owner-read": "node e2e/owner-messages-read.cjs",
     "e2e:owner-business": "node e2e/owner-business-save.cjs",
