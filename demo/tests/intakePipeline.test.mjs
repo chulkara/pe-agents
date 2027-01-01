@@ -343,6 +343,31 @@ test('citation matching keeps signs, so a negative line can never arrive as posi
   assert.deepEqual(signed.rejected.map(x=>x.reason),['The excerpt does not contain the amount.']);
 });
 
+test('an excerpt must sit at monetary-token boundaries, so a cut amount never passes (Codex review of #167)',()=>{
+  const files=[{fileId:'pl-2025',name:'pl-2025.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2025\nTotal revenue 100,000\nNet sales -2,500'}]}];
+  const e=extract(files,2025,()=>[
+    {field:'revenue',label:'Total revenue',amount:100,year:2025,page:1,excerpt:'Total revenue 100'},   // a prefix of 100,000
+    {field:'revenue',label:'Net sales',amount:2500,year:2025,page:1,excerpt:'2,500'},                  // sheds the minus sign
+    {field:'revenue',label:'Total revenue',amount:100000,year:2025,page:1,excerpt:'Total revenue 100,000'},
+  ]);
+  assert.deepEqual(e.fields.map(f=>f.amount),[100000],'only the whole token passes');
+  assert.deepEqual(e.rejected.map(x=>x.reason),Array(2).fill('The excerpt is not on the cited page.'));
+});
+
+test('a conflict follow-up names each distinct amount, agreeing sources never hide the disagreement (Codex review of #167)',()=>{
+  const files=[
+    {fileId:'pl-2025',name:'pl-2025.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2025\nLegal settlement 40,000'}]},
+    {fileId:'tax-2025',name:'tax-return-2025.pdf',kind:'tax',pages:[{page:4,text:'2025 Other deductions\nLegal settlement 40,000'}]},
+  ];
+  const locate=f=>[{field:'ownerAddBack',label:'Legal settlement',amount:40000,year:2025,page:f.kind==='pl'?1:4,excerpt:'Legal settlement 40,000'}];
+  // Both records agree on $40,000; the owner claims $35,000. The ask names both amounts once.
+  const r=audit(extract(files,2025,locate),[{item:'Legal settlement',amount:35000}]);
+  const item=flagGaps(r).items.find(i=>i.key==='conflict-addback-legal-settlement');
+  assert.match(item.ask,/\$40,000/);
+  assert.match(item.ask,/\$35,000/);
+  assert.equal((item.ask.match(/\$40,000/g)||[]).length,1,'the agreeing records appear once');
+});
+
 test('every word an owner could see is plain: no double hyphen, no em dash',()=>{
   const runs=[sampleIntake(),runIntake(cleanFiles,2025,cleanLocate,{...opts,statedAddBacks:cleanBacks})];
   for(const run of runs){

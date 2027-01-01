@@ -37,6 +37,21 @@ export type ExtractedFields={version:typeof INTAKE_VERSION;stage:'extracted';yea
 /** Citation matching that keeps minus signs and accounting parentheses, so an excerpt that drops a
  *  sign can never match a negative source line as positive (Codex review of #167, round 7). */
 const normSigned=(s:string)=>String(s||'').toLowerCase().replace(/[‘’]/g,"'").replace(/[−–]/g,'-').replace(/[^a-z0-9.,$%'()\- ]+/g,' ').replace(/\s+/g,' ').trim();
+/** The excerpt must sit on the page at monetary-token boundaries: a prefix of an amount ("100" out
+ *  of "100,000") or a slice that sheds a leading sign can never pass (Codex review of #167, round 8). */
+function citedOnPage(pageText:string,excerpt:string){
+  const hay=normSigned(pageText),needle=normSigned(excerpt);
+  if(!needle)return false;
+  const digit=(c?:string)=>!!c&&c>='0'&&c<='9';
+  const startsNumeric=/^[0-9$(.]|^-/.test(needle);
+  for(let i=hay.indexOf(needle);i>=0;i=hay.indexOf(needle,i+1)){
+    const prev=i>0?hay[i-1]:undefined,next=hay[i+needle.length],after=hay[i+needle.length+1];
+    const okStart=!digit(prev)&&!(startsNumeric&&prev!==undefined&&/[0-9.,\-($]/.test(prev));
+    const okEnd=!digit(next)&&!((next===','||next==='.')&&digit(after));
+    if(okStart&&okEnd)return true;
+  }
+  return false;
+}
 const words=(s:string)=>[...new Set(norm(s).split(' ').filter(w=>w.length>=4))];
 export const sameExpense=(a:string,b:string)=>{const wa=words(a),wb=words(b);if(!wa.length||!wb.length)return false;const [small,big]=wa.length<=wb.length?[wa,new Set(wb)]:[wb,new Set(wa)];return small.every(w=>big.has(w));};
 /** The cited line must state what the field means, so an amount cannot change meaning in transit:
@@ -64,7 +79,7 @@ export function extract(files:IntakeFile[],year:number,locate:Locate):ExtractedF
       const page=f.pages.find(x=>x.page===p.page);
       if(!page){reject('The cited page is not in the document.');continue;}
       const excerpt=String(p.excerpt||'').slice(0,300);
-      if(excerpt.trim().length<4||!normSigned(page.text).includes(normSigned(excerpt))){reject('The excerpt is not on the cited page.');continue;}
+      if(excerpt.trim().length<4||!citedOnPage(page.text,excerpt)){reject('The excerpt is not on the cited page.');continue;}
       if(!amountIn(excerpt,p.amount)){reject('The excerpt does not contain the amount.');continue;}
       // The source itself must support the year (Codex review of #167): the excerpt, the page or the
       // file name has to state it, so a figure from an older document cannot be relabelled.
@@ -247,9 +262,14 @@ export const ownerQuestions=[
 export function flagGaps(r:Reconciliation,answered:string[]=[]):SellerChecklist{
   assertAudited(r,'checklist');
   const items:ChecklistItem[]=[];
-  for(const c of r.conflicts)items.push({key:'conflict-'+c.key,kind:'conflict',
-    ask:`${c.sides[0].label} shows ${usd(c.sides[0].value)} and ${c.sides[1]?.label||'another record'} shows ${usd(c.sides[1]?.value??0)} for ${c.year} ${c.label.toLowerCase()}. Ask your accountant which is right, or send a note explaining the difference.`,
-    why:'Buyers only trust a figure both records support.'});
+  // The follow-up names each distinct amount once, so agreeing sources never hide the disagreement
+  // (Codex review of #167, round 8).
+  for(const c of r.conflicts){
+    const distinct=[...new Map(c.sides.map(s=>[Math.round(s.value*100),s])).values()];
+    items.push({key:'conflict-'+c.key,kind:'conflict',
+      ask:`${distinct.map(s=>`${s.label} shows ${usd(s.value)}`).join(' and ')} for ${c.year} ${c.label.toLowerCase()}. Ask your accountant which is right, or send a note explaining the difference.`,
+      why:'Buyers only trust a figure both records support.'});
+  }
   // A disputed add-back already has its conflict item above; the paperwork ask is for the rest.
   for(const a of r.addBacks.filter(a=>!a.traceable&&!r.conflicts.some(c=>c.key==='addback-'+norm(a.item).replace(/[^a-z0-9]+/g,'-'))))items.push({key:'addback-'+a.item.toLowerCase().replace(/[^a-z0-9]+/g,'-'),kind:'add-back',
     ask:`Send a receipt, invoice or statement for the ${a.item.toLowerCase()} add-back of ${usd(a.amount)}.`,
