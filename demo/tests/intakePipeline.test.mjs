@@ -210,6 +210,54 @@ test('the same expense in two records is one add-back with two sources, never co
   assert.equal(r2.figures.find(f=>f.key==='addBacks').value,40000);
 });
 
+test('the same expense with differing amounts across records is a conflict held out of the total (Codex review of #167)',()=>{
+  const files=[
+    {fileId:'pl-2025',name:'pl-2025.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2025\nTotal revenue 2,600,000\nLegal settlement 40,000\nOffice repaint 5,000'}]},
+    {fileId:'tax-2025',name:'tax-return-2025.pdf',kind:'tax',pages:[{page:4,text:'2025 Other deductions\nLegal settlement 35,000'}]},
+  ];
+  const locate=f=>f.fileId==='pl-2025'?[
+    {field:'revenue',label:'Total revenue',amount:2600000,year:2025,page:1,excerpt:'Total revenue 2,600,000'},
+    {field:'ownerAddBack',label:'Legal settlement',amount:40000,year:2025,page:1,excerpt:'Legal settlement 40,000'},
+    {field:'ownerAddBack',label:'Office repaint',amount:5000,year:2025,page:1,excerpt:'Office repaint 5,000'},
+  ]:[{field:'ownerAddBack',label:'Legal settlement',amount:35000,year:2025,page:4,excerpt:'Legal settlement 35,000'}];
+  const r=audit(extract(files,2025,locate),[{item:'Legal settlement',amount:40000}]);
+  const disputed=r.addBacks.find(a=>/legal settlement/i.test(a.item));
+  assert.equal(disputed.traceable,false,'the disputed expense does not count');
+  assert.equal(r.figures.find(f=>f.key==='addBacks').value,5000,'only the undisputed repaint counts');
+  const conflict=r.conflicts.find(c=>c.key==='addback-legal-settlement');
+  assert.deepEqual(conflict.sides.map(s=>s.value),[40000,35000],'both amounts are shown with their pages');
+  assert.equal(conflict.blocks.length,0,'the rest of the add-backs still draft');
+  const c=flagGaps(r);
+  assert.ok(c.items.some(i=>i.key==='conflict-addback-legal-settlement'&&/\$40,000/.test(i.ask)&&/\$35,000/.test(i.ask)),'the checklist asks about the disagreement');
+  assert.ok(!c.items.some(i=>i.key==='addback-legal-settlement'),'no duplicate paperwork ask for the disputed expense');
+  assert.doesNotMatch(JSON.stringify(draft(r,opts).sections),/40,000|35,000|75,000/,'no disputed amount reaches the draft');
+});
+
+test('distinct expenses sharing a word stay distinct add-backs (Codex review of #167)',()=>{
+  const files=[{fileId:'pl-2025',name:'pl-2025.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2025\nPersonal vehicle 40,000\nPersonal travel 40,000'}]}];
+  const r=audit(extract(files,2025,()=>[
+    {field:'ownerAddBack',label:'Personal vehicle',amount:40000,year:2025,page:1,excerpt:'Personal vehicle 40,000'},
+    {field:'ownerAddBack',label:'Personal travel',amount:40000,year:2025,page:1,excerpt:'Personal travel 40,000'},
+  ]));
+  assert.deepEqual(r.addBacks.map(a=>[a.item,a.traceable]),[['Personal vehicle',true],['Personal travel',true]]);
+  assert.equal(r.figures.find(f=>f.key==='addBacks').value,80000,'both expenses count');
+  assert.deepEqual(r.conflicts,[]);
+});
+
+test('a repeated citation of the same line never doubles a sum (Codex review of #167)',()=>{
+  const files=[
+    {fileId:'pl-2025',name:'pl-2025.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2025\nTotal revenue 100,000'}]},
+    {fileId:'bank-2025',name:'bank-statements-2025.pdf',kind:'bank',pages:[{page:1,text:'Statement 2025\nTotal deposits 100,000'}]},
+  ];
+  const dep={field:'deposits',label:'Total deposits',amount:100000,year:2025,page:1,excerpt:'Total deposits 100,000'};
+  const e=extract(files,2025,f=>f.fileId==='bank-2025'?[dep,{...dep}]:[{field:'revenue',label:'Total revenue',amount:100000,year:2025,page:1,excerpt:'Total revenue 100,000'}]);
+  assert.deepEqual(e.rejected.map(x=>x.reason),['A repeated proposal for the same line.']);
+  const r=audit(e);
+  assert.equal(r.figures.find(f=>f.key==='deposits').value,100000,'the deposit counts once');
+  assert.equal(r.checks.find(k=>k.key==='deposits').ok,true,'no false conflict against revenue');
+  assert.deepEqual(r.conflicts,[]);
+});
+
 test('every word an owner could see is plain: no double hyphen, no em dash',()=>{
   const runs=[sampleIntake(),runIntake(cleanFiles,2025,cleanLocate,{...opts,statedAddBacks:cleanBacks})];
   for(const run of runs){

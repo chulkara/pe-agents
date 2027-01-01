@@ -32,7 +32,7 @@ export type ExtractedField=FieldProposal&{fileId:string;name:string;docKind:Inta
 export type ExtractedFields={version:typeof INTAKE_VERSION;stage:'extracted';year:number;docKinds:IntakeDocKind[];fields:ExtractedField[];rejected:{fileId:string;label:string;reason:string}[]};
 
 export function extract(files:IntakeFile[],year:number,locate:Locate):ExtractedFields{
-  const fields:ExtractedField[]=[],rejected:ExtractedFields['rejected']=[];
+  const fields:ExtractedField[]=[],rejected:ExtractedFields['rejected']=[],seen=new Set<string>();
   for(const f of files){
     let proposals:FieldProposal[]=[];
     try{proposals=locate(f)||[];}
@@ -50,6 +50,11 @@ export function extract(files:IntakeFile[],year:number,locate:Locate):ExtractedF
       // The source itself must support the year (Codex review of #167): the excerpt, the page or the
       // file name has to state it, so a figure from an older document cannot be relabelled.
       if(!yearOnSource(year,excerpt,page.text,f.name)){reject('The source does not state this year.');continue;}
+      // The same line cited twice is one proposal, so a repeated citation can never double a sum
+      // (Codex review of #167).
+      const key=[f.fileId,p.field,p.page,Math.round(p.amount*100),norm(excerpt)].join('|');
+      if(seen.has(key)){reject('A repeated proposal for the same line.');continue;}
+      seen.add(key);
       fields.push({field:p.field,label,amount:Math.round(p.amount*100)/100,year,page:p.page,excerpt,fileId:f.fileId,name:f.name,docKind:f.kind});
     }
   }
@@ -135,21 +140,35 @@ export function audit(e:ExtractedFields,statedAddBacks:{item:string;amount:numbe
   }
 
   // Add-backs: each stated item must trace to its own verified line, by amount and by name, and one
-  // line never supports two claims (Codex review of #167). The total counts only the traced ones.
-  const related=(a:string,b:string)=>{const wb=new Set(norm(b).split(' ').filter(w=>w.length>=4));return norm(a).split(' ').some(w=>w.length>=4&&wb.has(w));};
+  // line never supports two claims (Codex review of #167). Two names are the same expense only when
+  // the shorter name's significant words all appear in the longer ("legal settlement" is the
+  // "one-time legal settlement"; "personal travel" is not the "personal vehicle"), so distinct
+  // expenses sharing a word stay distinct. The total counts only the traced, undisputed ones.
+  const words=(s:string)=>[...new Set(norm(s).split(' ').filter(w=>w.length>=4))];
+  const sameExpense=(a:string,b:string)=>{const wa=words(a),wb=words(b);if(!wa.length||!wb.length)return false;const [small,big]=wa.length<=wb.length?[wa,new Set(wb)]:[wb,new Set(wa)];return small.every(w=>big.has(w));};
+  const sideOf=(a:AuditedAddBack):ConflictSide=>a.source&&a.source.kind==='document'?{label:`${a.source.name}, page ${a.source.page}`,value:a.amount,source:a.source}:{label:'Stated by the owner',value:a.amount,source:{kind:'named-input',name:a.item,statedBy:'the owner'}};
   const available=[...lines(e,'pl','ownerAddBack'),...lines(e,'tax','ownerAddBack')];
   const addBacks:AuditedAddBack[]=statedAddBacks.map(s=>{
-    const at=available.findIndex(f=>cents(f.amount)===cents(s.amount)&&related(s.item,f.label));
+    const at=available.findIndex(f=>cents(f.amount)===cents(s.amount)&&sameExpense(s.item,f.label));
     if(at<0)return {item:s.item,amount:s.amount,traceable:false,note:'No line in the records states this amount under this name, so it does not count until the owner sends paperwork for it.'};
     const hit=available.splice(at,1)[0];
     return {item:s.item,amount:s.amount,traceable:true,source:source(hit),note:`Traced to ${cite(hit)}.`};
   });
   // A line left over that names the same expense as one already counted is the same expense stated in
-  // another record: it becomes a further source, never a second add-back (Codex review of #167).
+  // another record: with the same amount it becomes a further source, never a second add-back, and
+  // with a different amount the records disagree, so the expense is held out of the total until a
+  // person settles it (Codex review of #167, rounds 2 and 3).
   for(const f of available){
-    const same=addBacks.find(a=>a.traceable&&cents(a.amount)===cents(f.amount)&&related(a.item,f.label));
-    if(same){same.alsoIn=[...(same.alsoIn||[]),source(f)];same.note=same.note.replace(/\.$/,'')+`; also at ${cite(f)}.`;continue;}
-    addBacks.push({item:f.label,amount:f.amount,traceable:true,source:source(f),note:`Found at ${cite(f)}; the owner has not claimed it yet.`});
+    const same=addBacks.find(a=>sameExpense(a.item,f.label));
+    if(!same){addBacks.push({item:f.label,amount:f.amount,traceable:true,source:source(f),note:`Found at ${cite(f)}; the owner has not claimed it yet.`});continue;}
+    if(same.traceable&&cents(same.amount)===cents(f.amount)){same.alsoIn=[...(same.alsoIn||[]),source(f)];same.note=same.note.replace(/\.$/,'')+`; also at ${cite(f)}.`;continue;}
+    // The records (or the owner's claim) disagree on this expense: every stated amount joins one
+    // conflict, and the expense stays out of the total until a person settles it.
+    const key='addback-'+norm(same.item).replace(/[^a-z0-9]+/g,'-'),side={label:cite(f),value:f.amount,source:source(f)};
+    const existing=conflicts.find(c=>c.key===key);
+    if(existing)existing.sides.push(side);
+    else conflicts.push({key,label:`${same.item} add-back`,year:e.year,sides:[sideOf(same),side],differencePct:diffPct(same.amount,f.amount),tolerancePct:0,plain:`The records state different amounts for the ${same.item.toLowerCase()} add-back. It stays out of the total until a person settles it.`,blocks:[]});
+    same.traceable=false;same.source=undefined;same.alsoIn=undefined;same.note='The records disagree on this amount, so it does not count until a person settles it.';
   }
   const traceable=addBacks.filter(a=>a.traceable);
   if(traceable.length)figures.push({key:'addBacks',label:'Add-backs with paperwork',value:Math.round(traceable.reduce((n,a)=>n+a.amount,0)*100)/100,unit:'USD',year:e.year,sources:traceable.flatMap(a=>[a.source!,...(a.alsoIn||[])]),computedFrom:traceable.map(a=>a.item),confidence:'high'});
@@ -202,7 +221,8 @@ export function flagGaps(r:Reconciliation,answered:string[]=[]):SellerChecklist{
   for(const c of r.conflicts)items.push({key:'conflict-'+c.key,kind:'conflict',
     ask:`${c.sides[0].label} shows ${usd(c.sides[0].value)} and ${c.sides[1]?.label||'another record'} shows ${usd(c.sides[1]?.value??0)} for ${c.year} ${c.label.toLowerCase()}. Ask your accountant which is right, or send a note explaining the difference.`,
     why:'Buyers only trust a figure both records support.'});
-  for(const a of r.addBacks.filter(a=>!a.traceable))items.push({key:'addback-'+a.item.toLowerCase().replace(/[^a-z0-9]+/g,'-'),kind:'add-back',
+  // A disputed add-back already has its conflict item above; the paperwork ask is for the rest.
+  for(const a of r.addBacks.filter(a=>!a.traceable&&!r.conflicts.some(c=>c.key==='addback-'+norm(a.item).replace(/[^a-z0-9]+/g,'-'))))items.push({key:'addback-'+a.item.toLowerCase().replace(/[^a-z0-9]+/g,'-'),kind:'add-back',
     ask:`Send a receipt, invoice or statement for the ${a.item.toLowerCase()} add-back of ${usd(a.amount)}.`,
     why:'Buyers and lenders only count add-backs they can see in the records.'});
   const missing:{kind:IntakeDocKind;name:string;why:string}[]=[
