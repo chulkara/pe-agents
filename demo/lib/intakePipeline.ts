@@ -31,6 +31,12 @@ export type ExtractedField=FieldProposal&{fileId:string;name:string;docKind:Inta
  *  every proposal was rejected is unusable, so the checklist still asks for it (Codex review of #167). */
 export type ExtractedFields={version:typeof INTAKE_VERSION;stage:'extracted';year:number;docKinds:IntakeDocKind[];fields:ExtractedField[];rejected:{fileId:string;label:string;reason:string}[]};
 
+/** Expense identity: two names are the same expense only when the shorter name's significant words
+ *  all appear in the longer, so "legal settlement" is the "one-time legal settlement" but
+ *  "personal travel" is not the "personal vehicle". */
+const words=(s:string)=>[...new Set(norm(s).split(' ').filter(w=>w.length>=4))];
+export const sameExpense=(a:string,b:string)=>{const wa=words(a),wb=words(b);if(!wa.length||!wb.length)return false;const [small,big]=wa.length<=wb.length?[wa,new Set(wb)]:[wb,new Set(wa)];return small.every(w=>big.has(w));};
+
 export function extract(files:IntakeFile[],year:number,locate:Locate):ExtractedFields{
   const fields:ExtractedField[]=[],rejected:ExtractedFields['rejected']=[],seen=new Set<string>();
   for(const f of files){
@@ -50,6 +56,10 @@ export function extract(files:IntakeFile[],year:number,locate:Locate):ExtractedF
       // The source itself must support the year (Codex review of #167): the excerpt, the page or the
       // file name has to state it, so a figure from an older document cannot be relabelled.
       if(!yearOnSource(year,excerpt,page.text,f.name)){reject('The source does not state this year.');continue;}
+      // An add-back's name is its identity in the audit's claim matching, so the cited line itself
+      // must carry the label's words: a proposal labelled "Personal vehicle" cannot cite a legal
+      // settlement line (Codex review of #167, round 4).
+      if(p.field==='ownerAddBack'){const lw=words(label),ew=new Set(norm(excerpt).split(' '));if(!lw.length||!lw.every(w=>ew.has(w))){reject('The label does not name the cited line.');continue;}}
       // The same line cited twice is one proposal, so a repeated citation can never double a sum
       // (Codex review of #167).
       const key=[f.fileId,p.field,p.page,Math.round(p.amount*100),norm(excerpt)].join('|');
@@ -144,8 +154,6 @@ export function audit(e:ExtractedFields,statedAddBacks:{item:string;amount:numbe
   // the shorter name's significant words all appear in the longer ("legal settlement" is the
   // "one-time legal settlement"; "personal travel" is not the "personal vehicle"), so distinct
   // expenses sharing a word stay distinct. The total counts only the traced, undisputed ones.
-  const words=(s:string)=>[...new Set(norm(s).split(' ').filter(w=>w.length>=4))];
-  const sameExpense=(a:string,b:string)=>{const wa=words(a),wb=words(b);if(!wa.length||!wb.length)return false;const [small,big]=wa.length<=wb.length?[wa,new Set(wb)]:[wb,new Set(wa)];return small.every(w=>big.has(w));};
   const sideOf=(a:AuditedAddBack):ConflictSide=>a.source&&a.source.kind==='document'?{label:`${a.source.name}, page ${a.source.page}`,value:a.amount,source:a.source}:{label:'Stated by the owner',value:a.amount,source:{kind:'named-input',name:a.item,statedBy:'the owner'}};
   const available=[...lines(e,'pl','ownerAddBack'),...lines(e,'tax','ownerAddBack')];
   const addBacks:AuditedAddBack[]=statedAddBacks.map(s=>{
@@ -231,6 +239,12 @@ export function flagGaps(r:Reconciliation,answered:string[]=[]):SellerChecklist{
     {kind:'bank',name:`your ${r.year} bank statements`,why:'Deposits confirm the revenue on the statements.'},
   ];
   for(const m of missing.filter(m=>!r.docKinds.includes(m.kind)))items.push({key:'missing-'+m.kind,kind:'missing-record',ask:`Send ${m.name}.`,why:m.why});
+  // A record can be usable and still not state a required figure: ask for the missing pages, not
+  // just missing records (Codex review of #167, round 4). A conflict already has its own item.
+  const have=(key:string)=>r.figures.some(f=>f.key===key)||r.conflicts.some(c=>c.key===key||c.blocks.includes(key));
+  const financialRecords=r.docKinds.includes('pl')||r.docKinds.includes('tax');
+  if(financialRecords&&!have('revenue'))items.push({key:'missing-field-revenue',kind:'missing-record',ask:`Send the pages that state your total ${r.year} revenue, on the profit and loss and the tax return.`,why:'The memorandum cannot say what the business earns without it.'});
+  if(financialRecords&&!have('payroll'))items.push({key:'missing-field-payroll',kind:'missing-record',ask:`Send the pages that state your ${r.year} payroll, on the profit and loss and the tax return.`,why:'Buyers read the payroll to see what the team costs.'});
   for(const q of ownerQuestions.filter(q=>!answered.includes(q.key)))items.push({key:q.key,kind:'question',ask:q.ask,why:q.why});
   return {version:INTAKE_VERSION,stage:'gaps',year:r.year,items};
 }

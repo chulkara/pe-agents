@@ -258,6 +258,40 @@ test('a repeated citation of the same line never doubles a sum (Codex review of 
   assert.deepEqual(r.conflicts,[]);
 });
 
+test('an add-back label must name the cited line, so unrelated paperwork cannot substantiate a claim (Codex review of #167)',()=>{
+  const files=[{fileId:'pl-2025',name:'pl-2025.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2025\nOne-time legal settlement 40,000'}]}];
+  // The locator mislabels the settlement line as the vehicle: extraction rejects the proposal,
+  // so the stated vehicle claim stays unsupported.
+  const e=extract(files,2025,()=>[{field:'ownerAddBack',label:'Personal vehicle',amount:40000,year:2025,page:1,excerpt:'One-time legal settlement 40,000'}]);
+  assert.deepEqual(e.fields,[]);
+  assert.deepEqual(e.rejected.map(x=>x.reason),['The label does not name the cited line.']);
+  const r=audit(e,[{item:'Personal vehicle',amount:40000}]);
+  assert.equal(r.addBacks.find(a=>a.item==='Personal vehicle').traceable,false);
+  assert.equal(r.figures.find(f=>f.key==='addBacks'),undefined);
+  // A label that names the line is kept.
+  const ok=extract(files,2025,()=>[{field:'ownerAddBack',label:'Legal settlement',amount:40000,year:2025,page:1,excerpt:'One-time legal settlement 40,000'}]);
+  assert.equal(ok.fields.length,1);
+});
+
+test('missing required figures are asked for even when every record is partially usable (Codex review of #167)',()=>{
+  // Maintenance revenue, officer pay and deposits each make their record usable, yet neither
+  // revenue nor payroll was stated: the checklist asks for those pages instead of going quiet.
+  const files=[
+    {fileId:'pl-2025',name:'pl-2025.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2025\nMaintenance agreement revenue 780,000'}]},
+    {fileId:'tax-2025',name:'tax-return-2025.pdf',kind:'tax',pages:[{page:3,text:'2025 Compensation of officers 168,000'}]},
+    intakeSampleFiles[2],
+  ];
+  const locate=f=>f.fileId==='pl-2025'?[{field:'maintenanceRevenue',label:'Maintenance agreement revenue',amount:780000,year:2025,page:1,excerpt:'Maintenance agreement revenue 780,000'}]
+    :f.fileId==='tax-2025'?[{field:'officerComp',label:'Compensation of officers',amount:168000,year:2025,page:3,excerpt:'Compensation of officers 168,000'}]
+    :sampleLocate(f);
+  const c=flagGaps(audit(extract(files,2025,locate)),['commercial-split','technician-tenure']);
+  assert.deepEqual(c.items.map(i=>i.key),['missing-field-revenue','missing-field-payroll'],'the pages are asked for');
+  assert.match(c.items[0].ask,/total 2025 revenue/);
+  // With revenue reconciled or in conflict, there is no duplicate ask.
+  const sample=sampleIntake();
+  assert.ok(!sample.checklist.items.some(i=>i.key.startsWith('missing-field')),'a conflict or figure answers the ask');
+});
+
 test('every word an owner could see is plain: no double hyphen, no em dash',()=>{
   const runs=[sampleIntake(),runIntake(cleanFiles,2025,cleanLocate,{...opts,statedAddBacks:cleanBacks})];
   for(const run of runs){
