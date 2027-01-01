@@ -6,6 +6,7 @@ import {href,Arrow} from './BrokerSite';
 import {photos} from './photos';
 import {Pic} from './Stages';
 import {PageHeader,ScrollOpen} from './PageHeader';
+import {ExitEngineCorner} from './CornerTools';
 import {DEFAULT_SUCCESS_FEE_PCT} from '../../lib/engagement';
 import './maximize.css';
 
@@ -166,6 +167,8 @@ export function MaximizePage(){
       </div>
       <p className="km-next">Get in touch, and a person replies with what fits your company, what it costs and when it can start. Nothing begins until you say yes.</p>
     </section>
+    {/* This page's corner tool (Karan's Dec 28 IA): the scripted Exit Engine concierge. */}
+    <ExitEngineCorner/>
   </div>;
 }
 
