@@ -14,18 +14,19 @@ const pages=['','sell','maximize','buy','plans','value','listings','listings/KL-
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w,`no sideways scroll on ${u} at ${w}px`);
       await p.close();}
     await ctx.close();}
-  // The fonts that are really in use (aurora, Karan Dec 29): Manrope and Overused Grotesk as webfonts;
-  // Georgia is a system face, so it is checked on a rendered figure instead of document.fonts.
+  // The fonts that are really in use (aurora, Karan Dec 31): Manrope, Overused Grotesk and
+  // Hedvig Letters Serif, all webfonts.
   // A broken or wrong file fails here instead of quietly falling back to a system face.
   const p=await b.newPage();await p.goto(BASE);await p.waitForSelector('.kh-title');await p.evaluate(()=>document.fonts.ready);
-  const loaded=await p.evaluate(async()=>{await Promise.all(['16px "Manrope"','500 30px "Manrope"','500 11px "Overused Grotesk"'].map(f=>document.fonts.load(f).catch(()=>[])));
+  const loaded=await p.evaluate(async()=>{await Promise.all(['16px "Manrope"','500 30px "Manrope"','500 11px "Overused Grotesk"','40px "Hedvig Letters Serif"'].map(f=>document.fonts.load(f).catch(()=>[])));
     return [...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replace(/"/g,'')+' '+f.weight);});
-  for(const f of ['Manrope','Overused Grotesk'])assert.ok(loaded.some(l=>l.startsWith(f)),f+' loads: '+loaded.join(', '));
-  assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--k-font-figure').trim().split(',')[0]),'Georgia','the figure role is Georgia');
+  for(const f of ['Manrope','Overused Grotesk','Hedvig Letters Serif'])assert.ok(loaded.some(l=>l.startsWith(f)),f+' loads: '+loaded.join(', '));
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--k-font-figure').trim().split(',')[0].replace(/[\'\"]/g,'')),'Hedvig Letters Serif','the figure role is Hedvig Letters Serif');
   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.kh-title')).fontFamily.split(',')[0].replace(/["']/g,'').trim()),'Manrope');
   // The logo: the emblem and the wordmark in one labelled image, and the hero headline leads: Manrope Medium (500),
-  // 64 to 92px on a laptop (it scales with the screen; short phones step down so the hero still fits, see e2e/sample.cjs).
+  // 52 to 92px on a laptop: the split hero (Dec 31) holds the headline in a narrower left column,
+  // so it runs smaller than the old centered hero; short phones step down further (see e2e/sample.cjs).
   assert.equal(await p.locator('.ks-header .ks-logo').getAttribute('aria-label'),'Kalling home');
   const hero=await p.evaluate(()=>{const c=getComputedStyle(document.querySelector('.kh-title'));return {size:parseFloat(c.fontSize),wt:c.fontWeight};});
-  assert.ok(hero.size>=60&&hero.size<=92&&hero.wt==='500',`hero headline is Medium (500) at 60 to 92px on a laptop (${hero.size}px, ${hero.wt})`);
+  assert.ok(hero.size>=52&&hero.size<=92&&hero.wt==='500',`hero headline is Medium (500) at 52 to 92px on a laptop (${hero.size}px, ${hero.wt})`);
   assert.deepEqual(errs,[]);console.log('typography: passed');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

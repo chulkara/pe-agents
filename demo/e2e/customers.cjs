@@ -22,7 +22,7 @@ const U=process.env.BASE||'http://127.0.0.1:4173/',OUT=process.env.SHOTS||'';
   assert.equal(await p.locator('.kcu-quote').count(),2,'two quote cards');
   for(const q of await p.locator('.kcu-quote blockquote p').all()){
     const s=await q.evaluate(e=>{const c=getComputedStyle(e);return {fam:c.fontFamily.split(',')[0].replace(/["']/g,'').trim(),style:c.fontStyle};});
-    assert.deepEqual(s,{fam:'Georgia',style:'italic'},'quotes in Georgia italic');
+    assert.deepEqual(s,{fam:'Hedvig Letters Serif',style:'italic'},'quotes in Hedvig Letters Serif italic');
   }
   assert.equal(await p.locator('.kcu-story').count(),3,'three fictional stories');
   for(const t of await p.locator('.kcu-quote figcaption span, .kcu-story .ks-overline').allInnerTexts())assert.match(t,/fictional/i,'every story and quote is labelled fictional: '+t);

@@ -4,7 +4,7 @@
    Morning Ivory #F7F5ED (page), Aurora Jade #499F92 (secondary), Meadow #9DAE70 (tertiary), Dawn Coral #E9ABA0
    (tertiary; marks the one thing waiting on you), with black, white and silver.
    Type (three fonts, each with one job): Manrope for structure and everything read and tapped,
-   Georgia for money figures and spoken words (quotes), Overused Grotesk for small caps labels. */
+   Hedvig Letters Serif for money figures and spoken words (quotes), Overused Grotesk for small caps labels. */
 :root{
   /* Brand palette. Karan, Dec 28: the aurora set. The older names stay mapped so every screen shifts at once. */
   --k-ivory:#F7F5ED;--k-sapphire:#405FFA;--k-twilight:#343D68;--k-jade:#499F92;--k-meadow:#9DAE70;--k-coral:#E9ABA0;
@@ -43,8 +43,8 @@
   /* Type: the three aurora families */
   --k-font-grotesk:'Manrope','Helvetica Neue',Helvetica,Arial,sans-serif;
   --k-font-ui:'Manrope','Helvetica Neue',Helvetica,Arial,sans-serif;
-  --k-font-figure:Georgia,'Iowan Old Style','Times New Roman',serif;
-  --k-font-editorial:Georgia,'Iowan Old Style','Times New Roman',serif;
+  --k-font-figure:'Hedvig Letters Serif',Georgia,'Times New Roman',serif;
+  --k-font-editorial:'Hedvig Letters Serif',Georgia,'Times New Roman',serif;
   --k-font-mono:'Overused Grotesk','Manrope','Helvetica Neue',sans-serif;
   /* Older names, kept so every screen follows the families above */
   --k-font:var(--k-font-ui);--k-ui:var(--k-font-ui);--k-display:var(--k-font-grotesk);
@@ -69,8 +69,8 @@
   --k-type-caption:400 12px/1.45 var(--k-font-ui);
   --k-type-pill:600 12px/1.3 var(--k-font-ui);
   --k-type-overline:500 11px/1.4 var(--k-font-mono);--k-track-overline:.12em;
-  --k-type-fig-hero:500 clamp(52px,4.8vw,68px)/1 var(--k-font-figure);--k-track-fig:-.02em;
-  --k-type-fig:500 clamp(34px,3vw,44px)/1 var(--k-font-figure);
+  --k-type-fig-hero:400 clamp(52px,4.8vw,68px)/1 var(--k-font-figure);--k-track-fig:-.02em;
+  --k-type-fig:400 clamp(34px,3vw,44px)/1 var(--k-font-figure);
   --k-type-editorial:400 clamp(28px,3vw,42px)/1.25 var(--k-font-editorial);--k-track-editorial:.005em;
   --k-type-quote:400 clamp(24px,2.6vw,36px)/1.3 var(--k-font-editorial);
 

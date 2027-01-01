@@ -1,6 +1,6 @@
 # Kalling typography
 
-Three fonts, each with one job - Manrope for structure and everything read and tapped, Georgia for
+Three fonts, each with one job - Manrope for structure and everything read and tapped, Hedvig Letters Serif for
 money figures and spoken words, Overused Grotesk for small caps labels (the aurora system Karan approved on
 Dec 29; the design canvas is the source of truth). The earlier four-font system (Overused Grotesk, Manrope,
 Instrument Serif, Forum) was retired with the portal reskin PR: nothing loads those families any more, and
@@ -29,7 +29,7 @@ memorandum. Hierarchy comes from scale, spacing and contrast, not from heavy wei
 | | | Buttons (`--k-type-button`) | 600 | 15px | 0 | |
 | | | Labels and forms (`--k-type-ui-label`) | 500 | 13px (inputs 16px on phones) | 0 | |
 | | | Captions, pills (`--k-type-caption`, `--k-type-pill`) | 400, 600 | 12px | 0 | |
-| Georgia | Financial significance | Hero figure (`--k-type-fig-hero`) | 500 | 52 to 68px (38px on phones under 480px) | -0.02em | 1 |
+| Hedvig Letters Serif | Financial significance | Hero figure (`--k-type-fig-hero`) | 500 | 52 to 68px (38px on phones under 480px) | -0.02em | 1 |
 | | | Listing and deal figure (`--k-type-fig`) | 500 | 34 to 44px | -0.02em | 1 |
 | | Humanity and spoken words | Editorial heading, trust message, closing (`--k-type-editorial`) | 400 | 28 to 42px | +0.005em | 1.25 |
 | | | Owner quote (`--k-type-quote`) | 400 | 24 to 36px | +0.005em | 1.3 |
@@ -42,7 +42,7 @@ Headings follow their role by default. `h1` is a page heading, `h2` a section or
 ## Rules
 
 - **Manrope** is the default font: headlines at Medium (500), body and interfaces at 400 to 700. Tables and columns of numbers use tabular figures (`.k-t-tabular`, and every `table`).
-- **Georgia** carries money, multiples and spoken words, never interface text. That means the asking price, the valuation, enterprise value, cash at closing, transaction value, selected headline metrics, owner quotes and trust messages. It never goes above 72px. Pair each headline figure with a small label: the Overused Grotesk overline on the advisor's screens and the public site, or a plain Manrope label in the owner's portal, where nothing may be under 15px.
+- **Hedvig Letters Serif** carries money, multiples and spoken words, never interface text. That means the asking price, the valuation, enterprise value, cash at closing, transaction value, selected headline metrics, owner quotes and trust messages. It never goes above 72px. Pair each headline figure with a small label: the Overused Grotesk overline on the advisor's screens and the public site, or a plain Manrope label in the owner's portal, where nothing may be under 15px.
   - Counts are not money, but under aurora the figure face carries them too, as on the approved canvas (`Buyers fit - 9`); large counts use the `--k-type-fig` scale through `.k-count` and `.k-fig-count`.
   - A figure inside a sentence or a table row is ordinary text, in Manrope.
 - **Overused Grotesk** is only for small uppercase labels, 11 to 14px, with wide tracking. Never inside the owner's portal pages (their floor is 15px) and never for reading text.
@@ -54,16 +54,16 @@ Headings follow their role by default. `h1` is a page heading, `h2` a section or
 - **Listing card:**
   - the business name is a Manrope card title;
   - `ASKING PRICE` is a Overused Grotesk overline above the price;
-  - the price is Georgia at 34 to 44px;
+  - the price is Hedvig Letters Serif at 34 to 44px;
   - revenue, earnings and agreements are in Manrope with tabular figures;
   - the button is in Manrope.
 - **Owner portal:**
   - the business name and the stage are in Manrope;
   - next steps and updates are in Manrope;
-  - the valuation range is in Georgia;
+  - the valuation range is in Hedvig Letters Serif;
   - labels above figures are Manrope at 15px or more, never the mono.
-- **Advisor metric card:** a Overused Grotesk overline, a big Georgia figure, a one-line Manrope caption.
-- **Seller testimonial:** the quote is in Georgia and the name and business are in Manrope.
+- **Advisor metric card:** a Overused Grotesk overline, a big Hedvig Letters Serif figure, a one-line Manrope caption.
+- **Seller testimonial:** the quote is in Hedvig Letters Serif and the name and business are in Manrope.
 
 ## The logo
 
@@ -77,7 +77,7 @@ The logo is the approved North Star emblem beside the "Kalling" wordmark, outlin
 | Font | Source | How it ships |
 |---|---|---|
 | Manrope | `@fontsource/manrope` 400, 500, 600, 700 | Self-hosted, latin 400 and 500 preloaded |
-| Georgia | system face, nothing bundled | Self-hosted, latin 400 preloaded |
+| Hedvig Letters Serif | system face, nothing bundled | Self-hosted, latin 400 preloaded |
 | Overused Grotesk | `src/design/fonts/OverusedGrotesk-latin.woff2`, variable 400 to 500 | Self-hosted |
 
-Licences are in `public/fonts/LICENSES.txt` (Manrope and Overused Grotesk are SIL OFL 1.1; Georgia is a system face with nothing bundled). Fonts use `font-display: swap`. The Vite build preloads the Manrope and Overused Grotesk latin files, so the first screen does not reflow when they arrive.
+Licences are in `public/fonts/LICENSES.txt` (Manrope and Overused Grotesk are SIL OFL 1.1; Hedvig Letters Serif is a system face with nothing bundled). Fonts use `font-display: swap`. The Vite build preloads the Manrope and Overused Grotesk latin files, so the first screen does not reflow when they arrive.
