@@ -1,0 +1,70 @@
+/* The corner tools (Karan's Dec 28 IA), after the marketplace's Your buying power pill
+   (market.css): one pill bottom right, a popup card or side panel in the aurora language -
+   ivory surfaces, the sapphire action, the 24px radius family, Manrope (Overused Grotesk only
+   for the small-caps labels). At 390px the card becomes a full-width bottom sheet and the panel
+   a full-height sheet; nothing scrolls sideways. Reduced motion: both simply appear - the slide
+   and fade run only under prefers-reduced-motion: no-preference. */
+.kc-corner{position:fixed;right:20px;bottom:20px;z-index:40;display:flex;justify-content:flex-end}
+/* The corner steps back while the phone menu sheet is open, like the buying-power pill. */
+.ks-header.open~#ks-main .kc-corner{opacity:0;pointer-events:none}
+.kc-pills{display:flex;align-items:center;gap:8px}
+.ks .kc-pill{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--k-sapphire);color:#fff;font:600 14px/1 var(--k-font-ui);cursor:pointer;box-shadow:0 0 0 1px rgba(10,10,10,.06),0 10px 30px rgba(15,15,72,.24)}
+.ks .kc-pill:hover{background:var(--k-indigo-hover)}
+.ks .kc-pill:active{background:var(--k-indigo-pressed)}
+.ks .kc-pill:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.ks .kc-pill-engine{background:var(--k-twilight)}
+.ks .kc-pill-engine:hover,.ks .kc-pill-engine:active{background:#2A3257}
+.kc-mark{display:inline-flex}
+.kc-mark svg{width:18px;height:18px;display:block}
+.kc-pill .kc-mark{color:#fff}
+.ks .kc-hide{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:999px;background:rgba(52,61,104,.14);color:var(--k-twilight);font:500 15px/1 var(--k-font-ui);cursor:pointer;order:1}
+.ks .kc-hide:hover{background:rgba(52,61,104,.24)}
+.ks .kc-hide:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ks .kc-close{font:500 14px/1 var(--k-font-ui)}
+.kc-overline{font:var(--k-type-overline);letter-spacing:var(--k-track-overline);text-transform:uppercase;color:#75776A;margin:0}
+
+/* The free-valuation card: bottom right, above the pill. */
+.ks .kc-card{position:absolute;bottom:calc(100% + 12px);right:0;width:min(420px,calc(100vw - 40px));max-height:calc(100vh - 112px);overflow:auto;border-radius:24px;background:var(--k-ivory);box-shadow:0 0 0 1px rgba(10,10,10,.08),0 24px 60px -12px rgba(15,15,72,.35);padding:20px;display:grid;gap:16px}
+/* The popup is compact: the estimate figure sits a step smaller than on the home page. */
+.ks .kc-card .ks-gauge strong{font-size:clamp(32px,3vw,40px)}
+.kc-head{display:flex;align-items:flex-start;gap:16px}
+.kc-promise{margin:0;font:400 14px/1.5 var(--k-font-ui);color:var(--ink2);flex:1}
+
+/* The Exit Engine panel: a full-height sheet on the right, after Harvey's concierge. */
+.ks .kc-panel{position:fixed;top:0;right:0;bottom:0;width:min(400px,100vw);display:flex;flex-direction:column;background:var(--k-ivory);box-shadow:0 0 0 1px rgba(10,10,10,.08),-24px 0 60px -12px rgba(15,15,72,.35);z-index:45}
+.kc-panel-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--k-line)}
+.kc-panel-head .kc-mark{color:var(--k-twilight)}
+.kc-panel-head .kc-mark svg{width:24px;height:24px}
+.kc-panel-name{flex:1;display:grid;gap:2px}
+.kc-panel-name b{font:600 16px/1.2 var(--k-font-ui);color:var(--ink)}
+.kc-panel-body{flex:1;overflow:auto;padding:20px;display:grid;gap:18px;align-content:start}
+.kc-opening{margin:0;font:400 15px/1.55 var(--k-font-ui);color:var(--ink)}
+.kc-suggest{display:grid;gap:8px}
+.ks .kc-suggestion{text-align:left;padding:10px 14px;border:1px solid var(--k-line);border-radius:16px;background:#fff;color:var(--ink);font:500 14px/1.4 var(--k-font-ui);cursor:pointer}
+.ks .kc-suggestion:hover{border-color:var(--k-twilight)}
+.ks .kc-suggestion:focus-visible{outline:2px solid var(--k-focus);outline-offset:2px}
+.kc-turns{display:grid;gap:14px}
+.kc-turn{display:grid;gap:8px}
+.kc-q{margin:0;justify-self:end;max-width:85%;padding:8px 14px;border-radius:16px 16px 4px 16px;background:var(--k-twilight);color:#fff;font:500 14px/1.45 var(--k-font-ui)}
+.kc-a{display:grid;gap:10px;justify-items:start;max-width:92%;padding:12px 14px;border-radius:16px 16px 16px 4px;background:#fff;border:1px solid var(--k-line)}
+.kc-a p{margin:0;font:400 14px/1.55 var(--k-font-ui);color:var(--ink)}
+.ks .kc-step{height:38px;padding:0 16px;font:600 13px/1 var(--k-font-ui)}
+.kc-ask{display:flex;gap:8px;padding:12px 20px;border-top:1px solid var(--k-line)}
+.ks .kc-ask input{flex:1;min-width:0;height:44px;padding:0 14px;border:1px solid var(--k-line);border-radius:16px;background:#fff;font:400 15px/1.3 var(--k-font-ui);color:var(--ink)}
+.ks .kc-ask input:focus-visible{outline:2px solid var(--k-focus);outline-offset:1px}
+.ks .kc-send{height:44px;padding:0 18px}
+.kc-foot{margin:0;padding:10px 20px 14px;font:400 12px/1.45 var(--k-font-ui);color:var(--ink2)}
+
+/* The card slides up and the panel slides in, under no-preference only. */
+@media (prefers-reduced-motion: no-preference){
+  .ks .kc-card{animation:kc-rise .22s ease-out}
+  .ks .kc-panel{animation:kc-slide .25s ease-out}
+}
+@keyframes kc-rise{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes kc-slide{from{transform:translateX(28px);opacity:0}to{transform:none;opacity:1}}
+
+@media (max-width:640px){
+  .kc-corner{right:16px;bottom:16px}
+  .ks .kc-card{position:fixed;left:0;right:0;bottom:0;width:auto;max-height:82vh;border-radius:24px 24px 0 0}
+  .ks .kc-panel{width:100vw}
+}

@@ -25,6 +25,7 @@ import {BuyPage} from './Buy';
 import {CustomersPage} from './Customers';
 import {HowItWorksPage} from './HowItWorks';
 import {Logo} from '../design/Logo';
+import {ValuationCorner} from './CornerTools';
 import {useMenuMotion} from './motion';
 import {href,parsePublicRoute,portalApp,privateHref,siteBase} from '../../lib/publicRoutes';
 
@@ -97,10 +98,15 @@ export default function BrokerSite(){
     if(!canon){canon=document.createElement('link');canon.setAttribute('rel','canonical');document.head.append(canon);}
     canon.setAttribute('href',SITE_ORIGIN+(route.path==='/'?'/':route.path));},[a,route.path]);
   if(checked&&connectionError&&['account','listings','value','unsubscribe','deal-invite','deal-room','stories','professional'].includes(a))page=<section className="ks-wrap ks-page-head"><h1>Online marketplace unavailable</h1><p role="alert">{connectionError} Contact Kalling before submitting real information.</p><button className="ks-btn ks-btn-primary" onClick={chooseDemo}>Explore fictional demo</button></section>;
+  // The corner tools (Karan's Dec 28 IA): one per page, bottom right. /listings keeps Your buying
+  // power (Market.tsx), /maximize has the Exit Engine concierge (Maximize.tsx), and the other
+  // public pages get the free-valuation popup - except the valuation page itself (the popup is
+  // that page's own tool) and the token and account surfaces, which are flows, not pages.
+  const valuationCorner=checked&&!['listings','maximize','value','account','unsubscribe','deal-invite','deal-room','professional'].includes(a||'');
   return <Ctx.Provider value={session}><div className="ks" onClick={followLink}>
     <a className="ks-skip" href="#ks-main" onClick={e=>{e.preventDefault();document.getElementById('ks-main')?.focus();}}>Skip to content</a>
     <Header active={a||''}/>{checked&&!client&&<div className="ks-wrap buyer-demo" role="status">{connectionError?<>{connectionError} <button className="ks-link" onClick={chooseDemo}>Explore fictional demo</button></>:<>Fictional local demo. Records stay in this browser. Do not enter real documents or contact information. <button className="ks-link" onClick={()=>{localStorage.removeItem('kalling-marketplace-demo-v1');localStorage.removeItem(DISCONNECTED_KEY);location.reload();}}>Check online marketplace</button></>}</div>}
-    <main id="ks-main" tabIndex={-1}>{checked?page:<section className="ks-wrap ks-page-head"><p role="status">Checking the marketplace connection…</p></section>}</main>
+    <main id="ks-main" tabIndex={-1}>{checked?page:<section className="ks-wrap ks-page-head"><p role="status">Checking the marketplace connection…</p></section>}{valuationCorner&&<ValuationCorner key={a||'home'}/>}</main>
     <Footer/>
   </div></Ctx.Provider>;
 }
