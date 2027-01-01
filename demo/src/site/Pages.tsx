@@ -76,17 +76,14 @@ export function HomePage(){
   const headline=<h1 className="ks-display kh-title">Sell or buy an HVAC company
     <span className="kf-sr"> securely, privately, swiftly.</span>
     <span className="kh-rotor" aria-hidden="true"><span className="kh-rotor-reel"><span>securely.</span><span>privately.</span><span>swiftly.</span><span>securely.</span></span></span></h1>;
-  const lede=<p className="kh-lede">Agents do the grunt work. A person answers the phone. Nothing moves without your yes - and you pay only if it sells.</p>;
+  const lede=<p className="kh-lede">Owners sell confidentially, and we check every buyer before they learn a company’s name. You pay only if it sells.</p>;
   // The hero's working tool: the valuation, started right here. The valuation page asks for the company name
   // later, with the review, and has no prefill for it - so the field is a soft start (optional, never required)
   // and the button simply opens the valuation. Carrying the name over is a follow-up, not built here.
+  // Two doors, stacked like the subpage headers (Karan, Dec 31): the valuation first, the marketplace under it.
   const doors=<div className="kh-actions kh-hero-tool" ref={heroCta}>
-    <form className="kh-hero-form" onSubmit={e=>{e.preventDefault();go('/value');}}>
-      <label className="kf-sr" htmlFor="kh-company">Company name - optional</label>
-      <input id="kh-company" name="company" type="text" placeholder="Your company name - optional" autoComplete="organization"/>
-      <button type="submit" className="ks-btn ks-btn-primary">Value my company<Arrow/></button>
-    </form>
-    <p className="kh-buyline">Looking to buy? <a className="ks-link" href={href('/listings')}>Browse the marketplace</a></p>
+    <a className="ks-btn ks-btn-primary" href={href('/value')}>Value my company<Arrow/></a>
+    <a className="ks-btn kh-ghost" href={href('/listings')}>Browse companies for sale</a>
   </div>;
   const facts=<ul className="kh-facts" aria-label="What Kalling is">
     <li><AirVent size={16} aria-hidden="true"/><span>Heating, cooling and refrigeration only</span></li><li><MapPin size={16} aria-hidden="true"/><span>New Jersey and New York</span></li><li><ShieldCheck size={16} aria-hidden="true"/><span>Every buyer checked</span></li><li><Lock size={16} aria-hidden="true"/><span>Your name kept private</span></li>

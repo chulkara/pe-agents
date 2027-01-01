@@ -8,6 +8,8 @@ import {SpecialistPortal} from '../execution/SpecialistPortal';
 import {ProfessionalPage} from '../pro/Professionals';
 import {createContext,useContext,useEffect,useMemo,useRef,useState,type MouseEvent as ReactMouseEvent,type ReactNode} from 'react';
 import './site.css';
+import {initButtonRoll} from './roll';
+initButtonRoll();
 import {localBrokerStore,type BrokerStore} from '../../lib/brokerStore';
 import {cloudBrokerStore,brokerageReady} from '../../lib/brokerCloud';
 import {localDataRoomStore,cloudDataRoomStore,type DataRoomStore} from '../../lib/dataRoomStore';
