@@ -549,15 +549,15 @@ html:root .ks-header{border-bottom-color:transparent}
 /* The gradient drifts: two crops of the deep gradient crossfade and slide very slowly under the scrim
    and the grain. Pure CSS, transform and opacity only; reduced motion holds the first crop still. */
 .kh-drift{position:absolute;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
-.kh-drift i{position:absolute;inset:-8%;display:block;background-image:image-set(url(photos/aurora-hero-1280.webp) 1x,url(photos/aurora-hero-1920.webp) 2x);background-size:cover;background-position:center}
+.kh-drift i{position:absolute;inset:-9%;display:block;background-image:url(photos/aurora-hero-1280.webp);background-image:image-set(url(photos/aurora-hero-1280.webp) 1x,url(photos/aurora-hero-1920.webp) 2x);background-size:cover;background-position:center}
 .kh-drift .kd-b{background-image:url(photos/aurora-tall-1200.webp);transform:scaleX(-1);opacity:0}
 .kh-drift::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(24,30,58,.22),rgba(24,30,58,.22)),radial-gradient(90% 120% at 50% 118%,rgba(255,255,255,.14),transparent 55%)}
 @media (prefers-reduced-motion:no-preference){
-  .kh-drift .kd-a{animation:kd-slide 48s ease-in-out infinite alternate}
-  .kh-drift .kd-b{animation:kd-fade 48s ease-in-out infinite alternate}
+  .kh-drift .kd-a{animation:kd-slide 30s ease-in-out infinite alternate}
+  .kh-drift .kd-b{animation:kd-fade 30s ease-in-out infinite alternate}
 }
-@keyframes kd-slide{from{transform:translate3d(-1.6%,-1%,0) scale(1.02)}to{transform:translate3d(1.6%,1.2%,0) scale(1.07)}}
-@keyframes kd-fade{from{opacity:0;transform:scaleX(-1) translate3d(1.2%,.8%,0)}50%{opacity:.5}to{opacity:0;transform:scaleX(-1) translate3d(-1.2%,-.8%,0) scale(1.05)}}
+@keyframes kd-slide{from{transform:translate3d(-4%,-2.4%,0) scale(1.04)}to{transform:translate3d(4%,2.8%,0) scale(1.13)}}
+@keyframes kd-fade{from{opacity:0;transform:scaleX(-1) translate3d(3%,2%,0)}50%{opacity:.65}to{opacity:0;transform:scaleX(-1) translate3d(-3%,-2%,0) scale(1.1)}}
 
 /* Card grids light with a sapphire edge and a soft glow on hover (after LegalFly). Colour and shadow
    only - nothing moves, so it needs no reduced-motion guard. Pointer devices only. */
@@ -578,3 +578,24 @@ html:root .ks-header{border-bottom-color:transparent}
 .kh-is-a .kh-hero-a .kh-facts{border-top-color:rgba(255,255,255,.22)}
 .kh-is-a .kh-hero-a .kh-facts li+li{border-left-color:rgba(255,255,255,.22)}
 @media (max-width:640px){.kh-is-a .kh-hero-a .kh-facts li{border-top-color:rgba(255,255,255,.22)}}
+
+/* The split hero (Karan, Dec 31, after the subpage headers): the eyebrow stays centered, then the
+   headline sits left and the lede with the working tool sits right, like the page headers. */
+.kh-is-a .kh-hero-a .kh-split{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px 56px;align-items:center;text-align:left;width:100%;max-width:1160px;margin:clamp(16px,3.5svh,36px) auto 0}
+.kh-is-a .kh-hero-a .kh-split .kh-title{font-size:clamp(34px,4.6vw,64px)!important;margin:0}
+.kh-is-a .kh-hero-a .kh-split .kh-lede{margin:0 0 14px;text-align:left;max-width:none}
+.kh-is-a .kh-hero-a .kh-split .kh-actions{margin-top:0;align-items:flex-start}
+.kh-is-a .kh-hero-a .kh-split .kh-hero-form{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:100%;max-width:420px}
+.kh-is-a .kh-hero-a .kh-split .kh-hero-form .ks-btn{align-self:flex-start}
+.kh-is-a .kh-hero-a .kh-split .kh-buyline{text-align:left}
+@media (max-width:800px){.kh-is-a .kh-hero-a .kh-split{grid-template-columns:1fr;gap:16px;text-align:left}}
+/* Short phones: the split tightens so the hero still fits one screen */
+@media (max-width:640px) and (max-height:700px){
+  .kh-is-a .kh-hero-a .kh-split{gap:8px;margin-top:8px}
+  .kh-is-a .kh-hero-a .kh-split .kh-lede{margin-bottom:8px}
+}
+@media (max-width:360px){
+  .kh-is-a .kh-hero-a .kh-split{gap:8px;margin-top:8px}
+  .kh-is-a .kh-hero-a .kh-split .kh-lede{margin-bottom:8px}
+  .kh-is-a .kh-hero-a .kh-split .kh-title{font-size:26px!important}
+}

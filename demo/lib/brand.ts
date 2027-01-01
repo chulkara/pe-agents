@@ -19,7 +19,7 @@ export const brandColours:BrandColour[]=[
 
 export const brandFonts=[
   {name:'Manrope',use:'Headlines and everything people read and tap'},
-  {name:'Georgia',use:'Money figures and large quotes'},
+  {name:'Hedvig Letters Serif',use:'Money figures and large quotes'},
   {name:'Overused Grotesk',use:'Small caps labels'},
 ];
 
