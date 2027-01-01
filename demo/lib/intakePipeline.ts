@@ -11,7 +11,7 @@
 // a model, and every figure carries its provenance: a document page, a named input, or the figures
 // it was computed from. The reconciled-figure shape is kept compatible with the figure-schema
 // branch (value + source document/page or named input + computed-from); the two unify when both land.
-import {amountIn,norm} from './drafting.ts';
+import {amountIn,norm,yearOnSource} from './drafting.ts';
 
 export const INTAKE_VERSION='kalling-intake-v1';
 /** audit() stamps its output; draft() and flagGaps() refuse state without the stamp. */
@@ -45,6 +45,9 @@ export function extract(files:IntakeFile[],year:number,locate:Locate):ExtractedF
       const excerpt=String(p.excerpt||'').slice(0,300);
       if(excerpt.trim().length<4||!norm(page.text).includes(norm(excerpt))){reject('The excerpt is not on the cited page.');continue;}
       if(!amountIn(excerpt,p.amount)){reject('The excerpt does not contain the amount.');continue;}
+      // The source itself must support the year (Codex review of #167): the excerpt, the page or the
+      // file name has to state it, so a figure from an older document cannot be relabelled.
+      if(!yearOnSource(year,excerpt,page.text,f.name)){reject('The source does not state this year.');continue;}
       fields.push({field:p.field,label,amount:Math.round(p.amount*100)/100,year,page:p.page,excerpt,fileId:f.fileId,name:f.name,docKind:f.kind});
     }
   }
@@ -56,7 +59,8 @@ export type FigureSource={kind:'document';fileId:string;name:string;page:number;
 /** Compatible with the figure-schema branch: value + sources (document page or named input) + computed-from. */
 export type ReconciledFigure={key:string;label:string;value:number;unit:'USD'|'%';year:number;sources:FigureSource[];computedFrom?:string[];confidence:'high'|'medium'};
 export type ConflictSide={label:string;value:number;source:FigureSource};
-export type Conflict={key:string;label:string;year:number;sides:ConflictSide[];differencePct:number;tolerancePct:number;plain:string};
+/** `blocks` names the draft figures this conflict keeps out until a person settles it. */
+export type Conflict={key:string;label:string;year:number;sides:ConflictSide[];differencePct:number;tolerancePct:number;plain:string;blocks:string[]};
 export type CrossCheck={key:string;title:string;ok:boolean;left:{label:string;value:number};right:{label:string;value:number};differencePct:number;tolerancePct:number;detail:string};
 export type AuditedAddBack={item:string;amount:number;traceable:boolean;source?:FigureSource;note:string};
 export type Reconciliation={version:typeof INTAKE_VERSION;stage:'audited';audited:typeof AUDIT_STAMP;year:number;docKinds:IntakeDocKind[];figures:ReconciledFigure[];conflicts:Conflict[];checks:CrossCheck[];addBacks:AuditedAddBack[]};
@@ -69,65 +73,76 @@ const diffPct=(a:number,b:number)=>{const m=Math.max(Math.abs(a),Math.abs(b));re
 const source=(f:ExtractedField):FigureSource=>({kind:'document',fileId:f.fileId,name:f.name,page:f.page,excerpt:f.excerpt});
 const cite=(f:ExtractedField)=>`${f.name}, page ${f.page}`;
 
-/** All verified lines for one field in one kind of document. Distinct amounts inside one kind are a conflict. */
+/** Which draft figures a conflict on each field keeps out. */
+const fieldBlocks:Record<IntakeField,string[]>={revenue:['revenue','maintenanceShare'],payroll:['payroll'],officerComp:['payroll','ownerPay'],ownerAddBack:['addBacks'],maintenanceRevenue:['maintenanceShare'],deposits:[]};
+/** All verified lines for one field in one kind of document. Distinct amounts inside one kind are a
+ *  conflict, and a conflicted field is never replaced by another record's figure (Codex review of #167). */
 function lines(e:ExtractedFields,kind:IntakeDocKind,field:IntakeField){return e.fields.filter(f=>f.docKind===kind&&f.field===field);}
-function single(e:ExtractedFields,kind:IntakeDocKind,field:IntakeField,label:string,conflicts:Conflict[]):ExtractedField|null{
-  const found=lines(e,kind,field);if(!found.length)return null;
+function single(e:ExtractedFields,kind:IntakeDocKind,field:IntakeField,label:string,conflicts:Conflict[]):{field:ExtractedField|null;conflicted:boolean}{
+  const found=lines(e,kind,field);if(!found.length)return {field:null,conflicted:false};
   const amounts=[...new Set(found.map(f=>cents(f.amount)))];
-  if(amounts.length>1){conflicts.push({key:field+'-'+kind,label,year:e.year,sides:found.map(f=>({label:cite(f),value:f.amount,source:source(f)})),differencePct:diffPct(found[0].amount,found[1].amount),tolerancePct:0,plain:`Two lines in the same record state different amounts for ${label.toLowerCase()}. A person has to pick the right line.`});return null;}
-  return found[0];
+  if(amounts.length>1){conflicts.push({key:field+'-'+kind,label,year:e.year,sides:found.map(f=>({label:cite(f),value:f.amount,source:source(f)})),differencePct:diffPct(found[0].amount,found[1].amount),tolerancePct:0,plain:`Two lines in the same record state different amounts for ${label.toLowerCase()}. A person has to pick the right line.`,blocks:fieldBlocks[field]});return {field:null,conflicted:true};}
+  return {field:found[0],conflicted:false};
 }
 
 export function audit(e:ExtractedFields,statedAddBacks:{item:string;amount:number;statedBy?:string}[]=[]):Reconciliation{
   if(!e||e.version!==INTAKE_VERSION||e.stage!=='extracted')throw Error('The audit only takes verified extractions from the extract stage.');
   const figures:ReconciledFigure[]=[],conflicts:Conflict[]=[],checks:CrossCheck[]=[];
-  const plRevenue=single(e,'pl','revenue','Revenue',conflicts),taxRevenue=single(e,'tax','revenue','Revenue',conflicts);
-  const plPayroll=single(e,'pl','payroll','Payroll',conflicts),taxWages=single(e,'tax','payroll','Wages',conflicts),officer=single(e,'tax','officerComp','Owner pay',conflicts);
+  const plR=single(e,'pl','revenue','Revenue',conflicts),taxR=single(e,'tax','revenue','Revenue',conflicts);
+  const plP=single(e,'pl','payroll','Payroll',conflicts),taxW=single(e,'tax','payroll','Wages',conflicts),off=single(e,'tax','officerComp','Owner pay',conflicts);
+  // A field conflicted inside one record blocks the figure; the other record never stands in for it.
+  const plRevenue=plR.field,taxRevenue=taxR.field,revenueConflicted=plR.conflicted||taxR.conflicted;
+  const plPayroll=plP.field,taxWages=taxW.field,officer=off.field,payrollConflicted=plP.conflicted||taxW.conflicted||off.conflicted;
 
   // Revenue: the profit and loss against the tax return.
-  if(plRevenue&&taxRevenue){
+  if(revenueConflicted){/* the intra-record conflict above already blocks revenue */}
+  else if(plRevenue&&taxRevenue){
     const d=diffPct(plRevenue.amount,taxRevenue.amount),ok=d<=tolerances.revenue;
     checks.push({key:'revenue',title:'Revenue: profit and loss against the tax return',ok,left:{label:cite(plRevenue),value:plRevenue.amount},right:{label:cite(taxRevenue),value:taxRevenue.amount},differencePct:d,tolerancePct:tolerances.revenue,detail:ok?`The profit and loss states ${usd(plRevenue.amount)} and the tax return ${usd(taxRevenue.amount)}, within ${tolerances.revenue}% of each other.`:`The profit and loss states ${usd(plRevenue.amount)} but the tax return states ${usd(taxRevenue.amount)}, ${d}% apart. A person has to settle which is right.`});
     if(ok)figures.push({key:'revenue',label:'Revenue',value:plRevenue.amount,unit:'USD',year:e.year,sources:[source(plRevenue),source(taxRevenue)],confidence:'high'});
-    else conflicts.push({key:'revenue',label:'Revenue',year:e.year,sides:[{label:'Profit and loss, '+cite(plRevenue),value:plRevenue.amount,source:source(plRevenue)},{label:'Tax return, '+cite(taxRevenue),value:taxRevenue.amount,source:source(taxRevenue)}],differencePct:d,tolerancePct:tolerances.revenue,plain:`The profit and loss and the tax return state different revenue for ${e.year}. Until a person settles it, revenue stays out of anything a buyer sees.`});
+    else conflicts.push({key:'revenue',label:'Revenue',year:e.year,sides:[{label:'Profit and loss, '+cite(plRevenue),value:plRevenue.amount,source:source(plRevenue)},{label:'Tax return, '+cite(taxRevenue),value:taxRevenue.amount,source:source(taxRevenue)}],differencePct:d,tolerancePct:tolerances.revenue,plain:`The profit and loss and the tax return state different revenue for ${e.year}. Until a person settles it, revenue stays out of anything a buyer sees.`,blocks:['revenue','maintenanceShare']});
   }else if(plRevenue||taxRevenue){const f=(plRevenue||taxRevenue)!;figures.push({key:'revenue',label:'Revenue',value:f.amount,unit:'USD',year:e.year,sources:[source(f)],confidence:'medium'});}
 
   // Payroll: the profit and loss against wages plus owner pay on the tax return. The sum is computed here, in code.
-  if(plPayroll&&taxWages&&officer){
+  if(payrollConflicted){/* the intra-record conflict above already blocks payroll */}
+  else if(plPayroll&&taxWages&&officer){
     const taxTotal=Math.round((taxWages.amount+officer.amount)*100)/100,d=diffPct(plPayroll.amount,taxTotal),ok=d<=tolerances.payroll;
     checks.push({key:'payroll',title:'Payroll: profit and loss against the tax return',ok,left:{label:cite(plPayroll),value:plPayroll.amount},right:{label:'Computed: wages plus owner pay on the tax return',value:taxTotal},differencePct:d,tolerancePct:tolerances.payroll,detail:ok?`Wages ${usd(taxWages.amount)} plus owner pay ${usd(officer.amount)} on the tax return total ${usd(taxTotal)}, matching the ${usd(plPayroll.amount)} on the profit and loss.`:`The profit and loss states ${usd(plPayroll.amount)} of payroll, but wages plus owner pay on the tax return total ${usd(taxTotal)}, ${d}% apart.`});
     if(ok)figures.push({key:'payroll',label:'Payroll, owner included',value:plPayroll.amount,unit:'USD',year:e.year,sources:[source(plPayroll),source(taxWages),source(officer)],computedFrom:['wages on the tax return','owner pay on the tax return'],confidence:'high'});
-    else conflicts.push({key:'payroll',label:'Payroll',year:e.year,sides:[{label:'Profit and loss, '+cite(plPayroll),value:plPayroll.amount,source:source(plPayroll)},{label:'Tax return, wages plus owner pay',value:taxTotal,source:source(taxWages)}],differencePct:d,tolerancePct:tolerances.payroll,plain:`The payroll on the profit and loss and the wages plus owner pay on the tax return do not match for ${e.year}.`});
+    else conflicts.push({key:'payroll',label:'Payroll',year:e.year,sides:[{label:'Profit and loss, '+cite(plPayroll),value:plPayroll.amount,source:source(plPayroll)},{label:'Tax return, wages plus owner pay',value:taxTotal,source:source(taxWages)}],differencePct:d,tolerancePct:tolerances.payroll,plain:`The payroll on the profit and loss and the wages plus owner pay on the tax return do not match for ${e.year}.`,blocks:['payroll']});
   }else if(plPayroll)figures.push({key:'payroll',label:'Payroll, owner included',value:plPayroll.amount,unit:'USD',year:e.year,sources:[source(plPayroll)],confidence:'medium'});
-  if(officer)figures.push({key:'ownerPay',label:'Owner pay',value:officer.amount,unit:'USD',year:e.year,sources:[source(officer)],confidence:'high'});
+  if(officer&&!off.conflicted)figures.push({key:'ownerPay',label:'Owner pay',value:officer.amount,unit:'USD',year:e.year,sources:[source(officer)],confidence:'high'});
 
-  // Deposits: every statement's total is summed here, in code, then held against revenue.
+  // Deposits: every statement's total is summed here, in code, then held against reconciled revenue only.
   const deposits=lines(e,'bank','deposits');
   if(deposits.length){
     const total=Math.round(deposits.reduce((n,f)=>n+f.amount,0)*100)/100;
     figures.push({key:'deposits',label:'Bank deposits',value:total,unit:'USD',year:e.year,sources:deposits.map(source),computedFrom:deposits.map(cite),confidence:'high'});
-    const against=plRevenue||taxRevenue;
-    if(against){const d=diffPct(total,against.amount),ok=d<=tolerances.deposits;
-      checks.push({key:'deposits',title:'Bank deposits against revenue',ok,left:{label:'Computed: deposits across '+deposits.length+' statement '+(deposits.length===1?'page':'pages'),value:total},right:{label:cite(against),value:against.amount},differencePct:d,tolerancePct:tolerances.deposits,detail:ok?`Deposits of ${usd(total)} sit within ${tolerances.deposits}% of the ${usd(against.amount)} of revenue, which is the normal range once timing and card fees are counted.`:`Deposits of ${usd(total)} are ${d}% away from the ${usd(against.amount)} of revenue. A person has to ask the owner what else ran through the account.`});
-      if(!ok)conflicts.push({key:'deposits',label:'Bank deposits',year:e.year,sides:[{label:'Bank statements, computed total',value:total,source:source(deposits[0])},{label:cite(against),value:against.amount,source:source(against)}],differencePct:d,tolerancePct:tolerances.deposits,plain:`The money that reached the bank and the revenue on the statements are further apart than expected for ${e.year}.`});}
+    const against=figures.find(f=>f.key==='revenue'),side=against?.sources[0];
+    if(against&&side&&side.kind==='document'){const d=diffPct(total,against.value),ok=d<=tolerances.deposits,label=`${side.name}, page ${side.page}`;
+      checks.push({key:'deposits',title:'Bank deposits against revenue',ok,left:{label:'Computed: deposits across '+deposits.length+' statement '+(deposits.length===1?'page':'pages'),value:total},right:{label,value:against.value},differencePct:d,tolerancePct:tolerances.deposits,detail:ok?`Deposits of ${usd(total)} sit within ${tolerances.deposits}% of the ${usd(against.value)} of revenue, which is the normal range once timing and card fees are counted.`:`Deposits of ${usd(total)} are ${d}% away from the ${usd(against.value)} of revenue. A person has to ask the owner what else ran through the account.`});
+      if(!ok)conflicts.push({key:'deposits',label:'Bank deposits',year:e.year,sides:[{label:'Bank statements, computed total',value:total,source:source(deposits[0])},{label,value:against.value,source:side}],differencePct:d,tolerancePct:tolerances.deposits,plain:`The money that reached the bank and the revenue on the statements are further apart than expected for ${e.year}.`,blocks:[]});}
   }
 
   // Maintenance-contract share of revenue: both lines from the same statement, divided here, in code.
-  const maint=single(e,'pl','maintenanceRevenue','Maintenance agreement revenue',conflicts);
+  const maint=single(e,'pl','maintenanceRevenue','Maintenance agreement revenue',conflicts).field;
   if(maint){
     figures.push({key:'maintenanceRevenue',label:'Maintenance agreement revenue',value:maint.amount,unit:'USD',year:e.year,sources:[source(maint)],confidence:'high'});
     const revenueFigure=figures.find(f=>f.key==='revenue');
     if(revenueFigure&&revenueFigure.value>0)figures.push({key:'maintenanceShare',label:'Maintenance share of revenue',value:Math.round(maint.amount/revenueFigure.value*1000)/10,unit:'%',year:e.year,sources:[source(maint)],computedFrom:['maintenanceRevenue','revenue'],confidence:revenueFigure.confidence});
   }
 
-  // Add-backs: each stated item must trace to a verified line; the total counts only the ones that do.
-  const backLines=lines(e,'pl','ownerAddBack').concat(lines(e,'tax','ownerAddBack'));
+  // Add-backs: each stated item must trace to its own verified line, by amount and by name, and one
+  // line never supports two claims (Codex review of #167). The total counts only the traced ones.
+  const related=(a:string,b:string)=>{const wb=new Set(norm(b).split(' ').filter(w=>w.length>=4));return norm(a).split(' ').some(w=>w.length>=4&&wb.has(w));};
+  const available=[...lines(e,'pl','ownerAddBack'),...lines(e,'tax','ownerAddBack')];
   const addBacks:AuditedAddBack[]=statedAddBacks.map(s=>{
-    const hit=backLines.find(f=>cents(f.amount)===cents(s.amount));
-    return hit?{item:s.item,amount:s.amount,traceable:true,source:source(hit),note:`Traced to ${cite(hit)}.`}
-      :{item:s.item,amount:s.amount,traceable:false,note:'No line in the records states this amount, so it does not count until the owner sends paperwork for it.'};
+    const at=available.findIndex(f=>cents(f.amount)===cents(s.amount)&&related(s.item,f.label));
+    if(at<0)return {item:s.item,amount:s.amount,traceable:false,note:'No line in the records states this amount under this name, so it does not count until the owner sends paperwork for it.'};
+    const hit=available.splice(at,1)[0];
+    return {item:s.item,amount:s.amount,traceable:true,source:source(hit),note:`Traced to ${cite(hit)}.`};
   });
-  for(const f of backLines)if(!statedAddBacks.some(s=>cents(s.amount)===cents(f.amount)))addBacks.push({item:f.label,amount:f.amount,traceable:true,source:source(f),note:`Found at ${cite(f)}; the owner has not claimed it yet.`});
+  for(const f of available)addBacks.push({item:f.label,amount:f.amount,traceable:true,source:source(f),note:`Found at ${cite(f)}; the owner has not claimed it yet.`});
   const traceable=addBacks.filter(a=>a.traceable);
   if(traceable.length)figures.push({key:'addBacks',label:'Add-backs with paperwork',value:Math.round(traceable.reduce((n,a)=>n+a.amount,0)*100)/100,unit:'USD',year:e.year,sources:traceable.map(a=>a.source!),computedFrom:traceable.map(a=>a.item),confidence:'high'});
 
@@ -154,7 +169,8 @@ export function draft(r:Reconciliation,o:{businessName:string;region:string;appr
   line('payroll',f=>`Payroll, owner included: ${fmt(f)}.`);
   line('addBacks',f=>`Owner add-backs with paperwork: ${fmt(f)} (${f.computedFrom?.join('; ')||'itemised'}).`);
   line('maintenanceShare',f=>`About ${fmt(f)} of revenue comes from maintenance agreements.`);
-  const blocked=r.conflicts.filter(c=>['revenue','payroll'].includes(c.key)).map(c=>({figureKey:c.key,label:c.label,reason:c.plain+' It stays out of this draft until then.'}));
+  const cimKeys=['revenue','payroll','addBacks','maintenanceShare'];
+  const blocked=r.conflicts.filter(c=>c.blocks.some(k=>cimKeys.includes(k))).map(c=>({figureKey:c.blocks.find(k=>cimKeys.includes(k))!,label:c.label,reason:c.plain+' It stays out of this draft until then.'}));
   const sections:CimDraftSection[]=[
     {key:'cover',title:'Cover and confidentiality notice',paragraphs:[{text:`Confidential information memorandum. ${o.businessName}, ${o.region}. Prepared by Kalling. Shared only with approved buyers under a signed confidentiality agreement.`,figures:[]}]},
     {key:'financials',title:'Financial summary',paragraphs:paragraphs.length?paragraphs:[{text:'The financial summary appears once the records reconcile.',figures:[]}]},

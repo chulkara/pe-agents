@@ -74,9 +74,11 @@ test('a revenue conflict beyond tolerance blocks the figure from the draft and l
   const item=c.items.find(i=>i.key==='conflict-revenue');
   assert.match(item.ask,/\$2,600,000/);assert.match(item.ask,/\$2,534,000/);assert.match(item.ask,/accountant/);
   assert.equal(item.kind,'conflict');
-  // The checks that pass still pass: payroll ties and deposits sit within 10%.
+  // The payroll tie still passes; deposits have no reconciled revenue to be held against, so that
+  // check waits rather than judging against a disputed figure, and the deposits total still shows.
   assert.equal(r.checks.find(k=>k.key==='payroll').ok,true);
-  assert.equal(r.checks.find(k=>k.key==='deposits').ok,true);
+  assert.equal(r.checks.find(k=>k.key==='deposits'),undefined);
+  assert.equal(r.figures.find(f=>f.key==='deposits').value,2545000);
 });
 
 test('an add-back without a traceable line is flagged, excluded from the total and asked for',()=>{
@@ -129,6 +131,52 @@ test('two different amounts for one field inside one record are a conflict a per
   assert.equal(r.conflicts.length,1);
   assert.match(r.conflicts[0].plain,/pick the right line/);
   assert.equal(r.figures.find(f=>f.key==='revenue'),undefined);
+});
+
+test('an intra-record conflict is never papered over by the other record (Codex review of #167)',()=>{
+  // The P&L states revenue twice; the tax return states it once. No record stands in for the
+  // conflicted one: no revenue figure, no maintenance share, and the draft names the block.
+  const files=[
+    {fileId:'pl-2025',name:'pl-2025.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2025\nTotal revenue 2,600,000\nTotal revenue 2,480,000 carried forward\nMaintenance agreement revenue 780,000'}]},
+    intakeSampleFiles[1],
+  ];
+  const locate=f=>f.fileId==='pl-2025'?[
+    {field:'revenue',label:'Total revenue',amount:2600000,year:2025,page:1,excerpt:'Total revenue 2,600,000'},
+    {field:'revenue',label:'Total revenue carried',amount:2480000,year:2025,page:1,excerpt:'Total revenue 2,480,000'},
+    {field:'maintenanceRevenue',label:'Maintenance agreement revenue',amount:780000,year:2025,page:1,excerpt:'Maintenance agreement revenue 780,000'},
+  ]:sampleLocate(f);
+  const r=audit(extract(files,2025,locate));
+  assert.equal(r.figures.find(f=>f.key==='revenue'),undefined,'the tax figure does not stand in');
+  assert.equal(r.figures.find(f=>f.key==='maintenanceShare'),undefined,'no share derives from conflicted revenue');
+  assert.equal(r.checks.find(k=>k.key==='revenue'),undefined,'no cross-check against a conflicted side');
+  const d=draft(r,opts);
+  assert.ok(!d.figuresUsed.includes('revenue'));
+  assert.ok(d.blocked.some(bk=>bk.figureKey==='revenue'),'the draft names the block');
+  assert.doesNotMatch(JSON.stringify(d.sections),/2,534,000|2,600,000|2,480,000/);
+});
+
+test('a figure whose source does not state the year is rejected (Codex review of #167)',()=>{
+  // An older statement with no year in its name cannot be relabelled as the requested year.
+  const old=[{fileId:'pl-old',name:'pl-statement.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2024\nTotal revenue 900,000'}]}];
+  const e=extract(old,2025,()=>[{field:'revenue',label:'Total revenue',amount:900000,year:2025,page:1,excerpt:'Total revenue 900,000'}]);
+  assert.deepEqual(e.fields,[]);
+  assert.deepEqual(e.rejected.map(x=>x.reason),['The source does not state this year.']);
+  // The same proposal for the year the page states is kept.
+  const ok=extract(old,2024,()=>[{field:'revenue',label:'Total revenue',amount:900000,year:2024,page:1,excerpt:'Total revenue 900,000'}]);
+  assert.equal(ok.fields.length,1);
+});
+
+test('one document line never supports two add-back claims, and names must relate (Codex review of #167)',()=>{
+  const plOnly=intakeSampleFiles.filter(f=>f.kind==='pl');
+  // Two claims of the same amount: only the one named like the line is traced.
+  const r=audit(extract(plOnly,2025,sampleLocate),[{item:'Personal vehicle',amount:40000},{item:'One-time legal settlement',amount:40000}]);
+  assert.equal(r.addBacks.find(a=>a.item==='One-time legal settlement').traceable,true);
+  assert.equal(r.addBacks.find(a=>a.item==='Personal vehicle').traceable,false);
+  assert.equal(r.figures.find(f=>f.key==='addBacks').value,40000,'the total counts the line once');
+  // An amount match alone, under an unrelated name, does not trace.
+  const r2=audit(extract(plOnly,2025,sampleLocate),[{item:'Boat slip rent',amount:40000}]);
+  assert.equal(r2.addBacks.find(a=>a.item==='Boat slip rent').traceable,false);
+  assert.match(r2.addBacks.find(a=>a.item==='Boat slip rent').note,/under this name/);
 });
 
 test('every word an owner could see is plain: no double hyphen, no em dash',()=>{
