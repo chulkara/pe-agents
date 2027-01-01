@@ -565,7 +565,11 @@ a:hover>.ks-arrow,a:hover .ks-arrow{transform:translate(2px,-2px)}
 .kf-drift i{position:absolute;inset:-8%;display:block;background:url(photos/aurora-band-2000.webp) center/cover}
 .kf-drift .kd-b{background-image:url(photos/aurora-tall-1200.webp);transform:scaleX(-1);opacity:0}
 @media (prefers-reduced-motion:no-preference){
-  .kf-drift .kd-a{animation:kd-slide 40s ease-in-out infinite alternate}
-  .kf-drift .kd-b{animation:kf-fade 40s ease-in-out infinite alternate}
+  .kf-drift .kd-a{animation:kd-slide 22s ease-in-out infinite alternate}
+  .kf-drift .kd-b{animation:kf-fade 22s ease-in-out infinite alternate}
 }
-@keyframes kf-fade{from{opacity:0;transform:scaleX(-1)}50%{opacity:.6}to{opacity:0;transform:scaleX(-1) translate3d(-3%,-2%,0) scale(1.1)}}
+@keyframes kf-fade{from{opacity:0;transform:scaleX(-1)}50%{opacity:.7}to{opacity:0;transform:scaleX(-1) translate3d(-3%,-2%,0) scale(1.1)}}
+/* The menu chevrons turn like Harvey's: up while the panel is open, smoothly (Karan, Dec 31) */
+.ks-navbtn svg,.ks-navbtn-pill svg{transition:transform .22s ease}
+.ks-navbtn[aria-expanded="true"] svg,.ks-navbtn-pill[aria-expanded="true"] svg{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.ks-navbtn svg,.ks-navbtn-pill svg{transition:none}}
