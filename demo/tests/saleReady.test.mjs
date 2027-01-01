@@ -84,3 +84,11 @@ test('evidence that is not a page citation is kept word for word, never called u
   assert.equal(r.basis[3].source,'2 items, 1 documented','the documented count and the source chain agree');
   assert.ok(!r.drags.some(d=>d.key==='addbacks'&&d.title.includes('40,000')),'written evidence never lands in the no-paperwork drag');
 });
+
+test('a citation with an impossible page never hides the report (Codex, PR #168)',()=>{
+  const r=saleReadyReport(input({addBacks:[{item:'Settlement',amount:40000,evidence:'pl-2025.pdf, page 0'}],basisSources:{revenue:'pl-2025.pdf, page 0'}}));
+  assert.ok(r.valuation.mid>0,'the report still computes');
+  assert.deepEqual(r.basis[0].figure.source,{kind:'input',name:'pl-2025.pdf, page 0'},'the typo stays as written text, not a thrown page');
+  const leaves=leafSources(r.basis[3].figure).map(s=>s.kind==='document'?`${s.doc}, page ${s.page}`:s.name);
+  assert.deepEqual(leaves,['pl-2025.pdf, page 0']);
+});

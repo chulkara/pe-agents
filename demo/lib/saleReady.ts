@@ -41,7 +41,9 @@ const RECAST='your advisor\u2019s recast';
 const cited=(value:number,source:string|undefined,fallback=RECAST):Figure=>{
   const text=String(source||'').trim();
   const m=/^(.{2,}?), page (\d+)$/.exec(text);
-  if(m)return documentFigure(value,m[1],Number(m[2]));
+  // A citation that is not a real page ("…, page 0") stays as written text: the report must never
+  // vanish over an advisor's typo, it just traces to the words instead of a page.
+  if(m&&Number(m[2])>=1)return documentFigure(value,m[1],Number(m[2]));
   return inputFigure(value,text.length>=3?text:fallback);
 };
 
