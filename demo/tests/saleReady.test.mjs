@@ -76,3 +76,11 @@ test('a named missing figure comes back with its ask, and an unanswered question
   const both=saleReadyReport(input({inputs:{...inputs,commercialPct:50},unanswered:['commercialPct']}));
   assert.ok(!both.valuation.adjustments.some(a=>a.label==='Balanced customer mix'),'an unanswered answer never adjusts the estimate');
 });
+
+test('evidence that is not a page citation is kept word for word, never called undocumented (Codex, PR #168)',()=>{
+  const r=saleReadyReport(input({addBacks:[{item:'One-time settlement',amount:40000,evidence:'2025 P&L, line 61'},{item:'Personal vehicle',amount:12000,evidence:''}]}));
+  const leaves=leafSources(r.basis[3].figure).map(s=>s.kind==='document'?`${s.doc}, page ${s.page}`:s.name);
+  assert.deepEqual(leaves,['2025 P&L, line 61','stated by the owner, not yet documented']);
+  assert.equal(r.basis[3].source,'2 items, 1 documented','the documented count and the source chain agree');
+  assert.ok(!r.drags.some(d=>d.key==='addbacks'&&d.title.includes('40,000')),'written evidence never lands in the no-paperwork drag');
+});

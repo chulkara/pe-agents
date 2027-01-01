@@ -34,11 +34,15 @@ export type SaleReadyReport={valuation:Valuation;basis:SaleReadyBasis[];drags:Pr
 
 const total=(xs:{amount:number}[])=>xs.reduce((n,x)=>n+(Number.isFinite(x.amount)?Math.max(0,x.amount):0),0);
 const documented=(a:{evidence:string})=>String(a.evidence||'').trim().length>=3;
-/** The advisor's citation strings ("pl-2025.pdf, page 1") as document figures; anything else is the named recast. */
+/** The advisor's citation strings ("pl-2025.pdf, page 1") as document figures. Any other written
+ *  evidence ("2025 P&L, line 61") is kept word for word as the named input, so nothing an advisor
+ *  wrote is lost; only an empty citation falls back to the named fallback. */
 const RECAST='your advisor\u2019s recast';
 const cited=(value:number,source:string|undefined,fallback=RECAST):Figure=>{
-  const m=/^(.{2,}?), page (\d+)$/.exec(String(source||'').trim());
-  return m?documentFigure(value,m[1],Number(m[2])):inputFigure(value,fallback);
+  const text=String(source||'').trim();
+  const m=/^(.{2,}?), page (\d+)$/.exec(text);
+  if(m)return documentFigure(value,m[1],Number(m[2]));
+  return inputFigure(value,text.length>=3?text:fallback);
 };
 
 export function saleReadyReport(i:SaleReadyInput):SaleReadyReport{
