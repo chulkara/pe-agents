@@ -34,6 +34,9 @@ export type ExtractedFields={version:typeof INTAKE_VERSION;stage:'extracted';yea
 /** Expense identity: two names are the same expense only when the shorter name's significant words
  *  all appear in the longer, so "legal settlement" is the "one-time legal settlement" but
  *  "personal travel" is not the "personal vehicle". */
+/** Citation matching that keeps minus signs and accounting parentheses, so an excerpt that drops a
+ *  sign can never match a negative source line as positive (Codex review of #167, round 7). */
+const normSigned=(s:string)=>String(s||'').toLowerCase().replace(/[‘’]/g,"'").replace(/[−–]/g,'-').replace(/[^a-z0-9.,$%'()\- ]+/g,' ').replace(/\s+/g,' ').trim();
 const words=(s:string)=>[...new Set(norm(s).split(' ').filter(w=>w.length>=4))];
 export const sameExpense=(a:string,b:string)=>{const wa=words(a),wb=words(b);if(!wa.length||!wb.length)return false;const [small,big]=wa.length<=wb.length?[wa,new Set(wb)]:[wb,new Set(wa)];return small.every(w=>big.has(w));};
 /** The cited line must state what the field means, so an amount cannot change meaning in transit:
@@ -61,7 +64,7 @@ export function extract(files:IntakeFile[],year:number,locate:Locate):ExtractedF
       const page=f.pages.find(x=>x.page===p.page);
       if(!page){reject('The cited page is not in the document.');continue;}
       const excerpt=String(p.excerpt||'').slice(0,300);
-      if(excerpt.trim().length<4||!norm(page.text).includes(norm(excerpt))){reject('The excerpt is not on the cited page.');continue;}
+      if(excerpt.trim().length<4||!normSigned(page.text).includes(normSigned(excerpt))){reject('The excerpt is not on the cited page.');continue;}
       if(!amountIn(excerpt,p.amount)){reject('The excerpt does not contain the amount.');continue;}
       // The source itself must support the year (Codex review of #167): the excerpt, the page or the
       // file name has to state it, so a figure from an older document cannot be relabelled.

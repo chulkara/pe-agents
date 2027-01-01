@@ -325,6 +325,24 @@ test('a financial field must mean what its cited line states (Codex review of #1
   assert.equal(audit(e).figures.find(f=>f.key==='revenue').value,2600000);
 });
 
+test('citation matching keeps signs, so a negative line can never arrive as positive (Codex review of #167)',()=>{
+  const files=[{fileId:'pl-2025',name:'pl-2025.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2025\nTotal revenue -100,000\nRefund of sales (12,000)'}]}];
+  // An excerpt that drops the minus sign or the accounting parentheses is not on the page.
+  const e=extract(files,2025,()=>[
+    {field:'revenue',label:'Total revenue',amount:100000,year:2025,page:1,excerpt:'Total revenue 100,000'},
+    {field:'revenue',label:'Refund of sales',amount:12000,year:2025,page:1,excerpt:'Refund of sales 12,000'},
+  ]);
+  assert.deepEqual(e.fields,[]);
+  assert.deepEqual(e.rejected.map(x=>x.reason),Array(2).fill('The excerpt is not on the cited page.'));
+  // The sign carried faithfully is accepted, and the amount must agree with it.
+  const signed=extract(files,2025,()=>[
+    {field:'revenue',label:'Total revenue',amount:-100000,year:2025,page:1,excerpt:'Total revenue -100,000'},
+    {field:'revenue',label:'Total revenue',amount:100000,year:2025,page:1,excerpt:'Total revenue -100,000'},
+  ]);
+  assert.deepEqual(signed.fields.map(f=>f.amount),[-100000]);
+  assert.deepEqual(signed.rejected.map(x=>x.reason),['The excerpt does not contain the amount.']);
+});
+
 test('every word an owner could see is plain: no double hyphen, no em dash',()=>{
   const runs=[sampleIntake(),runIntake(cleanFiles,2025,cleanLocate,{...opts,statedAddBacks:cleanBacks})];
   for(const run of runs){
