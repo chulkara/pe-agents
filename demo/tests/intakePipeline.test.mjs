@@ -1,0 +1,142 @@
+// The intake pipeline (item 110): extract locates, audit reconciles in code, the draft builds only
+// from the reconciled state, and gaps become a plain-words checklist. All data fictional; the
+// locator is a deterministic stub standing in for the local model.
+import test from 'node:test';import assert from 'node:assert/strict';
+import {extract,audit,draft,flagGaps,runIntake,AUDIT_STAMP,tolerances,usd} from '../lib/intakePipeline.ts';
+import {intakeSampleFiles,intakeSampleAddBacks,sampleLocate,sampleIntake} from '../lib/intakeSample.ts';
+
+const opts={businessName:'Russo Heating & Air',region:'Central New Jersey',approver:'Karan'};
+/** A clean variant: the tax return's receipts sit within tolerance of the profit and loss. */
+const cleanFiles=intakeSampleFiles.map(f=>f.fileId!=='tax-2025'?f:{...f,pages:f.pages.map(p=>p.page===2?{...p,text:'2025 Gross receipts or sales 2,590,000'}:p)});
+const cleanLocate=f=>sampleLocate(f).map(p=>p.field==='revenue'&&p.amount===2534000?{...p,amount:2590000,excerpt:'Gross receipts or sales 2,590,000'}:p);
+const cleanBacks=[{item:'One-time legal settlement',amount:40000}];
+
+test('extract keeps only proposals whose page, excerpt and amount check out',()=>{
+  const e=extract(intakeSampleFiles,2025,f=>f.fileId!=='pl-2025'?[]:[
+    {field:'revenue',label:'Total revenue',amount:2600000,year:2025,page:1,excerpt:'Total revenue 2,600,000'},
+    {field:'revenue',label:'Made up',amount:9999999,year:2025,page:1,excerpt:'Total revenue 9,999,999'},            // excerpt not on the page
+    {field:'payroll',label:'Wrong amount',amount:650000,year:2025,page:1,excerpt:'Wages and payroll 690,000'},      // amount not in the excerpt
+    {field:'revenue',label:'Missing page',amount:2600000,year:2025,page:9,excerpt:'Total revenue 2,600,000'},       // page not in the document
+    {field:'revenue',label:'Other year',amount:2600000,year:2024,page:1,excerpt:'Total revenue 2,600,000'},         // another year
+  ]);
+  assert.equal(e.fields.length,1);
+  assert.deepEqual(e.fields[0],{field:'revenue',label:'Total revenue',amount:2600000,year:2025,page:1,excerpt:'Total revenue 2,600,000',fileId:'pl-2025',name:'pl-2025.pdf',docKind:'pl'});
+  assert.deepEqual(e.rejected.map(r=>r.reason),['The excerpt is not on the cited page.','The excerpt does not contain the amount.','The cited page is not in the document.','A figure from another year.']);
+});
+
+test('a clean intake reconciles with provenance on every figure, and the audit is pure arithmetic',()=>{
+  const r=audit(extract(cleanFiles,2025,cleanLocate),cleanBacks);
+  assert.equal(r.audited,AUDIT_STAMP);
+  assert.deepEqual(r.conflicts,[]);
+  assert.ok(r.checks.every(k=>k.ok),JSON.stringify(r.checks.filter(k=>!k.ok)));
+  const fig=key=>r.figures.find(f=>f.key===key);
+  // Revenue carries both records as sources and high confidence.
+  assert.equal(fig('revenue').value,2600000);
+  assert.equal(fig('revenue').confidence,'high');
+  assert.deepEqual(fig('revenue').sources.map(s=>s.name+', page '+s.page),['pl-2025.pdf, page 1','tax-return-2025.pdf, page 2']);
+  // The tax side of the payroll check is summed in code: 522,000 wages + 168,000 owner pay = 690,000.
+  assert.equal(fig('payroll').value,690000);
+  assert.match(r.checks.find(k=>k.key==='payroll').detail,/\$522,000 plus owner pay \$168,000 on the tax return total \$690,000/);
+  // Deposits are summed in code across statement pages: 1,248,000 + 1,297,000.
+  assert.equal(fig('deposits').value,2545000);
+  assert.deepEqual(fig('deposits').computedFrom,['bank-statements-2025.pdf, page 1','bank-statements-2025.pdf, page 2']);
+  // The maintenance share is divided in code: 780,000 / 2,600,000 = 30%.
+  assert.equal(fig('maintenanceShare').value,30);
+  assert.equal(fig('maintenanceShare').unit,'%');
+  assert.deepEqual(fig('maintenanceShare').computedFrom,['maintenanceRevenue','revenue']);
+  // Every figure names at least one source, each a document page.
+  for(const f of r.figures){assert.ok(f.sources.length>0,f.key);for(const s of f.sources)assert.ok(s.kind==='document'&&s.page>=1&&s.excerpt,f.key);}
+  // The clean draft uses revenue and blocks nothing.
+  const d=draft(r,opts);
+  assert.ok(d.figuresUsed.includes('revenue'));
+  assert.deepEqual(d.blocked,[]);
+  assert.deepEqual(d.approval,{status:'Waiting for approval',approver:'Karan',note:'Nothing here reaches a buyer until Karan reads it and approves it.'});
+});
+
+test('a revenue conflict beyond tolerance blocks the figure from the draft and lands in the checklist',()=>{
+  const {reconciliation:r,cimDraft:d,checklist:c}=sampleIntake();
+  // 2,600,000 against 2,534,000 is 2.54%, past the 2% tolerance.
+  const conflict=r.conflicts.find(x=>x.key==='revenue');
+  assert.ok(conflict,'the audit records the revenue conflict');
+  assert.equal(conflict.tolerancePct,tolerances.revenue);
+  assert.ok(conflict.differencePct>tolerances.revenue);
+  assert.deepEqual(conflict.sides.map(s=>s.value),[2600000,2534000]);
+  for(const s of conflict.sides)assert.ok(s.source.kind==='document'&&s.source.page>=1,'each side cites its page');
+  // No reconciled revenue figure exists, so the draft cannot use one.
+  assert.equal(r.figures.find(f=>f.key==='revenue'),undefined);
+  assert.ok(!d.figuresUsed.includes('revenue'));
+  assert.equal(d.blocked.length,1);
+  assert.equal(d.blocked[0].figureKey,'revenue');
+  assert.doesNotMatch(JSON.stringify(d.sections),/2,600,000|2,534,000/,'no conflicted amount reaches the draft');
+  // The maintenance share depends on reconciled revenue, so it is not computed either.
+  assert.equal(r.figures.find(f=>f.key==='maintenanceShare'),undefined);
+  // The checklist asks the owner about it, with both amounts and where each came from.
+  const item=c.items.find(i=>i.key==='conflict-revenue');
+  assert.match(item.ask,/\$2,600,000/);assert.match(item.ask,/\$2,534,000/);assert.match(item.ask,/accountant/);
+  assert.equal(item.kind,'conflict');
+  // The checks that pass still pass: payroll ties and deposits sit within 10%.
+  assert.equal(r.checks.find(k=>k.key==='payroll').ok,true);
+  assert.equal(r.checks.find(k=>k.key==='deposits').ok,true);
+});
+
+test('an add-back without a traceable line is flagged, excluded from the total and asked for',()=>{
+  const {reconciliation:r,cimDraft:d,checklist:c}=sampleIntake();
+  const vehicle=r.addBacks.find(a=>a.item==='Personal vehicle');
+  assert.equal(vehicle.traceable,false);
+  const settlement=r.addBacks.find(a=>a.item==='One-time legal settlement');
+  assert.equal(settlement.traceable,true);
+  assert.equal(settlement.source.page,1);
+  // The total counts only the traced settlement, never the vehicle.
+  assert.equal(r.figures.find(f=>f.key==='addBacks').value,40000);
+  assert.doesNotMatch(JSON.stringify(d.sections),/12,000/,'the untraced amount never reaches the draft');
+  const item=c.items.find(i=>i.kind==='add-back');
+  assert.match(item.ask,/personal vehicle/);assert.match(item.ask,/\$12,000/);
+});
+
+test('the draft and the checklist refuse anything the audit did not stamp, at runtime and by type',()=>{
+  const e=extract(intakeSampleFiles,2025,sampleLocate);
+  // Runtime: raw extractions, a forged stamp, and a tampered reconciliation are all refused.
+  assert.throws(()=>draft(e,opts),/only builds from an audited reconciliation/);
+  assert.throws(()=>flagGaps(e),/only builds from an audited reconciliation/);
+  const r=audit(e,intakeSampleAddBacks);
+  assert.throws(()=>draft({...r,audited:'something-else'},opts),/audited reconciliation/);
+  assert.throws(()=>draft({...r,stage:'extracted'},opts),/audited reconciliation/);
+  assert.throws(()=>draft(r,{...opts,approver:'  '}),/Name the person/);
+  // The type-level guard lives in lib/intakePipeline.typecheck.ts and is enforced by tsc --noEmit.
+});
+
+test('missing records and unanswered owner questions become plain follow-ups',()=>{
+  const plOnly=intakeSampleFiles.filter(f=>f.kind==='pl');
+  const r=audit(extract(plOnly,2025,sampleLocate),cleanBacks);
+  const c=flagGaps(r);
+  assert.ok(c.items.some(i=>i.key==='missing-tax'&&/tax return/.test(i.ask)));
+  assert.ok(c.items.some(i=>i.key==='missing-bank'&&/bank statements/.test(i.ask)));
+  assert.ok(c.items.some(i=>i.key==='commercial-split'&&/commercial and residential/.test(i.ask)));
+  assert.ok(c.items.some(i=>i.key==='technician-tenure'&&/technician/.test(i.ask)));
+  // A single-record revenue figure still reconciles, at medium confidence.
+  assert.equal(r.figures.find(f=>f.key==='revenue').confidence,'medium');
+  // Answered questions drop off the list.
+  const answered=flagGaps(r,['commercial-split','technician-tenure']);
+  assert.ok(!answered.items.some(i=>i.kind==='question'));
+});
+
+test('two different amounts for one field inside one record are a conflict a person settles',()=>{
+  const twice=[{...intakeSampleFiles[0],pages:[{page:1,text:'2025 Total revenue 2,600,000\nTotal revenue 2,480,000 carried forward'}]}];
+  const r=audit(extract(twice,2025,()=>[
+    {field:'revenue',label:'Total revenue',amount:2600000,year:2025,page:1,excerpt:'Total revenue 2,600,000'},
+    {field:'revenue',label:'Total revenue carried',amount:2480000,year:2025,page:1,excerpt:'Total revenue 2,480,000'},
+  ]));
+  assert.equal(r.conflicts.length,1);
+  assert.match(r.conflicts[0].plain,/pick the right line/);
+  assert.equal(r.figures.find(f=>f.key==='revenue'),undefined);
+});
+
+test('every word an owner could see is plain: no double hyphen, no em dash',()=>{
+  const runs=[sampleIntake(),runIntake(cleanFiles,2025,cleanLocate,{...opts,statedAddBacks:cleanBacks})];
+  for(const run of runs){
+    const text=JSON.stringify(run.checklist)+JSON.stringify(run.cimDraft)+JSON.stringify(run.reconciliation.checks)+JSON.stringify(run.reconciliation.conflicts);
+    assert.ok(!text.includes('--'),'no double hyphen anywhere');
+    assert.ok(!/[—–]/.test(text),'no em or en dashes');
+  }
+  assert.equal(usd(2600000),'$2,600,000');
+});

@@ -320,3 +320,39 @@
 .pp-menu-preview{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:6px 0 8px;padding:6px 0;border-bottom:1px solid var(--k-line)}
 .pp-menu-preview .pp-tab{flex-direction:column;gap:4px;min-height:60px;padding:6px 2px;border-radius:14px;font-size:15px;justify-content:center}
 .pp-menu-preview .pp-tab em{top:-8px;right:-16px;box-shadow:0 0 0 2px var(--k-seashell)}
+
+/* Getting your numbers straight (item 110): the intake pipeline's four stages on the Documents page.
+   Static like the rest of the portal; one column at 390px; every border uses the shared line token. */
+.pp-intake-stage{display:flex;align-items:center;gap:10px;font:500 19px/1.2 var(--k-ui);margin:26px 0 12px}
+.pp-intake-stage span{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;background:var(--k-french-blue-tint);color:var(--k-purple);font:600 14px var(--k-ui)}
+.pp-intake ul{list-style:none;margin:0;padding:4px 18px;background:#fff;border:1px solid var(--k-line);border-radius:var(--k-radius-panel)}
+.pp-intake ul+ul{margin-top:10px}
+.pp-intake li{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px solid var(--k-line)}
+.pp-intake li:last-child{border-bottom:0}
+.pp-intake li>svg{flex-shrink:0;margin-top:3px;color:var(--k-grey-1)}
+.pp-intake li.ok>svg{color:var(--k-green)}.pp-intake li.off>svg{color:var(--k-error)}
+.pp-intake li>span{display:grid;gap:2px}
+.pp-intake li strong{font-size:15px;font-weight:500}
+.pp-intake li small{font:450 13px/1.5 var(--k-ui);color:var(--k-grey-1)}
+.pp-intake-figure{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pp-intake-figure em{font:400 17px var(--k-figure);font-style:normal}
+.pp-intake-note{font:450 13px/1.5 var(--k-ui);color:var(--k-grey-1);margin:8px 2px 0}
+.pp-intake-conflict{margin-top:12px;padding:16px 18px;border:1px solid var(--k-line);border-left:4px solid var(--k-error);border-radius:var(--k-radius-panel);background:var(--k-error-soft);display:grid;gap:10px}
+.pp-intake-conflict-head{display:flex;gap:9px;align-items:flex-start;margin:0;color:var(--k-error);font-size:15px}
+.pp-intake-conflict-head svg{flex-shrink:0;margin-top:3px}
+.pp-intake-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.pp-intake-sides p{margin:0;padding:10px 14px;background:#fff;border:1px solid var(--k-line);border-radius:14px;display:grid;gap:2px}
+.pp-intake-sides strong{font:400 19px var(--k-figure)}
+.pp-intake-sides small{font:450 12px/1.45 var(--k-ui);color:var(--k-grey-1)}
+.pp-intake-plain{margin:0;font-size:14px;line-height:1.55}
+.pp-intake-backs{margin-top:10px}
+.pp-intake-draft{margin-top:2px;padding:16px 18px;border:1px solid var(--k-line);border-radius:var(--k-radius-panel);background:#fff;display:grid;gap:14px}
+.pp-intake-gate{display:grid;grid-template-columns:auto 1fr;gap:4px 9px;align-items:center;margin:0;padding:12px 14px;border-radius:14px;background:var(--k-peri-soft)}
+.pp-intake-gate svg{color:var(--k-purple)}
+.pp-intake-gate strong{font:500 15px var(--k-ui)}
+.pp-intake-gate small{grid-column:2;font:450 13px/1.5 var(--k-ui);color:var(--k-grey-1)}
+.pp-intake-section h4{font:500 16px var(--k-ui);margin:0 0 6px}
+.pp-intake-section p{margin:0 0 8px;font-size:15px;line-height:1.6}
+.pp-intake-section p small{display:block;font:450 12.5px/1.5 var(--k-ui);color:var(--k-grey-1)}
+.pp-intake-blocked{display:flex;gap:9px;align-items:flex-start;margin:0;padding:12px 14px;border-radius:14px;background:var(--k-error-soft);color:var(--k-error);font-size:14px;line-height:1.55}
+.pp-intake-blocked svg{flex-shrink:0;margin-top:3px}
