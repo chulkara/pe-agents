@@ -160,34 +160,41 @@ export function audit(e:ExtractedFields,statedAddBacks:{item:string;amount:numbe
     if(revenueFigure&&revenueFigure.value>0)figures.push({key:'maintenanceShare',label:'Maintenance share of revenue',value:Math.round(maint.amount/revenueFigure.value*1000)/10,unit:'%',year:e.year,sources:[source(maint)],computedFrom:['maintenanceRevenue','revenue'],confidence:revenueFigure.confidence});
   }
 
-  // Add-backs: each stated item must trace to its own verified line, by amount and by name, and one
-  // line never supports two claims (Codex review of #167). Two names are the same expense only when
-  // the shorter name's significant words all appear in the longer ("legal settlement" is the
-  // "one-time legal settlement"; "personal travel" is not the "personal vehicle"), so distinct
-  // expenses sharing a word stay distinct. The total counts only the traced, undisputed ones.
-  const sideOf=(a:AuditedAddBack):ConflictSide=>a.source&&a.source.kind==='document'?{label:`${a.source.name}, page ${a.source.page}`,value:a.amount,source:a.source}:{label:'Stated by the owner',value:a.amount,source:{kind:'named-input',name:a.item,statedBy:'the owner'}};
-  const available=[...lines(e,'pl','ownerAddBack'),...lines(e,'tax','ownerAddBack')];
-  const addBacks:AuditedAddBack[]=statedAddBacks.map(s=>{
-    const at=available.findIndex(f=>cents(f.amount)===cents(s.amount)&&sameExpense(s.item,f.label));
-    if(at<0)return {item:s.item,amount:s.amount,traceable:false,note:'No line in the records states this amount under this name, so it does not count until the owner sends paperwork for it.'};
-    const hit=available.splice(at,1)[0];
-    return {item:s.item,amount:s.amount,traceable:true,source:source(hit),note:`Traced to ${cite(hit)}.`};
-  });
-  // A line left over that names the same expense as one already counted is the same expense stated in
-  // another record: with the same amount it becomes a further source, never a second add-back, and
-  // with a different amount the records disagree, so the expense is held out of the total until a
-  // person settles it (Codex review of #167, rounds 2 and 3).
-  for(const f of available){
-    const same=addBacks.find(a=>sameExpense(a.item,f.label));
-    if(!same){addBacks.push({item:f.label,amount:f.amount,traceable:true,source:source(f),note:`Found at ${cite(f)}; the owner has not claimed it yet.`});continue;}
-    if(same.traceable&&cents(same.amount)===cents(f.amount)){same.alsoIn=[...(same.alsoIn||[]),source(f)];same.note=same.note.replace(/\.$/,'')+`; also at ${cite(f)}.`;continue;}
-    // The records (or the owner's claim) disagree on this expense: every stated amount joins one
-    // conflict, and the expense stays out of the total until a person settles it.
-    const key='addback-'+norm(same.item).replace(/[^a-z0-9]+/g,'-'),side={label:cite(f),value:f.amount,source:source(f)};
-    const existing=conflicts.find(c=>c.key===key);
-    if(existing)existing.sides.push(side);
-    else conflicts.push({key,label:`${same.item} add-back`,year:e.year,sides:[sideOf(same),side],differencePct:diffPct(same.amount,f.amount),tolerancePct:0,plain:`The records state different amounts for the ${same.item.toLowerCase()} add-back. It stays out of the total until a person settles it.`,blocks:[]});
-    same.traceable=false;same.source=undefined;same.alsoIn=undefined;same.note='The records disagree on this amount, so it does not count until a person settles it.';
+  // Add-backs: claims and document lines are first grouped by expense identity (sameExpense), so
+  // every mention of one expense is weighed together before anything is counted (Codex review of
+  // #167, rounds 2 to 6). One group, one outcome: no lines means the owner's claim has no
+  // paperwork; one amount everywhere means one add-back with every record as a source; two amounts
+  // anywhere, even between two of the owner's own claims and two different records, is one conflict
+  // held out of the total until a person settles it. One line can never support two claims, and two
+  // claims can never consume two disagreeing lines.
+  type ExpenseGroup={name:string;claims:{item:string;amount:number}[];lines:ExtractedField[]};
+  const groups:ExpenseGroup[]=[];
+  const findGroup=(name:string)=>groups.find(g=>sameExpense(g.name,name));
+  for(const s of statedAddBacks){
+    const g=findGroup(s.item);
+    if(g){if(!g.claims.some(c=>cents(c.amount)===cents(s.amount)))g.claims.push({item:s.item,amount:s.amount});}
+    else groups.push({name:s.item,claims:[{item:s.item,amount:s.amount}],lines:[]});
+  }
+  for(const f of [...lines(e,'pl','ownerAddBack'),...lines(e,'tax','ownerAddBack')]){
+    const g=findGroup(f.label);
+    if(g)g.lines.push(f);else groups.push({name:f.label,claims:[],lines:[f]});
+  }
+  const addBacks:AuditedAddBack[]=[];
+  for(const g of groups){
+    const itemName=g.claims[0]?.item||g.name;
+    if(!g.lines.length){for(const c of g.claims)addBacks.push({item:c.item,amount:c.amount,traceable:false,note:'No line in the records states this amount under this name, so it does not count until the owner sends paperwork for it.'});continue;}
+    const amounts=[...new Set([...g.claims.map(c=>cents(c.amount)),...g.lines.map(l=>cents(l.amount))])];
+    if(amounts.length===1){
+      const [first,...rest]=g.lines;
+      addBacks.push({item:itemName,amount:first.amount,traceable:true,source:source(first),...(rest.length?{alsoIn:rest.map(source)}:{}),
+        note:(g.claims.length?`Traced to ${cite(first)}`:`Found at ${cite(first)}`)+rest.map(l=>`; also at ${cite(l)}`).join('')+(g.claims.length?'.':'; the owner has not claimed it yet.')});
+      continue;
+    }
+    const sides:ConflictSide[]=[...g.lines.map(f=>({label:cite(f),value:f.amount,source:source(f)})),
+      ...g.claims.filter(c=>!g.lines.some(l=>cents(l.amount)===cents(c.amount))).map(c=>({label:'Stated by the owner',value:c.amount,source:{kind:'named-input' as const,name:c.item,statedBy:'the owner'}}))];
+    const values=sides.map(s=>s.value);
+    conflicts.push({key:'addback-'+norm(g.name).replace(/[^a-z0-9]+/g,'-'),label:`${itemName} add-back`,year:e.year,sides,differencePct:diffPct(Math.max(...values),Math.min(...values)),tolerancePct:0,plain:`The records state different amounts for the ${itemName.toLowerCase()} add-back. It stays out of the total until a person settles it.`,blocks:[]});
+    addBacks.push({item:itemName,amount:g.claims[0]?.amount??g.lines[0].amount,traceable:false,note:'The records disagree on this amount, so it does not count until a person settles it.'});
   }
   const traceable=addBacks.filter(a=>a.traceable);
   if(traceable.length)figures.push({key:'addBacks',label:'Add-backs with paperwork',value:Math.round(traceable.reduce((n,a)=>n+a.amount,0)*100)/100,unit:'USD',year:e.year,sources:traceable.flatMap(a=>[a.source!,...(a.alsoIn||[])]),computedFrom:traceable.map(a=>a.item),confidence:'high'});

@@ -292,6 +292,24 @@ test('missing required figures are asked for even when every record is partially
   assert.ok(!sample.checklist.items.some(i=>i.key.startsWith('missing-field')),'a conflict or figure answers the ask');
 });
 
+test('two claims naming one expense cannot consume two disagreeing lines (Codex review of #167)',()=>{
+  const files=[
+    {fileId:'pl-2025',name:'pl-2025.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2025\nLegal settlement 40,000'}]},
+    {fileId:'tax-2025',name:'tax-return-2025.pdf',kind:'tax',pages:[{page:4,text:'2025 Other deductions\nLegal settlement 35,000'}]},
+  ];
+  const locate=f=>f.fileId==='pl-2025'
+    ?[{field:'ownerAddBack',label:'Legal settlement',amount:40000,year:2025,page:1,excerpt:'Legal settlement 40,000'}]
+    :[{field:'ownerAddBack',label:'Legal settlement',amount:35000,year:2025,page:4,excerpt:'Legal settlement 35,000'}];
+  // The owner states both amounts: they are one expense, so the disagreement is one conflict,
+  // never a $75,000 total.
+  const r=audit(extract(files,2025,locate),[{item:'Legal settlement',amount:40000},{item:'Legal settlement',amount:35000}]);
+  assert.equal(r.figures.find(f=>f.key==='addBacks'),undefined,'nothing counts while the records disagree');
+  const conflict=r.conflicts.find(c=>c.key==='addback-legal-settlement');
+  assert.deepEqual(conflict.sides.map(s=>s.value),[40000,35000]);
+  assert.equal(r.addBacks.filter(a=>/legal settlement/i.test(a.item)).length,1,'one disputed expense, not two');
+  assert.doesNotMatch(JSON.stringify(draft(r,opts).sections),/75,000|40,000|35,000/);
+});
+
 test('a financial field must mean what its cited line states (Codex review of #167)',()=>{
   const files=[{fileId:'pl-2025',name:'pl-2025.pdf',kind:'pl',pages:[{page:1,text:'Profit and loss 2025\nTotal revenue 2,600,000\nCost of sales 1,100,000\nNet profit 243,000'}]},
     {fileId:'tax-2025',name:'tax-return-2025.pdf',kind:'tax',pages:[{page:3,text:'2025 Compensation of officers 168,000'}]}];
