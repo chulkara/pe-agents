@@ -1,0 +1,7 @@
+/* Figures and their sources (hard rule 6). A sourced figure keeps the surrounding type and
+   carries its source as a hover line and a data attribute; surfaces with room (the sale-ready
+   basis table, the valuation band) print the source beside it as well. The missing state is a
+   quiet pill: a figure the records do not support shows this, never a number. */
+.fig{cursor:help}
+.fig:hover{text-decoration:underline dotted 1px;text-underline-offset:3px}
+.fig-missing{display:inline-block;font-size:.8em;font-weight:600;line-height:1.3;letter-spacing:0;color:#7a5200;background:rgba(222,168,52,.16);border:1px solid rgba(162,112,16,.35);padding:.1em .6em;border-radius:999px;white-space:nowrap;font-family:var(--font,inherit);font-style:normal}

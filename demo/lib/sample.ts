@@ -7,11 +7,24 @@ export const OWNER={name:'Pat Russo',email:'pat@russohvac.test'},ADVISOR={name:'
 const due=(days:number)=>new Date(Date.now()+days*864e5).toISOString().slice(0,10);
 export function memoryKV(){const m=new Map<string,string>();return {getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}};}
 
+/** One figure the sample's records genuinely do not support: the commercial vs residential revenue
+ *  split. The sale-ready page shows the "Missing - ask the seller" state with this ask, and the
+ *  portal's Coming up list carries the matching follow-up step, so both trace to this one record. */
+export const sampleMissingSplit={
+  label:'Commercial share of revenue',
+  ask:'What share of your revenue is commercial work? A rough split from your job list or invoices is fine.',
+  step:'Tell us your commercial vs residential revenue split',
+} as const;
+
 export const sampleSaleReady=(requests:{title:string;status:string}[]):SaleReadyInput=>({
   businessName:'Russo Heating & Air',
-  inputs:{revenue:2600000,ownerPay:168000,netProfit:243000,addBacks:0,maintenancePct:30,agreements:420,commercialPct:15,newConstructionPct:10,technicians:6,ownerRole:'runs-everything',topCustomerPct:9,years:19,trend:'growing',licenseHolder:'owner-only'},
+  // commercialPct is unanswered: the sample's records do not show the split, so it is 0 here,
+  // listed in `unanswered` (it moves nothing) and shown as a missing figure with its ask.
+  inputs:{revenue:2600000,ownerPay:168000,netProfit:243000,addBacks:0,maintenancePct:30,agreements:420,commercialPct:0,newConstructionPct:10,technicians:6,ownerRole:'runs-everything',topCustomerPct:9,years:19,trend:'growing',licenseHolder:'owner-only'},
   addBacks:[{item:'One-time legal settlement',amount:40000,evidence:'pl-2025.pdf, page 1'},{item:'Personal vehicle',amount:12000,evidence:''}],
   basisSources:{revenue:'pl-2025.pdf, page 1',netProfit:'pl-2025.pdf, page 1',ownerPay:'tax-return-2025.pdf, page 3'},
+  unanswered:['commercialPct'],
+  missing:[{label:sampleMissingSplit.label,ask:sampleMissingSplit.ask}],
   requests,asOf:new Date().toISOString().slice(0,10),
   buyerFit:{total:9,strong:4,byType:{'Owner-operator':4,'Strategic HVAC operator':3,'Search fund':2},basis:'listing'},
 });
@@ -43,7 +56,7 @@ export async function seedSample(kv:ReturnType<typeof memoryKV>){
   await owner.saveAnswers(id,{history:'My father started the business in 2007 with one van out of our garage in Green Brook. I took it over in 2014 and we have grown to six technicians.',services:'Mostly residential service and replacement across Somerset and Middlesex counties, from Green Brook out to Bridgewater and Edison, about 420 maintenance plans, and a few small commercial accounts.'});
   await firm.saveBuyer(id,{name:'Buyer 1, owner-operator',summary:'A licensed HVAC service manager from Central Jersey, planning to buy with an SBA loan.',stage:'Reviewing information'});
   await firm.saveBuyer(id,{name:'Buyer 2, regional company',summary:'A heating and cooling company expanding into Somerset County.',stage:'Under NDA'});
-  await firm.saveSteps(id,[{text:'Answer the questions about your business',owner:'You',due:due(7),done:false},{text:'Send year-to-date financials for 2026',owner:'You',due:due(10),done:false},{text:'Introductory call with Buyer 1, with Karan on the line',owner:'Firm',due:due(5),done:false}]);
+  await firm.saveSteps(id,[{text:'Answer the questions about your business',owner:'You',due:due(7),done:false},{text:'Send year-to-date financials for 2026',owner:'You',due:due(10),done:false},{text:sampleMissingSplit.step,owner:'You',due:due(12),done:false},{text:'Introductory call with Buyer 1, with Karan on the line',owner:'Firm',due:due(5),done:false}]);
   const after=await firm.load(id);
   await firm.shareSaleReady(id,sampleSaleReady(after.requests.map(r=>({title:r.title,status:r.status}))),'Pat, here is where the business stands this month. Our estimate is the range above. The single biggest thing you can work on is the master HVACR license: if a second licensed contractor joins the team, buyers see much less risk. Four of six records are in, so we are close. This is an estimate to plan with, not an appraisal or an offer.');
   return {id,owner};

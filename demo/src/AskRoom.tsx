@@ -1,5 +1,6 @@
 import {useId,useState} from 'react';
 import type {RoomSearchResult} from '../lib/askRoom';
+import {Cite} from './design/Fig';
 import './askRoom.css';
 
 type Props = {
@@ -56,7 +57,8 @@ export function AskRoom({search,open,opening,askAdvisor,pendingItems,buttonClass
       <p role="status">{results.length} matching passage{results.length===1?'':'s'}</p>
       <ul className="ask-room-results">
         {results.map(result=><li key={`${result.itemId}:${result.page}`}>
-          <p className="ask-room-citation">{result.displayName}, page {result.page}</p>
+          {/* Every answer is a quote with its citation - a document and page (rule 6), through the shared Cite. */}
+          <p className="ask-room-citation"><Cite source={{kind:'document',doc:result.displayName,page:result.page}}/></p>
           {pendingItems?.has(result.itemId)&&<p className="ask-room-note">Not yet approved by the owner</p>}
           <blockquote>{result.quote}</blockquote>
           {open&&<button type="button" className={buttonClass} disabled={opening} onClick={e=>open(result,e.currentTarget)}>Open at page {result.page}</button>}

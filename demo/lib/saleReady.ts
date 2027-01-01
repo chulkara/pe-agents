@@ -2,9 +2,15 @@
 // and how ready a sale is. Every figure comes from the same estimate the advisor uses
 // (hvacValuation.ts). A price drag's dollar figure is the change in the middle of that estimate
 // if one stated assumption were true, worked out by code, never by a model.
-import {estimateHvacValue,type HvacInputs,type Valuation} from './hvacValuation.ts';
+// Every figure on the page is a Figure from lib/figures.ts (hard rule 6): it traces to a document
+// and page or a named input, and a question the records cannot answer is a MissingFigure with the
+// ask to put to the seller, never a number.
+import {estimateHvacValue,type HvacInputs,type OptionalAnswer,type Valuation} from './hvacValuation.ts';
+import {computedFigure,documentFigure,inputFigure,missingFigure,type Figure,type MissingFigure} from './figures.ts';
 
-export type SaleReadyBasis={label:string;amount:number;source?:string};
+export type SaleReadyBasis={label:string;amount:number;source?:string;figure:Figure};
+/** A figure the data room does not support yet, named by the advisor with the question to ask. */
+export type MissingBasis={label:string;ask:string};
 export type SaleReadyInput={
   businessName:string;
   inputs:HvacInputs;              // addBacks here is ignored; the itemised list below is used
@@ -13,22 +19,47 @@ export type SaleReadyInput={
   requests:{title:string;status:string}[];
   asOf:string;                     // ISO date the advisor prepared it
   buyerFit?:BuyerFit;              // counts only, never names; see lib/matching.ts
+  unanswered?:readonly OptionalAnswer[]; // answers the records do not support; they move nothing
+  missing?:readonly MissingBasis[];      // what to show as "Missing - ask the seller", with the ask
 };
 /** How many buyers in the directory fit, by type. `basis` says whether it was matched on the live
  *  listing or, before listing, on the estimated value. */
 export type BuyerFit={total:number;strong:number;byType:Record<string,number>;basis:'listing'|'estimate'};
-export type PriceDrag={key:string;title:string;why:string;fix:string;assumption:string;gainMid:number};
-export type SaleReadyReport={valuation:Valuation;basis:SaleReadyBasis[];drags:PriceDrag[];readiness:{done:number;total:number;pct:number;missing:string[]}};
+export type PriceDrag={key:string;title:string;why:string;fix:string;assumption:string;gainMid:number;gain:Figure};
+export type SaleReadyReport={valuation:Valuation;basis:SaleReadyBasis[];drags:PriceDrag[];readiness:{done:number;total:number;pct:number;missing:string[]};
+  /** The page's headline figures, each tracing to the basis documents and named inputs. */
+  figures:{sde:Figure;low:Figure;mid:Figure;high:Figure};
+  /** Figures the records do not support, each with the question to ask the seller. */
+  missingFigures:{label:string;ask:string;figure:MissingFigure}[]};
 
 const total=(xs:{amount:number}[])=>xs.reduce((n,x)=>n+(Number.isFinite(x.amount)?Math.max(0,x.amount):0),0);
 const documented=(a:{evidence:string})=>String(a.evidence||'').trim().length>=3;
+/** The advisor's citation strings ("pl-2025.pdf, page 1") as document figures; anything else is the named recast. */
+const RECAST='your advisor\u2019s recast';
+const cited=(value:number,source:string|undefined,fallback=RECAST):Figure=>{
+  const m=/^(.{2,}?), page (\d+)$/.exec(String(source||'').trim());
+  return m?documentFigure(value,m[1],Number(m[2])):inputFigure(value,fallback);
+};
 
 export function saleReadyReport(i:SaleReadyInput):SaleReadyReport{
   const base:HvacInputs={...i.inputs,addBacks:total(i.addBacks)};
-  const valuation=estimateHvacValue(base);
-  const gain=(patch:Partial<HvacInputs>)=>{try{return estimateHvacValue({...base,...patch}).mid-valuation.mid;}catch{return 0;}};
+  const unanswered=[...(i.unanswered||[])];
+  const estimate=(inputs:HvacInputs)=>estimateHvacValue(inputs,{unanswered});
+  const valuation=estimate(base);
+
+  // The page's figures, each tracing to its document and page or named input (hard rule 6).
+  const s=i.basisSources||{};
+  const revenueF=cited(base.revenue,s.revenue),netProfitF=cited(base.netProfit,s.netProfit),ownerPayF=cited(base.ownerPay,s.ownerPay);
+  const addBackItems=i.addBacks.map(a=>cited(Math.max(0,Number.isFinite(a.amount)?a.amount:0),a.evidence,'stated by the owner, not yet documented'));
+  const addBacksF=addBackItems.length?computedFigure(base.addBacks,addBackItems,`${addBackItems.length} add-back item${addBackItems.length===1?'':'s'} added up`):inputFigure(0,RECAST+', no add-backs claimed');
+  const sdeF=computedFigure(valuation.sde,[ownerPayF,netProfitF,addBacksF],'Owner pay + profit + add-backs');
+  const lowF=computedFigure(valuation.low,[sdeF],`Owner earnings \u00d7 ${valuation.multipleLow}, rounded`);
+  const highF=computedFigure(valuation.high,[sdeF],`Owner earnings \u00d7 ${valuation.multipleHigh}, rounded`);
+  const midF=computedFigure(valuation.mid,[lowF,highF],'The middle of the estimate');
+
+  const gain=(patch:Partial<HvacInputs>)=>{try{return estimate({...base,...patch}).mid-valuation.mid;}catch{return 0;}};
   const drags:PriceDrag[]=[];
-  const push=(d:Omit<PriceDrag,'gainMid'>,g:number)=>{if(g>0)drags.push({...d,gainMid:g});};
+  const push=(d:Omit<PriceDrag,'gainMid'|'gain'>,g:number)=>{if(g>0)drags.push({...d,gainMid:g,gain:computedFigure(g,[midF],d.assumption+': the change in the middle of the estimate')});};
 
   if(base.licenseHolder==='owner-only')push({key:'license',title:'The master HVACR license is only in your name',why:'A buyer needs a licensed representative for the business after the sale. If that is only you, they have to plan around it.',fix:'Support a senior technician through the master HVACR license, or bring in a licensed manager.',assumption:'If a second licensed master HVACR contractor joined the team'},gain({licenseHolder:'owner-and-employee'}));
   if(base.ownerRole==='runs-everything')push({key:'owner',title:'The business depends on you day to day',why:'When the owner does sales, dispatch and the hardest jobs, a buyer has to replace all of it.',fix:'Write down dispatch, pricing and supplier relationships, and promote a lead technician or office manager.',assumption:'If a lead technician or office manager took over daily operations'},gain({ownerRole:'key-relationships'}));
@@ -39,19 +70,19 @@ export function saleReadyReport(i:SaleReadyInput):SaleReadyReport{
   if(base.newConstructionPct>=15)push({key:'builders',title:`${Math.round(base.newConstructionPct)}% of revenue is builder work`,why:'New-construction work depends on a few contractors and the housing cycle.',fix:'Grow service and replacement work so builder work is a smaller share.',assumption:'If builder work were 10 points less of revenue'},gain({newConstructionPct:Math.max(0,base.newConstructionPct-10)}));
   if(base.technicians<=3)push({key:'technicians',title:`${base.technicians} field technician${base.technicians===1?'':'s'}`,why:'With a small team, one departure removes a large share of capacity.',fix:'Hire or train one more field technician.',assumption:'With one more field technician'},gain({technicians:base.technicians+1}));
   const undoc=i.addBacks.filter(a=>!documented(a)&&a.amount>0);
-  if(undoc.length){const amount=total(undoc);push({key:'addbacks',title:`$${Math.round(amount).toLocaleString('en-US')} of add-backs have no paperwork`,why:'Buyers and lenders only count add-backs they can see in the books or tax returns.',fix:'Keep a statement, invoice or receipt for each add-back.',assumption:'Value that is at risk if buyers exclude the undocumented add-backs'},valuation.mid-(()=>{try{return estimateHvacValue({...base,addBacks:base.addBacks-amount}).mid;}catch{return valuation.mid;}})());}
+  if(undoc.length){const amount=total(undoc);push({key:'addbacks',title:`$${Math.round(amount).toLocaleString('en-US')} of add-backs have no paperwork`,why:'Buyers and lenders only count add-backs they can see in the books or tax returns.',fix:'Keep a statement, invoice or receipt for each add-back.',assumption:'Value that is at risk if buyers exclude the undocumented add-backs'},valuation.mid-(()=>{try{return estimate({...base,addBacks:base.addBacks-amount}).mid;}catch{return valuation.mid;}})());}
   drags.sort((a,b)=>b.gainMid-a.gainMid);
 
-  const s=i.basisSources||{};
   const basis:SaleReadyBasis[]=[
-    {label:'Revenue, last full year',amount:base.revenue,source:s.revenue},
-    {label:'Net profit',amount:base.netProfit,source:s.netProfit},
-    {label:'Owner pay and benefits',amount:base.ownerPay,source:s.ownerPay},
-    {label:'Add-backs',amount:base.addBacks,source:i.addBacks.length?`${i.addBacks.length} item${i.addBacks.length===1?'':'s'}, ${i.addBacks.filter(documented).length} documented`:undefined},
+    {label:'Revenue, last full year',amount:base.revenue,source:s.revenue,figure:revenueF},
+    {label:'Net profit',amount:base.netProfit,source:s.netProfit,figure:netProfitF},
+    {label:'Owner pay and benefits',amount:base.ownerPay,source:s.ownerPay,figure:ownerPayF},
+    {label:'Add-backs',amount:base.addBacks,source:i.addBacks.length?`${i.addBacks.length} item${i.addBacks.length===1?'':'s'}, ${i.addBacks.filter(documented).length} documented`:undefined,figure:addBacksF},
   ];
+  const missingFigures=(i.missing||[]).map(m=>({label:String(m.label||'').trim(),ask:String(m.ask||'').trim()})).filter(m=>m.label.length>=2&&m.ask.length>=2).map(m=>({...m,figure:missingFigure(m.ask)}));
   const done=i.requests.filter(r=>r.status==='Accepted'||r.status==='Not applicable');
   const readiness={done:done.length,total:i.requests.length,pct:i.requests.length?Math.round(done.length/i.requests.length*100):0,missing:i.requests.filter(r=>!done.includes(r)).map(r=>r.title)};
-  return {valuation,basis,drags,readiness};
+  return {valuation,basis,drags,readiness,figures:{sde:sdeF,low:lowF,mid:midF,high:highF},missingFigures};
 }
 
 const money=(n:number)=>n>=1e6?'$'+(n/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':'$'+Math.round(n/1000).toLocaleString('en-US')+'K';

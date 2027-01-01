@@ -6,12 +6,12 @@ import type {DealCompany} from '../../lib/deals';
 import type {PortalBundle,SaleReadySnapshot,FixMark} from '../../lib/portal';
 import type {PortalStore} from '../../lib/portalStore';
 import {saleReadyReport,draftNote,type SaleReadyInput,type SaleReadyReport} from '../../lib/saleReady';
+import {computedFigure,sourceText} from '../../lib/figures';
+import {Fig} from '../design/Fig';
 import {buyerFitFor,describeTypes} from '../../lib/matching';
 import {useAdvisor} from '../advisor/data';
 import './saleReady.css';
 
-const money=(n:number)=>n>=1e6?'$'+(n/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':'$'+Math.round(n/1000).toLocaleString('en-US')+'K';
-const exact=(n:number)=>'$'+Math.round(n).toLocaleString('en-US');
 const day=(iso:string)=>new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 const cleanFit=(f:SaleReadyInput['buyerFit'])=>{if(!f||typeof f!=='object')return null;const n=(x:unknown)=>Number.isFinite(Number(x))&&Number(x)>0?Math.floor(Number(x)):0;const byType:Record<string,number>={};for(const [k,v] of Object.entries(f.byType||{}))if(n(v))byType[k]=n(v);return {total:n(f.total),strong:Math.min(n(f.strong),n(f.total)),byType,basis:f.basis==='listing'?'listing' as const:'estimate' as const};};
 const safeReport=(i:SaleReadyInput):SaleReadyReport|null=>{try{return saleReadyReport(i);}catch{return null;}};
@@ -51,18 +51,22 @@ export function SaleReadyView({snap,previous,by,preview=false,marks,onMark,onCon
   return <section className="sr" id="portal-sale-ready" aria-labelledby="sr-title">
     <p className="sr-meta">{preview?'Preview of the owner’s page':'Your sale-ready page'}{snap.sharedAt?` · updated ${day(snap.sharedAt)}`:''}</p>
     <h2 id="sr-title">What {snap.input.businessName} is worth today</h2>
-    <p className="sr-range"><span>{money(v.low)}</span><span className="sr-to">to</span><span>{money(v.high)}</span></p>
-    <p className="sr-basis-line">Based on {exact(v.sde)} a year in owner earnings, at {v.multipleLow} to {v.multipleHigh} times.{before&&Math.abs(change)>=5000?<> <strong className={change>0?'sr-up':'sr-down'}>{change>0?'Up':'Down'} {money(Math.abs(change))}</strong> since last time.</>:null}</p>
+    <p className="sr-range"><span><Fig f={r.figures.low}/></span><span className="sr-to">to</span><span><Fig f={r.figures.high}/></span></p>
+    <p className="sr-basis-line">Based on <Fig f={r.figures.sde} exact/> a year in owner earnings, at {v.multipleLow} to {v.multipleHigh} times.{before&&Math.abs(change)>=5000?<> <strong className={change>0?'sr-up':'sr-down'}>{change>0?'Up':'Down'} <Fig f={computedFigure(Math.abs(change),[before.figures.mid,r.figures.mid],'The change between your last two shared estimates')}/></strong> since last time.</>:null}</p>
     {snap.note&&<blockquote className="sr-note"><p>{snap.note}</p>{by&&<cite>{by}, your Kalling advisor</cite>}</blockquote>}
 
     {r.drags.length>0&&<div className="sr-block"><h3>What is holding the price back</h3><p className="sr-sub">Ranked by how much each could add to the middle of the estimate.</p>
       <ol className="sr-drags">{r.drags.map(d=><li key={d.key}>
-        <div className="sr-drag-head"><strong>{d.title}</strong><span className="sr-gain">about +{money(d.gainMid)}</span></div>
+        <div className="sr-drag-head"><strong>{d.title}</strong><span className="sr-gain">about +<Fig f={d.gain}/></span></div>
         <p>{d.why}</p>
         <p className="sr-fix"><Check size={15} aria-hidden="true"/>{d.fix}</p>
         <p className="sr-assume">{d.assumption}, by the same estimate.</p>
         {marks&&<FixStatus mark={marks.find(m=>m.key===d.key)} side={preview?'advisor':'owner'} by={by} onMark={onMark&&(st=>onMark(d.key,st))} onConfirm={onConfirm&&(()=>onConfirm(d.key))}/>}
       </li>)}</ol></div>}
+
+    {r.missingFigures.length>0&&<div className="sr-block sr-missing"><h3>What your records don’t show yet</h3>
+      <p className="sr-sub">The estimate stands without these; answering them makes it sharper and saves buyers a question.</p>
+      <ul className="sr-missing-list">{r.missingFigures.map(m=><li key={m.label}><span className="sr-missing-head"><strong>{m.label}</strong><Fig f={m.figure}/></span><p>{m.ask}</p></li>)}</ul></div>}
 
     {fit&&fit.total>0&&<div className="sr-block sr-fit"><h3>Buyers who fit</h3>
       <p className="sr-fit-line"><strong>{fit.total}</strong> {fit.total===1?'buyer':'buyers'} in Kalling’s directory {fit.total===1?'fits':'fit'} your business today{fit.strong?`, ${fit.strong} of them strongly`:''}: {describeTypes(fit.byType)}.</p>
@@ -72,7 +76,8 @@ export function SaleReadyView({snap,previous,by,preview=false,marks,onMark,onCon
       <p className="sr-sub">{r.readiness.done} of {r.readiness.total} records are in{r.readiness.missing.length?'. Still needed: '+r.readiness.missing.slice(0,3).join(', ')+(r.readiness.missing.length>3?` and ${r.readiness.missing.length-3} more`:'')+'.':'. A sale could start quickly.'}</p></div>}
 
     <details className="sr-how"><summary>How we worked it out</summary>
-      <table><tbody>{r.basis.map(b=><tr key={b.label}><th scope="row">{b.label}</th><td>{exact(b.amount)}</td><td className="sr-src">{b.source||'From your advisor’s recast'}</td></tr>)}</tbody></table>
+      <table><tbody>{r.basis.map(b=><tr key={b.label}><th scope="row">{b.label}</th><td><Fig f={b.figure} exact/></td><td className="sr-src">{sourceText(b.figure.source)}</td></tr>)}
+        {r.missingFigures.map(m=><tr key={m.label}><th scope="row">{m.label}</th><td><Fig f={m.figure}/></td><td className="sr-src">{m.ask}</td></tr>)}</tbody></table>
       <p className="sr-sub">{v.band}. Starting multiple adjusted for:</p>
       <ul>{v.adjustments.map(a=><li key={a.label}><strong>{a.label} ({a.effect>0?'+':''}{a.effect}x).</strong> {a.why}</li>)}</ul>
     </details>

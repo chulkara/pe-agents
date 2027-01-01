@@ -25,6 +25,8 @@ import {BuyerProfessionals} from '../pro/Professionals';
 import {BuyerVerification} from '../buyer/Verification';
 import {photos,type Photo} from './photos';
 import {Pic} from './Stages';
+import {Fig} from '../design/Fig';
+import {listingFigures} from '../../lib/listingFigures';
 import './market.css';
 
 /** The photograph on a listing card (aurora, Karan Dec 29): an illustration of the trade, never a picture of the
@@ -54,9 +56,10 @@ function PriceCompare({l}:{l:ViewListing}){
 }
 
 export function Nameplate({l}:{l:ViewListing}){
-  const [cash]=useBuyingPower(),power=l.status!=='Sold'?reachText(cash,l):null;
+  const [cash]=useBuyingPower(),power=l.status!=='Sold'?reachText(cash,l):null,F=listingFigures(l);
   // The aurora card (Karan, Dec 29): the photograph on top with the headline over a dark scrim,
-  // the mono overline naming the listing, and every figure in the serif.
+  // the mono overline naming the listing, and every figure in the serif. Every number is a
+  // sourced Figure from the advisor's listing record (rule 6); see lib/listingFigures.ts.
   return <a className={'ks-plate'+(l.status==='Sold'?' sold':'')} href={href('/listings/'+l.number)}>
     <div className="ks-plate-photo">
       <Pic p={platePhoto(l.number)} className="ks-plate-img" sizes="(max-width:700px) 100vw, 640px"/>
@@ -66,10 +69,10 @@ export function Nameplate({l}:{l:ViewListing}){
     <div className="ks-plate-body">
       <p className="ks-plate-top"><span>{l.number} - {l.region}, {regionState(l.region)}</span>{l.sample&&<span className="ks-tag">Sample</span>}{l.visibility==='Private'&&<span className="ks-tag" title="Not on the public site. Kalling shared it with you.">Private</span>}{l.status!=='Live'&&<span className="ks-tag ks-tag-dark">{l.status}</span>}</p>
       <dl className="ks-plate-data">
-        <div><dt>Asking price</dt><dd>{money(l.askingPrice)}</dd></div>
-        <div><dt>Revenue</dt><dd>{money(l.revenue)}</dd></div>
-        <div><dt>Earnings</dt><dd>{money(l.sde)}</dd></div>
-        <div><dt>Agreements</dt><dd>{l.agreements.toLocaleString()}</dd></div>
+        <div><dt>Asking price</dt><dd><Fig f={F.askingPrice}/></dd></div>
+        <div><dt>Revenue</dt><dd><Fig f={F.revenue}/></dd></div>
+        <div><dt>Earnings</dt><dd><Fig f={F.sde}/></dd></div>
+        <div><dt>Agreements</dt><dd><Fig f={F.agreements}/></dd></div>
       </dl>
       {listingTags(l).length>0&&<ul className="ks-plate-tags" aria-label="Deal terms">{listingTags(l).map(t=><li key={t}>{t}</li>)}</ul>}
       {power?<p className={'ks-plate-badge power '+power.tone}>{power.text}</p>:l.status!=='Sold'&&fitsTypicalSba(l)&&<p className="ks-plate-badge" title="With 10% of the price in cash, the earnings cover typical SBA loan payments. The lender decides.">Fits a typical SBA loan</p>}
@@ -122,14 +125,14 @@ export function ListingPage({id}:{id:string}){
   const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[showNda,setShowNda]=useState(pursue);
   if(res.error)return <section className="ks-wrap ks-page-head"><h1>Listing not available</h1><p>{/not available|withdrawn|sold/i.test(res.error)?res.error:'This listing can\u2019t be shown right now. It may have been withdrawn, or something went wrong on our side. Try again in a moment.'}</p>{!s.buyerEmail&&/not available/i.test(res.error)&&<p>If Kalling shared a private listing with you, sign in with the email we wrote to.</p>}<div className="ks-actions">{!s.buyerEmail&&/not available/i.test(res.error)&&<a className="ks-btn ks-btn-primary" href={href('/account?next='+encodeURIComponent('/listings/'+id))}>Sign in</a>}<a className="ks-btn" href={href('/listings')}>Browse listings</a></div></section>;
   if(!res.data)return <section className="ks-wrap ks-page-head"><p>Loading…</p></section>;
-  const [l,me,qs]=res.data,saved=me?.buyer.saved.includes(l.id),approved=l.access==='Approved'&&!!l.confidential.businessName,mult=(l.askingPrice/l.sde).toFixed(1);
+  const [l,me,qs]=res.data,saved=me?.buyer.saved.includes(l.id),approved=l.access==='Approved'&&!!l.confidential.businessName,F=listingFigures(l);
   const offers=me?.offers.filter(o=>o.listingId===l.id)||[],questions=qs.filter(q=>q.listingId===l.id);
   async function act(fn:()=>Promise<void>,msg=''){setBusy(true);setError('');setNotice('');try{await fn();res.reload();if(msg)setNotice(msg);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
   return <article className="ks-listing">
     <section className="ks-wrap ks-listing-head">
       <a className="ks-back" href={href('/listings')}>All listings</a>
       <div className="ks-listing-title"><p>Listing {l.number} · {l.region}, {regionState(l.region)}{l.sample?' · Sample listing (fictional)':''}</p><h1>{l.headline}</h1>{l.visibility==='Private'&&<p className="ks-private-note">Shared with you privately. This listing is not on the public site, so please keep it to yourself.</p>}<p className="ks-listing-sub">{l.focus} · established {l.established} · {l.reason}</p></div>
-      <dl className="ks-listing-numbers"><div><dt>Asking price</dt><dd>{money(l.askingPrice)}</dd></div><div><dt>Revenue</dt><dd>{money(l.revenue)}</dd></div><div><dt>Seller’s discretionary earnings</dt><dd>{money(l.sde)}</dd></div><div><dt>Price to earnings</dt><dd>{mult}×</dd></div></dl>
+      <dl className="ks-listing-numbers"><div><dt>Asking price</dt><dd><Fig f={F.askingPrice}/></dd></div><div><dt>Revenue</dt><dd><Fig f={F.revenue}/></dd></div><div><dt>Seller’s discretionary earnings</dt><dd><Fig f={F.sde}/></dd></div><div><dt>Price to earnings</dt><dd><Fig f={F.multiple}/></dd></div></dl>
       {l.status!=='Sold'&&<PriceCompare l={l}/>}
     </section>
     <div className="ks-wrap ks-listing-grid">
@@ -139,7 +142,7 @@ export function ListingPage({id}:{id:string}){
         <h2>Highlights</h2><ul className="ks-checklist">{l.highlights.map(h=><li key={h}>{h}</li>)}</ul>
         {l.growth.length>0&&<><h2>Room to grow</h2><ul className="ks-checklist">{l.growth.map(h=><li key={h}>{h}</li>)}</ul></>}
         <h2>Operations</h2>
-        <dl className="ks-specs"><div><dt>Employees</dt><dd>{l.employees}</dd></div><div><dt>Field technicians</dt><dd>{l.technicians}</dd></div><div><dt>Maintenance agreements</dt><dd>{l.agreements.toLocaleString()}</dd></div><div><dt>Service and maintenance revenue</dt><dd>{l.recurringPct}%</dd></div><div><dt>Residential share</dt><dd>{l.residentialPct}%</dd></div><div><dt>Service vehicles</dt><dd>{l.vehicles}</dd></div><div><dt>Facility</dt><dd>{l.realEstate}</dd></div><div><dt>Seller financing</dt><dd>{l.sellerFinancing?'Considered for qualified buyers':'Not offered'}</dd></div></dl>
+        <dl className="ks-specs"><div><dt>Employees</dt><dd><Fig f={F.employees}/></dd></div><div><dt>Field technicians</dt><dd><Fig f={F.technicians}/></dd></div><div><dt>Maintenance agreements</dt><dd><Fig f={F.agreements}/></dd></div><div><dt>Service and maintenance revenue</dt><dd><Fig f={F.recurringPct}/></dd></div><div><dt>Residential share</dt><dd><Fig f={F.residentialPct}/></dd></div><div><dt>Service vehicles</dt><dd><Fig f={F.vehicles}/></dd></div><div><dt>Facility</dt><dd>{l.realEstate}</dd></div><div><dt>Seller financing</dt><dd>{l.sellerFinancing?'Considered for qualified buyers':'Not offered'}</dd></div></dl>
         {['Live','Under LOI'].includes(l.status)&&<ListingReach l={l}/>}
         {['Live','Under LOI'].includes(l.status)&&<SbaCheck key={l.id} price={l.askingPrice} sde={l.sde} sellerFinancing={l.sellerFinancing}/>}
         {approved&&<section className="ks-confidential"><h2>Confidential details</h2><p className="ks-fine">Shared under your signed NDA. Don’t contact the business, its staff or customers directly.</p><dl className="ks-specs"><div><dt>Business</dt><dd>{l.confidential.businessName}</dd></div><div><dt>Location</dt><dd>{l.confidential.city}</dd></div>{l.confidential.website&&<div><dt>Website</dt><dd>{l.confidential.website}</dd></div>}</dl><p className="ks-prose">{l.confidential.details}</p></section>}

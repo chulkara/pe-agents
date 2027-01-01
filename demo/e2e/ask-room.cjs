@@ -244,6 +244,8 @@ async function testHostedBuyer(browser, data) {
     await search(page, buyerQuestion);
     const card = page.getByRole('listitem').filter({hasText: 'Renewal schedule, page 2'});
     await card.getByText(quote, {exact: true}).waitFor();
+    // Rule 6: the citation is a shared Cite carrying its source, so the figure sweep can read it.
+    assert.match(await card.locator('.ask-room-citation [data-fig="sourced"]').getAttribute('data-fig-source'), /Renewal schedule, page 2/, 'the citation carries its document and page');
     await assertFits(page, 'Hosted buyer search results');
     await card.getByRole('button', {name: 'Open at page 2', exact: true}).click();
     const viewer = page.getByRole('dialog', {name: 'Renewal schedule'});

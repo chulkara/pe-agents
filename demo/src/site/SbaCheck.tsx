@@ -1,5 +1,7 @@
 import {useState} from 'react';
 import {money} from '../../lib/hvacValuation';
+import {computedFigure,inputFigure,type FigureUnit} from '../../lib/figures';
+import {Fig} from '../design/Fig';
 import {sbaCheck,sbaDefaults,maxPriceAtCoverage,SBA_MIN_COVERAGE,type SbaInputs} from '../../lib/sba';
 
 /** Buyer-side check: can this price be financed with an SBA 7(a) loan? Arithmetic only, never a lending decision. */
@@ -27,16 +29,18 @@ export function SbaCheck({price,sde,sellerFinancing}:{price:number;sde:number;se
         <p className="ks-sba-dscr">{c.dscr===null?'No debt':c.dscr.toFixed(2)+'x'}<span>debt-service coverage</span></p>
         <p>{c.meetsCoverage&&!c.issues.length?`Clears the ${SBA_MIN_COVERAGE}x most SBA lenders look for.`:c.issues[0]}</p>
       </div>
-      <dl className="ks-specs">
-        <div><dt>SBA loan</dt><dd>{money(c.loan)}</dd></div>
-        <div><dt>Your cash</dt><dd>{money(c.buyerCash)}</dd></div>
-        <div><dt>Seller note</dt><dd>{money(c.sellerNote)}</dd></div>
-        <div><dt>Equity SBA counts</dt><dd>{+c.equityPct.toFixed(1)}%</dd></div>
-        <div><dt>Annual loan payments</dt><dd>{money(c.loanPayment)}</dd></div>
-        <div><dt>Annual seller note payments</dt><dd>{c.sellerNotePayment?money(c.sellerNotePayment):"None"}</dd></div>
-        <div><dt>Cash left after debt and salary</dt><dd>{money(c.afterDebt)}</dd></div>
-        <div><dt>Return on your cash, year one</dt><dd>{c.cashOnCash===null?'n/a':Math.round(c.cashOnCash*100)+'%'}</dd></div>
-      </dl>
+      {/* Each result is a computed Figure (rule 6): the SBA 7(a) arithmetic over the entries above. */}
+      {(()=>{const F=(v:number,unit:FigureUnit='usd')=>computedFigure(v,[inputFigure(i.price,'your entries in this check, starting from the listing\u2019s figures')],'The SBA 7(a) arithmetic',unit);
+      return <dl className="ks-specs">
+        <div><dt>SBA loan</dt><dd><Fig f={F(c.loan)}/></dd></div>
+        <div><dt>Your cash</dt><dd><Fig f={F(c.buyerCash)}/></dd></div>
+        <div><dt>Seller note</dt><dd><Fig f={F(c.sellerNote)}/></dd></div>
+        <div><dt>Equity SBA counts</dt><dd><Fig f={F(c.equityPct,'percent')}/></dd></div>
+        <div><dt>Annual loan payments</dt><dd><Fig f={F(c.loanPayment)}/></dd></div>
+        <div><dt>Annual seller note payments</dt><dd>{c.sellerNotePayment?<Fig f={F(c.sellerNotePayment)}/>:'None'}</dd></div>
+        <div><dt>Cash left after debt and salary</dt><dd><Fig f={F(c.afterDebt)}/></dd></div>
+        <div><dt>Return on your cash, year one</dt><dd>{c.cashOnCash===null?'n/a':<Fig f={F(Math.round(c.cashOnCash*100),'percent')}/>}</dd></div>
+      </dl>;})()}
       {c.issues.length>1&&<ul className="ks-sba-issues">{c.issues.slice(1).map(x=><li key={x}>{x}</li>)}</ul>}
       {ceiling>0&&<p className="ks-fine">With this structure, coverage stays at {SBA_MIN_COVERAGE}x up to a price of about {money(ceiling)}.</p>}
     </>}
