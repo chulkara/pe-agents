@@ -1,6 +1,10 @@
 Fonts bundled with Kalling and their licences.
 
-Georgia is a system typeface shipped with the operating system; Kalling bundles no file for it.
+Hedvig Letters Serif (SIL Open Font License 1.1, via @fontsource/hedvig-letters-serif)
+================================================================
+Copyright 2022 The Hedvig Letters Project Authors (https://github.com/KanonFoundry/HedvigLetters).
+Licensed under the SIL Open Font License, Version 1.1 (full text below under Manrope's licence; the same
+OFL 1.1 terms apply).
 
 ================================================================
 Manrope (SIL Open Font License 1.1, via @fontsource/manrope)

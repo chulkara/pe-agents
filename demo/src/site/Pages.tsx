@@ -100,7 +100,11 @@ export function HomePage(){
       {/* A very subtle aurora wash drifting behind the sapphire panel (PR 5 of 5). Decoration only:
           it sits behind everything, takes no pointer events, and stands still for reduced motion. */}
       <div className="kh-drift" aria-hidden="true"><i className="kd-a"/><i className="kd-b"/></div>
-      {eyebrow}{headline}{lede}{doors}
+      {eyebrow}
+      <div className="kh-split">
+        <div className="kh-split-l">{headline}</div>
+        <div className="kh-split-r">{lede}{doors}</div>
+      </div>
       {facts}
     </section>
     <HeroScrub/>

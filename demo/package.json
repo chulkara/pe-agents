@@ -69,6 +69,7 @@
     "e2e:quickstart": "node e2e/progressive-profile.cjs"
   },
   "dependencies": {
+    "@fontsource/hedvig-letters-serif": "^6.0.1",
     "@fontsource/manrope": "^6.0.0",
     "@supabase/supabase-js": "2.119.0",
     "fflate": "0.8.4",
